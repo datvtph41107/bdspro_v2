@@ -11,6 +11,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
+
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -33,12 +37,30 @@ func run() error {
 	)
 	defer stop()
 
+	pool, err := openDatabase(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	queries := db.New(pool)
+
+	defer func() {
+		pool.Close()
+		log.Print("PostgreSQL pool closed")
+	}()
+
+	log.Print("PostgreSQL connection verified")
+
 	server := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           newRouter(),
+		Addr: cfg.Addr,
+		Handler: newRouter(
+			queries,
+			readyHandler(pool, cfg.DBQueryTimeout),
+		),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 	}
+
+	defer server.Close()
 
 	listener, err := net.Listen("tcp", server.Addr)
 	if err != nil {
@@ -91,20 +113,65 @@ func run() error {
 	return nil
 }
 
-func newRouter() *http.ServeMux {
+func newRouter(queries *db.Queries, ready http.HandlerFunc) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler)
+	mux.HandleFunc("GET /ready", ready)
+
+	mux.HandleFunc(
+		"POST /api/v1/auth/register",
+		registerHandler(queries),
+	)
+
+	mux.HandleFunc(
+		"POST /api/v1/auth/login",
+		loginHandler(queries),
+	)
 
 	return mux
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
+	writeStatus(w, http.StatusOK, "ok")
+}
+
+func readyHandler(
+	pool *pgxpool.Pool,
+	timeout time.Duration,
+) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(
+			r.Context(),
+			timeout,
+		)
+		defer cancel()
+
+		if err := pool.Ping(ctx); err != nil {
+			writeStatus(
+				w,
+				http.StatusServiceUnavailable,
+				"not ready",
+			)
+			return
+		}
+
+		writeStatus(w, http.StatusOK, "ready")
+	}
+}
+
+func writeStatus(
+	w http.ResponseWriter,
+	code int,
+	status string,
+) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
 
 	if err := json.NewEncoder(w).Encode(map[string]string{
-		"status": "ok",
+		"status": status,
 	}); err != nil {
-		log.Printf("write health response: %v", err)
+		log.Printf("write HTTP response: %v", err)
 	}
 }

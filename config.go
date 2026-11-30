@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -13,58 +16,141 @@ type config struct {
 	ReadHeaderTimeout time.Duration
 	IdleTimeout       time.Duration
 	ShutdownTimeout   time.Duration
+
+	DatabaseURL      string
+	DBConnectTimeout time.Duration
+	DBQueryTimeout   time.Duration
 }
 
 func loadConfig() (config, error) {
+	if err := loadEnv(".env"); err != nil {
+		return config{}, err
+	}
 
 	cfg := config{
 		Addr: "127.0.0.1:8080",
 	}
 
-	if value, ok := os.LookupEnv("BDS_HTTP_ADDR"); ok {
+	if value, ok := os.LookupEnv("HTTP_ADDR"); ok {
 		cfg.Addr = value
 	}
 
 	_, port, err := net.SplitHostPort(cfg.Addr)
 	if err != nil {
 		return config{}, fmt.Errorf(
-			"BDS_HTTP_ADDR must be host:port: %w",
-			err,
+			"HTTP_ADDR must be host:port: %w", err,
 		)
 	}
 
 	n, err := strconv.Atoi(port)
 	if err != nil || n < 1 || n > 65535 {
-		return config{}, fmt.Errorf(
-			"BDS_HTTP_ADDR must use a numeric port from 1 to 65535",
+		return config{}, errors.New(
+			"HTTP_ADDR must use a numeric port from 1 to 65535",
 		)
 	}
 
 	cfg.ReadHeaderTimeout, err = durationEnv(
-		"BDS_HTTP_READ_HEADER_TIMEOUT",
-		5*time.Second,
+		"HTTP_READ_HEADER_TIMEOUT", 5*time.Second,
 	)
 	if err != nil {
 		return config{}, err
 	}
 
 	cfg.IdleTimeout, err = durationEnv(
-		"BDS_HTTP_IDLE_TIMEOUT",
-		60*time.Second,
+		"HTTP_IDLE_TIMEOUT", 60*time.Second,
 	)
 	if err != nil {
 		return config{}, err
 	}
 
 	cfg.ShutdownTimeout, err = durationEnv(
-		"BDS_HTTP_SHUTDOWN_TIMEOUT",
-		10*time.Second,
+		"HTTP_SHUTDOWN_TIMEOUT", 10*time.Second,
+	)
+	if err != nil {
+		return config{}, err
+	}
+
+	cfg.DatabaseURL = os.Getenv("DATABASE_URL")
+	if strings.TrimSpace(cfg.DatabaseURL) == "" {
+		return config{}, errors.New("DATABASE_URL is required")
+	}
+
+	cfg.DBConnectTimeout, err = durationEnv(
+		"DB_CONNECT_TIMEOUT", 5*time.Second,
+	)
+	if err != nil {
+		return config{}, err
+	}
+
+	cfg.DBQueryTimeout, err = durationEnv(
+		"DB_QUERY_TIMEOUT", 2*time.Second,
 	)
 	if err != nil {
 		return config{}, err
 	}
 
 	return cfg, nil
+}
+
+func loadEnv(path string) error {
+	file, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+
+	if err != nil {
+		return fmt.Errorf("open %s: %w", path, err)
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	lineNumber := 0
+
+	for scanner.Scan() {
+		lineNumber++
+
+		line := strings.TrimSpace(scanner.Text())
+
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+
+		key, value, ok := strings.Cut(line, "=")
+
+		if !ok {
+			return fmt.Errorf(
+				"%s:%d: expected KEY=VALUE",
+				path, lineNumber,
+			)
+		}
+
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+
+		if key == "" || strings.ContainsAny(key, " \t") {
+			return fmt.Errorf(
+				"%s:%d: invalid environment key",
+				path, lineNumber,
+			)
+		}
+
+		if _, exists := os.LookupEnv(key); exists {
+			continue
+		}
+
+		if err := os.Setenv(key, value); err != nil {
+			return fmt.Errorf(
+				"%s:%d: invalid environment variable",
+				path, lineNumber,
+			)
+		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("read %s: %w", path, err)
+	}
+
+	return nil
 }
 
 func durationEnv(

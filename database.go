@@ -1,0 +1,72 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"syscall"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func openDatabase(
+	ctx context.Context,
+	cfg config,
+) (*pgxpool.Pool, error) {
+	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return nil, errors.New("invalid DATABASE_URL")
+	}
+	poolConfig.ConnConfig.ConnectTimeout = cfg.DBConnectTimeout
+
+	ctx, cancel := context.WithTimeout(
+		ctx,
+		cfg.DBConnectTimeout,
+	)
+	defer cancel()
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"create PostgreSQL pool: %w",
+			databaseError(err),
+		)
+	}
+
+	if err := pool.Ping(ctx); err != nil {
+		pool.Close()
+
+		return nil, fmt.Errorf(
+			"ping PostgreSQL: %w",
+			databaseError(err),
+		)
+	}
+
+	return pool, nil
+}
+
+func databaseError(err error) error {
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return errors.New("connection refused")
+	}
+
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return fmt.Errorf(
+			"PostgreSQL rejected operation (SQLSTATE %s)",
+			pgErr.Code,
+		)
+	}
+
+	return errors.New(
+		"database operation failed; check connection configuration and PostgreSQL logs",
+	)
+}
