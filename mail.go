@@ -39,14 +39,24 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 
 	addr := net.JoinHostPort(m.cfg.Host, m.cfg.Port)
 
-	dialer := tls.Dialer{
-		Config: &tls.Config{
+	var conn net.Conn
+	switch m.cfg.TLSMode {
+	case "none":
+		ip := net.ParseIP(m.cfg.Host)
+		if ip == nil || !ip.IsLoopback() || m.cfg.Username != "" || m.cfg.Password != "" {
+			return errors.New("plaintext SMTP requires loopback without credentials")
+		}
+		dialer := net.Dialer{}
+		conn, err = dialer.DialContext(ctx, "tcp", addr)
+	case "implicit":
+		dialer := tls.Dialer{Config: &tls.Config{
 			ServerName: m.cfg.Host,
 			MinVersion: tls.VersionTLS12,
-		},
+		}}
+		conn, err = dialer.DialContext(ctx, "tcp", addr)
+	default:
+		return errors.New("invalid SMTP TLS mode")
 	}
-
-	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("connect SMTP: %w", err)
 	}
@@ -68,18 +78,14 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 	}
 	defer client.Close()
 
-	auth := smtp.PlainAuth(
-		"",
-		m.cfg.Username,
-		m.cfg.Password,
-		m.cfg.Host,
-	)
-
-	if err := client.Auth(auth); err != nil {
-		return fmt.Errorf("authenticate SMTP: %w", err)
+	if m.cfg.TLSMode == "implicit" {
+		auth := smtp.PlainAuth("", m.cfg.Username, m.cfg.Password, m.cfg.Host)
+		if err := client.Auth(auth); err != nil {
+			return fmt.Errorf("authenticate SMTP: %w", err)
+		}
 	}
 
-	if err := client.Mail(m.cfg.Username); err != nil {
+	if err := client.Mail(m.cfg.From); err != nil {
 		return fmt.Errorf("set SMTP sender: %w", err)
 	}
 
@@ -92,7 +98,7 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		return fmt.Errorf("start SMTP data: %w", err)
 	}
 
-	header := "From: " + m.cfg.Username + "\r\n" +
+	header := "From: " + m.cfg.From + "\r\n" +
 		"To: " + recipient.Address + "\r\n" +
 		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject) + "\r\n" +
 		"MIME-Version: 1.0\r\n" +

@@ -70,3 +70,20 @@ func (q *Queries) VerifyPasswordReset(ctx context.Context, arg VerifyPasswordRes
 	return err
 }
 
+const renewPasswordReset = `-- name: RenewPasswordReset :exec
+UPDATE password_resets
+SET code_mac = $1, attempts = 0,
+    expires_at = $2, sent_at = NOW()
+WHERE user_id = $3 AND reset_hash IS NULL;
+`
+
+type RenewPasswordResetParams struct {
+	CodeMac []byte
+	ExpiresAt pgtype.Timestamptz
+	UserID int64
+}
+
+func (q *Queries) RenewPasswordReset(ctx context.Context, arg RenewPasswordResetParams) error {
+	_, err := q.db.Exec(ctx, renewPasswordReset, arg.CodeMac, arg.ExpiresAt, arg.UserID)
+	return err
+}

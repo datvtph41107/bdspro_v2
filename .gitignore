@@ -3,3 +3,9 @@
 
 # Build output
 /bin/
+
+# Frontend local output
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env*
+!/frontend/.env.example

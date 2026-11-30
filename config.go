@@ -38,6 +38,8 @@ type googleConfig struct {
 type smtpConfig struct {
 	Host     string
 	Port     string
+	From string
+	TLSMode string
 	Username string
 	Password string
 	Timeout  time.Duration
@@ -113,6 +115,8 @@ func loadConfig() (config, error) {
 	cfg.SMTP = smtpConfig{
 		Host:     os.Getenv("SMTP_HOST"),
 		Port:     os.Getenv("SMTP_PORT"),
+		From: os.Getenv("SMTP_FROM"),
+		TLSMode: os.Getenv("SMTP_TLS_MODE"),
 		Username: os.Getenv("SMTP_USERNAME"),
 		Password: os.Getenv("SMTP_PASSWORD"),
 	}
@@ -126,13 +130,32 @@ func loadConfig() (config, error) {
 		return config{}, errors.New("invalid SMTP_PORT")
 	}
 
-	sender, err := mail.ParseAddress(cfg.SMTP.Username)
-	if err != nil || sender.Address != cfg.SMTP.Username {
-		return config{}, errors.New("invalid SMTP_USERNAME")
+	// Preserve existing Gmail configuration when migrating an older .env.
+	if cfg.SMTP.TLSMode == "" {
+		cfg.SMTP.TLSMode = "implicit"
 	}
-
-	if cfg.SMTP.Password == "" {
-		return config{}, errors.New("SMTP_PASSWORD is required")
+	if cfg.SMTP.From == "" && cfg.SMTP.TLSMode == "implicit" {
+		cfg.SMTP.From = cfg.SMTP.Username
+	}
+	sender, err := mail.ParseAddress(cfg.SMTP.From)
+	if err != nil || sender.Address != cfg.SMTP.From || strings.ContainsAny(cfg.SMTP.From, "\r\n") {
+		return config{}, errors.New("invalid SMTP_FROM")
+	}
+	switch cfg.SMTP.TLSMode {
+	case "none":
+		ip := net.ParseIP(cfg.SMTP.Host)
+		if ip == nil || !ip.IsLoopback() {
+			return config{}, errors.New("plaintext SMTP requires a loopback IP")
+		}
+		if cfg.SMTP.Username != "" || cfg.SMTP.Password != "" {
+			return config{}, errors.New("plaintext SMTP must not use credentials")
+		}
+	case "implicit":
+		if cfg.SMTP.Username == "" || cfg.SMTP.Password == "" {
+			return config{}, errors.New("SMTP credentials are required")
+		}
+	default:
+		return config{}, errors.New("invalid SMTP_TLS_MODE")
 	}
 
 	cfg.SMTP.Timeout, err = durationEnv(

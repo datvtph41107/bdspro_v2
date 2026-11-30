@@ -13,73 +13,109 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (a *authService) forgotPassword(w http.ResponseWriter,r *http.Request) {
-	var req struct { Email string `json:"email"`; BrowserToken string `json:"browserToken"` }
-	if !readAuthJSON(w,r,&req) {
-		return
+// Forgot starts recovery. A repeated request carrying the existing browser
+// token is idempotent; resend is a separate operation. A request without a
+// matching challenge receives the same public response even on cooldown or
+// unknown account. The token in that case is a decoy, not proof of delivery.
+func (a *authService) forgotPassword(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Email string `json:"email"`
+		BrowserToken string `json:"browserToken"`
 	}
+	if !readAuthJSON(w,r,&req) { return }
 	req.Email = normalizeEmail(req.Email)
 	if !validEmail(req.Email) {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
 		return
 	}
-	if !a.allow(w,r,"forgot",req.Email,5) {
-		return
-	}
-	browser := req.BrowserToken
-	browserHash, ok := tokenHash(browser)
-	if !ok {
-		var err error
-		browser, err = newToken()
-		if err != nil {
-			authFailure(w,"recovery token",err)
-			return
-		}
-		browserHash, _ = tokenHash(browser)
-	}
+	if !a.allow(w,r,"forgot",req.Email,5) { return }
+	browser,err := newToken()
+	if err != nil { authFailure(w,"recovery token",err); return }
+	browserHash,_ := tokenHash(browser)
+	previousHash,previousOK := tokenHash(req.BrowserToken)
 	code,err := newCode()
-	if err != nil {
-		authFailure(w,"recovery code",err)
-		return
-	}
+	if err != nil { authFailure(w,"recovery code",err); return }
 	send := false
 	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
-		user,err := db.New(tx).GetUserByEmail(ctx,req.Email)
-		if errors.Is(err,pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if !user.EmailVerifiedAt.Valid {
-			return nil
-		}
 		q := db.New(tx)
-		v, err := q.GetPasswordReset(ctx, user.ID)
-		if err == nil && time.Since(v.SentAt.Time) < resendInterval {
-			return nil
-		}
-		if err != nil && !errors.Is(err,pgx.ErrNoRows) {
-			return err
-		}
-		if err := q.DeletePasswordReset(ctx,user.ID); err != nil {
-			return err
-		}
-		err = q.CreatePasswordReset(ctx, db.CreatePasswordResetParams{UserID:user.ID, BrowserHash:browserHash, CodeMac:a.codeMAC("reset",req.Email,code,browserHash), ExpiresAt:dbTime(time.Now().Add(codeTTL))})
+		user,err := q.GetUserByEmail(ctx,req.Email)
+		if errors.Is(err,pgx.ErrNoRows) { return nil }
+		if err != nil { return err }
+		if !user.EmailVerifiedAt.Valid { return nil }
+		v,err := q.GetPasswordReset(ctx,user.ID)
+		if err == nil {
+			if previousOK && hmac.Equal(v.BrowserHash,previousHash) && time.Since(v.SentAt.Time)<24*time.Hour {
+				browser = req.BrowserToken
+				return nil
+			}
+			// Never replace an active verified reset proof or an OTP on cooldown.
+			if (v.ResetHash != nil && time.Now().Before(v.ExpiresAt.Time)) ||
+				time.Since(v.SentAt.Time)<resendInterval { return nil }
+		} else if !errors.Is(err,pgx.ErrNoRows) { return err }
+		if err := q.DeletePasswordReset(ctx,user.ID); err != nil { return err }
+		err = q.CreatePasswordReset(ctx,db.CreatePasswordResetParams{
+			UserID:user.ID, BrowserHash:browserHash,
+			CodeMac:a.codeMAC("reset",req.Email,code,browserHash),
+			ExpiresAt:dbTime(time.Now().Add(codeTTL)),
+		})
 		send = err == nil
 		return err
 	})
-	if err != nil {
-		authFailure(w,"forgot password",err)
-		return
-	}
+	if err != nil { authFailure(w,"forgot password",err); return }
 	if send {
 		if err := a.deliverCode(r.Context(),req.Email,code,"BDSPro - Đặt lại mật khẩu"); err != nil {
 			log.Print("password recovery email delivery failed")
 		}
 	}
-	// Same body shape for unknown email, cooldown and delivery failure.
-	authJSON(w,http.StatusAccepted,map[string]string{"status":"recovery_requested","browserToken":browser})
+	// Do not reveal account existence or SMTP status on a public request.
+	authJSON(w,http.StatusAccepted,map[string]any{
+		"status":"recovery_requested","browserToken":browser,"retryAfter":60,
+	})
+}
+
+func (a *authService) resendPasswordReset(w http.ResponseWriter,r *http.Request) {
+	var req proofRequest
+	browser,ok := a.readProof(w,r,&req,"reset_resend",false)
+	if !ok { return }
+	code,err := newCode()
+	if err != nil { authFailure(w,"reset resend code",err); return }
+	status := http.StatusBadRequest
+	message := "invalid_challenge"
+	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
+		q := db.New(tx)
+		user,err := q.GetUserByEmail(ctx,req.Email)
+		if errors.Is(err,pgx.ErrNoRows) { return nil }
+		if err != nil { return err }
+		if !user.EmailVerifiedAt.Valid { return nil }
+		v,err := q.GetPasswordReset(ctx,user.ID)
+		if errors.Is(err,pgx.ErrNoRows) { return nil }
+		if err != nil { return err }
+		if !hmac.Equal(v.BrowserHash,browser) || time.Since(v.SentAt.Time)>=24*time.Hour { return nil }
+		if v.ResetHash != nil {
+			message = "reset_already_verified"
+			return nil
+		}
+		if time.Since(v.SentAt.Time)<resendInterval {
+			status,message = http.StatusTooManyRequests,"resend_cooldown"
+			return nil
+		}
+		err = q.RenewPasswordReset(ctx,db.RenewPasswordResetParams{
+			UserID:user.ID, CodeMac:a.codeMAC("reset",req.Email,code,browser),
+			ExpiresAt:dbTime(time.Now().Add(codeTTL)),
+		})
+		if err == nil { status,message = http.StatusAccepted,"verification_required" }
+		return err
+	})
+	if err != nil { authFailure(w,"resend password reset",err); return }
+	if status == http.StatusTooManyRequests { w.Header().Set("Retry-After","60") }
+	if status != http.StatusAccepted { writeStatus(w,status,message); return }
+	if err := a.deliverCode(r.Context(),req.Email,code,"BDSPro - Đặt lại mật khẩu"); err != nil {
+		log.Print("password recovery resend delivery failed")
+		w.Header().Set("Retry-After","60")
+		writeStatus(w,http.StatusServiceUnavailable,"delivery_failed")
+		return
+	}
+	authJSON(w,status,map[string]any{"status":message,"retryAfter":60})
 }
 
 func (a *authService) verifyReset(w http.ResponseWriter,r *http.Request) {

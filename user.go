@@ -392,8 +392,13 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		authFailure(w, "resend registration", err)
 		return
 	}
+	if status == http.StatusTooManyRequests {
+		w.Header().Set("Retry-After", "60")
+		writeStatus(w, status, "resend_cooldown")
+		return
+	}
 	if status != http.StatusAccepted {
-		writeStatus(w, status, "invalid_or_throttled_proof")
+		writeStatus(w, status, "invalid_challenge")
 		return
 	}
 	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Xác minh email"); err != nil {

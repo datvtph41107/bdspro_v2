@@ -14,3 +14,9 @@ UPDATE password_resets SET attempts = attempts + 1 WHERE user_id = $1;
 -- name: VerifyPasswordReset :exec
 UPDATE password_resets SET reset_hash = sqlc.narg(reset_hash), expires_at = sqlc.arg(expires_at)
 WHERE user_id = sqlc.arg(user_id);
+
+-- name: RenewPasswordReset :exec
+UPDATE password_resets
+SET code_mac = sqlc.arg(code_mac), attempts = 0,
+    expires_at = sqlc.arg(expires_at), sent_at = NOW()
+WHERE user_id = sqlc.arg(user_id) AND reset_hash IS NULL;
