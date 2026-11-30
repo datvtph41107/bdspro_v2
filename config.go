@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -20,6 +21,16 @@ type config struct {
 	DatabaseURL      string
 	DBConnectTimeout time.Duration
 	DBQueryTimeout   time.Duration
+
+	SMTP smtpConfig
+}
+
+type smtpConfig struct {
+	Host     string
+	Port     string
+	Username string
+	Password string
+	Timeout  time.Duration
 }
 
 func loadConfig() (config, error) {
@@ -84,6 +95,38 @@ func loadConfig() (config, error) {
 
 	cfg.DBQueryTimeout, err = durationEnv(
 		"DB_QUERY_TIMEOUT", 2*time.Second,
+	)
+	if err != nil {
+		return config{}, err
+	}
+
+	cfg.SMTP = smtpConfig{
+		Host:     os.Getenv("SMTP_HOST"),
+		Port:     os.Getenv("SMTP_PORT"),
+		Username: os.Getenv("SMTP_USERNAME"),
+		Password: os.Getenv("SMTP_PASSWORD"),
+	}
+
+	if cfg.SMTP.Host == "" {
+		return config{}, errors.New("SMTP_HOST is required")
+	}
+
+	portNumber, err := strconv.Atoi(cfg.SMTP.Port)
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		return config{}, errors.New("invalid SMTP_PORT")
+	}
+
+	sender, err := mail.ParseAddress(cfg.SMTP.Username)
+	if err != nil || sender.Address != cfg.SMTP.Username {
+		return config{}, errors.New("invalid SMTP_USERNAME")
+	}
+
+	if cfg.SMTP.Password == "" {
+		return config{}, errors.New("SMTP_PASSWORD is required")
+	}
+
+	cfg.SMTP.Timeout, err = durationEnv(
+		"SMTP_TIMEOUT", 10*time.Second,
 	)
 	if err != nil {
 		return config{}, err

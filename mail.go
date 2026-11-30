@@ -1,0 +1,123 @@
+package main
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"mime"
+	"mime/quotedprintable"
+	"net"
+	"net/mail"
+	"net/smtp"
+	"strings"
+)
+
+type mailMessage struct {
+	To      string
+	Subject string
+	Body    string
+}
+
+type mailer struct {
+	cfg smtpConfig
+}
+
+func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
+	recipient, err := mail.ParseAddress(msg.To)
+	if err != nil || recipient.Address != msg.To ||
+		strings.ContainsAny(msg.To, "\r\n") {
+		return errors.New("invalid email recipient")
+	}
+
+	if strings.ContainsAny(msg.Subject, "\r\n") {
+		return errors.New("invalid email subject")
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, m.cfg.Timeout)
+	defer cancel()
+
+	addr := net.JoinHostPort(m.cfg.Host, m.cfg.Port)
+
+	dialer := tls.Dialer{
+		Config: &tls.Config{
+			ServerName: m.cfg.Host,
+			MinVersion: tls.VersionTLS12,
+		},
+	}
+
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("connect SMTP: %w", err)
+	}
+	defer conn.Close()
+
+	deadline, _ := ctx.Deadline()
+	if err := conn.SetDeadline(deadline); err != nil {
+		return fmt.Errorf("set SMTP deadline: %w", err)
+	}
+
+	stop := context.AfterFunc(ctx, func() {
+		_ = conn.Close()
+	})
+	defer stop()
+
+	client, err := smtp.NewClient(conn, m.cfg.Host)
+	if err != nil {
+		return fmt.Errorf("create SMTP client: %w", err)
+	}
+	defer client.Close()
+
+	auth := smtp.PlainAuth(
+		"",
+		m.cfg.Username,
+		m.cfg.Password,
+		m.cfg.Host,
+	)
+
+	if err := client.Auth(auth); err != nil {
+		return fmt.Errorf("authenticate SMTP: %w", err)
+	}
+
+	if err := client.Mail(m.cfg.Username); err != nil {
+		return fmt.Errorf("set SMTP sender: %w", err)
+	}
+
+	if err := client.Rcpt(recipient.Address); err != nil {
+		return fmt.Errorf("set SMTP recipient: %w", err)
+	}
+
+	writer, err := client.Data()
+	if err != nil {
+		return fmt.Errorf("start SMTP data: %w", err)
+	}
+
+	header := "From: " + m.cfg.Username + "\r\n" +
+		"To: " + recipient.Address + "\r\n" +
+		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject) + "\r\n" +
+		"MIME-Version: 1.0\r\n" +
+		"Content-Type: text/plain; charset=UTF-8\r\n" +
+		"Content-Transfer-Encoding: quoted-printable\r\n\r\n"
+
+	if _, err := writer.Write([]byte(header)); err != nil {
+		return fmt.Errorf("write email header: %w", err)
+	}
+
+	body := quotedprintable.NewWriter(writer)
+
+	if _, err := body.Write([]byte(msg.Body)); err != nil {
+		return fmt.Errorf("write email body: %w", err)
+	}
+
+	if err := body.Close(); err != nil {
+		return fmt.Errorf("encode email body: %w", err)
+	}
+
+	if err := writer.Close(); err != nil {
+		return fmt.Errorf("submit email: %w", err)
+	}
+
+	_ = client.Quit()
+
+	return nil
+}
