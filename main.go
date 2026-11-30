@@ -13,7 +13,6 @@ import (
 	"syscall"
 	"time"
 
-	db "github.com/bdspro/db/sqlc"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -41,7 +40,6 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}
-	queries := db.New(pool)
 
 	defer func() {
 		pool.Close()
@@ -50,14 +48,21 @@ func run() error {
 
 	log.Print("PostgreSQL connection verified")
 
+	auth, err := newAuth(pool, cfg)
+	if err != nil {
+		return fmt.Errorf("initialize authentication: %w", err)
+	}
+
 	server := &http.Server{
 		Addr: cfg.Addr,
 		Handler: newRouter(
-			queries,
+			auth,
 			readyHandler(pool, cfg.DBQueryTimeout),
 		),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      cfg.SMTP.Timeout + 15*time.Second,
 	}
 
 	defer server.Close()
@@ -113,7 +118,7 @@ func run() error {
 	return nil
 }
 
-func newRouter(queries *db.Queries, ready http.HandlerFunc) *http.ServeMux {
+func newRouter(auth *authService, ready http.HandlerFunc) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler)
@@ -121,13 +126,21 @@ func newRouter(queries *db.Queries, ready http.HandlerFunc) *http.ServeMux {
 
 	mux.HandleFunc(
 		"POST /api/v1/auth/register",
-		registerHandler(queries),
+		auth.register,
 	)
 
 	mux.HandleFunc(
 		"POST /api/v1/auth/login",
-		loginHandler(queries),
+		auth.login,
 	)
+
+	mux.HandleFunc("POST /api/v1/auth/register/verify", auth.verifyRegistration)
+	mux.HandleFunc("POST /api/v1/auth/register/resend", auth.resendRegistration)
+	mux.HandleFunc("POST /api/v1/auth/password/forgot", auth.forgotPassword)
+	mux.HandleFunc("POST /api/v1/auth/password/reset/verify", auth.verifyReset)
+	mux.HandleFunc("POST /api/v1/auth/password/reset", auth.resetPassword)
+	mux.HandleFunc("POST /api/v1/auth/logout", auth.logout)
+	mux.HandleFunc("GET /api/v1/me", auth.me)
 
 	return mux
 }

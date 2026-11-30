@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"net/mail"
@@ -23,6 +24,7 @@ type config struct {
 	DBQueryTimeout   time.Duration
 
 	SMTP smtpConfig
+	AuthKey []byte
 }
 
 type smtpConfig struct {
@@ -130,6 +132,11 @@ func loadConfig() (config, error) {
 	)
 	if err != nil {
 		return config{}, err
+	}
+
+	cfg.AuthKey, err = hex.DecodeString(os.Getenv("AUTH_OTP_KEY"))
+	if err != nil || len(cfg.AuthKey) != 32 {
+		return config{}, errors.New("AUTH_OTP_KEY must contain 32 random bytes encoded as 64 hex characters")
 	}
 
 	return cfg, nil
