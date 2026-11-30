@@ -23,6 +23,7 @@ import (
 	db "github.com/bdspro/db/sqlc"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -42,6 +43,7 @@ type authService struct {
 	mu sync.Mutex
 	limits map[string]attemptWindow
 	work chan struct{}
+	google googleConfig
 }
 
 type attemptWindow struct {
@@ -56,6 +58,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 	}
 	return &authService{
 		pool: pool,
+		google: cfg.Google,
 		mail: &mailer{cfg: cfg.SMTP},
 		key: cfg.AuthKey,
 		timeout: cfg.DBQueryTimeout,
@@ -245,7 +248,7 @@ func (a *authService) emailTx(ctx context.Context, email string, fn func(context
 		return err
 	}
 	defer tx.Rollback(context.Background())
-	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", email); err != nil {
+	if err := db.New(tx).LockIdentity(ctx, "email:"+email); err != nil {
 		return err
 	}
 	if err := fn(ctx, tx); err != nil {
@@ -303,21 +306,22 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		var sent time.Time
-		err = tx.QueryRow(ctx, "SELECT sent_at FROM email_verifications WHERE email=$1", req.Email).Scan(&sent)
-		if err == nil && time.Since(sent) < resendInterval {
+		q := db.New(tx)
+		verification, err := q.GetEmailVerification(ctx, req.Email)
+		if err == nil && time.Since(verification.SentAt.Time) < resendInterval {
 			status = http.StatusTooManyRequests
 			return nil
 		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM email_verifications WHERE email=$1", req.Email); err != nil {
+		if err := q.DeleteEmailVerification(ctx, req.Email); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, "INSERT INTO email_verifications (email,display_name,password,browser_hash,code_mac,expires_at,sent_at) VALUES ($1,$2,$3,$4,$5,$6,now())",
-			req.Email, req.DisplayName, password, browserHash, a.codeMAC("register", req.Email, code, browserHash), time.Now().Add(codeTTL))
-		return err
+		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
+			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password,
+			BrowserHash: browserHash, CodeMac: a.codeMAC("register", req.Email, code, browserHash), ExpiresAt: dbTime(time.Now().Add(codeTTL)),
+		})
 	})
 	if err != nil {
 		authFailure(w, "register", err)
@@ -365,9 +369,8 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 	}
 	status := http.StatusAccepted
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
-		var stored []byte
-		var sent time.Time
-		err := tx.QueryRow(ctx, "SELECT browser_hash,sent_at FROM email_verifications WHERE email=$1", req.Email).Scan(&stored,&sent)
+		q := db.New(tx)
+		v, err := q.GetEmailVerification(ctx, req.Email)
 		if errors.Is(err, pgx.ErrNoRows) {
 			status = http.StatusBadRequest
 			return nil
@@ -375,16 +378,15 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			return err
 		}
-		if !hmac.Equal(stored, browser) || time.Since(sent) >= 24*time.Hour {
+		if !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= 24*time.Hour {
 			status = http.StatusBadRequest
 			return nil
 		}
-		if time.Since(sent) < resendInterval {
+		if time.Since(v.SentAt.Time) < resendInterval {
 			status = http.StatusTooManyRequests
 			return nil
 		}
-		_, err = tx.Exec(ctx, "UPDATE email_verifications SET code_mac=$2,attempts=0,expires_at=$3,sent_at=now() WHERE email=$1", req.Email, a.codeMAC("register", req.Email, code, browser), time.Now().Add(codeTTL))
-		return err
+		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: a.codeMAC("register", req.Email, code, browser), ExpiresAt: dbTime(time.Now().Add(codeTTL))})
 	})
 	if err != nil {
 		authFailure(w, "resend registration", err)
@@ -411,25 +413,20 @@ func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request)
 	var result userResponse
 	verified := false
 	err := a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
-		var stored, mac []byte
-		var displayName, password string
-		var attempts int
-		var expires time.Time
-		err := tx.QueryRow(ctx, "SELECT browser_hash,code_mac,display_name,password,attempts,expires_at FROM email_verifications WHERE email=$1", req.Email).Scan(&stored,&mac,&displayName,&password,&attempts,&expires)
+		q := db.New(tx)
+		v, err := q.GetEmailVerification(ctx, req.Email)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		if !hmac.Equal(stored,browser) || !time.Now().Before(expires) || attempts >= maxCodeAttempts {
+		if !hmac.Equal(v.BrowserHash,browser) || !time.Now().Before(v.ExpiresAt.Time) || v.Attempts >= maxCodeAttempts {
 			return nil
 		}
-		if !hmac.Equal(mac,a.codeMAC("register",req.Email,req.Code,browser)) {
-			_, err := tx.Exec(ctx, "UPDATE email_verifications SET attempts=attempts+1 WHERE email=$1", req.Email)
-			return err // commit the failed attempt
+		if !hmac.Equal(v.CodeMac,a.codeMAC("register",req.Email,req.Code,browser)) {
+			return q.IncrementEmailVerificationAttempts(ctx, req.Email) // commit the failed attempt
 		}
-		q := db.New(tx)
 		_, err = q.GetUserByEmail(ctx,req.Email)
 		if err == nil {
 			return nil
@@ -437,14 +434,11 @@ func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request)
 		if !errors.Is(err,pgx.ErrNoRows) {
 			return err
 		}
-		user, err := q.CreateUser(ctx,db.CreateUserParams{DisplayName:displayName,Email:req.Email,Password:password})
+		user, err := q.CreateVerifiedUser(ctx, db.CreateVerifiedUserParams{DisplayName: v.DisplayName, Email: req.Email, PasswordHash: pgtype.Text{String:v.PasswordHash, Valid:true}})
 		if err != nil {
 			return err
 		}
-		if _, err = tx.Exec(ctx, "UPDATE users SET email_verified_at=now(),updated_at=now() WHERE id=$1",user.ID); err != nil {
-			return err
-		}
-		if _, err = tx.Exec(ctx, "DELETE FROM email_verifications WHERE email=$1",req.Email); err != nil {
+		if err = q.DeleteEmailVerification(ctx, req.Email); err != nil {
 			return err
 		}
 		result = userResponse{ID:user.ID,DisplayName:user.DisplayName,Email:user.Email,EmailVerified:true}
@@ -494,14 +488,18 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if !verifyPassword(req.Password,user.Password) {
+		if !user.PasswordHash.Valid {
+			verifyPassword(req.Password, a.dummyPassword)
+			return nil
+		}
+		if !verifyPassword(req.Password,user.PasswordHash.String) {
 			return nil
 		}
 		if !user.EmailVerifiedAt.Valid {
 			status = http.StatusForbidden
 			return nil
 		}
-		if _,err := tx.Exec(ctx,"INSERT INTO sessions (user_id,token_hash,expires_at) VALUES ($1,$2,$3)",user.ID,hash,expires); err != nil {
+		if err := db.New(tx).CreateSession(ctx, db.CreateSessionParams{UserID:user.ID, TokenHash:hash, ExpiresAt:dbTime(expires)}); err != nil {
 			return err
 		}
 		result = userResponse{ID:user.ID,DisplayName:user.DisplayName,Email:user.Email,EmailVerified:true}
@@ -539,8 +537,7 @@ func (a *authService) me(w http.ResponseWriter,r *http.Request) {
 	}
 	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
 	defer cancel()
-	var user userResponse
-	err := a.pool.QueryRow(ctx,"SELECT u.id,u.display_name,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.email_verified_at IS NOT NULL",hash).Scan(&user.ID,&user.DisplayName,&user.Email)
+	user, err := db.New(a.pool).GetSessionUser(ctx, hash)
 	if errors.Is(err,pgx.ErrNoRows) {
 		writeStatus(w,http.StatusUnauthorized,"invalid_session")
 		return
@@ -549,8 +546,7 @@ func (a *authService) me(w http.ResponseWriter,r *http.Request) {
 		authFailure(w,"get me",err)
 		return
 	}
-	user.EmailVerified = true
-	authJSON(w,http.StatusOK,user)
+	authJSON(w,http.StatusOK, toUserResponse(user))
 }
 
 func (a *authService) logout(w http.ResponseWriter,r *http.Request) {
@@ -561,9 +557,15 @@ func (a *authService) logout(w http.ResponseWriter,r *http.Request) {
 	}
 	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
 	defer cancel()
-	if _,err := a.pool.Exec(ctx,"DELETE FROM sessions WHERE token_hash=$1",hash); err != nil {
+	if err := db.New(a.pool).DeleteSession(ctx, hash); err != nil {
 		authFailure(w,"logout",err)
 		return
 	}
 	writeStatus(w,http.StatusOK,"logged_out")
+}
+
+func dbTime(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+
+func toUserResponse(user db.User) userResponse {
+	return userResponse{ID: user.ID, DisplayName: user.DisplayName, Email: user.Email, EmailVerified: user.EmailVerifiedAt.Valid}
 }

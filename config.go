@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/mail"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -25,6 +26,13 @@ type config struct {
 
 	SMTP smtpConfig
 	AuthKey []byte
+	Google googleConfig
+}
+
+type googleConfig struct {
+	ClientID string
+	ClientSecret string
+	RedirectURI string
 }
 
 type smtpConfig struct {
@@ -137,6 +145,20 @@ func loadConfig() (config, error) {
 	cfg.AuthKey, err = hex.DecodeString(os.Getenv("AUTH_OTP_KEY"))
 	if err != nil || len(cfg.AuthKey) != 32 {
 		return config{}, errors.New("AUTH_OTP_KEY must contain 32 random bytes encoded as 64 hex characters")
+	}
+
+	cfg.Google = googleConfig{
+		ClientID: os.Getenv("GOOGLE_CLIENT_ID"),
+		ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
+		RedirectURI: os.Getenv("GOOGLE_REDIRECT_URI"),
+	}
+	if cfg.Google.ClientID != "" || cfg.Google.ClientSecret != "" || cfg.Google.RedirectURI != "" {
+		u, err := url.Parse(cfg.Google.RedirectURI)
+		if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" || u.RawQuery != "" ||
+			(u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"))) ||
+			cfg.Google.ClientID == "" || cfg.Google.ClientSecret == "" {
+			return config{}, errors.New("configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a valid GOOGLE_REDIRECT_URI together")
+		}
 	}
 
 	return cfg, nil

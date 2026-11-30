@@ -141,6 +141,8 @@ func newRouter(auth *authService, ready http.HandlerFunc) *http.ServeMux {
 	mux.HandleFunc("POST /api/v1/auth/password/reset", auth.resetPassword)
 	mux.HandleFunc("POST /api/v1/auth/logout", auth.logout)
 	mux.HandleFunc("GET /api/v1/me", auth.me)
+	mux.HandleFunc("POST /api/v1/auth/google/start", auth.googleStart)
+	mux.HandleFunc("POST /api/v1/auth/google/complete", auth.googleComplete)
 
 	return mux
 }

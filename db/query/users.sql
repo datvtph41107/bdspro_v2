@@ -1,30 +1,14 @@
-
--- name: CreateUser :one
-INSERT INTO users (
-    display_name,
-    email,
-    password
-) VALUES (
-    $1,
-    $2,
-    $3
-)
-RETURNING
-    id,
-    display_name,
-    email,
-    email_verified_at,
-    created_at,
-    updated_at;
+-- name: CreateVerifiedUser :one
+INSERT INTO users (display_name, email, password_hash, email_verified_at)
+VALUES (sqlc.arg(display_name), sqlc.arg(email), sqlc.narg(password_hash), NOW())
+RETURNING *;
 
 -- name: GetUserByEmail :one
-SELECT
-    id,
-    display_name,
-    email,
-    password,
-    email_verified_at,
-    created_at,
-    updated_at
-FROM users
-WHERE email = $1;
+SELECT * FROM users WHERE email = $1;
+
+-- name: GetUserByID :one
+SELECT * FROM users WHERE id = $1;
+
+-- name: UpdateUserPassword :exec
+UPDATE users SET password_hash = sqlc.narg(password_hash), updated_at = NOW()
+WHERE id = sqlc.arg(id);

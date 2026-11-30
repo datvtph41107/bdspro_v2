@@ -10,10 +10,11 @@ import (
 
 	db "github.com/bdspro/db/sqlc"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (a *authService) forgotPassword(w http.ResponseWriter,r *http.Request) {
-	var req struct { Email string `json:"email"` }
+	var req struct { Email string `json:"email"`; BrowserToken string `json:"browserToken"` }
 	if !readAuthJSON(w,r,&req) {
 		return
 	}
@@ -25,12 +26,17 @@ func (a *authService) forgotPassword(w http.ResponseWriter,r *http.Request) {
 	if !a.allow(w,r,"forgot",req.Email,5) {
 		return
 	}
-	browser,err := newToken()
-	if err != nil {
-		authFailure(w,"recovery token",err)
-		return
+	browser := req.BrowserToken
+	browserHash, ok := tokenHash(browser)
+	if !ok {
+		var err error
+		browser, err = newToken()
+		if err != nil {
+			authFailure(w,"recovery token",err)
+			return
+		}
+		browserHash, _ = tokenHash(browser)
 	}
-	browserHash,_ := tokenHash(browser)
 	code,err := newCode()
 	if err != nil {
 		authFailure(w,"recovery code",err)
@@ -48,18 +54,18 @@ func (a *authService) forgotPassword(w http.ResponseWriter,r *http.Request) {
 		if !user.EmailVerifiedAt.Valid {
 			return nil
 		}
-		var sent time.Time
-		err = tx.QueryRow(ctx,"SELECT sent_at FROM password_resets WHERE user_id=$1",user.ID).Scan(&sent)
-		if err == nil && time.Since(sent) < resendInterval {
+		q := db.New(tx)
+		v, err := q.GetPasswordReset(ctx, user.ID)
+		if err == nil && time.Since(v.SentAt.Time) < resendInterval {
 			return nil
 		}
 		if err != nil && !errors.Is(err,pgx.ErrNoRows) {
 			return err
 		}
-		if _,err := tx.Exec(ctx,"DELETE FROM password_resets WHERE user_id=$1",user.ID); err != nil {
+		if err := q.DeletePasswordReset(ctx,user.ID); err != nil {
 			return err
 		}
-		_,err = tx.Exec(ctx,"INSERT INTO password_resets (user_id,browser_hash,code_mac,expires_at,sent_at) VALUES ($1,$2,$3,$4,now())",user.ID,browserHash,a.codeMAC("reset",req.Email,code,browserHash),time.Now().Add(codeTTL))
+		err = q.CreatePasswordReset(ctx, db.CreatePasswordResetParams{UserID:user.ID, BrowserHash:browserHash, CodeMac:a.codeMAC("reset",req.Email,code,browserHash), ExpiresAt:dbTime(time.Now().Add(codeTTL))})
 		send = err == nil
 		return err
 	})
@@ -100,24 +106,21 @@ func (a *authService) verifyReset(w http.ResponseWriter,r *http.Request) {
 		if !user.EmailVerifiedAt.Valid {
 			return nil
 		}
-		var stored,mac,resetHash []byte
-		var attempts int
-		var expires time.Time
-		err = tx.QueryRow(ctx,"SELECT browser_hash,code_mac,reset_hash,attempts,expires_at FROM password_resets WHERE user_id=$1",user.ID).Scan(&stored,&mac,&resetHash,&attempts,&expires)
+		q := db.New(tx)
+		v, err := q.GetPasswordReset(ctx,user.ID)
 		if errors.Is(err,pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		if resetHash != nil || !hmac.Equal(stored,browser) || attempts >= maxCodeAttempts || !time.Now().Before(expires) {
+		if v.ResetHash != nil || !hmac.Equal(v.BrowserHash,browser) || v.Attempts >= maxCodeAttempts || !time.Now().Before(v.ExpiresAt.Time) {
 			return nil
 		}
-		if !hmac.Equal(mac,a.codeMAC("reset",req.Email,req.Code,browser)) {
-			_,err := tx.Exec(ctx,"UPDATE password_resets SET attempts=attempts+1 WHERE user_id=$1",user.ID)
-			return err
+		if !hmac.Equal(v.CodeMac,a.codeMAC("reset",req.Email,req.Code,browser)) {
+			return q.IncrementPasswordResetAttempts(ctx,user.ID)
 		}
-		_,err = tx.Exec(ctx,"UPDATE password_resets SET reset_hash=$2,expires_at=$3 WHERE user_id=$1",user.ID,hash,time.Now().Add(resetTTL))
+		err = q.VerifyPasswordReset(ctx, db.VerifyPasswordResetParams{UserID:user.ID, ResetHash:hash, ExpiresAt:dbTime(time.Now().Add(resetTTL))})
 		verified = err == nil
 		return err
 	})
@@ -164,25 +167,24 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if !user.EmailVerifiedAt.Valid {
 			return nil
 		}
-		var stored []byte
-		var expires time.Time
-		err = tx.QueryRow(ctx,"SELECT reset_hash,expires_at FROM password_resets WHERE user_id=$1",user.ID).Scan(&stored,&expires)
+		q := db.New(tx)
+		v, err := q.GetPasswordReset(ctx,user.ID)
 		if errors.Is(err,pgx.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return err
 		}
-		if !hmac.Equal(stored,hash) || !time.Now().Before(expires) {
+		if !hmac.Equal(v.ResetHash,hash) || !time.Now().Before(v.ExpiresAt.Time) {
 			return nil
 		}
-		if _,err = tx.Exec(ctx,"UPDATE users SET password=$2,updated_at=now() WHERE id=$1",user.ID,password); err != nil {
+		if err = q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID:user.ID, PasswordHash:pgtype.Text{String:password,Valid:true}}); err != nil {
 			return err
 		}
-		if _,err = tx.Exec(ctx,"DELETE FROM sessions WHERE user_id=$1",user.ID); err != nil {
+		if err = q.DeleteUserSessions(ctx,user.ID); err != nil {
 			return err
 		}
-		if _,err = tx.Exec(ctx,"DELETE FROM password_resets WHERE user_id=$1",user.ID); err != nil {
+		if err = q.DeletePasswordReset(ctx,user.ID); err != nil {
 			return err
 		}
 		changed = true

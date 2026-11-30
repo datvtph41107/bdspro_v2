@@ -1,7 +1,7 @@
 CREATE TABLE email_verifications (
     email TEXT NOT NULL,
     display_name TEXT NOT NULL,
-    password TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
     browser_hash BYTEA NOT NULL,
     code_mac BYTEA NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
