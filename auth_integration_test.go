@@ -75,8 +75,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=15 || dirty {
-		t.Fatal("expected clean schema version 15")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=16 || dirty {
+		t.Fatal("expected clean schema version 16")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -135,7 +135,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	const code="123456"
 	const emailChangeCode="12345678"
 	gateExpect(t,get("me",""),401,"invalid_session")
-	reg:=post("auth/register","",map[string]string{"email":" GATE-LOCAL@example.invalid ","displayName":"Gate Local","password":gatePassword})
+	reg:=post("auth/register","",map[string]string{"email":" GATE-LOCAL@example.invalid ","displayName":"Gate Local","username":" Gate_Local ","password":gatePassword})
 	gateExpect(t,reg,503,"delivery_failed")
 	browser:=gateString(t,reg.body,"browserToken")
 	browserHash,ok:=tokenHash(browser)
@@ -195,6 +195,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT password_hash='' AND octet_length(code_mac)=0 AND link_hash IS NULL AND verified_user_id IS NOT NULL FROM email_verifications WHERE email=$1",email).Scan(&cleared);err!=nil || !cleared { t.Fatal("completed proof retains secrets") }
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",email).Scan(&count);err!=nil || count!=1 { t.Fatal("duplicate account invariant") }
 	gateExpect(t,post("auth/register","",map[string]string{"email":email,"displayName":"Duplicate","password":gatePassword}),409,"email_already_exists")
+	gateExpect(t,post("auth/register","",map[string]string{"email":"other-name@example.invalid","displayName":"Duplicate username","username":"GATE_LOCAL","password":gatePassword}),409,"username_already_exists")
 	tokenA:=login(email,gatePassword)
 	remembered:=post("auth/login","",map[string]any{"email":email,"password":gatePassword,"staySignedIn":true})
 	gateExpect(t,remembered,200,"")
@@ -226,6 +227,11 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT idle_expires_at=expires_at FROM sessions WHERE token_hash=$1",shortHash).Scan(&bounded);err!=nil || !bounded { t.Fatal("activity exceeded absolute deadline") }
 	id:=me(tokenA)
 	if me(tokenB)!=id { t.Fatal("identity changed between logins") }
+	alias:=post("auth/login","",map[string]string{"identifier":" GATE_LOCAL ","password":gatePassword})
+	gateExpect(t,alias,200,"")
+	if me(gateString(t,alias.body,"accessToken"))!=id { t.Fatal("username login changed identity") }
+	gateExpect(t,post("auth/login","",map[string]string{"identifier":"missing_alias","password":gatePassword}),401,"invalid_credentials")
+	gateExpect(t,post("auth/login","",map[string]string{"identifier":"gate_local","email":email,"password":gatePassword}),400,"invalid_request")
 
 	googleProfileFixture:=googleProfile{Sub:"gate-google-subject",Email:"gate-google@gmail.com",EmailVerified:true,Name:"Gate Google"}
 	g:=googleLogin(googleProfileFixture)
@@ -234,6 +240,9 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	googleID:=me(googleToken)
 	assertPolicy(googleToken,"remembered",604800,86400)
 	if googleID==id { t.Fatal("account isolation failed") }
+	gateExpect(t,gateRequest(router,http.MethodPut,"/api/v1/me/profile",googleToken,map[string]string{"username":"gate_local","displayName":"Gate Google","occupation":"broker"}),409,"username_already_exists")
+	gateExpect(t,gateRequest(router,http.MethodPut,"/api/v1/me/profile",googleToken,map[string]string{"username":" Gate_Google ","displayName":"Gate Google","occupation":"broker"}),200,"profile_saved")
+	gateExpect(t,gateRequest(router,http.MethodPut,"/api/v1/me/profile",googleToken,map[string]string{"username":"other_alias","displayName":"Gate Google","occupation":"broker"}),409,"username_immutable")
 	gateExpect(t,post("auth/reauth",googleToken,map[string]string{"purpose":"unlink_google","currentPassword":gatePassword}),409,"password_not_set")
 
 	session:=get("auth/session",tokenB)
@@ -269,6 +278,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	invalid(tokenB,"email_changed")
 	tokenA=login(changedEmail,gateReplacement)
 	if me(tokenA)!=id || me(googleToken)!=googleID { t.Fatal("email change violated account isolation") }
+	if gateString(t,get("me",tokenA).body,"username")!="gate_local" { t.Fatal("email change lost username") }
 
 	// Legacy OTP routes and previously issued OTP reset capabilities must not work.
 	gateExpect(t,post("auth/password/reset/resend","",map[string]string{}),404,"")
@@ -297,6 +307,9 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/password/reset","",resetBody),400,"invalid_or_expired_reset_token")
 	googleToken=login(googleProfileFixture.Email,gateResetPassword)
 	if me(googleToken)!=googleID { t.Fatal("Google-first password setup changed user ID") }
+	googleAlias:=post("auth/login","",map[string]string{"identifier":"gate_google","password":gateResetPassword})
+	gateExpect(t,googleAlias,200,"")
+	if me(gateString(t,googleAlias.body,"accessToken"))!=googleID { t.Fatal("Google-first username login changed user ID") }
 	unlinkProof:=reauth(googleToken,"unlink_google",gateResetPassword)
 	gateExpect(t,post("me/sign-in-methods/google/unlink",googleToken,map[string]string{"reauthToken":unlinkProof}),200,"google_unlinked")
 	invalid(googleToken,"google_unlinked")
@@ -348,6 +361,15 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	// PostgreSQL authorization. Synthetic HTTPS origin; no real browser/TLS.
 	a.frontendURL="https://app.example.invalid"
 	testBrowserSessionTransport(t,router,changedEmail,gateReplacement,googleProfileFixture.Email,gateResetPassword,id,googleID)
+	// A separate synthetic account exercises the shared alias-attempt budget.
+	exec("INSERT INTO users(display_name,email,username,password_hash,email_verified_at) SELECT 'Rate lab','alias-rate@example.invalid','alias_rate',password_hash,statement_timestamp() FROM users WHERE email=$1",changedEmail)
+	for i:=0;i<10;i++ {
+		identifier:="alias_rate"
+		if i%2==0 { identifier="alias-rate@example.invalid" }
+		gateExpect(t,post("auth/login","",map[string]string{"identifier":identifier,"password":"wrong"}),401,"invalid_credentials")
+	}
+	gateExpect(t,post("auth/login","",map[string]string{"identifier":"alias_rate","password":gateReplacement}),429,"try_later")
+	gateExpect(t,post("auth/login","",map[string]string{"identifier":"alias-rate@example.invalid","password":gateReplacement}),429,"try_later")
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 

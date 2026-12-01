@@ -74,12 +74,14 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 }
 
 type registerRequest struct {
+	Username string `json:"username"`
 	DisplayName string `json:"displayName"`
 	Email string `json:"email"`
 	Password string `json:"password"`
 }
 
 type loginRequest struct {
+	Identifier string `json:"identifier"`
 	Email string `json:"email"`
 	Password string `json:"password"`
 	StaySignedIn bool `json:"staySignedIn"`
@@ -98,6 +100,7 @@ type resetRequest struct {
 }
 
 type userResponse struct {
+	Username string `json:"username,omitempty"`
 	ID int64 `json:"id,string"`
 	DisplayName string `json:"displayName"`
 	Email string `json:"email"`
@@ -300,6 +303,9 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Email = normalizeEmail(req.Email)
 	req.DisplayName = strings.TrimSpace(req.DisplayName)
+	req.Username = normalizeUsername(req.Username)
+	if req.Username != "" && !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
+	if req.DisplayName == "" { req.DisplayName = req.Username }
 	if !validEmail(req.Email) || !validPassword(req.Password) || req.DisplayName == "" || utf8.RuneCountInString(req.DisplayName) > 100 {
 		writeStatus(w, http.StatusBadRequest, "invalid_registration")
 		return
@@ -328,6 +334,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 	if err != nil { authFailure(w, "registration link token", err); return }
 	linkHash, _ := tokenHash(linkToken)
 	status := http.StatusAccepted
+	conflict := "email_already_exists"
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := db.New(tx).GetUserByEmail(ctx, req.Email)
 		if err == nil {
@@ -338,6 +345,11 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		q := db.New(tx)
+		if req.Username != "" {
+			_, err := q.GetUserByUsername(ctx,usernameValue(req.Username))
+			if err == nil { status,conflict=http.StatusConflict,"username_already_exists"; return nil }
+			if !errors.Is(err,pgx.ErrNoRows) { return err }
+		}
 		verification, err := q.GetEmailVerification(ctx, req.Email)
 		if err == nil && time.Since(verification.SentAt.Time) < resendInterval {
 			status = http.StatusTooManyRequests
@@ -350,7 +362,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
-			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password,
+			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password, Username: usernameValue(req.Username),
 			BrowserHash: browserHash, CodeMac: a.codeMAC("register", req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
 		})
 	})
@@ -364,7 +376,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if status == http.StatusConflict {
-		writeStatus(w, status, "email_already_exists")
+		writeStatus(w, status, conflict)
 		return
 	}
 	if status == http.StatusTooManyRequests {
@@ -468,15 +480,32 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	if !readAuthJSON(w,r,&req) {
 		return
 	}
-	req.Email = normalizeEmail(req.Email)
-	if !validEmail(req.Email) || req.Password == "" || len(req.Password) > 256 {
-		writeStatus(w,http.StatusBadRequest,"invalid_request")
-		return
+	// Old API clients may still send email, but never both fields.
+	if req.Identifier!="" && req.Email!="" { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
+	identifier:=strings.TrimSpace(req.Identifier)
+	if req.Identifier=="" {
+		identifier=normalizeEmail(req.Email)
+		if !validEmail(identifier) { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
+	} else if strings.Contains(identifier,"@") {
+		identifier=normalizeEmail(identifier)
+		if !validEmail(identifier) { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
+	} else {
+		identifier=normalizeUsername(identifier)
+		if !validUsername(identifier) { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
 	}
-	if !a.allow(w,r,"login",req.Email,10) || !a.acquire(w) {
-		return
-	}
+	if req.Password=="" || len(req.Password)>256 { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
+	if !a.allow(w,r,"login",identifier,10) || !a.acquire(w) { return }
 	defer func(){ <-a.work }()
+	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
+	candidate,err:=loginUser(ctx,db.New(a.pool),identifier)
+	cancel()
+	if errors.Is(err,pgx.ErrNoRows) {
+		verifyPassword(req.Password,a.dummyPassword)
+		writeStatus(w,http.StatusUnauthorized,"invalid_credentials"); return
+	}
+	if err!=nil { authFailure(w,"resolve login identity",err); return }
+	// Shared target limit across email and username, including email changes.
+	if !a.allow(w,r,"login_account",fmt.Sprint(candidate.ID),10) { return }
 	token,err := newToken()
 	if err != nil {
 		authFailure(w,"session token",err)
@@ -486,14 +515,18 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	var result userResponse
 	status := http.StatusUnauthorized
 	var issued db.Session
-	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
-		user,err := db.New(tx).GetUserByEmail(ctx,req.Email)
+	err = a.emailTx(r.Context(),candidate.Email,func(ctx context.Context,tx pgx.Tx) error {
+		user,err := db.New(tx).GetUserByID(ctx,candidate.ID)
 		if errors.Is(err,pgx.ErrNoRows) {
 			verifyPassword(req.Password,a.dummyPassword)
 			return nil
 		}
-		if err != nil {
-			return err
+		if err != nil { return err }
+		// Email mutations use the same email lock. Revalidate after resolving
+		// the alias; never issue a session using a stale identity snapshot.
+		if user.Email!=candidate.Email || !matchesLoginIdentifier(user,identifier) {
+			verifyPassword(req.Password,a.dummyPassword)
+			return nil
 		}
 		if !user.PasswordHash.Valid {
 			verifyPassword(req.Password, a.dummyPassword)
@@ -560,5 +593,5 @@ func (a *authService) me(w http.ResponseWriter,r *http.Request) {
 func dbTime(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
 
 func toUserResponse(user db.User) userResponse {
-	return userResponse{ID: user.ID, DisplayName: user.DisplayName, Email: user.Email, EmailVerified: user.EmailVerifiedAt.Valid, HasPassword: user.PasswordHash.Valid}
+	return userResponse{ID: user.ID, Username: user.Username.String, DisplayName: user.DisplayName, Email: user.Email, EmailVerified: user.EmailVerifiedAt.Valid, HasPassword: user.PasswordHash.Valid}
 }

@@ -39,10 +39,13 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	var req struct {
 		DisplayName string `json:"displayName"`
+		Username string `json:"username"`
 		Occupation string `json:"occupation"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
 	req.DisplayName=strings.TrimSpace(req.DisplayName)
+	req.Username=normalizeUsername(req.Username)
+	if req.Username!="" && !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
 	if req.DisplayName=="" || utf8.RuneCountInString(req.DisplayName)>100 || strings.ContainsAny(req.DisplayName,"\x00\r\n") || !validOccupation(req.Occupation) {
 		writeStatus(w,http.StatusBadRequest,"invalid_profile"); return
 	}
@@ -52,18 +55,32 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 	if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if err != nil { authFailure(w,"profile session",err); return }
 	updated := false
+	usernameConflict := false
 	err = a.emailTx(r.Context(),user.Email,func(ctx context.Context,tx pgx.Tx) error {
 		q:=db.New(tx)
 		current,err:=q.GetSessionUser(ctx,hash)
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err != nil { return err }
-		if current.ID != user.ID { return nil }
+		if current.ID != user.ID || current.Email != user.Email { return nil }
+		if req.Username!="" {
+			if current.Username.Valid {
+				if current.Username.String!=req.Username { usernameConflict=true; return nil }
+			} else {
+				n,err:=q.AssignUsername(ctx,db.AssignUsernameParams{ID:current.ID,Username:usernameValue(req.Username)})
+				if err!=nil { return err }
+				if n!=1 { usernameConflict=true; return nil }
+			}
+		}
 		if err:=q.UpdateUserDisplayName(ctx,db.UpdateUserDisplayNameParams{ID:current.ID,DisplayName:req.DisplayName}); err!=nil { return err }
 		if err:=q.UpsertUserProfile(ctx,db.UpsertUserProfileParams{UserID:current.ID,Occupation:req.Occupation}); err!=nil { return err }
 		updated=true
 		return nil
 	})
-	if err!=nil { authFailure(w,"save profile",err); return }
+	if err!=nil {
+		if violatesUniqueConstraint(err,"users_username_unique") { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
+		authFailure(w,"save profile",err); return
+	}
+	if usernameConflict { writeStatus(w,http.StatusConflict,"username_immutable"); return }
 	if !updated { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	writeStatus(w,http.StatusOK,"profile_saved")
 }

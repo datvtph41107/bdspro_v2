@@ -126,15 +126,18 @@ migration down 1
 check session_policy_rollback_legacy
 migration up 1
 check session_policy_rollback_restored
+migration up 1
+check username_constraints
 # Remove all lab data via a full schema rollback before HTTP tests.
 echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
-migration down 15
-migration up 15
+migration down 16
+migration up 16
 check identity_constraints
 check session_constraints
 check reauthentication_constraints
 check email_change_constraints
 check sign_in_methods
+check username_constraints
 docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
     -c "CREATE TABLE auth_gate_marker (marker text PRIMARY KEY); INSERT INTO auth_gate_marker VALUES ('disposable-auth-gate-v1');" >/dev/null
 export BDS_AUTH_GATE=1

@@ -50,6 +50,7 @@ async function login(p,email,remembered) {
   // First sign-in completes real onboarding through UI.
   await p.getByLabel('What is your name?').waitFor();
   await p.getByLabel('What is your name?').fill(email);
+  await p.locator('input[name=profile-username]').fill(email===emailA?'browser_a':'browser_b');
   await p.getByRole('radio',{name:'Real estate broker'}).check();
   await button(p,'Continue').click();
   await account(p,email);
@@ -148,6 +149,7 @@ try {
   assert.equal((await status(b,idB)).code,401);
   await b.getByRole('alertdialog').getByRole('button',{name:'Sign In',exact:true}).click();
   await heading(b,'Sign in to BDSPro').waitFor();
+  await b.locator('input[name=email]').fill('BROWSER_B');
   await b.locator('input[type=password]').fill(password);
   const response=b.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
   await button(b,'Sign In').click();
