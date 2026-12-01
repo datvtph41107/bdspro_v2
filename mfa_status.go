@@ -18,7 +18,7 @@ func (a *authService) mfaStatus(w http.ResponseWriter, r *http.Request) {
 
 // Capability is selected by the server's registered routes, not by client
 // headers, user input or the presence of an encryption key.
-func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, enrollmentAvailable bool) {
+func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, lifecycleAvailable bool) {
 	hash, ok := bearerHash(r)
 	if !ok {
 		writeStatus(w, http.StatusUnauthorized, "invalid_session")
@@ -29,6 +29,7 @@ func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, enr
 		PasswordConfigured     bool  `json:"passwordConfigured"`
 		RecoveryCodesRemaining int64 `json:"recoveryCodesRemaining"`
 		EnrollmentAvailable bool `json:"enrollmentAvailable,omitempty"`
+		ManagementAvailable bool `json:"managementAvailable,omitempty"`
 	}
 	active, err := a.sessionTx(r, hash, func(ctx context.Context, q *db.Queries, s db.Session) error {
 		user, err := q.GetUserByID(ctx, s.UserID)
@@ -38,13 +39,14 @@ func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, enr
 		response.PasswordConfigured = user.PasswordHash.Valid
 		credential, err := q.GetUserTOTPCredential(ctx, user.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
-			response.EnrollmentAvailable = enrollmentAvailable && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
+			response.EnrollmentAvailable = lifecycleAvailable && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
 			return nil
 		}
 		if err != nil {
 			return err
 		}
 		response.Enabled = true
+		response.ManagementAvailable = lifecycleAvailable && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
 		response.RecoveryCodesRemaining, err = q.CountTOTPRecoveryCodes(ctx, db.CountTOTPRecoveryCodesParams{
 			UserID: user.ID, Generation: credential.Generation,
 		})

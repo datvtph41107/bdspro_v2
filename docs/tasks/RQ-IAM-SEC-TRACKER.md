@@ -36,11 +36,11 @@
 | SEC-04.R04 | PASS | Google-only email change | Current and new mailbox proof plus session; not forced Google reauth or MFA. |
 | SEC-04.R05 | PASS | Email-change browser acceptance | Loopback SMTP and actual React verification, mailbox alerts and identity preservation; 46628584834. |
 | SEC-04.R06 | PASS | Retire old recovery OTP | Migration 19 retained-data checks, removed obsolete table/operations, no capability resurrection; 46629880617. |
-| SEC-05.R01 | PENDING | Enrollment and activation | Fresh password, secret/QR, pending 5m, atomic enable+recovery+other-session revoke; persistence only verified. |
-| SEC-05.R02 | PENDING | MFA verification and replay | TOTP/AEAD and atomic DB replay verified; runtime factor verification, shared attempt budget, exact proof binding outstanding. |
-| SEC-05.R03 | CODE | Recovery code lifecycle | Migration 22 and primitives candidate; SQLC parity, DB acceptance, actual one-time issue/regenerate/consume UI pending. |
-| SEC-05.R04 | PENDING | Universal enforcement | Password and Google gate, no partial session/notice, no early Google association mutation; stale proof invalidation. |
-| SEC-05.R05 | PENDING | Disable/recovery/acceptance | Fresh existing factor for sensitive changes, key backup/rotation, lost factors policy, real authenticator and Chromium end-to-end. |
+| SEC-05.R01 | CODE | Enrollment and activation | Manual enrollment and atomic activation accepted in lab; QR/real authenticator/release pending. |
+| SEC-05.R02 | CODE | MFA verification and replay | Backend runtime/replay/budget and browser recovery accepted; positive TOTP sign-in and complete acceptance pending. |
+| SEC-05.R03 | CODE | Recovery code lifecycle | Backend issuance/consume/regenerate accepted; shared display/download/regeneration UI candidate, gate pending. |
+| SEC-05.R04 | CODE | Universal enforcement | Password/Google synthetic backend and password browser recovery accepted; Google callback and sensitive UI acceptance pending. |
+| SEC-05.R05 | CODE | Disable/recovery/acceptance | Private backend disable and fresh factor accepted; disable UI candidate; key restore/rotation, lost factors, end-to-end/release pending. |
 | SEC-06.R01 | PASS | Loopback SMTP submission | Real SMTP and MIME/old-new alerts on synthetic mailboxes; not external delivery. |
 | SEC-06.R02 | PENDING | External SMTP | Real provider TLS/auth, delivery and bounce/failure, operational setup and sender policy. |
 | SEC-06.R03 | PENDING | Abuse limits | Durable account/IP budgets, alias/factor proof regeneration, resend cooldown; no process restart reset for MFA. |
@@ -129,3 +129,9 @@ User approved prioritizing core account journeys over optional MFA expansion. La
 ## IAM-B02 revised delivery checkpoint
 
 IAM-B01 configuration gate PASS at 47fa61f, run 46656553553. Core signup/display name and Continue metadata candidate CODE; full CI pending. MFA expansion remains deferred, historical SEC acceptance count 18/34 unchanged. Active release queue: RQ-IAM-BASELINE-RELEASE.md.
+
+## Master scope restored — SEC-05.5e.4 / 05.5e.5a candidate
+
+User explicitly requested finishing all prior SEC milestones rather than replacing them with the baseline queue. The original 34-item tracker remains authoritative for full scope; IAM-B01–B06 is a complementary delivery/environment view. No SEC item removed or waived. Historical 18/34 PASS unchanged until complete scoped acceptance. Verified parent 12b179cc23a130623dd7adb0e33805eaaae007b0, [run 46658238961](https://github.com/datvtph41107/bdspro_v2/actions/runs/46658238961), job 142680423867 SUCCESS: email signup via actual loopback mailbox, explicit sign-in, display name/username same-ID and Continue, duplicate rejection, manual TOTP enrollment, HTTP 2.47s, Chromium 8.84s. IAM-B02 scoped PASS. Live Google/SMTP/ingress still require external inputs.
+
+Resume MFA lifecycle at recovery and disable UI. Shared RecoveryCodes component is now used by both enrollment and regeneration, explicit user-triggered local plaintext download via transient Blob, no server retrieval or storage. Authenticated management form requires current password, TOTP or unused recovery code, explicit consequence acknowledgement; clear input after request; ambiguous response requires status review. Backend already enforces shared budget and atomic mutation; no change to crypto/transaction. Regeneration keeps current session and publishes invalidation hint. Confirmed disable clears only affected user's local session metadata, signs in again, preserves other accounts; server owns revocation. Existing status helper advertises managementAvailable only in lab mux for active password-capable account with configured key; application router remains read-only. No public lifecycle exposure, schema, dependency or production mutation. Browser test adds file-content download, wrong password, replacement, old code rejection, disable and same-ID login. CI pending. Remaining QR, sensitive step-up UI, TOTP-specific positive/replay and concurrent regeneration/cross-session activation, key lifecycle/restore, lost-factor recovery policy, actual authenticator and Google browser acceptance/release. No main change. Continue one bounded increment with exact CI before next ref update.

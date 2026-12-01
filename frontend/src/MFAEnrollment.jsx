@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { auth } from './api.js';
 import { parseEnrollment, readRecoverySet } from './mfa-enrollment.js';
+import RecoveryCodes from './RecoveryCodes.jsx';
 
 export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
   const [step, setStep] = useState('password');
@@ -8,7 +9,6 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState(null);
-  const [saved, setSaved] = useState(false);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -79,13 +79,9 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     <button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancel setup</button>
   </form>;
 
-  if (step === 'recovery' && codes) return <div className="stack">
-    <h3>Save your recovery codes</h3>
-    <p>Two-factor authentication is enabled. Other sessions have ended. These codes are shown once; each can be used once. Store them securely before continuing.</p>
-    <ul aria-label="Recovery codes">{codes.map(value => <li key={value}><code>{value}</code></li>)}</ul>
-    <label><input type="checkbox" checked={saved} disabled={busy} onChange={e => setSaved(e.target.checked)} /> I have saved my recovery codes</label>
-    <button type="button" disabled={busy || !saved} onClick={() => { setCodes(null); back(); }}>Done</button>
-  </div>;
+  if (step === 'recovery' && codes) return <RecoveryCodes codes={codes} busy={busy}
+    message="Two-factor authentication is enabled. Other sessions have ended."
+    done={() => { setCodes(null); back(); }} />;
 
   return <div className="stack">
     <p>{step === 'expired' ? 'Setup expired. Start a new setup from settings.' :

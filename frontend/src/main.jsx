@@ -7,6 +7,7 @@ import ActiveSessions from './ActiveSessions.jsx';
 import SignInMethods from './SignInMethods.jsx';
 import MFASettings from './MFASettings.jsx';
 import MFAEnrollment from './MFAEnrollment.jsx';
+import MFAManagement from './MFAManagement.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
@@ -378,7 +379,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment'].includes(pageRef.current)) return;
+          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -510,10 +511,28 @@ function App() {
         !Number.isInteger(data.recoveryCodesRemaining) || data.recoveryCodesRemaining < 0 ||
         data.recoveryCodesRemaining > 10 || (!data.enabled && data.recoveryCodesRemaining !== 0) ||
         (data.enrollmentAvailable !== undefined && typeof data.enrollmentAvailable !== 'boolean') ||
-        (data.enrollmentAvailable === true && (data.enabled || !data.passwordConfigured))) {
+        (data.enrollmentAvailable === true && (data.enabled || !data.passwordConfigured)) ||
+        (data.managementAvailable !== undefined && typeof data.managementAvailable !== 'boolean') ||
+        (data.managementAvailable === true && (!data.enabled || !data.passwordConfigured))) {
       throw new Error('unexpected_response');
     }
     setMFAStatus(data);
+  }
+
+  function afterMFADisabled(sessionId) {
+    const record = selectedRef.current;
+    if (!record || record.id !== sessionId) return;
+    // Only a confirmed disable response reaches this callback. Do not
+    // remove other users' local records; server revocation remains authoritative.
+    for (const candidate of records()) {
+      if (candidate.user.id === record.user.id) forgetInvalid(candidate, 'logout_all');
+    }
+    choose(null, 'login');
+    clearProof();
+    setEmail(record.user.email);
+    setExpired(null);
+    setNotice('Two-factor authentication was disabled. Sign in again.');
+    publishSessionChange();
   }
 
   async function loadMethods() {
@@ -887,6 +906,8 @@ function App() {
     'sign-in-methods': ['Sign-in methods', 'Manage how you sign in to BDSPro.'],
     'mfa-settings': ['Two-factor authentication settings', 'Review the security status of this account.'],
     'mfa-enrollment': ['Set up authenticator', 'Protect your BDSPro account with an authenticator app.'],
+    'mfa-regenerate': ['Regenerate recovery codes', 'Verify your password and existing factor.'],
+    'mfa-disable': ['Disable two-factor authentication', 'Verify your password and existing factor.'],
     'unlink-google': ['Disconnect Google', 'Verify your current BDSPro password. All existing sessions will end.'],
     'google-linked': ['Google is connected!', 'Sign in again with your password or connected Google account.'],
     'google-unlinked': ['Google is disconnected', 'Sign in with your BDSPro email and password.'],
@@ -934,11 +955,19 @@ function App() {
           ) : page === 'mfa-settings' ? (
             <MFASettings status={mfaStatus} busy={busy} refresh={() => perform(loadMFAStatus)}
               enroll={() => { if (mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled && selection) navigate('mfa-enrollment'); }}
+              regenerate={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-regenerate'); }}
+              disable={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-disable'); }}
               back={() => { setMFAStatus(null); navigate('account'); }} />
           ) : page === 'mfa-enrollment' && selection ? (
             <MFAEnrollment key={selection.id} sessionId={selection.id} email={user?.email || selection.user.email}
               busy={busy} now={now} perform={perform}
               activated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
+              back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+          ) : ['mfa-regenerate','mfa-disable'].includes(page) && selection ? (
+            <MFAManagement key={selection.id+':'+page} sessionId={selection.id} action={page === 'mfa-disable' ? 'disable' : 'regenerate'}
+              email={user?.email || selection.user.email} busy={busy} perform={perform}
+              regenerated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
+              disabled={() => afterMFADisabled(selection.id)}
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}

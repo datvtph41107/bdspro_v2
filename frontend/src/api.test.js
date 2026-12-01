@@ -94,3 +94,26 @@ test('enrollment mutations use only the selected authenticated session', async (
     }
   } finally {globalThis.fetch=original;}
 });
+
+test('MFA management mutations use authenticated session transport', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (path, options) => {
+    calls.push({path, options});
+    return {ok:true,json:async()=>({status:'fixture'})};
+  };
+  try {
+    const body = {currentPassword:'fixture',factor:'recovery',code:'fixture'};
+    await auth.regenerateRecoveryCodes(body,'42');
+    await auth.disableMFA(body,'42');
+    assert.deepEqual(calls.map(c=>c.path), ['/api/v1/me/mfa/recovery/regenerate','/api/v1/me/mfa/disable']);
+    for (const {options} of calls) {
+      assert.equal(options.method,'POST');
+      assert.equal(options.headers['X-BDSPro-Session'],'42');
+      assert.equal(options.headers['X-BDSPro-Transport'],undefined);
+      assert.equal(options.headers.Authorization,undefined);
+      assert.equal(options.cache,'no-store');
+      assert.deepEqual(JSON.parse(options.body),body);
+    }
+  } finally {globalThis.fetch=original;}
+});

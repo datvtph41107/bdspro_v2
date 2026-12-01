@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const origin=process.env.BDS_BROWSER_ORIGIN;
@@ -432,7 +433,7 @@ try {
     await heading(m,'Two-factor authentication settings').waitFor();
     const snapshot=await read;
     assert.equal(snapshot.status(),200);
-    assert.deepEqual(await snapshot.json(),{enabled:true,passwordConfigured:true,recoveryCodesRemaining:0});
+    assert.deepEqual(await snapshot.json(),{enabled:true,passwordConfigured:true,recoveryCodesRemaining:0,managementAvailable:true});
     await m.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
     await m.getByText('No unused recovery codes remain. Keep access to your authenticator.',{exact:true}).waitFor();
     const statusRefresh=m.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa');
@@ -454,7 +455,10 @@ try {
     await heading(s,'Sign in to BDSPro').waitFor();
     await s.locator('input[name=email]').fill(setupEmail);
     await s.locator('input[type=password]').fill(password);
+    const initialLogin=s.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login');
     await button(s,'Sign In').click();
+    const initialData=await (await initialLogin).json();
+    const setupSession=initialData.session.id;
     await s.getByLabel('What is your name?').fill(setupEmail);
     await s.locator('input[name=profile-username]').fill('browser_enrollment');
     await s.getByRole('radio',{name:'Real estate broker'}).check();
@@ -516,6 +520,13 @@ try {
     assert.equal(await s.getByLabel('Setup key',{exact:true}).count(),0);
     assert.ok(await s.evaluate(secrets=>![localStorage,sessionStorage].some(store=>Object.keys(store).some(k=>secrets.some(v=>(store.getItem(k)||'').includes(v)))),[secret,...result.recoveryCodes]));
     assert.equal(await button(s,'Done').isEnabled(),false);
+    const downloadEvent=s.waitForEvent('download');
+    await button(s,'Download recovery codes').click();
+    const download=await downloadEvent;
+    assert.equal(download.suggestedFilename(),'bdspro-recovery-codes.txt');
+    const contents=await readFile(await download.path(),'utf8');
+    assert.ok(result.recoveryCodes.every(value=>contents.split('\n').includes(value)));
+    await download.delete();
     await s.getByLabel('I have saved my recovery codes').check();
     await button(s,'Done').click();
     await heading(s,'Two-factor authentication settings').waitFor();
@@ -527,6 +538,63 @@ try {
     await button(s,'Two-factor authentication').click();
     await s.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
     assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
+    pass(stage);
+
+    stage='recovery regeneration and one-time replacement UI';
+    await button(s,'Regenerate recovery codes').click();
+    await heading(s,'Regenerate recovery codes').waitFor();
+    await button(s,'Use a recovery code').click();
+    const action=async(path,buttonName,pw,value,expected)=>{
+      await s.getByLabel('Current password',{exact:true}).fill(pw);
+      await s.getByLabel('Recovery code',{exact:true}).fill(value);
+      await s.getByLabel('I understand the consequences').check();
+      const response=s.waitForResponse(r=>r.url()===origin+path);
+      await button(s,buttonName).click();
+      const r=await response;
+      assert.equal(r.status(),expected);
+      return r.json();
+    };
+    const replacePath='/api/v1/me/mfa/recovery/regenerate';
+    await action(replacePath,'Generate new recovery codes','wrong',result.recoveryCodes[0],401);
+    await s.getByRole('alert').waitFor();
+    const replaced=await action(replacePath,'Generate new recovery codes',password,result.recoveryCodes[0],200);
+    assert.equal(replaced.status,'recovery_codes_regenerated');
+    await heading(s,'Save your recovery codes').waitFor();
+    assert.equal(replaced.recoveryCodes.length,10);
+    assert.ok(replaced.recoveryCodes.every(value=>!result.recoveryCodes.includes(value)));
+    assert.deepEqual(await s.getByRole('list',{name:'Recovery codes'}).locator('li').allTextContents(),replaced.recoveryCodes);
+    assert.ok(await s.evaluate(secrets=>![localStorage,sessionStorage].some(store=>Object.keys(store).some(k=>secrets.some(v=>(store.getItem(k)||'').includes(v)))),[...result.recoveryCodes,...replaced.recoveryCodes,password]));
+    await s.getByLabel('I have saved my recovery codes').check();
+    await button(s,'Done').click();
+    await s.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
+    assert.equal((await status(s,setupSession)).code,200);
+    pass(stage);
+
+    stage='disable MFA with existing factor and sign in again';
+    await button(s,'Disable two-factor authentication').click();
+    await heading(s,'Disable two-factor authentication').waitFor();
+    await button(s,'Use a recovery code').click();
+    const disablePath='/api/v1/me/mfa/disable';
+    await action(disablePath,'Disable and sign out',password,result.recoveryCodes[1],401);
+    await s.getByRole('alert').waitFor();
+    const retired=await action(disablePath,'Disable and sign out',password,replaced.recoveryCodes[0],200);
+    assert.deepEqual(retired,{status:'mfa_disabled',signInRequired:true});
+    await heading(s,'Sign in to BDSPro').waitFor();
+    assert.equal((await status(s,setupSession)).code,401);
+    assert.ok(!(await setupContext.cookies(origin)).some(c=>c.name===prefix+setupSession));
+    await s.locator('input[name=email]').fill(setupEmail);
+    await s.locator('input[type=password]').fill(password);
+    const nextLogin=s.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login');
+    await button(s,'Sign In').click();
+    const signedIn=await nextLogin;
+    assert.equal(signedIn.status(),200);
+    const signedInData=await signedIn.json();
+    assert.equal(signedInData.user.id,initialData.user.id);
+    assert.notEqual(signedInData.session.id,setupSession);
+    await account(s,setupEmail);
+    await button(s,'Two-factor authentication').click();
+    await s.getByText('Two-factor authentication is not enabled',{exact:true}).waitFor();
+    await button(s,'Set up authenticator').waitFor();
     pass(stage);
   } finally {await setupContext.close();}
 

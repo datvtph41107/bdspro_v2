@@ -198,3 +198,7 @@ Frontend MFA recovery login accepted by run 46652994994. Authenticated read-only
 ## SEC-05.5e.3 candidate
 
 MFA settings accepted in run 46653714837. Manual authenticator setup UI, one-time recovery display and test-only enrollment capability candidate; public lifecycle routes remain closed. QR/download/management and full gate pending. 18/34 PASS.
+
+## SEC-05.5e.4/5a checkpoint
+
+Original SEC scope restored at user request. IAM-B02 verified in 46658238961; manual enrollment accepted. Shared recovery display/download, regeneration and disable UI candidate; lab only, full gate pending. No schema or enforcement changes. 18/34 PASS.

@@ -80,6 +80,8 @@ func TestBrowserAuthGate(t *testing.T) {
 	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/start",a.startTOTPEnrollment)
 	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/confirm",a.confirmTOTPEnrollment)
 	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/cancel",a.cancelTOTPEnrollment)
+	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/recovery/regenerate",a.regenerateRecoveryCodes)
+	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/disable",a.disableTOTP)
 	enrollmentRouter:=a.sessionTransport(enrollmentMux)
 	files:=http.FileServer(http.Dir(dist))
 	server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
@@ -111,7 +113,7 @@ func TestBrowserAuthGate(t *testing.T) {
 			if err!=nil || tag.RowsAffected()!=1 { w.WriteHeader(http.StatusConflict);return }
 			w.WriteHeader(http.StatusNoContent);return
 		}
-		if r.URL.Path=="/api/v1/me/mfa" || strings.HasPrefix(r.URL.Path,"/api/v1/me/mfa/enroll/") {
+		if r.URL.Path=="/api/v1/me/mfa" || strings.HasPrefix(r.URL.Path,"/api/v1/me/mfa/") {
 			enrollmentRouter.ServeHTTP(w,r);return
 		}
 		if strings.HasPrefix(r.URL.Path,"/api/") || r.URL.Path=="/health" || r.URL.Path=="/ready" {

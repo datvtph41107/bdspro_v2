@@ -49,3 +49,7 @@ See [IAM baseline delivery](RQ-IAM-BASELINE-RELEASE.md) for the active implement
 ## IAM-B02 candidate reconciliation
 
 Signup UI now explicitly collects mutable display name separately from immutable canonical username; profile save reads server-authoritative identity and updates selected session's display metadata. No admission/session/linking policy changes. Browser mailbox signup journey candidate pending CI. See [baseline delivery](RQ-IAM-BASELINE-RELEASE.md).
+
+## Full SEC scope restored
+
+All original SEC-00–07 requirements remain in scope; the baseline release queue is complementary. IAM-B02 accepted in 46658238961; resume SEC-05.5e.4/5a. Do not expose MFA lifecycle until full operational acceptance. See canonical tracker for current state.
