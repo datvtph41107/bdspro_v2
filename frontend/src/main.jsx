@@ -362,7 +362,9 @@ function App() {
   async function acceptSession(data, persist = false) {
     const status = await auth.session(data.accessToken);
     const record = { id: status.session.id, token: data.accessToken, user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName } };
-    saveRecord(record, persist);
+    // Server policy is authoritative; a stale browser flag cannot make a
+    // short session persistent. Existing storage remains local-demo only.
+    saveRecord(record, persist && status.session.mode === 'remembered');
     rememberAccount(record.user, 'active');
     clearProof();
     setStaySignedIn(false);
@@ -481,7 +483,7 @@ function App() {
       ...(currentPassword === undefined ? {} : { password: currentPassword }) };
   }
   async function startGoogle(intent) {
-    const data = await auth.googleStart(intent, intent === 'link' ? session : undefined);
+    const data = await auth.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
     const url = new URL(data.authorizationUrl);
     if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
       throw new Error('Google authorization URL không hợp lệ.');
@@ -545,7 +547,7 @@ function App() {
         }
         break;
       case 'login':
-        await acceptSession(await auth.login({ email: address, password }), staySignedIn);
+        await acceptSession(await auth.login({ email: address, password, staySignedIn }), staySignedIn);
         break;
       case 'forgot':
         await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');

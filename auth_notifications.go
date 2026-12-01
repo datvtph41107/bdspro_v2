@@ -26,7 +26,7 @@ func signInMessage(r *http.Request, email, method, frontendURL string, issuedAt 
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		if ip := net.ParseIP(host); ip != nil { peer = ip.String() }
 	}
-	agent := sessionParams(r, 0, nil, issuedAt, method).UserAgent
+	agent := sessionUserAgent(r)
 	if agent == "" { agent = "Unavailable" }
 	return mailMessage{
 		To: email,

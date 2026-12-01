@@ -38,7 +38,7 @@ func (a *authService) googleStart(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, http.StatusServiceUnavailable, "google_not_configured")
 		return
 	}
-	var req struct { Intent string `json:"intent"` }
+	var req struct { Intent string `json:"intent"`; StaySignedIn bool `json:"staySignedIn"` }
 	if !readAuthJSON(w,r,&req) { return }
 	if req.Intent != "login" && req.Intent != "link" {
 		writeStatus(w,http.StatusBadRequest,"invalid_intent")
@@ -73,7 +73,7 @@ func (a *authService) googleStart(w http.ResponseWriter, r *http.Request) {
 	if err := q.DeleteExpiredGoogleOAuthRequests(ctx); err != nil { authFailure(w,"expire google requests",err); return }
 	err = q.CreateGoogleOAuthRequest(ctx,db.CreateGoogleOAuthRequestParams{
 		StateHash:stateHash, BrowserHash:browserHash, CodeVerifier:verifier,
-		Intent:req.Intent, SessionHash:sessionHash, ExpiresAt:dbTime(time.Now().Add(googleRequestTTL)),
+		Intent:req.Intent, SessionHash:sessionHash, ExpiresAt:dbTime(time.Now().Add(googleRequestTTL)), StaySignedIn:req.Intent=="login" && req.StaySignedIn,
 	})
 	if err != nil { authFailure(w,"create google request",err); return }
 	params := url.Values{
@@ -181,7 +181,7 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 		a.linkGoogle(w,r,profile,sessionHash,req.Password)
 		return
 	}
-	a.loginGoogle(w,r,profile)
+	a.loginGoogle(w,r,profile,flow.StaySignedIn)
 }
 
 // Acquire the provider lock first; then the same email lock used by password
@@ -200,12 +200,11 @@ func (a *authService) googleTx(ctx context.Context,subject string,fn func(contex
 	return tx.Commit(ctx)
 }
 
-func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p googleProfile) {
+func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,staySignedIn bool) {
 	token,err := newToken()
 	if err != nil { authFailure(w,"google session",err); return }
 	hash,_ := tokenHash(token)
-	issuedAt := time.Now()
-	expires := issuedAt.Add(sessionTTL)
+	var issued db.Session
 	status := http.StatusOK
 	message := ""
 	var user db.User
@@ -252,7 +251,8 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			status,message=http.StatusForbidden,"email_not_verified"
 			return nil
 		}
-		return q.CreateSession(ctx,sessionParams(r, user.ID, hash, expires, "google"))
+		issued,err=issueSession(ctx,q,r,user.ID,hash,"google",staySignedIn)
+		return err
 	})
 	if err != nil {
 		// Account creation, mapping and session are rolled back together.
@@ -269,8 +269,8 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 		return
 	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
-	a.notifySignIn(r.Context(), r, user.Email, "google", issuedAt, created)
-	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"accessToken":token,"tokenType":"Bearer","expiresAt":expires})
+	a.notifySignIn(r.Context(), r, user.Email, "google", issued.CreatedAt.Time, created)
+	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"accessToken":token,"tokenType":"Bearer","expiresAt":issued.ExpiresAt.Time,"session":sessionView(issued,true)})
 }
 
 func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password string) {

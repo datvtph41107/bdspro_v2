@@ -120,11 +120,16 @@ done
 check session_rollback_legacy
 migration up 4
 check session_rollback_restored
+migration up 2
+check session_policy_rollback_seed
+migration down 1
+check session_policy_rollback_legacy
 migration up 1
+check session_policy_rollback_restored
 # Remove all lab data via a full schema rollback before HTTP tests.
 echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
-migration down 14
-migration up 14
+migration down 15
+migration up 15
 check identity_constraints
 check session_constraints
 check reauthentication_constraints

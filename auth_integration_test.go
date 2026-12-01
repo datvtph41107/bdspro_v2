@@ -72,8 +72,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=14 || dirty {
-		t.Fatal("expected clean schema version 14")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=15 || dirty {
+		t.Fatal("expected clean schema version 15")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -122,7 +122,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 		// Bypass only Google's network exchange. The actual local Google
 		// identity transaction and session issuance still run.
 		w:=httptest.NewRecorder()
-		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),profile)
+		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),profile,true)
 		var body map[string]any
 		_ = json.Unmarshal(w.Body.Bytes(),&body)
 		return gateResponse{code:w.Code,body:body}
@@ -192,7 +192,35 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT password_hash='' AND octet_length(code_mac)=0 AND link_hash IS NULL AND verified_user_id IS NOT NULL FROM email_verifications WHERE email=$1",email).Scan(&cleared);err!=nil || !cleared { t.Fatal("completed proof retains secrets") }
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",email).Scan(&count);err!=nil || count!=1 { t.Fatal("duplicate account invariant") }
 	gateExpect(t,post("auth/register","",map[string]string{"email":email,"displayName":"Duplicate","password":gatePassword}),409,"email_already_exists")
-	tokenA,tokenB:=login(email,gatePassword),login(email,gatePassword)
+	tokenA:=login(email,gatePassword)
+	remembered:=post("auth/login","",map[string]any{"email":email,"password":gatePassword,"staySignedIn":true})
+	gateExpect(t,remembered,200,"")
+	tokenB:=gateString(t,remembered.body,"accessToken")
+	assertPolicy:=func(token,mode string,absolute,idle int) {
+		t.Helper()
+		h,_:=tokenHash(token)
+		var matches bool
+		if err:=pool.QueryRow(ctx,"SELECT session_mode=$2 AND EXTRACT(EPOCH FROM (expires_at-created_at))=$3 AND EXTRACT(EPOCH FROM (idle_expires_at-last_seen_at))=$4 FROM sessions WHERE token_hash=$1",h,mode,absolute,idle).Scan(&matches);err!=nil || !matches { t.Fatal("incorrect stored session policy") }
+		status:=get("auth/session",token)
+		gateExpect(t,status,200,"active")
+		fields,ok:=status.body["session"].(map[string]any)
+		if !ok || fields["mode"]!=mode { t.Fatal("missing effective session mode") }
+	}
+	assertPolicy(tokenA,"short",43200,1800)
+	assertPolicy(tokenB,"remembered",604800,86400)
+	// Status reads must not renew idle. Real activity renews only within cap.
+	shortHash,_:=tokenHash(tokenA)
+	exec("UPDATE sessions SET last_seen_at=statement_timestamp()-interval '2 minutes',idle_expires_at=statement_timestamp()+interval '28 minutes' WHERE token_hash=$1",shortHash)
+	var before,after time.Time
+	if err:=pool.QueryRow(ctx,"SELECT idle_expires_at FROM sessions WHERE token_hash=$1",shortHash).Scan(&before);err!=nil { t.Fatal("read idle deadline") }
+	gateExpect(t,get("auth/session",tokenA),200,"active")
+	if err:=pool.QueryRow(ctx,"SELECT idle_expires_at FROM sessions WHERE token_hash=$1",shortHash).Scan(&after);err!=nil || !after.Equal(before) { t.Fatal("status renewed session") }
+	gateExpect(t,post("auth/session/activity",tokenA,nil),200,"activity_recorded")
+	if err:=pool.QueryRow(ctx,"SELECT idle_expires_at FROM sessions WHERE token_hash=$1",shortHash).Scan(&after);err!=nil || !after.After(before) { t.Fatal("activity did not renew idle") }
+	exec("UPDATE sessions SET expires_at=statement_timestamp()+interval '10 minutes',idle_expires_at=statement_timestamp()+interval '9 minutes',last_seen_at=statement_timestamp()-interval '2 minutes' WHERE token_hash=$1",shortHash)
+	gateExpect(t,post("auth/session/activity",tokenA,nil),200,"activity_recorded")
+	var bounded bool
+	if err:=pool.QueryRow(ctx,"SELECT idle_expires_at=expires_at FROM sessions WHERE token_hash=$1",shortHash).Scan(&bounded);err!=nil || !bounded { t.Fatal("activity exceeded absolute deadline") }
 	id:=me(tokenA)
 	if me(tokenB)!=id { t.Fatal("identity changed between logins") }
 
@@ -201,6 +229,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,g,200,"")
 	googleToken:=gateString(t,g.body,"accessToken")
 	googleID:=me(googleToken)
+	assertPolicy(googleToken,"remembered",604800,86400)
 	if googleID==id { t.Fatal("account isolation failed") }
 	gateExpect(t,post("auth/reauth",googleToken,map[string]string{"purpose":"unlink_google","currentPassword":gatePassword}),409,"password_not_set")
 
@@ -288,6 +317,20 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	exec("UPDATE sessions SET idle_expires_at=statement_timestamp()-interval '1 second' WHERE token_hash=$1",hashA)
 	invalid(tokenA,"idle_timeout")
 	gateExpect(t,post("auth/session/activity",tokenA,nil),401,"invalid_session")
+	// OAuth request mode is stored before redirect; callback consumes it once.
+	// No provider request is made here.
+	a.google.ClientID="synthetic-client"
+	a.google.RedirectURI="http://localhost:3000/auth/google/callback"
+	for _,stay:=range []bool{false,true} {
+		res:=post("auth/google/start","",map[string]any{"intent":"login","staySignedIn":stay})
+		gateExpect(t,res,200,"")
+		redirect,err:=url.Parse(gateString(t,res.body,"authorizationUrl"))
+		if err!=nil { t.Fatal("invalid OAuth authorization URL") }
+		stateHash,ok:=tokenHash(redirect.Query().Get("state"))
+		if !ok { t.Fatal("invalid OAuth state") }
+		var stored bool
+		if err:=pool.QueryRow(ctx,"SELECT stay_signed_in FROM google_oauth_requests WHERE state_hash=$1",stateHash).Scan(&stored);err!=nil || stored!=stay { t.Fatal("OAuth request lost session preference") }
+	}
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 

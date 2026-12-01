@@ -32,7 +32,6 @@ const (
 	registrationVerificationTTL = 10 * time.Minute
 	registrationReceiptTTL = 24 * time.Hour
 	resendInterval = time.Minute
-	sessionTTL = 7 * 24 * time.Hour
 	maxCodeAttempts = 5
 	registrationCodeDigits = 6
 	emailChangeCodeDigits = 8
@@ -83,6 +82,7 @@ type registerRequest struct {
 type loginRequest struct {
 	Email string `json:"email"`
 	Password string `json:"password"`
+	StaySignedIn bool `json:"staySignedIn"`
 }
 
 type proofRequest struct {
@@ -485,8 +485,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	hash,_ := tokenHash(token)
 	var result userResponse
 	status := http.StatusUnauthorized
-	issuedAt := time.Now()
-	expires := issuedAt.Add(sessionTTL)
+	var issued db.Session
 	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
 		user,err := db.New(tx).GetUserByEmail(ctx,req.Email)
 		if errors.Is(err,pgx.ErrNoRows) {
@@ -507,9 +506,8 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusForbidden
 			return nil
 		}
-		if err := db.New(tx).CreateSession(ctx, sessionParams(r, user.ID, hash, expires, "password")); err != nil {
-			return err
-		}
+		issued, err = issueSession(ctx, db.New(tx), r, user.ID, hash, "password", req.StaySignedIn)
+		if err != nil { return err }
 		result = toUserResponse(user)
 		status = http.StatusOK
 		return nil
@@ -526,8 +524,8 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	a.notifySignIn(r.Context(), r, result.Email, "password", issuedAt, false)
-	authJSON(w,status,map[string]any{"user":result,"accessToken":token,"tokenType":"Bearer","expiresAt":expires})
+	a.notifySignIn(r.Context(), r, result.Email, "password", issued.CreatedAt.Time, false)
+	authJSON(w,status,map[string]any{"user":result,"accessToken":token,"tokenType":"Bearer","expiresAt":issued.ExpiresAt.Time,"session":sessionView(issued,true)})
 }
 
 func bearerHash(r *http.Request) ([]byte,bool) {

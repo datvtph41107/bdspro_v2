@@ -51,6 +51,6 @@ export const auth = {
   revokeSession: (id, token) => api('/api/v1/me/sessions/' + encodeURIComponent(id), { method: 'DELETE', token }),
   revokeOthers: token => api('/api/v1/me/sessions/revoke-others', { method: 'POST', token }),
   revokeAll: token => api('/api/v1/me/sessions/revoke-all', { method: 'POST', token }),
-  googleStart: (intent, token) => post('/google/start', { intent }, token),
+  googleStart: (intent, token, staySignedIn = false) => post('/google/start', { intent, staySignedIn }, token),
   googleComplete: (body, token) => post('/google/complete', body, token),
 };
