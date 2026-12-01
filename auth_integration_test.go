@@ -72,8 +72,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=13 || dirty {
-		t.Fatal("expected clean schema version 13")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=14 || dirty {
+		t.Fatal("expected clean schema version 14")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -158,13 +158,21 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code}),400,"invalid_or_expired_code")
 	// Use a known six-digit fixture for the concurrent verification test below.
 	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
-	// Both requests use the real router and database transactions.
+	// Seed a known mailbox link capability; SMTP is deliberately disabled.
+	linkToken,err:=newToken()
+	if err!=nil { t.Fatal("fixture link generation") }
+	linkHash,_:=tokenHash(linkToken)
+	exec("UPDATE email_verifications SET link_hash=$1 WHERE email=$2",linkHash,email)
+	linkBody:=map[string]string{"email":email,"browserToken":browser,"linkToken":linkToken}
+	gateExpect(t,post("auth/register/status","",resendBody),200,"verification_required")
+	gateExpect(t,post("auth/register/verify/link","",map[string]string{"email":email,"browserToken":otherBrowser,"linkToken":linkToken}),400,"invalid_or_expired_verification_link")
+	// Code and link race through the same transaction; only one creates user.
 	proof:=map[string]string{"email":email,"browserToken":browser,"code":code}
 	var wg sync.WaitGroup
 	results:=make(chan gateResponse,2)
 	for i:=0;i<2;i++ {
 		wg.Add(1)
-		go func(){ defer wg.Done(); results<-post("auth/register/verify","",proof) }()
+		go func(i int){ defer wg.Done(); if i==0 { results<-post("auth/register/verify","",proof) } else { results<-post("auth/register/verify/link","",linkBody) } }(i)
 	}
 	wg.Wait()
 	close(results)
@@ -173,6 +181,12 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 		switch res.code { case 201: success++; case 400: rejected++; default: t.Fatalf("unexpected concurrent verify HTTP %d",res.code) }
 	}
 	if success!=1 || rejected!=1 { t.Fatal("concurrent registration did not have exactly one winner") }
+	gateExpect(t,post("auth/register/status","",resendBody),200,"account_verified")
+	gateExpect(t,post("auth/register/status","",map[string]string{"email":email,"browserToken":otherBrowser}),400,"invalid_challenge")
+	gateExpect(t,post("auth/register/verify/link","",linkBody),400,"invalid_or_expired_verification_link")
+	gateExpect(t,post("auth/register/verify","",proof),400,"invalid_or_expired_code")
+	var cleared bool
+	if err:=pool.QueryRow(ctx,"SELECT password_hash='' AND octet_length(code_mac)=0 AND link_hash IS NULL AND verified_user_id IS NOT NULL FROM email_verifications WHERE email=$1",email).Scan(&cleared);err!=nil || !cleared { t.Fatal("completed proof retains secrets") }
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",email).Scan(&count);err!=nil || count!=1 { t.Fatal("duplicate account invariant") }
 	gateExpect(t,post("auth/register","",map[string]string{"email":email,"displayName":"Duplicate","password":gatePassword}),409,"email_already_exists")
 	tokenA,tokenB:=login(email,gatePassword),login(email,gatePassword)

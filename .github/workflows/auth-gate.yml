@@ -55,6 +55,33 @@ jobs:
           go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
           printf '%s\n' "$GOBIN" >> "$GITHUB_PATH"
 
+      - name: Export candidate bindings if generated source changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          lab="$(mktemp -d)"
+          trap 'rm -rf -- "$lab"' EXIT
+          git archive HEAD | tar -x -C "$lab"
+          cd "$lab"
+          mv db/sqlc "$lab/committed"
+          sqlc generate
+          if ! diff -qr "$lab/committed" db/sqlc; then
+            out="$RUNNER_TEMP/auth-gate-candidate"
+            mkdir -p "$out/sqlc"
+            cp db/sqlc/*.go "$out/sqlc/"
+            printf '%s\n' "$GITHUB_SHA" > "$out/HEAD"
+            sqlc version > "$out/SQLC_VERSION"
+            (cd "$out/sqlc" && sha256sum -- *.go) > "$out/SHA256SUMS"
+          fi
+
+      - name: Upload unverified SQLC candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sqlc-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/auth-gate-candidate/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Run existing integration gate
         shell: bash
         env:

@@ -135,6 +135,8 @@ func newRouter(auth *authService, ready http.HandlerFunc) *http.ServeMux {
 	)
 
 	mux.HandleFunc("POST /api/v1/auth/register/verify", auth.verifyRegistration)
+	mux.HandleFunc("POST /api/v1/auth/register/verify/link", auth.verifyRegistrationLink)
+	mux.HandleFunc("POST /api/v1/auth/register/status", auth.registrationStatus)
 	mux.HandleFunc("POST /api/v1/auth/register/resend", auth.resendRegistration)
 	mux.HandleFunc("POST /api/v1/auth/password/forgot", auth.forgotPasswordLink)
 	mux.HandleFunc("POST /api/v1/auth/password/reset", auth.resetPassword)

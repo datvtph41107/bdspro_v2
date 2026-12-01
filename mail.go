@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"mime"
 	"mime/quotedprintable"
+	"mime/multipart"
+	"net/textproto"
 	"net"
 	"net/mail"
 	"net/smtp"
@@ -17,6 +19,7 @@ type mailMessage struct {
 	To      string
 	Subject string
 	Body    string
+	HTML    string
 }
 
 type mailer struct {
@@ -101,22 +104,26 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 	header := "From: " + m.cfg.From + "\r\n" +
 		"To: " + recipient.Address + "\r\n" +
 		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject) + "\r\n" +
-		"MIME-Version: 1.0\r\n" +
-		"Content-Type: text/plain; charset=UTF-8\r\n" +
-		"Content-Transfer-Encoding: quoted-printable\r\n\r\n"
-
-	if _, err := writer.Write([]byte(header)); err != nil {
-		return fmt.Errorf("write email header: %w", err)
-	}
-
-	body := quotedprintable.NewWriter(writer)
-
-	if _, err := body.Write([]byte(msg.Body)); err != nil {
-		return fmt.Errorf("write email body: %w", err)
-	}
-
-	if err := body.Close(); err != nil {
-		return fmt.Errorf("encode email body: %w", err)
+		"MIME-Version: 1.0\r\n"
+	if msg.HTML == "" {
+		if _,err:=writer.Write([]byte(header+"Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"));err!=nil { return fmt.Errorf("write email header: %w",err) }
+		body:=quotedprintable.NewWriter(writer)
+		if _,err:=body.Write([]byte(msg.Body));err!=nil { return fmt.Errorf("write email body: %w",err) }
+		if err:=body.Close();err!=nil { return fmt.Errorf("encode email body: %w",err) }
+	} else {
+		multi:=multipart.NewWriter(writer)
+		if _,err:=writer.Write([]byte(header+"Content-Type: multipart/alternative; boundary=\""+multi.Boundary()+"\"\r\n\r\n"));err!=nil { return fmt.Errorf("write email header: %w",err) }
+		for _,part:=range []struct{kind,body string}{{"text/plain",msg.Body},{"text/html",msg.HTML}} {
+			h:=make(textproto.MIMEHeader)
+			h.Set("Content-Type",part.kind+"; charset=UTF-8")
+			h.Set("Content-Transfer-Encoding","quoted-printable")
+			w,err:=multi.CreatePart(h)
+			if err!=nil { return fmt.Errorf("create email part: %w",err) }
+			encoded:=quotedprintable.NewWriter(w)
+			if _,err:=encoded.Write([]byte(part.body));err!=nil { return fmt.Errorf("write email part: %w",err) }
+			if err:=encoded.Close();err!=nil { return fmt.Errorf("encode email part: %w",err) }
+		}
+		if err:=multi.Close();err!=nil { return fmt.Errorf("close email parts: %w",err) }
 	}
 
 	if err := writer.Close(); err != nil {

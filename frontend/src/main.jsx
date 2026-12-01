@@ -39,6 +39,23 @@ function readResetLink() {
 
 const initialResetLink = readResetLink();
 
+const REGISTRATION = 'bdspro.local.registration.';
+function registrationKey(email) { return REGISTRATION + email.trim().toLowerCase(); }
+function pendingRegistration(email) {
+  try {
+    const v = JSON.parse(localStorage.getItem(registrationKey(email)) || 'null');
+    if (v?.email === email && typeof v.browserToken === 'string' && Date.now() < v.until) return v;
+  } catch {}
+  return null;
+}
+function readRegistrationLink() {
+  if (location.pathname !== '/auth/register/verify') return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', '/');
+  return { email: (params.get('email') || '').trim().toLowerCase(), token: params.get('token') || '' };
+}
+const initialRegistrationLink = readRegistrationLink();
+
 const legacyDiscarded = discardLegacy();
 
 const sessionReasons = {
@@ -61,6 +78,7 @@ const errors = {
   email_already_exists: 'Email đã có tài khoản. Hãy đăng nhập hoặc khôi phục mật khẩu.',
   invalid_credentials: 'Thông tin đăng nhập không hợp lệ. Nếu đăng ký Google, hãy thiết lập mật khẩu trước.',
   invalid_or_expired_code: 'OTP sai, hết hạn, đã dùng hoặc không thuộc phiên này.',
+  invalid_or_expired_verification_link: 'This verification link is expired, replaced, or does not belong to this browser. Use the latest code in your original registration tab.',
   invalid_challenge: 'Phiên xác minh không hợp lệ. Hãy bắt đầu lại sau thời gian chờ.',
   resend_cooldown: 'Chưa đủ thời gian gửi lại mã.',
   reset_already_verified: 'OTP đã được xác minh. Hoàn tất đặt mật khẩu hoặc bắt đầu lại khi proof hết hạn.',
@@ -104,11 +122,11 @@ function readCallback() {
 const initialCallback = readCallback();
 // A recovery link is independent of the account selected in this tab.
 // Keep other credentials in the registry; do not sign them out.
-if (initialResetLink || initialCallback?.intent === 'login') selectRecord(null);
+if (initialResetLink || initialRegistrationLink || initialCallback?.intent === 'login') selectRecord(null);
 const initialRecord = selectedRecord();
 
 function App() {
-  const [page, setPage] = useState(initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
+  const [page, setPage] = useState(initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
   const session = selection?.token || '';
@@ -122,7 +140,7 @@ function App() {
   const inFlight = useRef(false);
   const lastActivity = useRef(0);
   const [user, setUser] = useState(null);
-  const [email, setEmail] = useState(initialResetLink?.email || '');
+  const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -135,6 +153,7 @@ function App() {
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
+  const [registrationLinkToken, setRegistrationLinkToken] = useState(initialRegistrationLink?.token || '');
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
   const [occupation, setOccupation] = useState('');
@@ -322,6 +341,10 @@ function App() {
     });
   }, []);
 
+  useEffect(() => {
+    if (initialRegistrationLink) void verifyRegistrationLink();
+  }, []);
+
   // Handle the OAuth login callback once. No StrictMode double invocation.
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
@@ -428,7 +451,7 @@ function App() {
     });
   }
   function clearProof() {
-    setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setOldEmailCode(''); setNewEmailCode(''); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
+    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setOldEmailCode(''); setNewEmailCode(''); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
   }
   function navigate(next) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next);
@@ -470,10 +493,41 @@ function App() {
     location.assign(url.href);
   }
   function beginRegistration(data, address) {
-    setChallenge({ email: address, browserToken: data.browserToken });
+    const pending = { email: address, browserToken: data.browserToken, until: Date.now() + 24 * 60 * 60 * 1000 };
+    try { localStorage.setItem(registrationKey(address), JSON.stringify(pending)); } catch {}
+    setChallenge(pending);
     setCode(''); setPassword(''); cooldown(data.retryAfter || 60);
     setPage('register-code');
     setNotice('Check your inbox for the verification code.');
+  }
+  function finishRegistration(address) {
+    setEmail(address);
+    setCode('');
+    setRegistrationLinkToken('');
+    setPage('register-verified');
+    setNotice('Your account has been successfully verified.');
+  }
+  async function checkRegistration() {
+    await perform(async () => {
+      if (!challenge) throw new Error('invalid_challenge');
+      const result = await auth.registrationStatus(proof());
+      if (result.status === 'account_verified') finishRegistration(challenge.email);
+      else setNotice('Your account is not verified yet. Enter the latest code or open the verification link.');
+    });
+  }
+  async function verifyRegistrationLink() {
+    await perform(async () => {
+      const pending = pendingRegistration(email);
+      if (!pending || !registrationLinkToken) throw new Error('invalid_or_expired_verification_link');
+      const payload = { email: pending.email, browserToken: pending.browserToken };
+      // A previously completed attempt can show the same success page,
+      // but the old link is never consumed again and never issues a session.
+      const status = await auth.registrationStatus(payload);
+      if (status.status !== 'account_verified') {
+        await auth.verifyRegistrationLink({ ...payload, linkToken: registrationLinkToken });
+      }
+      finishRegistration(pending.email);
+    });
   }
   async function submit(event) {
     event.preventDefault();
@@ -566,7 +620,7 @@ function App() {
         break;
       case 'register-code':
         await auth.verifyRegistration({ ...proof(), code });
-        setEmail(challenge.email); clearProof(); setPage('login'); setNotice('Account created. Sign in to continue.');
+        finishRegistration(challenge.email);
         break;
       case 'reset-link': {
         const resetEmail = email;
@@ -649,6 +703,8 @@ function App() {
     register: ['Create BDSPro account', ''],
     forgot: ['Reset your password', 'Enter your email address and we will send you a link to reset your password.'],
     'register-code': ['Verify your account', ''],
+    'register-link': ['Verify your email', 'Opening the verification link in your registration browser.'],
+    'register-verified': ['Account successfully verified!', 'Sign in to continue using BDSPro.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
     sessions: ['Active sessions', ''],
@@ -708,6 +764,10 @@ function App() {
               </div>)}
               <button type="button" className="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</button>
             </div>
+          ) : page === 'register-link' ? (
+            <div className="stack"><p>{email}</p><button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
+          ) : page === 'register-verified' ? (
+            <div className="stack"><p role="status">✓ Your email has been verified.</p><button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</button></div>
           ) : page === 'email-sent' ? (
             <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p><a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a><button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
@@ -771,7 +831,7 @@ function App() {
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
               <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
-                <button className="secondary" type="button" disabled={busy} onClick={() => { const address = challenge?.email; navigate('login'); setEmail(address || ''); setNotice('Sign in using your account credentials. Your email must already be verified.'); }}>I've Verified My Account</button>
+                <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
                 <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>
                 <button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</button>

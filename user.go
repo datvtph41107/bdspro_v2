@@ -29,6 +29,8 @@ import (
 
 const (
 	codeTTL = 5 * time.Minute
+	registrationVerificationTTL = 10 * time.Minute
+	registrationReceiptTTL = 24 * time.Hour
 	resendInterval = time.Minute
 	sessionTTL = 7 * 24 * time.Hour
 	maxCodeAttempts = 5
@@ -322,6 +324,9 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		authFailure(w, "registration code", err)
 		return
 	}
+	linkToken, err := newToken()
+	if err != nil { authFailure(w, "registration link token", err); return }
+	linkHash, _ := tokenHash(linkToken)
 	status := http.StatusAccepted
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := db.New(tx).GetUserByEmail(ctx, req.Email)
@@ -346,7 +351,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		}
 		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
 			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password,
-			BrowserHash: browserHash, CodeMac: a.codeMAC("register", req.Email, code, browserHash), ExpiresAt: dbTime(time.Now().Add(codeTTL)),
+			BrowserHash: browserHash, CodeMac: a.codeMAC("register", req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
 		})
 	})
 	if err != nil {
@@ -366,7 +371,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, status, "resend_cooldown")
 		return
 	}
-	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Verify your account"); err != nil {
+	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
 		log.Print("registration email delivery failed")
 		authJSON(w, http.StatusServiceUnavailable, map[string]string{"status":"delivery_failed", "browserToken":browser})
 		return
@@ -398,6 +403,9 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		authFailure(w, "new code", err)
 		return
 	}
+	linkToken, err := newToken()
+	if err != nil { authFailure(w, "registration link token", err); return }
+	linkHash, _ := tokenHash(linkToken)
 	status := http.StatusAccepted
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
 		q := db.New(tx)
@@ -409,7 +417,7 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			return err
 		}
-		if !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= 24*time.Hour {
+		if v.VerifiedUserID.Valid || !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= 24*time.Hour {
 			status = http.StatusBadRequest
 			return nil
 		}
@@ -424,7 +432,7 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 			if err != nil { return err }
 			mac = a.codeMAC("register", req.Email, code, browser)
 		}
-		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, ExpiresAt: dbTime(time.Now().Add(codeTTL))})
+		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))})
 	})
 	if err != nil {
 		authFailure(w, "resend registration", err)
@@ -439,7 +447,7 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		writeStatus(w, status, "invalid_challenge")
 		return
 	}
-	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Verify your account"); err != nil {
+	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
 		log.Print("registration resend delivery failed")
 		w.Header().Set("Retry-After", "60")
 		writeStatus(w, http.StatusServiceUnavailable, "delivery_failed")
@@ -451,60 +459,8 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request) {
 	var req proofRequest
 	browser, ok := a.readProof(w, r, &req, "register_verify", true)
-	if !ok {
-		return
-	}
-	var result userResponse
-	verified := false
-	err := a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
-		q := db.New(tx)
-		v, err := q.GetEmailVerification(ctx, req.Email)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if !hmac.Equal(v.BrowserHash,browser) || !time.Now().Before(v.ExpiresAt.Time) || v.Attempts >= maxCodeAttempts {
-			return nil
-		}
-		if !hmac.Equal(v.CodeMac,a.codeMAC("register",req.Email,req.Code,browser)) {
-			return q.IncrementEmailVerificationAttempts(ctx, req.Email) // commit the failed attempt
-		}
-		_, err = q.GetUserByEmail(ctx,req.Email)
-		if err == nil {
-			return nil
-		}
-		if !errors.Is(err,pgx.ErrNoRows) {
-			return err
-		}
-		user, err := q.CreateVerifiedUser(ctx, db.CreateVerifiedUserParams{DisplayName: v.DisplayName, Email: req.Email, PasswordHash: pgtype.Text{String:v.PasswordHash, Valid:true}})
-		if err != nil {
-			return err
-		}
-		if err = q.DeleteEmailVerification(ctx, req.Email); err != nil {
-			return err
-		}
-		result = toUserResponse(user)
-		verified = true
-		return nil
-	})
-	if err != nil {
-		// The transaction has rolled back. Do not activate a password on
-		// an account created by another registration path.
-		if violatesUniqueConstraint(err, "users_email_unique") {
-			writeStatus(w, http.StatusBadRequest, "invalid_or_expired_code")
-			return
-		}
-		authFailure(w,"verify registration",err)
-		return
-	}
-	if !verified {
-		writeStatus(w,http.StatusBadRequest,"invalid_or_expired_code")
-		return
-	}
-	a.notifyWelcome(r.Context(), result.Email)
-	authJSON(w,http.StatusCreated,result)
+	if !ok { return }
+	a.completeRegistration(w, r, req.Email, browser, req.Code, nil)
 }
 
 func (a *authService) login(w http.ResponseWriter, r *http.Request) {
