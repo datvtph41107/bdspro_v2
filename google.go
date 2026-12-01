@@ -53,9 +53,13 @@ func (a *authService) googleStart(w http.ResponseWriter, r *http.Request) {
 		var ok bool
 		sessionHash,ok = bearerHash(r)
 		if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
-		_,err := q.GetSessionUser(ctx,sessionHash)
+		user,err := q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 		if err != nil { authFailure(w,"google link session",err); return }
+		if !user.PasswordHash.Valid { writeStatus(w,http.StatusConflict,"password_not_set"); return }
+		_,err = q.GetUserOAuthAccount(ctx,db.GetUserOAuthAccountParams{UserID:user.ID,Provider:googleProvider})
+		if err == nil { writeStatus(w,http.StatusConflict,"google_already_linked"); return }
+		if !errors.Is(err,pgx.ErrNoRows) { authFailure(w,"google link lookup",err); return }
 	}
 	state,err := newToken()
 	if err != nil { authFailure(w,"google state",err); return }
@@ -268,6 +272,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password string) {
 	status := http.StatusOK
 	message := "google_linked"
+	var email string
 	err := a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
 		user,err := q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
@@ -277,9 +282,10 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		user,err = q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err != nil { return err }
-		linked,err := q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
+		_,err = q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
 		if err == nil {
-			if linked.UserID!=user.ID { status,message=http.StatusConflict,"google_already_linked" }
+			// No automatic merge or silent success for a stale link flow.
+			status,message=http.StatusConflict,"google_already_linked"
 			return nil
 		}
 		if !errors.Is(err,pgx.ErrNoRows) { return err }
@@ -294,7 +300,10 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		if !user.PasswordHash.Valid || !verifyPassword(password,user.PasswordHash.String) {
 			status,message=http.StatusUnauthorized,"invalid_credentials"; return nil
 		}
-		return q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub})
+		if err := q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub}); err != nil { return err }
+		if err := invalidateSignInChange(ctx,q,user.ID,"google_linked"); err != nil { return err }
+		email=user.Email
+		return nil
 	})
 	if err != nil {
 		if violatesUniqueConstraint(err, "user_oauth_accounts_subject_unique") ||
@@ -305,7 +314,9 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		authFailure(w,"google link",err)
 		return
 	}
-	writeStatus(w,status,message)
+	if status != http.StatusOK { writeStatus(w,status,message); return }
+	a.notifySignInChange(r.Context(),email,"Google sign-in was connected to your BDSPro account.")
+	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true})
 }
 
 func googleSource(r *http.Request) string {

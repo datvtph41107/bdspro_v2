@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { api, auth } from './api.js';
 import './style.css';
 import ActiveSessions from './ActiveSessions.jsx';
+import SignInMethods from './SignInMethods.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 const OAUTH = 'bdspro.local.google';
@@ -46,6 +47,8 @@ const sessionReasons = {
   revoked_by_user: 'This session was revoked.',
   password_reset: 'Your password was reset. Sign in again.',
   password_changed: 'Your password was changed. Sign in again.',
+  google_linked: 'Google sign-in was connected. Sign in again.',
+  google_unlinked: 'Google sign-in was disconnected. Sign in with your BDSPro password.',
   email_changed: 'Your email address was changed. Sign in with your updated address.' ,
   idle_timeout: 'Your session timed out due to inactivity.',
   absolute_timeout: 'Your session has reached its maximum lifetime.',
@@ -74,6 +77,8 @@ const errors = {
   account_link_required: 'Email này đã có tài khoản. Đăng nhập bằng mật khẩu rồi liên kết Google.',
   google_email_mismatch: 'Email Google không khớp email tài khoản.',
   google_already_linked: 'Tài khoản Google đã được liên kết.',
+  google_not_linked: 'Google is no longer connected to this account.',
+  last_sign_in_method: 'Set a BDSPro password before disconnecting your only sign-in method.',
   email_verification_required: 'Google không có email đủ điều kiện; hãy đăng ký email trước.',
   google_authentication_failed: 'Google từ chối xác thực. Hãy bắt đầu lại.',
   invalid_or_expired_google_state: 'Phiên Google đã hết hạn hoặc được sử dụng.',
@@ -111,6 +116,7 @@ function App() {
   pageRef.current = page;
   const [available, setAvailable] = useState(records);
   const [activeSessions, setActiveSessions] = useState(null);
+  const [methods, setMethods] = useState(null);
   const [expired, setExpired] = useState(null);
   const [connection, setConnection] = useState('online');
   const inFlight = useRef(false);
@@ -163,6 +169,7 @@ function App() {
     setDisplayName('');
     setOccupation('');
     setActiveSessions(null);
+    setMethods(null);
     setConnection('online');
     lastActivity.current = 0;
     setPage(nextPage);
@@ -291,7 +298,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-verify'].includes(pageRef.current)) return;
+          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-verify','sign-in-methods','unlink-google'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -373,6 +380,25 @@ function App() {
     choose(null, 'login');
     setEmail('');
     navigate('login');
+  }
+
+  async function loadMethods() {
+    const record = selectedRef.current;
+    if (!record) return;
+    const data = await auth.signInMethods(record.token);
+    if (selectedRef.current?.token === record.token) setMethods(data);
+  }
+
+  async function signInMethodChanged(record, reason) {
+    forgetInvalid(record, reason);
+    publishSessionChange();
+    await verifyCandidates();
+    if (selectedRef.current?.token === record.token || !selectedRef.current) {
+      setExpired(null);
+      choose(null, reason === 'google_linked' ? 'google-linked' : 'google-unlinked');
+      setEmail(record.user.email);
+      clearProof();
+    }
   }
 
   async function loadSessions() {
@@ -567,16 +593,29 @@ function App() {
         setEmail(resetEmail); navigate('reset-success');
         break;
       }
-      case 'google-link':
-        if (!callback || !session) throw new Error('Phiên liên kết không hợp lệ.');
+      case 'google-link': {
+        const record = selectedRef.current;
+        if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
         try {
-          await auth.googleComplete(googleBody(callback, password), session);
-          setNotice('Đã liên kết Google với tài khoản hiện tại.');
+          await auth.googleComplete(googleBody(callback, password), record.token);
+          await signInMethodChanged(record, 'google_linked');
         } finally {
           setCallback(null); setPassword('');
-          if (selectedRef.current?.token === session) setPage('account');
+          if (selectedRef.current?.token === record.token) setPage('account');
         }
         break;
+      }
+      case 'unlink-google': {
+        const record = selectedRef.current;
+        if (!record) throw new Error('invalid_session');
+        try {
+          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword }, record.token);
+          if (selectedRef.current?.token !== record.token) break;
+          await auth.unlinkGoogle({ reauthToken: proof.reauthToken }, record.token);
+          await signInMethodChanged(record, 'google_unlinked');
+        } finally { setCurrentPassword(''); }
+        break;
+      }
       default: break;
       }
     });
@@ -623,6 +662,10 @@ function App() {
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
     sessions: ['Active sessions', ''],
+    'sign-in-methods': ['Sign-in methods', 'Manage how you sign in to BDSPro.'],
+    'unlink-google': ['Disconnect Google', 'Verify your current BDSPro password. All existing sessions will end.'],
+    'google-linked': ['Google is connected!', 'Sign in again with your password or connected Google account.'],
+    'google-unlinked': ['Google is disconnected', 'Sign in with your BDSPro email and password.'],
     'change-email': ['Update Email Address', 'Verify your current password and both email addresses. All existing sessions will end after the change.'],
     'change-email-verify': ['Verify email addresses', 'Enter the two separate codes sent to your current and new addresses.'],
     'email-changed': ['Your email address has been updated!', 'Sign in again using your updated email address.'],
@@ -655,6 +698,11 @@ function App() {
           {connection === 'unavailable' && selection && <div className="error" role="status">Cannot verify session right now. Check your connection. This is not a sign-out.</div>}
           {page === 'loading' ? (
             <div className="stack"><p>Checking account information…</p><button className="secondary" disabled={busy} onClick={() => { if (selection) setSelection({ ...selection }); }}>Retry</button><button className="link" disabled={busy} onClick={openAccountChooser}>Switch account</button></div>
+          ) : page === 'sign-in-methods' ? (
+            <SignInMethods methods={methods} busy={busy} refresh={() => perform(loadMethods)}
+              link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
+              password={configured => { if (configured) navigate('change-password'); else { setEmail(user?.email || selection?.user.email || ''); navigate('forgot'); } }}
+              back={() => navigate('account')} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
@@ -672,7 +720,7 @@ function App() {
             </div>
           ) : page === 'email-sent' ? (
             <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p><a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a><button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
-          ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' ? (
+          ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
             <div className="stack"><button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</button></div>
           ) : page === 'account' ? (
             <div className="stack">
@@ -680,7 +728,7 @@ function App() {
               <button disabled={busy || !session} className="secondary" onClick={() => { setActiveSessions(null); navigate('sessions'); void perform(loadSessions); }}>Active sessions</button>
               <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
               <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
-              <button disabled={busy || !session} className="secondary" onClick={() => perform(() => startGoogle('link'))}>Liên kết Google</button>
+              <button disabled={busy || !session} className="secondary" onClick={() => { setMethods(null); navigate('sign-in-methods'); void perform(loadMethods); }}>Sign-in methods</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-email'); else { setEmail(user.email); navigate('forgot'); setNotice('Set a BDSPro password through email recovery before changing your email.'); } }}>Update Email Address</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); navigate('onboarding'); }}>Edit profile</button>
@@ -689,6 +737,11 @@ function App() {
             </div>
           ) : (
             <form onSubmit={submit} className="stack">
+              {page === 'unlink-google' && <>
+                <p className="identity">{user?.email || selection?.user.email}</p>
+                <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <small>This disconnects Google from this BDSPro account, not from your Google Account. Reconnecting requires verified matching email and current BDSPro password.</small>
+              </>}
               {page === 'change-email' && <>
                 <p className="identity">Current email: {user?.email}</p>
                 <label>New email<input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
@@ -723,7 +776,7 @@ function App() {
                 </div>
               ) : ['login','reset-password','reset-link','google-link'].includes(page) && <label>{['reset-password','reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-password','reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-password','reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-password' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
-              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Submit' : ['reset-password','reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Submit' : ['reset-password','reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <><button className="secondary" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã OTP'}</button><a href="http://localhost:8025" target="_blank" rel="noreferrer">Đọc mã trong Mailpit ↗</a><button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge.email); navigate(challenge.kind === 'register' ? 'register' : 'forgot'); }}>Bắt đầu lại yêu cầu</button></>}
               {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
               {page === 'forgot' && <button type="button" className="link" disabled={busy} onClick={() => { setRecoveryMode(v => v === 'link' ? 'otp' : 'link'); setNotice(recoveryMode === 'link' ? 'OTP mode: a code will be emailed instead of a reset link.' : 'Email link mode.'); }}>{recoveryMode === 'link' ? 'Use an email code instead' : 'Use a reset link instead'}</button>}

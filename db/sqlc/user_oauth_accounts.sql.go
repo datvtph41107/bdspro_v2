@@ -57,3 +57,29 @@ func (q *Queries) CreateOAuthAccount(ctx context.Context, arg CreateOAuthAccount
 	return err
 }
 
+type GetSignInMethodsRow struct {
+	HasPassword bool
+	GoogleConnected bool
+}
+
+func (q *Queries) GetSignInMethods(ctx context.Context, tokenHash []byte) (GetSignInMethodsRow, error) {
+	var v GetSignInMethodsRow
+	err := q.db.QueryRow(ctx, `SELECT (u.password_hash IS NOT NULL) AS has_password,
+EXISTS (SELECT 1 FROM user_oauth_accounts o WHERE o.user_id = u.id AND o.provider = 'google') AS google_connected
+FROM users u JOIN active_sessions s ON s.user_id = u.id WHERE s.token_hash = $1`, tokenHash).Scan(&v.HasPassword, &v.GoogleConnected)
+	return v, err
+}
+
+type DeleteGoogleAccountWithPasswordParams struct {
+	ID int64
+	UserID int64
+	ProviderUserID string
+}
+
+func (q *Queries) DeleteGoogleAccountWithPassword(ctx context.Context, arg DeleteGoogleAccountWithPasswordParams) (int64, error) {
+	tag, err := q.db.Exec(ctx, `DELETE FROM user_oauth_accounts o
+WHERE o.id = $1 AND o.user_id = $2 AND o.provider = 'google' AND o.provider_user_id = $3
+AND EXISTS (SELECT 1 FROM users u WHERE u.id = o.user_id AND u.password_hash IS NOT NULL)`,
+		arg.ID, arg.UserID, arg.ProviderUserID)
+	return tag.RowsAffected(), err
+}

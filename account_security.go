@@ -16,6 +16,7 @@ import (
 const (
 	changePasswordPurpose = "change_password"
 	changeEmailPurpose = "change_email"
+	unlinkGooglePurpose = "unlink_google"
 	reauthenticationTTL = 5 * time.Minute
 )
 
@@ -52,7 +53,7 @@ func (a *authService) reauthenticate(w http.ResponseWriter, r *http.Request) {
 		CurrentPassword string `json:"currentPassword"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
-	if (req.Purpose != changePasswordPurpose && req.Purpose != changeEmailPurpose) || req.CurrentPassword == "" || len(req.CurrentPassword)>256 {
+	if (req.Purpose != changePasswordPurpose && req.Purpose != changeEmailPurpose && req.Purpose != unlinkGooglePurpose) || req.CurrentPassword == "" || len(req.CurrentPassword)>256 {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
 		return
 	}
