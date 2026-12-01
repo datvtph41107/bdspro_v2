@@ -146,3 +146,7 @@ Run 46642254831 at 0aa3b1d16626a3f54fd1c2ce59c523d13058a2e6 SUCCESS: migration 2
 ## SEC-05.3d generated synchronization
 
 Run 46643219649 failed at strict generated parity before build or DB. Artifact 15484664968 verified (archive digest, HEAD, SQLC v1.31.1, 15 individual checksums). Exact generated recovery bindings synchronized, subject to all 15 blob checks before ref update. Full migration 22 and integration acceptance pending. Overall 18/34 PASS; no activation, deployment or main change.
+
+## SEC-05.4a/b candidate
+
+CI run 46643732540 at b1486705e4691f97561577265909aa702bbe9141 reports success. Migration 22/recovery acceptance is green; exact job log details require reconciliation in the next checkpoint. Migration 23 introduces intermediate login proofs and shared durable MFA attempt reservation; no runtime activation or auth route. See RQ-IAM-SEC05.md for lock order, deferred provider mutation, invalidation and acceptance boundaries. Generated parity/full gate pending; 18/34 PASS.

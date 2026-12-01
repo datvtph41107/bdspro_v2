@@ -77,8 +77,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=22 || dirty {
-		t.Fatal("expected clean schema version 22")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=23 || dirty {
+		t.Fatal("expected clean schema version 23")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -86,6 +86,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	t.Run("pending TOTP persistence", func(t *testing.T) { testPendingTOTPEnrollment(t, ctx, pool) })
 	t.Run("active TOTP replay persistence", func(t *testing.T) { testActiveTOTPReplay(t, ctx, pool) })
 	t.Run("TOTP recovery persistence", func(t *testing.T) { testTOTPRecoveryPersistence(t, ctx, pool) })
+	t.Run("MFA login proof and budget persistence", func(t *testing.T) { testMFALoginPersistence(t, ctx, pool) })
 	// Deliberately fail SMTP before any network dial. Exercise committed
 	// mutation behavior under delivery failure; delivery itself is NOT tested.
 	a,err:=newAuth(pool,config{

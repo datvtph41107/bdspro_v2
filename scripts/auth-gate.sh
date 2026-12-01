@@ -184,10 +184,27 @@ check recovery_retirement_preserved
 migration up 1
 check mfa_recovery_empty
 check recovery_retirement_preserved
+migration up 1
+check mfa_login_empty
+check mfa_recovery_rollback_seed
+check mfa_login_rollback_seed
+if docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < db/migrations/000023_create_mfa_login_proofs_and_budgets.down.sql >"$lab/mfa-login-downgrade.log" 2>&1; then
+    echo "FAIL: active MFA login downgrade unexpectedly succeeded" >&2
+    exit 1
+fi
+grep -Fq 'MFA login downgrade refused: active credentials exist' "$lab/mfa-login-downgrade.log"
+check mfa_login_rollback_preserved
+check mfa_recovery_rollback_preserved
+check mfa_login_empty
+migration down 1
+check recovery_retirement_preserved
+migration up 1
+check mfa_login_empty
+check recovery_retirement_preserved
 # Remove all lab data via a full schema rollback before HTTP tests.
 echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
-migration down 22
-migration up 22
+migration down 23
+migration up 23
 check identity_constraints
 check session_constraints
 check reauthentication_constraints
@@ -199,6 +216,7 @@ check recovery_retirement_removed
 check mfa_pending_empty
 check mfa_active_empty
 check mfa_recovery_empty
+check mfa_login_empty
 docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
     -c "CREATE TABLE auth_gate_marker (marker text PRIMARY KEY); INSERT INTO auth_gate_marker VALUES ('disposable-auth-gate-v1');" >/dev/null
 export BDS_AUTH_GATE=1
