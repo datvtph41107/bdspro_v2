@@ -1,0 +1,104 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// This test serves the built React application and the real router on one
+// TLS loopback origin. Fixture endpoints exist only in this test binary.
+func TestBrowserAuthGate(t *testing.T) {
+	if os.Getenv("BDS_AUTH_GATE") != "1" || os.Getenv("BDS_BROWSER_GATE") != "1" {
+		t.Skip("requires isolated scripts/auth-gate.sh --browser")
+	}
+	dsn := os.Getenv("BDS_AUTH_GATE_URL")
+	u, err := url.Parse(dsn)
+	if err != nil || u.Scheme != "postgres" || u.Hostname() != "127.0.0.1" || u.Path != "/bdspro_auth_gate" || u.Query().Get("sslmode") != "disable" {
+		t.Fatal("refusing non-lab database")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil { t.Fatal("lab database configuration failed") }
+	defer pool.Close()
+	var marker string
+	if err := pool.QueryRow(ctx,"SELECT marker FROM auth_gate_marker").Scan(&marker); err != nil || marker != "disposable-auth-gate-v1" { t.Fatal("missing disposable marker") }
+	var version int
+	var dirty bool
+	if err := pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty); err != nil || version != 15 || dirty { t.Fatal("expected clean schema version 15") }
+	dist, err := filepath.Abs("frontend/dist")
+	if err != nil { t.Fatal("resolve frontend build") }
+	if _,err := os.Stat(filepath.Join(dist,"index.html")); err != nil { t.Fatal("missing frontend production build") }
+	const emailA = "browser-a@example.invalid"
+	const emailB = "browser-b@example.invalid"
+	const password = "Synthetic browser password 01!"
+	hash,err:=hashPassword(password)
+	if err != nil { t.Fatal("fixture password generation") }
+	for _,email:=range []string{emailA,emailB} {
+		if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$2,$3,statement_timestamp())",email,email,hash); err!=nil { t.Fatal("browser fixture creation failed") }
+	}
+	a,err:=newAuth(pool,config{
+		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
+		SMTP:smtpConfig{TLSMode:"test-disabled",Timeout:time.Second},
+	})
+	if err != nil { t.Fatal("initialize browser lab") }
+	router:=newRouter(a,readyHandler(pool,2*time.Second))
+	files:=http.FileServer(http.Dir(dist))
+	server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/__gate/expire" {
+			// Test-only deterministic idle expiry. No production route or
+			// arbitrary fixture mutation; restricted to browser A/B users.
+			if r.Method!=http.MethodPost || r.Header.Get("Origin")!=a.frontendURL {
+				w.WriteHeader(http.StatusForbidden); return
+			}
+			id,err:=strconv.ParseInt(r.Header.Get("X-BDSPro-Session"),10,64)
+			if err!=nil || id<=0 { w.WriteHeader(http.StatusBadRequest);return }
+			tag,err:=pool.Exec(r.Context(),`UPDATE sessions SET idle_expires_at=LEAST(expires_at,statement_timestamp()-interval '1 second')
+				WHERE id=$1 AND user_id IN (SELECT id FROM users WHERE email IN ($2,$3))
+				AND revoked_at IS NULL`,id,emailA,emailB)
+			if err!=nil || tag.RowsAffected()!=1 { w.WriteHeader(http.StatusConflict);return }
+			w.WriteHeader(http.StatusNoContent);return
+		}
+		if strings.HasPrefix(r.URL.Path,"/api/") || r.URL.Path=="/health" || r.URL.Path=="/ready" {
+			router.ServeHTTP(w,r);return
+		}
+		if strings.HasPrefix(r.URL.Path,"/auth/") { http.ServeFile(w,r,filepath.Join(dist,"index.html"));return }
+		files.ServeHTTP(w,r)
+	}))
+	server.StartTLS()
+	defer server.Close()
+	a.frontendURL=server.URL
+	other:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		w.Header().Set("Content-Type","text/html; charset=utf-8")
+		_,_=w.Write([]byte("<!doctype html><title>Untrusted lab origin</title>"))
+	}))
+	defer other.Close()
+	cmd:=exec.CommandContext(ctx,"node","browser-gate.mjs")
+	cmd.Dir="frontend"
+	// Do not pass the database URL, OTP key or CI credentials to the browser
+	// process. Only paths needed by the pinned local test tooling.
+	cmd.Env=[]string{"PATH="+os.Getenv("PATH"),"HOME="+os.Getenv("HOME"),
+		"BDS_BROWSER_ORIGIN="+server.URL,"BDS_BROWSER_OTHER_ORIGIN="+other.URL}
+	for _,key:=range []string{"PLAYWRIGHT_BROWSERS_PATH","TMPDIR","XDG_CACHE_HOME"} {
+		if value,ok:=os.LookupEnv(key);ok { cmd.Env=append(cmd.Env,key+"="+value) }
+	}
+	out,err:=cmd.CombinedOutput()
+	// Child reports fixed step names, not credentials or browser dumps.
+	for _,line:=range strings.Split(string(out),"\n") {
+		if strings.HasPrefix(line,"PASS: browser ") || strings.HasPrefix(line,"FAIL: browser ") { t.Log(line) }
+	}
+	if err!=nil { t.Fatal("browser integration gate failed; see safe stage diagnostics") }
+	t.Log("Chromium HTTPS loopback browser acceptance completed; SMTP and live Google not exercised")
+}

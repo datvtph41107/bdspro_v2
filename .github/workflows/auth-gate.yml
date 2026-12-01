@@ -87,7 +87,8 @@ jobs:
         env:
           GOTOOLCHAIN: local
           BDS_AUTH_GATE_EXPORT_DIR: ${{ runner.temp }}/auth-gate-generated
-        run: bash scripts/auth-gate.sh full
+          BDS_BROWSER_INSTALL_DEPS: '1'
+        run: bash scripts/auth-gate.sh --browser
 
       - name: Upload tested SQLC bindings
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
