@@ -174,3 +174,7 @@ Fresh step-up accepted in run 46648600020. Enrollment candidate run 46649168747 
 ## SEC-05.5b.3 candidate
 
 Add guarded HTTP activation fault-injection, concurrent confirmation, cancel and expiry checks. No runtime or generated changes. Full acceptance pending. No public enrollment; 18/34 PASS.
+
+## SEC-05.5c candidate
+
+Run 46650176593 verified activation rollback/concurrency (HTTP 1.88s, enrollment 0.34s, Chromium 6.04s). Private recovery regeneration candidate, fresh password/factor and atomic replacement; revoke others and unfinished proofs, preserve authenticator and shared budget. No schema/public routes. Full gate pending; 18/34 PASS.

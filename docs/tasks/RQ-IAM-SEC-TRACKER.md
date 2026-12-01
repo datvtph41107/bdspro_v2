@@ -97,3 +97,7 @@ Fresh MFA step-up PASS in scoped backend gate 46648600020; SEC-05.R01 remains CO
 ## SEC-05.5b.3 candidate
 
 Activation concurrency and rollback tests authored; SEC-05.R01 remains CODE. Full gate before regeneration and disable. No top-level PASS change.
+
+## SEC-05.5c checkpoint
+
+Activation rollback/concurrency PASS in run 46650176593 (private lab). Recovery regeneration runtime CODE; candidate tests and gate pending. SEC-05.R01/R03 remain CODE until lifecycle and UI acceptance. Next disable after green regeneration gate. Overall 18/34 PASS.

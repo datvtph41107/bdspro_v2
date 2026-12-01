@@ -34,6 +34,7 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	lab.HandleFunc("POST /api/v1/me/mfa/enroll/start",a.startTOTPEnrollment)
 	lab.HandleFunc("POST /api/v1/me/mfa/enroll/confirm",a.confirmTOTPEnrollment)
 	lab.HandleFunc("POST /api/v1/me/mfa/enroll/cancel",a.cancelTOTPEnrollment)
+	lab.HandleFunc("POST /api/v1/me/mfa/recovery/regenerate",a.regenerateRecoveryCodes)
 	lab.Handle("/",router)
 	testRouter:=a.sessionTransport(lab)
 	post:=func(path,token string,body any)gateResponse{
@@ -91,7 +92,8 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	// Fail the third recovery INSERT in the actual activation transaction.
 	// This disposable-only trigger is not a migration or runtime test hook.
 	// No tests run in parallel against this guarded database.
-	if _,err:=pool.Exec(ctx,`CREATE FUNCTION auth_gate_fail_recovery_insert() RETURNS trigger LANGUAGE plpgsql AS $gate$
+	installFailure:=func(){
+		if _,err:=pool.Exec(ctx,`CREATE FUNCTION auth_gate_fail_recovery_insert() RETURNS trigger LANGUAGE plpgsql AS $gate$
 	BEGIN
 	    IF (SELECT count(*) FROM totp_recovery_codes WHERE generation=NEW.generation) >= 2 THEN
 	        RAISE EXCEPTION 'auth gate synthetic recovery insertion failure';
@@ -99,13 +101,15 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	    RETURN NEW;
 	END;
 	$gate$`);err!=nil { t.Fatal("create recovery failure fixture function") }
+		if _,err:=pool.Exec(ctx,"CREATE TRIGGER auth_gate_fail_recovery_insert BEFORE INSERT ON totp_recovery_codes FOR EACH ROW EXECUTE FUNCTION auth_gate_fail_recovery_insert()");err!=nil { t.Fatal("create recovery failure fixture trigger") }
+	}
 	dropFailure:=func(){
 		t.Helper()
 		if _,err:=pool.Exec(ctx,"DROP TRIGGER IF EXISTS auth_gate_fail_recovery_insert ON totp_recovery_codes");err!=nil { t.Error("drop recovery failure fixture trigger") }
 		if _,err:=pool.Exec(ctx,"DROP FUNCTION IF EXISTS auth_gate_fail_recovery_insert()");err!=nil { t.Error("drop recovery failure fixture function") }
 	}
 	t.Cleanup(dropFailure)
-	if _,err:=pool.Exec(ctx,"CREATE TRIGGER auth_gate_fail_recovery_insert BEFORE INSERT ON totp_recovery_codes FOR EACH ROW EXECUTE FUNCTION auth_gate_fail_recovery_insert()");err!=nil { t.Fatal("create recovery failure fixture trigger") }
+	installFailure()
 	failed:=confirm(first,gen,totpCode(secret,time.Now().Unix()/totpPeriod))
 	dropFailure()
 	gateExpect(t,failed,500,"internal_error")
@@ -165,4 +169,78 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
 	gateExpect(t,res,202,"mfa_required")
 	t.Log("PASS: enrollment candidate, session/generation binding, activation recovery set, preactivation proof invalidation and other session revocation")
+
+	// Regeneration is also private. The issuing session must prove password
+	// and one existing factor, not merely possession of a session token.
+	regenerate:=func(token,password,factor,value string)gateResponse{
+		return post("me/mfa/recovery/regenerate",token,map[string]string{"currentPassword":password,"factor":factor,"code":value})
+	}
+	gateExpect(t,gateRequest(router,http.MethodPost,"/api/v1/me/mfa/recovery/regenerate",first,map[string]string{"currentPassword":gatePassword}),404,"")
+	gateExpect(t,regenerate("",gatePassword,"recovery",codes[0].(string)),401,"invalid_session")
+	gateExpect(t,regenerate(first,gatePassword,"",""),403,"mfa_required")
+
+	// Create an additional authenticated session and a pending login proof
+	// so successful regeneration can prove that both are invalidated.
+	complete:=func(proof,value string)gateResponse{
+		return post("auth/mfa/complete","",map[string]string{"loginProof":proof,"browserToken":browser,"factor":"recovery","code":value})
+	}
+	res=complete(gateString(t,res.body,"loginProof"),codes[9].(string))
+	gateExpect(t,res,200,"")
+	second:=gateString(t,res.body,"accessToken")
+	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
+	gateExpect(t,res,202,"mfa_required")
+	pendingProof:=gateString(t,res.body,"loginProof")
+	gateExpect(t,regenerate(first,"wrong","recovery",codes[0].(string)),401,"invalid_credentials")
+
+	// Failure after deleting the old set and inserting two new hashes must
+	// restore every unused old code, including the authorizing recovery code.
+	installFailure()
+	failed=regenerate(first,gatePassword,"recovery",codes[0].(string))
+	dropFailure()
+	gateExpect(t,failed,500,"internal_error")
+	if failed.body["recoveryCodes"]!=nil { t.Fatal("failed regeneration exposed codes") }
+	for i,raw:=range codes {
+		h,_:=recoveryCodeHash(raw.(string))
+		var found bool
+		if err:=pool.QueryRow(ctx,"SELECT EXISTS(SELECT 1 FROM totp_recovery_codes WHERE generation=$1 AND code_hash=$2)",credential.Generation,h[:]).Scan(&found);err!=nil||found!=(i!=9) { t.Fatal("regeneration rollback did not preserve old set") }
+	}
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",second,nil),200,"")
+	t.Log("PASS: failed regeneration preserved old hashes, authorizing recovery factor and sessions")
+	res=regenerate(first,gatePassword,"recovery",codes[0].(string))
+	gateExpect(t,res,200,"recovery_codes_regenerated")
+	replacement,ok:=res.body["recoveryCodes"].([]any)
+	if !ok||len(replacement)!=recoveryCodeCount { t.Fatal("incomplete replacement recovery set") }
+	after,err:=q.GetUserTOTPCredential(ctx,uid)
+	if err!=nil||!bytes.Equal(after.Generation,credential.Generation)||!bytes.Equal(after.SecretEnvelope,credential.SecretEnvelope)||after.LastUsedStep!=credential.LastUsedStep {
+		t.Fatal("regeneration changed authenticator or replay counter")
+	}
+	count,err=q.CountTOTPRecoveryCodes(ctx,db.CountTOTPRecoveryCodesParams{UserID:uid,Generation:credential.Generation})
+	if err!=nil||count!=int64(recoveryCodeCount) { t.Fatal("wrong replacement count") }
+	for _,raw:=range codes {
+		h,_:=recoveryCodeHash(raw.(string))
+		var found bool
+		if err:=pool.QueryRow(ctx,"SELECT EXISTS(SELECT 1 FROM totp_recovery_codes WHERE generation=$1 AND code_hash=$2)",credential.Generation,h[:]).Scan(&found);err!=nil||found { t.Fatal("old recovery code survived replacement") }
+	}
+	for _,raw:=range replacement {
+		value,ok:=raw.(string)
+		h,valid:=recoveryCodeHash(value)
+		var found bool
+		if !ok||!valid { t.Fatal("malformed replacement") }
+		if err:=pool.QueryRow(ctx,"SELECT EXISTS(SELECT 1 FROM totp_recovery_codes WHERE generation=$1 AND code_hash=$2)",credential.Generation,h[:]).Scan(&found);err!=nil||!found { t.Fatal("replacement code missing") }
+	}
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",second,nil),401,"invalid_session")
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",first,nil),200,"")
+	gateExpect(t,complete(pendingProof,replacement[0].(string)),401,"invalid_or_expired_mfa_proof")
+	gateExpect(t,regenerate(first,gatePassword,"recovery",codes[1].(string)),401,"invalid_mfa_code")
+	// Login (1), wrong password (1), failed replacement (1), successful
+	// replacement (1), old code (1) exhaust the shared durable budget.
+	gateExpect(t,regenerate(first,gatePassword,"recovery",replacement[0].(string)),429,"try_later")
+	var attempts int
+	if err:=pool.QueryRow(ctx,"SELECT attempts FROM mfa_verification_budgets WHERE user_id=$1",uid).Scan(&attempts);err!=nil||attempts!=5 { t.Fatal("regeneration reset or refunded budget") }
+	// Advance only the disposable fixture window to exercise the new set.
+	if _,err:=pool.Exec(ctx,"UPDATE mfa_verification_budgets SET window_ends_at=statement_timestamp()-interval '1 second' WHERE user_id=$1",uid);err!=nil { t.Fatal("expire fixture budget") }
+	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
+	gateExpect(t,res,202,"mfa_required")
+	gateExpect(t,complete(gateString(t,res.body,"loginProof"),replacement[0].(string)),200,"")
+	t.Log("PASS: recovery regeneration, old-set invalidation, unchanged authenticator, session/proof revocation and shared budget")
 }
