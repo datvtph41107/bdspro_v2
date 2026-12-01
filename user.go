@@ -28,13 +28,11 @@ import (
 )
 
 const (
-	codeTTL = 5 * time.Minute
 	registrationVerificationTTL = 10 * time.Minute
 	registrationReceiptTTL = 24 * time.Hour
 	resendInterval = time.Minute
 	maxCodeAttempts = 5
 	registrationCodeDigits = 6
-	emailChangeCodeDigits = 8
 )
 
 type authService struct {
@@ -218,34 +216,26 @@ func tokenHash(token string) ([]byte, bool) {
 	return hash[:], true
 }
 
-func newCode(digits int) (string, error) {
-	var limit int64
-	switch digits {
-	case registrationCodeDigits:
-		limit = 1000000
-	case emailChangeCodeDigits:
-		limit = 100000000
-	default:
-		return "", errors.New("unsupported verification code length")
-	}
-	number, err := rand.Int(rand.Reader, big.NewInt(limit))
+func newRegistrationCode() (string, error) {
+	number, err := rand.Int(rand.Reader, big.NewInt(1000000))
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%0*d", digits, number.Int64()), nil
+	return fmt.Sprintf("%0*d", registrationCodeDigits, number.Int64()), nil
 }
 
-func (a *authService) codeMAC(purpose, email, code string, browser []byte) []byte {
+func (a *authService) registrationCodeMAC(email, code string, browser []byte) []byte {
 	mac := hmac.New(sha256.New, a.key)
-	// Length separation is unambiguous: purpose/email cannot contain NUL.
-	mac.Write([]byte(purpose + "\x00" + email + "\x00"))
+	// Preserve the existing registration MAC domain byte-for-byte.
+	// Canonical email cannot contain NUL.
+	mac.Write([]byte("register\x00" + email + "\x00"))
 	mac.Write(browser)
 	mac.Write([]byte(code))
 	return mac.Sum(nil)
 }
 
-func validCode(code string, digits int) bool {
-	if (digits != registrationCodeDigits && digits != emailChangeCodeDigits) || len(code) != digits {
+func validRegistrationCode(code string) bool {
+	if len(code) != registrationCodeDigits {
 		return false
 	}
 	for i := range code {
@@ -325,7 +315,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	browserHash, _ := tokenHash(browser)
-	code, err := newCode(registrationCodeDigits)
+	code, err := newRegistrationCode()
 	if err != nil {
 		authFailure(w, "registration code", err)
 		return
@@ -363,7 +353,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		}
 		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
 			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password, Username: usernameValue(req.Username),
-			BrowserHash: browserHash, CodeMac: a.codeMAC("register", req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
+			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC( req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
 		})
 	})
 	if err != nil {
@@ -397,7 +387,7 @@ func (a *authService) readProof(w http.ResponseWriter, r *http.Request, req *pro
 	}
 	req.Email = normalizeEmail(req.Email)
 	browser, ok := tokenHash(req.BrowserToken)
-	if !validEmail(req.Email) || !ok || (checkCode && !validCode(req.Code, registrationCodeDigits)) {
+	if !validEmail(req.Email) || !ok || (checkCode && !validRegistrationCode(req.Code)) {
 		writeStatus(w, http.StatusBadRequest, "invalid_proof")
 		return nil, false
 	}
@@ -410,7 +400,7 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	code, err := newCode(registrationCodeDigits)
+	code, err := newRegistrationCode()
 	if err != nil {
 		authFailure(w, "new code", err)
 		return
@@ -438,11 +428,11 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 			return nil
 		}
 		// Ensure the replacement is different from the previously issued code.
-		mac := a.codeMAC("register", req.Email, code, browser)
+		mac := a.registrationCodeMAC( req.Email, code, browser)
 		for hmac.Equal(v.CodeMac, mac) {
-			code, err = newCode(registrationCodeDigits)
+			code, err = newRegistrationCode()
 			if err != nil { return err }
-			mac = a.codeMAC("register", req.Email, code, browser)
+			mac = a.registrationCodeMAC( req.Email, code, browser)
 		}
 		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))})
 	})

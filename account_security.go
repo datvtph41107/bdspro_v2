@@ -119,7 +119,6 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		if err:=q.UpdateUserPassword(ctx,db.UpdateUserPasswordParams{
 			ID:user.ID,PasswordHash:pgtype.Text{String:password,Valid:true},
 		});err!=nil { return err }
-		if err:=q.DeletePasswordReset(ctx,user.ID);err!=nil { return err }
 		if err:=q.DeletePasswordResetLink(ctx,user.ID);err!=nil { return err }
 		if err:=q.DeleteUserReauthenticationProofs(ctx,user.ID);err!=nil { return err }
 		if err:=q.DeleteUserEmailChangeRequests(ctx,user.ID);err!=nil { return err }

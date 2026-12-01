@@ -62,7 +62,7 @@ func (a *authService) completeRegistration(w http.ResponseWriter,r *http.Request
 			if !hmac.Equal(v.LinkHash,link) { return nil }
 		} else {
 			if v.Attempts>=maxCodeAttempts { return nil }
-			if !hmac.Equal(v.CodeMac,a.codeMAC("register",email,code,browser)) {
+			if !hmac.Equal(v.CodeMac,a.registrationCodeMAC(email,code,browser)) {
 				return q.IncrementEmailVerificationAttempts(ctx,email)
 			}
 		}

@@ -47,16 +47,6 @@ type GoogleOauthRequest struct {
 	StaySignedIn bool
 }
 
-type PasswordReset struct {
-	UserID      int64
-	BrowserHash []byte
-	CodeMac     []byte
-	Attempts    int32
-	ExpiresAt   pgtype.Timestamptz
-	SentAt      pgtype.Timestamptz
-	ResetHash   []byte
-}
-
 type PasswordResetLink struct {
 	UserID    int64
 	TokenHash []byte

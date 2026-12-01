@@ -125,7 +125,6 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 // Password/recovery and email-change proofs issued before the change are no
 // longer usable. Revoked sessions also invalidate pending Google link callbacks.
 func invalidateSignInChange(ctx context.Context, q *db.Queries, userID int64, reason string) error {
-	if err := q.DeletePasswordReset(ctx,userID); err != nil { return err }
 	if err := q.DeletePasswordResetLink(ctx,userID); err != nil { return err }
 	if err := q.DeleteUserReauthenticationProofs(ctx,userID); err != nil { return err }
 	if err := q.DeleteUserEmailChangeRequests(ctx,userID); err != nil { return err }

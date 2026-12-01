@@ -37,7 +37,7 @@ func TestBrowserAuthGate(t *testing.T) {
 	if err := pool.QueryRow(ctx,"SELECT marker FROM auth_gate_marker").Scan(&marker); err != nil || marker != "disposable-auth-gate-v1" { t.Fatal("missing disposable marker") }
 	var version int
 	var dirty bool
-	if err := pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty); err != nil || version != 18 || dirty { t.Fatal("expected clean schema version 18") }
+	if err := pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty); err != nil || version != 19 || dirty { t.Fatal("expected clean schema version 19") }
 	dist, err := filepath.Abs("frontend/dist")
 	if err != nil { t.Fatal("resolve frontend build") }
 	if _,err := os.Stat(filepath.Join(dist,"index.html")); err != nil { t.Fatal("missing frontend production build") }

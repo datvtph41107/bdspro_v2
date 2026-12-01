@@ -46,7 +46,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		}
 		q := db.New(tx)
 		// Only an emailed reset link authorizes a password change.
-		// Legacy OTP-derived reset_hash values are deliberately not accepted.
+		// Registration codes and unrelated security proofs cannot authorize recovery.
 		link, err := q.GetPasswordResetLink(ctx,user.ID)
 		if err != nil && !errors.Is(err,pgx.ErrNoRows) { return err }
 		valid := err == nil && hmac.Equal(link.TokenHash,hash) && time.Now().Before(link.ExpiresAt.Time)
@@ -55,9 +55,6 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 			return err
 		}
 		if _, err = q.RevokeUserSessions(ctx, db.RevokeUserSessionsParams{UserID: user.ID, Reason: "password_reset"}); err != nil {
-			return err
-		}
-		if err = q.DeletePasswordReset(ctx,user.ID); err != nil {
 			return err
 		}
 		if err = q.DeletePasswordResetLink(ctx,user.ID); err != nil { return err }

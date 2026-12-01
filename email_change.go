@@ -148,7 +148,6 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 		if n!=1 { return errors.New("email change lost identity row") }
 		if err:=q.DeleteEmailVerification(ctx,v.OldEmail);err!=nil { return err }
 		if err:=q.DeleteEmailVerification(ctx,v.NewEmail);err!=nil { return err }
-		if err:=q.DeletePasswordReset(ctx,current.ID);err!=nil { return err }
 		if err:=q.DeletePasswordResetLink(ctx,current.ID);err!=nil { return err }
 		if err:=q.DeleteUserReauthenticationProofs(ctx,current.ID);err!=nil { return err }
 		if err:=q.DeleteUserEmailChangeRequests(ctx,current.ID);err!=nil { return err }

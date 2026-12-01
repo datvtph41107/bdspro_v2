@@ -66,7 +66,7 @@ func testGoogleFirstAssociation(t *testing.T,a *authService,router http.Handler,
 	browser:=gateString(t,reg.body,"browserToken")
 	browserHash,ok:=tokenHash(browser)
 	if !ok { t.Fatal("invalid registration fixture") }
-	if _,err:=pool.Exec(ctx,"UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email);err!=nil { t.Fatal("seed registration fixture") }
+	if _,err:=pool.Exec(ctx,"UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.registrationCodeMAC(email,code,browserHash),email);err!=nil { t.Fatal("seed registration fixture") }
 	res:=post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code})
 	gateExpect(t,res,201,"")
 	id:=gateString(t,res.body,"id")

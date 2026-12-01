@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -75,8 +77,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=18 || dirty {
-		t.Fatal("expected clean schema version 18")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=19 || dirty {
+		t.Fatal("expected clean schema version 19")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -143,7 +145,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT expires_at > statement_timestamp()+interval '9 minutes' AND expires_at <= statement_timestamp()+interval '10 minutes' FROM email_verifications WHERE email=$1",email).Scan(&deadlineOK);err!=nil || !deadlineOK { t.Fatal("registration proof must have a ten-minute deadline") }
 	// Replace the unknown undelivered OTP MAC with a synthetic fixture;
 	// do not claim the mail delivery or OTP generation path was verified.
-	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
+	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.registrationCodeMAC(email,code,browserHash),email)
 	gateExpect(t,post("auth/login","",map[string]string{"email":email,"password":gatePassword}),401,"invalid_credentials")
 	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"12345678"}),400,"invalid_proof")
 	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"000000"}),400,"invalid_or_expired_code")
@@ -159,10 +161,10 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/register/resend","",resendBody),503,"delivery_failed")
 	var renewedMAC []byte
 	var attempts int
-	if err:=pool.QueryRow(ctx,"SELECT code_mac,attempts FROM email_verifications WHERE email=$1",email).Scan(&renewedMAC,&attempts);err!=nil || attempts!=0 || bytes.Equal(renewedMAC,a.codeMAC("register",email,code,browserHash)) { t.Fatal("resend did not replace old proof") }
+	if err:=pool.QueryRow(ctx,"SELECT code_mac,attempts FROM email_verifications WHERE email=$1",email).Scan(&renewedMAC,&attempts);err!=nil || attempts!=0 || bytes.Equal(renewedMAC,a.registrationCodeMAC(email,code,browserHash)) { t.Fatal("resend did not replace old proof") }
 	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code}),400,"invalid_or_expired_code")
 	// Use a known six-digit fixture for the concurrent verification test below.
-	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
+	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.registrationCodeMAC(email,code,browserHash),email)
 	// Seed a known mailbox link capability; SMTP is deliberately disabled.
 	linkToken,err:=newToken()
 	if err!=nil { t.Fatal("fixture link generation") }
@@ -299,13 +301,13 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if me(tokenA)!=id || me(googleToken)!=googleID { t.Fatal("email change violated account isolation") }
 	if gateString(t,get("me",tokenA).body,"username")!="gate_local" { t.Fatal("email change lost username") }
 
-	// Legacy OTP routes and previously issued OTP reset capabilities must not work.
+	// Removed OTP routes and unknown reset capabilities must not work.
 	gateExpect(t,post("auth/password/reset/resend","",map[string]string{}),404,"")
 	gateExpect(t,post("auth/password/reset/verify","",map[string]string{}),404,"")
 	legacyToken,err:=newToken()
 	if err!=nil { t.Fatal("legacy fixture token generation") }
-	legacyHash,_:=tokenHash(legacyToken)
-	exec("INSERT INTO password_resets(user_id,browser_hash,code_mac,expires_at,sent_at,reset_hash) SELECT id,$1,$1,statement_timestamp()+interval '10 minutes',statement_timestamp(),$1 FROM users WHERE email=$2",legacyHash,googleProfileFixture.Email)
+	// Migration 19 removes the old proof store. An arbitrary correctly shaped
+	// capability must still be rejected by the link-only API.
 	gateExpect(t,post("auth/password/reset","",map[string]string{"email":googleProfileFixture.Email,"resetToken":legacyToken,"password":gateResetPassword}),400,"invalid_or_expired_reset_token")
 	if me(googleToken)!=googleID { t.Fatal("legacy OTP proof changed session") }
 	gateExpect(t,post("auth/password/forgot","",map[string]string{"email":googleProfileFixture.Email}),202,"recovery_requested")
@@ -401,7 +403,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 		browserToken:=gateString(t,res.body,"browserToken")
 		browserHash,ok:=tokenHash(browserToken)
 		if !ok { t.Fatal("invalid race browser fixture") }
-		exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",address,code,browserHash),address)
+		exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.registrationCodeMAC(address,code,browserHash),address)
 		raceProofs[i]=map[string]string{"email":address,"browserToken":browserToken,"code":code}
 	}
 	type usernameRaceResult struct { index int; response gateResponse }
@@ -451,18 +453,22 @@ func TestTokenAndOTPSeparation(t *testing.T) {
 		if _,ok:=tokenHash(invalid);ok { t.Fatal("invalid token accepted") }
 	}
 	a:=&authService{key:bytes.Repeat([]byte{0x41},32)}
-	code,err:=newCode(registrationCodeDigits)
-	if err!=nil || !validCode(code,registrationCodeDigits) { t.Fatal("registration code generation") }
+	code,err:=newRegistrationCode()
+	if err!=nil || !validRegistrationCode(code) { t.Fatal("registration code generation") }
 	for _,invalid:=range []string{"12345","12345678","12a456","１２３４５６"} {
-		if validCode(invalid,registrationCodeDigits) { t.Fatal("invalid registration code format accepted") }
+		if validRegistrationCode(invalid) { t.Fatal("invalid registration code format accepted") }
 	}
-	if !validCode("000001",registrationCodeDigits) { t.Fatal("leading zero rejected") }
-	changeCode,err:=newCode(emailChangeCodeDigits)
-	if err!=nil || !validCode(changeCode,emailChangeCodeDigits) { t.Fatal("email change code generation") }
-	mac:=a.codeMAC("register","a@example.invalid",code,h)
-	if bytes.Equal(mac,a.codeMAC("reset","a@example.invalid",code,h)) ||
-		bytes.Equal(mac,a.codeMAC("register","b@example.invalid",code,h)) ||
-		bytes.Equal(mac,a.codeMAC("register","a@example.invalid",code,bytes.Repeat([]byte{0},32))) {
-		t.Fatal("OTP MAC not bound to purpose/email/browser")
+	if !validRegistrationCode("000001") { t.Fatal("leading zero rejected") }
+	mac:=a.registrationCodeMAC("a@example.invalid",code,h)
+	if bytes.Equal(mac,a.registrationCodeMAC("b@example.invalid",code,h)) ||
+		bytes.Equal(mac,a.registrationCodeMAC("a@example.invalid",code,bytes.Repeat([]byte{0},32))) {
+		t.Fatal("registration OTP MAC not bound to email/browser")
 	}
+	// Compare against the original generic MAC algorithm so renaming and
+	// removing the unused purpose parameter cannot invalidate pending codes.
+	oldMAC:=hmac.New(sha256.New,a.key)
+	oldMAC.Write([]byte("register\x00a@example.invalid\x00"))
+	oldMAC.Write(h)
+	oldMAC.Write([]byte(code))
+	if !hmac.Equal(mac,oldMAC.Sum(nil)) { t.Fatal("registration MAC compatibility lost") }
 }

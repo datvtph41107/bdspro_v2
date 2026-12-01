@@ -54,7 +54,7 @@ func (a *authService) forgotPasswordLink(w http.ResponseWriter,r *http.Request) 
 }
 
 // Validation does not consume the link. The password update transaction
-// checks it again and consumes both reset methods after changing the password.
+// checks it again and consumes the link after changing the password.
 func (a *authService) validatePasswordResetLink(w http.ResponseWriter,r *http.Request) {
 	var req struct { Email string `json:"email"`; ResetToken string `json:"resetToken"` }
 	if !readAuthJSON(w,r,&req) { return }
