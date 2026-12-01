@@ -1,11 +1,12 @@
 -- name: CreateSession :one
-INSERT INTO sessions (user_id, token_hash, expires_at, auth_method, user_agent, created_at, authenticated_at, last_seen_at, idle_expires_at, session_mode)
+INSERT INTO sessions (user_id, token_hash, expires_at, auth_method, user_agent, created_at, authenticated_at, last_seen_at, idle_expires_at, session_mode, second_factor, idle_timeout_seconds)
 VALUES (sqlc.arg(user_id), sqlc.arg(token_hash),
     statement_timestamp() + CASE WHEN sqlc.arg(session_mode)::text = 'remembered' THEN interval '2160 hours' ELSE interval '12 hours' END,
     sqlc.arg(auth_method), sqlc.arg(user_agent), statement_timestamp(), statement_timestamp(),
     statement_timestamp(),
     statement_timestamp() + CASE WHEN sqlc.arg(session_mode)::text = 'remembered' THEN interval '720 hours' ELSE interval '30 minutes' END,
-    sqlc.arg(session_mode)::text)
+    sqlc.arg(session_mode)::text, sqlc.arg(second_factor)::text,
+    CASE WHEN sqlc.arg(session_mode)::text = 'remembered' THEN 2592000 ELSE 1800 END)
 RETURNING *;
 
 -- name: GetSessionUser :one
@@ -50,8 +51,6 @@ WHERE s.user_id = sqlc.arg(user_id) AND s.id IN (SELECT a.id FROM active_session
 -- name: TouchSession :exec
 UPDATE sessions AS s SET last_seen_at = statement_timestamp(),
     idle_expires_at = LEAST(s.expires_at, statement_timestamp() +
-        CASE WHEN s.session_mode = 'short' THEN interval '30 minutes'
-             WHEN s.session_mode = 'remembered' AND s.expires_at = s.created_at + interval '2160 hours' THEN interval '720 hours'
-             ELSE interval '24 hours' END)
+        make_interval(secs => s.idle_timeout_seconds))
 WHERE s.id = sqlc.arg(id) AND s.id IN (SELECT a.id FROM active_sessions AS a)
 AND s.last_seen_at <= statement_timestamp() - interval '60 seconds';

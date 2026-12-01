@@ -27,6 +27,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		return
 	}
 	defer func(){ <-a.work }()
+	if a.passwordBlocked(req.Password,req.Email,"") {writeStatus(w,400,"password_blocked");return}
 	password,err := hashPassword(req.Password)
 	if err != nil {
 		authFailure(w,"hash replacement password",err)

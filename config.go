@@ -30,6 +30,7 @@ type config struct {
 	AuthKey []byte
 	TOTPKey totpKeyConfig
 	MFAEnrollmentEnabled bool
+	PasswordBlocklistFile string
 	Google googleConfig
 	FrontendURL string
 }
@@ -57,6 +58,7 @@ func loadConfig() (config, error) {
 
 	cfg := config{
 		Environment: os.Getenv("APP_ENV"),
+		PasswordBlocklistFile: os.Getenv("PASSWORD_BLOCKLIST_FILE"),
 		Addr: "127.0.0.1:8080",
 	}
 	if cfg.Environment == "" {

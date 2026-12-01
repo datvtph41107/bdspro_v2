@@ -37,6 +37,7 @@ const (
 
 type authService struct {
 	pool *pgxpool.Pool
+	passwordBlocklist map[string]struct{}
 	mail *mailer
 	key []byte
 	totpKey totpKeyConfig
@@ -57,6 +58,8 @@ type attemptWindow struct {
 }
 
 func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
+	blocklist,err:=loadPasswordBlocklist(cfg.PasswordBlocklistFile)
+	if err!=nil{return nil,err}
 	dummy, err := hashPassword("dummy password, not a credential")
 	if err != nil {
 		return nil, err
@@ -73,6 +76,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 		timeout: cfg.DBQueryTimeout,
 		dummyPassword: dummy,
 		limits: make(map[string]attemptWindow),
+		passwordBlocklist: blocklist,
 		work: make(chan struct{}, 4),
 	}, nil
 }
@@ -288,6 +292,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, http.StatusBadRequest, "invalid_registration")
 		return
 	}
+	if a.passwordBlocked(req.Password,req.Email,req.Username) { writeStatus(w,400,"password_blocked"); return }
 	if !a.allow(w, r, "register", req.Email, 5) || !a.acquire(w) {
 		return
 	}

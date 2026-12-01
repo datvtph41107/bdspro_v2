@@ -262,7 +262,7 @@ func (a *authService) completeMFALogin(w http.ResponseWriter, r *http.Request) {
 			linkedNow = true
 			method = "google"
 		}
-		issued, err = issueSession(ctx, q, r, current.ID, hash, method, proof.StaySignedIn)
+		issued, err = issueSession(ctx, q, r, current.ID, hash, method, proof.StaySignedIn, req.Factor)
 		return err
 	}
 	if hint.PrimaryMethod == "password" {

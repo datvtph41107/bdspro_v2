@@ -95,6 +95,7 @@ const sessionReasons = {
   unknown_or_invalid: 'Your session is no longer valid.',
 };
 const errors = {
+  password_blocked: 'Choose a different password. This password is too common or easy to guess.',
   invalid_username: 'Username must contain 3–32 ASCII letters, digits or underscores, starting with a letter or digit.',
   username_already_exists: 'This username is already taken. Choose a different username. If verifying a pending registration, start over with a new username.',
   username_immutable: 'A username has already been assigned to this account.',

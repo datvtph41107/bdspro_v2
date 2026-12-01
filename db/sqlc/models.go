@@ -101,6 +101,8 @@ type Session struct {
 	RevokedAt       pgtype.Timestamptz
 	RevokeReason    string
 	SessionMode     string
+	SecondFactor string
+	IdleTimeoutSeconds int32
 }
 
 type TotpRecoveryCode struct {

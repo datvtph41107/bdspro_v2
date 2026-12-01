@@ -20,6 +20,7 @@ export default function ActiveSessions({ sessions, busy, refresh, revoke, revoke
         <div><strong>{deviceName(item.userAgent)}</strong>
           <small>{item.current ? 'Current' : 'Last accessed ' + time(item.lastSeenAt)}</small>
           <small>Sign-in method: {item.authMethod} · Session #{item.id}</small>
+          <small>Second factor at sign-in: {item.secondFactor === 'totp' ? 'Authenticator' : item.secondFactor === 'recovery' ? 'Recovery code' : item.secondFactor === 'none' ? 'None' : 'Not recorded'}</small>
           <small>Session policy: {item.mode === 'remembered' ? 'Stay signed in' : item.mode === 'short' ? 'Short session' : 'Legacy'}</small>
           <small>Expires: {time(item.expiresAt)}</small>
           <small>Idle expires: {time(item.idleExpiresAt)}</small>

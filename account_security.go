@@ -109,6 +109,7 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 	hash,ok:=a.securityActor(w,r,"change_password")
 	if !ok { return }
 	defer func(){ <-a.work }()
+	if a.passwordBlocked(req.NewPassword,"","") { writeStatus(w,400,"password_blocked"); return }
 	password,err:=hashPassword(req.NewPassword)
 	if err!=nil { authFailure(w,"hash change password",err); return }
 	changed:=false
@@ -117,6 +118,7 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
 		if !user.PasswordHash.Valid { return nil }
+		if a.passwordBlocked(req.NewPassword,user.Email,user.Username.String) { return workspaceProblem(400,"password_blocked") }
 		n,err:=q.ConsumeReauthenticationProof(ctx,db.ConsumeReauthenticationProofParams{
 			SessionID:s.ID,Purpose:changePasswordPurpose,TokenHash:proofHash,
 		})
@@ -139,7 +141,7 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		changed=true
 		return nil
 	})
-	if err!=nil { authFailure(w,"change password",err); return }
+	if err!=nil { writeWorkspaceError(w,err); return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if !changed { writeStatus(w,http.StatusBadRequest,"invalid_or_expired_reauth_proof"); return }
 	a.notifyPasswordChanged(r.Context(),email)
