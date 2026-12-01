@@ -353,7 +353,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		}
 		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
 			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password, Username: usernameValue(req.Username),
-			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC( req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
+			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC(req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
 		})
 	})
 	if err != nil {
@@ -428,11 +428,11 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 			return nil
 		}
 		// Ensure the replacement is different from the previously issued code.
-		mac := a.registrationCodeMAC( req.Email, code, browser)
+		mac := a.registrationCodeMAC(req.Email, code, browser)
 		for hmac.Equal(v.CodeMac, mac) {
 			code, err = newRegistrationCode()
 			if err != nil { return err }
-			mac = a.registrationCodeMAC( req.Email, code, browser)
+			mac = a.registrationCodeMAC(req.Email, code, browser)
 		}
 		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))})
 	})

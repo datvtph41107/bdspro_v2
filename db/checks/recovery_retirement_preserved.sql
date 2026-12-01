@@ -7,9 +7,10 @@ DO $test$ BEGIN
         AND p.expires_at>statement_timestamp()
     ) THEN RAISE EXCEPTION 'current reset link or user lost/changed'; END IF;
     IF NOT EXISTS (
-        SELECT 1 FROM active_sessions s JOIN users u ON u.id=s.user_id
-        WHERE u.email='recovery-retirement@example.invalid' AND s.token_hash=decode(repeat('e5',32),'hex')
-        AND s.session_mode='short'
+        SELECT 1 FROM active_sessions a JOIN sessions s ON s.id=a.id JOIN users u ON u.id=a.user_id
+        WHERE u.email='recovery-retirement@example.invalid' AND a.token_hash=decode(repeat('e5',32),'hex')
+        AND s.session_mode='short' AND s.idle_expires_at=s.created_at+interval '30 minutes'
+        AND s.expires_at=s.created_at+interval '12 hours'
     ) THEN RAISE EXCEPTION 'active session lost'; END IF;
     IF NOT EXISTS (
         SELECT 1 FROM email_verifications WHERE email='recovery-retirement-pending@example.invalid'
