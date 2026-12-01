@@ -10,6 +10,12 @@ export default function Workspaces({sessionId,busy,perform,back}) {
   const [identifier,setIdentifier]=useState('');
   const [role,setRole]=useState('viewer');
   const [rename,setRename]=useState('');
+  const [security,setSecurity]=useState(null);
+  const [pendingAction,setPendingAction]=useState(null);
+  const [password,setPassword]=useState('');
+  const [factor,setFactor]=useState('totp');
+  const [code,setCode]=useState('');
+  const [confirmed,setConfirmed]=useState(false);
   const mounted=useRef(false);
   async function load() {
     const result=await auth.workspaces(sessionId);
@@ -19,6 +25,30 @@ export default function Workspaces({sessionId,busy,perform,back}) {
   async function open(id) {
     const result=await auth.workspace(id,sessionId);
     if(mounted.current){setDetail(result);setRename(result.workspace.name);setIdentifier('')}
+  }
+  function beginSensitive(body) {
+    setPassword('');setCode('');setConfirmed(false);setFactor('totp');setSecurity(null);
+    setPendingAction(body);
+    void perform(async()=>{
+      const result=await auth.mfaStatus(sessionId);
+      if(typeof result?.enabled!=='boolean'||typeof result.passwordConfigured!=='boolean')throw new Error('unexpected_response');
+      if(mounted.current)setSecurity(result);
+    });
+  }
+  function cancelSensitive() {
+    setPendingAction(null);setPassword('');setCode('');setConfirmed(false);setSecurity(null);
+  }
+  function submitSensitive(event) {
+    event.preventDefault();
+    if(!pendingAction||!confirmed||!security?.passwordConfigured||!password)return;
+    const id=detail.workspace.id;
+    void perform(async()=>{
+      try {
+        await auth.changeWorkspace(id,{...pendingAction,currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
+        if(!mounted.current)return;
+        cancelSensitive();setDetail(null);await load();
+      } finally {if(mounted.current){setPassword('');setCode('')}}
+    });
   }
   function change(body,returnToList=false) {
     const id=detail.workspace.id;
@@ -31,6 +61,20 @@ export default function Workspaces({sessionId,busy,perform,back}) {
   function respond(id,action) {
     void perform(async()=>{await auth.respondInvitation(id,{action},sessionId);await load()});
   }
+  if(pendingAction&&detail) return <form className="stack" onSubmit={submitSensitive}>
+    <h3>{pendingAction.action==='transfer'?'Transfer workspace ownership':'Delete workspace'}</h3>
+    <p>{pendingAction.action==='transfer'?'You will become an editor and the selected member will become owner.':'This permanently deletes the empty workspace and its pending invitations.'}</p>
+    {!security?<p>Account security status unavailable or loading. Cancel and retry if it does not load.</p>:!security.passwordConfigured?<p>Set a BDSPro password in Account Settings before continuing.</p>:<>
+      <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      {security.enabled&&<>
+        <label>{factor==='totp'?'Authenticator code':'Recovery code'}<input required type="text" autoComplete="one-time-code" inputMode={factor==='totp'?'numeric':'text'} maxLength={factor==='totp'?6:32} pattern={factor==='totp'?'[0-9]{6}':undefined} value={code} onChange={e=>setCode(factor==='totp'?e.target.value.replace(/[^0-9]/g,''):e.target.value)}/></label>
+        <button type="button" className="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('')}}>{factor==='totp'?'Use a recovery code':'Use authenticator code'}</button>
+      </>}
+      <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I understand the consequences</label>
+    </>}
+    <button className="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(factor==='totp'?code.length!==6:![26,32].includes(code.length)))}>Confirm {pendingAction.action}</button>
+    <button type="button" className="secondary" disabled={busy} onClick={cancelSensitive}>Cancel</button>
+  </form>;
   if(detail) {
     const {workspace,role:access,members,invitations}=detail;
     const owner=access==='owner';
@@ -46,7 +90,7 @@ export default function Workspaces({sessionId,busy,perform,back}) {
         {owner&&m.role!=='owner'&&<>
           <button type="button" className="secondary" disabled={busy} onClick={()=>change({action:'change_role',targetID:m.userID,role:m.role==='editor'?'viewer':'editor'})}>Make {m.role==='editor'?'viewer':'editor'}</button>
           <button type="button" className="secondary" disabled={busy} onClick={()=>{if(window.confirm('Remove this member?'))change({action:'remove_member',targetID:m.userID})}}>Remove member</button>
-          <button type="button" className="secondary" disabled={busy} onClick={()=>{if(window.confirm('Transfer ownership? You will become an editor.'))change({action:'transfer',targetID:m.userID},true)}}>Transfer ownership</button>
+          <button type="button" className="secondary" disabled={busy} onClick={()=>beginSensitive({action:'transfer',targetID:m.userID})}>Transfer ownership</button>
         </>}
       </div>)}
       {owner&&workspace.kind==='team'&&<>
@@ -58,7 +102,7 @@ export default function Workspaces({sessionId,busy,perform,back}) {
         <h3>Pending invitations</h3>
         {invitations.map(i=><div className="workspace-row" key={i.id}><span>{i.displayName||i.username} · {i.role}</span><button className="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>Cancel invitation</button></div>)}
       </>}
-      {owner?<button className="danger" disabled={busy||members.length!==1} onClick={()=>{if(window.confirm('Delete this empty workspace?'))change({action:'delete'},true)}}>Delete workspace</button>:
+      {owner?<button className="danger" disabled={busy||members.length!==1} onClick={()=>beginSensitive({action:'delete'})}>Delete workspace</button>:
         <button className="danger" disabled={busy} onClick={()=>{if(window.confirm('Leave this workspace?'))change({action:'leave'},true)}}>Leave workspace</button>}
       <button className="secondary" disabled={busy} onClick={()=>{setDetail(null);void perform(load)}}>Back to workspaces</button>
     </div>;

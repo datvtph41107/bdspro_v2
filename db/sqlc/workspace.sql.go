@@ -20,7 +20,7 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 }
 
 const listUserWorkspaces = `-- name: ListUserWorkspaces :many
-SELECT jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'role',CASE WHEN w.owner_user_id=$1::bigint THEN 'owner' ELSE m.role END) AS data
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'role',CASE WHEN w.owner_user_id=$1::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
 FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=$1::bigint
 WHERE w.owner_user_id=$1::bigint OR m.user_id IS NOT NULL ORDER BY w.id
 `
@@ -70,7 +70,7 @@ func (q *Queries) GetWorkspaceKind(ctx context.Context, id int64) (string,error)
 }
 
 const getWorkspaceView = `-- name: GetWorkspaceView :one
-SELECT jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'ownerID',w.owner_user_id::text) AS data FROM workspaces w WHERE w.id=$1::bigint
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'ownerID',w.owner_user_id::text) )::jsonb AS data FROM workspaces w WHERE w.id=$1::bigint
 `
 
 func (q *Queries) GetWorkspaceView(ctx context.Context, id int64) ([]byte,error) {
@@ -80,7 +80,7 @@ func (q *Queries) GetWorkspaceView(ctx context.Context, id int64) ([]byte,error)
 }
 
 const listWorkspaceMembers = `-- name: ListWorkspaceMembers :many
-SELECT jsonb_build_object('userID',u.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',x.role) AS data
+SELECT (jsonb_build_object('userID',u.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',x.role) )::jsonb AS data
 FROM (SELECT owner_user_id AS user_id,'owner'::text AS role FROM workspaces WHERE id=$1::bigint UNION ALL
 SELECT user_id,role FROM workspace_memberships WHERE workspace_id=$1::bigint) x JOIN users u ON u.id=x.user_id ORDER BY x.role,u.id
 `
@@ -125,7 +125,7 @@ func (q *Queries) PutWorkspaceInvitation(ctx context.Context, arg PutWorkspaceIn
 }
 
 const listWorkspaceInvitations = `-- name: ListWorkspaceInvitations :many
-SELECT jsonb_build_object('id',i.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',i.role,'expiresAt',i.expires_at) AS data
+SELECT (jsonb_build_object('id',i.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',i.role,'expiresAt',i.expires_at) )::jsonb AS data
 FROM workspace_invitations i JOIN users u ON u.id=i.user_id WHERE i.workspace_id=$1::bigint AND i.expires_at>statement_timestamp() ORDER BY i.id
 `
 
@@ -138,7 +138,7 @@ func (q *Queries) ListWorkspaceInvitations(ctx context.Context, workspaceId int6
 }
 
 const listMyInvitations = `-- name: ListMyInvitations :many
-SELECT jsonb_build_object('id',i.id::text,'workspaceID',w.id::text,'name',w.name,'role',i.role,'expiresAt',i.expires_at) AS data
+SELECT (jsonb_build_object('id',i.id::text,'workspaceID',w.id::text,'name',w.name,'role',i.role,'expiresAt',i.expires_at) )::jsonb AS data
 FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id WHERE i.user_id=$1::bigint AND i.expires_at>statement_timestamp() ORDER BY i.id
 `
 

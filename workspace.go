@@ -61,7 +61,7 @@ func (a *authService) workspaceRequest(w http.ResponseWriter,r *http.Request,ope
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		var err error;result,err=fn(ctx,q,s);return err
 	})
-	if err!=nil {writeWorkspaceError(w,err);return}
+	if err!=nil {if !writeMFALoginError(w,err){writeWorkspaceError(w,err)};return}
 	if !active {writeStatus(w,401,"invalid_session");return}
 	authJSON(w,200,result)
 }
@@ -100,14 +100,32 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 		Identifier string `json:"identifier"`
 		Role string `json:"role"`
 		TargetID string `json:"targetID"`
+		CurrentPassword string `json:"currentPassword"`
+		Factor string `json:"factor"`
+		Code string `json:"code"`
 	}
 	if !readAuthJSON(w,r,&req){return}
+	sensitive:=req.Action=="transfer"||req.Action=="delete"
+	var generation []byte
+	if sensitive {
+		hash,ok:=bearerHash(r);if !ok{writeStatus(w,401,"invalid_session");return}
+		if req.CurrentPassword==""||len(req.CurrentPassword)>256{writeStatus(w,400,"invalid_request");return}
+		var err error
+		generation,err=a.reserveSessionMFA(r,hash,req.Factor,req.Code)
+		if err!=nil{if !writeMFALoginError(w,err){authFailure(w,"workspace MFA reservation",err)};return}
+	}
 	a.workspaceRequest(w,r,"workspace_change",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		permission:="admin"
 		if req.Action=="rename" {permission="edit"}
 		if req.Action=="leave" {permission="read"}
 		current,err:=workspaceAccess(ctx,q,id,s.UserID,permission);if err!=nil{return nil,err}
 		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		if sensitive {
+			u,err:=q.GetUserByID(ctx,s.UserID);if err!=nil{return nil,err}
+			if !u.PasswordHash.Valid{return nil,workspaceProblem(409,"password_not_set")}
+			if !verifyPassword(req.CurrentPassword,u.PasswordHash.String){return nil,workspaceProblem(401,"invalid_credentials")}
+			if err:=a.consumeSessionMFA(ctx,q,u.ID,generation,req.Factor,req.Code);err!=nil{return nil,err}
+		}
 		target,targetOK:=workspaceID(req.TargetID)
 		var n int64
 		switch req.Action {
@@ -177,6 +195,6 @@ func (a *authService) respondWorkspaceInvitation(w http.ResponseWriter,r *http.R
 		}
 		n,err:=q.RemoveMyInvitation(ctx,db.RemoveMyInvitationParams{ID:id,UserID:s.UserID})
 		if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"invitation_expired_or_changed")}
-		return map[string]string{"status":"invitation_"+req.Action+"ed"},nil
+		status:="invitation_declined";if req.Action=="accept"{status="invitation_accepted"};return map[string]string{"status":status},nil
 	})
 }

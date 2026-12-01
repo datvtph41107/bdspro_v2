@@ -69,7 +69,7 @@ func (a *authService) completeRegistration(w http.ResponseWriter,r *http.Request
 		_,err=q.GetUserByEmail(ctx,email)
 		if err==nil { return nil }
 		if !errors.Is(err,pgx.ErrNoRows) { return err }
-		user,err:=q.CreateVerifiedUser(ctx,db.CreateVerifiedUserParams{DisplayName:v.DisplayName,Email:email,Username:v.Username,GoogleAutoLinkAllowed:eligibleGmailAddress(email),PasswordHash:pgtype.Text{String:v.PasswordHash,Valid:true}})
+		user,err:=q.CreateVerifiedUser(ctx,db.CreateVerifiedUserParams{DisplayName:"",Email:email,Username:v.Username,GoogleAutoLinkAllowed:eligibleGmailAddress(email),PasswordHash:pgtype.Text{String:v.PasswordHash,Valid:true}})
 		if err!=nil { return err }
 		n,err:=q.CompleteEmailVerification(ctx,db.CompleteEmailVerificationParams{Email:email,VerifiedUserID:pgtype.Int8{Int64:user.ID,Valid:true},ExpiresAt:dbTime(time.Now().Add(registrationReceiptTTL))})
 		if err!=nil { return err }

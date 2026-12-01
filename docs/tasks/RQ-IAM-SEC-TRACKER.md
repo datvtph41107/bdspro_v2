@@ -2,6 +2,8 @@
 
 2026-12-01. Verified baseline 0aa3b1d16626a3f54fd1c2ce59c523d13058a2e6, run [46642254831](https://github.com/datvtph41107/bdspro_v2/actions/runs/46642254831), job 142624155408: success. This is an explicit normalized 34-item checklist reconstructed from the prior phase-level 18/34 baseline, master flow and historical policy evidence; R identifiers are newly assigned, not a verbatim historical ID mapping. PASS means scoped automated acceptance, not production approval. CODE means implemented candidate but not accepted, counted as pending. The source of business scope is [master flow](RQ-IAM-MASTER-FLOW.md); detailed evidence is [security policy](RQ-IAM-SECURITY-POLICY.md) and [MFA](RQ-IAM-SEC05.md). Main canonical workflow reconciliation remains pending.
 
+**Historical scoped CI acceptance before code-only changes (not current HEAD):**
+
 | Phase | PASS / total |
 |---|---|
 | SEC-00 | 1/1 |
@@ -16,42 +18,42 @@
 
 | Requirement | State | Scope | Acceptance / evidence |
 |---|---|---|---|
-| SEC-00.R01 | PASS | Verified disposable baseline | Strict SQLC/build/vet/migrations/HTTP gate; 46607714446 and later 46642254831. |
-| SEC-01.R01 | PASS | Server session policy | Short 30m idle/12h absolute; remembered 24h idle/7d absolute; persist choice for password and Google. |
-| SEC-01.R02 | PASS | Session activity and revocation | Renew only valid session, cap absolute, poll does not renew, logout/revoke terminal. |
+| SEC-00.R01 | CODE | Verified disposable baseline | Migration baseline verified historically through 23; migrations 24–26 and SQLC bindings are unverified; regenerate locally. |
+| SEC-01.R01 | CODE | Server session policy | New remembered 30d idle/90d absolute; older remembered 24h/7d unchanged; short unchanged. |
+| SEC-01.R02 | CODE | Session activity and revocation | Activity/revocation implemented; policy renewal updated, local acceptance pending. |
 | SEC-01.R03 | PASS | Retained session migration | Migration 15 downgrade/upgrade cannot extend/revive credentials; gate 46609667618. |
 | SEC-02.R01 | PASS | Cookie/CSRF transport | HttpOnly, Secure HTTPS, SameSite Strict, explicit session selector, origin/mixed transport checks. |
 | SEC-02.R02 | PASS | React account registry | Metadata only; Continue, Switch, reload, independent tabs and stale cleanup. |
 | SEC-02.R03 | PASS | Browser session regression | Real loopback Chromium: logout, expiry, network failure, cross-origin rejection; 46642254831. |
-| SEC-02.R04 | PENDING | Remembered duration | Review 30d idle/absolute cap; no extension until risk/transport acceptance. |
-| SEC-02.R05 | PENDING | Production ingress | TLS/proxy/cookie deployment, real browser origin; review legacy bearer and local Vite. |
-| SEC-03.R01 | PASS | Verified admission | Email code/link 10m, resend 60s, browser binding, one completion, no automatic session. |
+| SEC-02.R04 | CODE | Remembered duration | New 30d idle/90d absolute implemented, existing sessions not extended. |
+| SEC-02.R05 | CODE | Production ingress | Same-host HTTPS proxy, cookie-only deployed mode, local bearer; actual deployment pending. |
+| SEC-03.R01 | CODE | Verified admission | Three-field email registration; verify-first, OTP/link/browser binding and explicit sign-in; display name in onboarding. |
 | SEC-03.R02 | PASS | Username and canonical identity | Distinct username/display name, unique canonical claims, password aliases; stable user ID. |
 | SEC-03.R03 | PASS | Google identity association | Provider subject, narrow eligible Gmail first association, no arbitrary merge; synthetic provider gate. |
 | SEC-03.R04 | PASS | Sign-in method lifecycle | Explicit connect/unlink, Google-first password setup, cross-method same ID; synthetic provider gate. |
-| SEC-03.R05 | PENDING | Live Google provider acceptance | Real OAuth redirect/PKCE/state, code exchange, callback, identity resolution, Continue/login and method changes. |
+| SEC-03.R05 | BLOCKED | Live Google provider acceptance | Real Google OAuth requires user-controlled client configuration and live acceptance; runtime already implemented. |
 | SEC-04.R01 | PASS | Password recovery | 30m single-use reset link, no automatic session, revoke old sessions. |
 | SEC-04.R02 | PASS | Password change | Fresh password proof, purpose/session bound, revoke sessions and stale proofs. |
 | SEC-04.R03 | PASS | Password-account email change | Fresh password/new mailbox verification, old alert, same user ID. |
 | SEC-04.R04 | PASS | Google-only email change | Current and new mailbox proof plus session; not forced Google reauth or MFA. |
 | SEC-04.R05 | PASS | Email-change browser acceptance | Loopback SMTP and actual React verification, mailbox alerts and identity preservation; 46628584834. |
 | SEC-04.R06 | PASS | Retire old recovery OTP | Migration 19 retained-data checks, removed obsolete table/operations, no capability resurrection; 46629880617. |
-| SEC-05.R01 | CODE | Enrollment and activation | Manual enrollment and atomic activation accepted in lab; QR/real authenticator/release pending. |
-| SEC-05.R02 | CODE | MFA verification and replay | Backend runtime/replay/budget and browser recovery accepted; positive TOTP sign-in and complete acceptance pending. |
-| SEC-05.R03 | CODE | Recovery code lifecycle | Backend issuance/consume/regenerate accepted; shared display/download/regeneration UI candidate, gate pending. |
-| SEC-05.R04 | CODE | Universal enforcement | Password/Google synthetic backend and password browser recovery accepted; Google callback and sensitive UI acceptance pending. |
-| SEC-05.R05 | CODE | Disable/recovery/acceptance | Private backend disable and fresh factor accepted; disable UI candidate; key restore/rotation, lost factors, end-to-end/release pending. |
+| SEC-05.R01 | CODE | Enrollment and activation | Opt-in enrollment, QR/manual, expiry, atomic activation, recovery issue. |
+| SEC-05.R02 | CODE | MFA verification and replay | Shared factor budget/replay, TOTP and recovery sign-in frontend; local authenticator acceptance pending. |
+| SEC-05.R03 | CODE | Recovery code lifecycle | Recovery hashes, single-use, replacement, one-time display/download, UI. |
+| SEC-05.R04 | CODE | Universal enforcement | Password/Google gate before session, sensitive frontend step-up, no early association. |
+| SEC-05.R05 | CODE | Disable/recovery/acceptance | Disable, keyring, startup validation, offline rotation; no mailbox-only bypass; real key restore pending. |
 | SEC-06.R01 | PASS | Loopback SMTP submission | Real SMTP and MIME/old-new alerts on synthetic mailboxes; not external delivery. |
-| SEC-06.R02 | PENDING | External SMTP | Real provider TLS/auth, delivery and bounce/failure, operational setup and sender policy. |
-| SEC-06.R03 | PENDING | Abuse limits | Durable account/IP budgets, alias/factor proof regeneration, resend cooldown; no process restart reset for MFA. |
-| SEC-06.R04 | PENDING | Cleanup/retention | Expired proofs/pending enrollments/session metadata cleanup, backup and restore, safe redacted logs. |
-| SEC-06.R05 | PENDING | Trusted proxy and observability | Verified ingress peer extraction, TLS/health/alerting, bounded logs, operational incident procedure. |
-| SEC-07.R01 | PENDING | Team/workspace membership | Invitation, join/leave, independent team access policy. |
-| SEC-07.R02 | PENDING | Authorization and ownership | Canonical actor, personal/team resource ownership, action/resource-level access; deny across accounts. |
-| SEC-07.R03 | PENDING | Account deletion | Fresh proof, explicit deletion/retention/ownership transfer/revocation policy. |
-| SEC-07.R04 | PENDING | Re-registration isolation | No session/resource/permission inheritance after account removal/recreation. |
+| SEC-06.R02 | CODE | External SMTP | Implicit TLS and mandatory STARTTLS provider client; real provider configuration and delivery pending. |
+| SEC-06.R03 | CODE | Abuse limits | Durable IP/target budgets, cooldowns and shared MFA budget; local acceptance pending. |
+| SEC-06.R04 | CODE | Cleanup/retention | Bounded cleanup, backup/restore instructions; actual restore and retention acceptance pending. |
+| SEC-06.R05 | CODE | Trusted proxy and observability | Trusted same-host proxy, request logs and deployment templates; actual ingress/monitoring pending. |
+| SEC-07.R01 | CODE | Team/workspace membership | Personal/team workspace; registered-user invite, accept/decline, leave, role and owner transfer. No independent timed team grant. |
+| SEC-07.R02 | PARTIAL | Authorization and ownership | Workspace resource access and ownership implemented; actual property/listing resource APIs not present, must integrate policy when built. |
+| SEC-07.R03 | CODE | Account deletion | Fresh password/MFA, confirmation, team blockers, atomic account cleanup, personal workspace removal, sessions retired. |
+| SEC-07.R04 | CODE | Re-registration isolation | New identity on re-registration, user-ID-bound invitations, old credentials removed, 10m Google re-admission guard. |
 
-## Current SEC-05 implementation increments
+## Historical SEC-05 implementation increments (superseded by code-only checkpoints below)
 - 05.0 source boundary audit PASS; 05.1a primitives PASS; 05.1b pending enrollment/key parsing PASS (46640667213); 05.2 active credential/counter/downgrade PASS (46642254831).
 - 05.3a/b/c recovery generation/hash, migration 22, consume/replace test candidate CODE; next exact generated SQLC sync and full migration/DB/browser regression.
 - 05.4 login intermediate proof and durable shared MFA failure budget; defer provider mapping mutation until factors pass.
@@ -153,3 +155,7 @@ SEC-02.R04: new remembered sessions use fixed elapsed 720h idle / 2160h absolute
 ## SEC-07 implementation — code-only
 
 Implement workspace ownership as a single owner_user_id, personal or team, editor/viewer membership, invitations bound to existing verified user ID (7-day expiry, no inheritance on re-registration). Owner may invite/revoke/change roles/remove/transfer; editor may rename; viewer read-only; owner must transfer or remove members before deleting workspace, member may leave. Workspace row lock and active session check are canonical; UI is not authorization. API and React Workspaces page support all of these operations. Actual BDS property/listing resources do not exist in V2 yet; workspaceAccess is the explicit policy boundary to reuse when those resource tables exist, not an assertion those absent APIs are protected. Do not create fake property schema to satisfy SEC-07. Account deletion requires typed current email, fresh local password + existing MFA when enabled; Google-only sets password via existing recovery first. Block any team ownership/membership (FK restrict closes concurrent responsibility insertion); personal workspace and account-specific auth data removed transactionally. Invitations bound to deleted user cascade. HMAC deletion guards (10 minutes) prevent delayed unmapped Google callback from immediately recreating account; new verified email signup allowed, new Google signup waits until guard expires. No old ID, session, credential or membership can be restored by re-registration. Deletion does not erase already retained offline backups; apply backup retention. New migrations 25/26 and SQLC sources; provisional compatible bindings included, regenerate with make sqlc locally. No tests, build, CI or migrations executed. Decisions: one owner and personal workspace per user, registered-account in-app invitation (no email dispatch or external invite), explicit transfer, hard deletion only after team responsibilities resolved, 10m Google re-admission cooldown. Team grant expiry/roles beyond owner/editor/viewer and future property access need validated business requirements; no fabricated provider acceptance. See final handoff.
+
+## Final code-only handoff
+
+Email signup accepts exactly username/email/password, even pre-existing pending registrations finalize with no display name. Authenticated onboarding sets display name; Google provider name may be suggested, username required if not assigned. Workspace ownership transfer and empty workspace deletion require fresh local password + MFA when enabled; other role changes require authenticated owner. No new tests or CI run. Scope caveats: no validated real property/listing APIs in this IAM repository; SEC-07 resource-specific integration is partial, and independent time-limited team grants are not implemented. Real Google/SMTP/HTTPS, restore and physical authenticator require operator setup/acceptance. SQLC bindings provisional, local generation mandatory. Prior PASS evidence belongs to old commits; no claim latest HEAD builds or runs. Retain historical test files without executing; some old assertions no longer match the new contracts. No main or production DB changes.

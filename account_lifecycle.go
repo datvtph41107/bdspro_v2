@@ -55,7 +55,11 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 		if err:=q.DeleteEmailVerification(ctx,u.Email);err!=nil{return err}
 		if err:=q.DeleteAccountOAuthMappings(ctx,u.ID);err!=nil{return err}
 		if err:=q.DeleteAccountProfile(ctx,u.ID);err!=nil{return err}
-		if _,err:=q.DeleteUserTOTPCredential(ctx,db.DeleteUserTOTPCredentialParams{UserID:u.ID,Generation:generation});err!=nil{return err}
+		if len(generation)!=0 {
+			n,err:=q.DeleteUserTOTPCredential(ctx,db.DeleteUserTOTPCredentialParams{UserID:u.ID,Generation:generation})
+			if err!=nil{return err}
+			if n!=1{return errMFAProofInvalid}
+		}
 		// Session deletion also cascades pending enrollment and session-bound proofs.
 		if err:=q.DeleteAccountSessions(ctx,u.ID);err!=nil{return err}
 		n,err:=q.DeleteCanonicalUser(ctx,u.ID);if err!=nil{return err};if n!=1{return errors.New("account deletion did not delete exactly one identity")}

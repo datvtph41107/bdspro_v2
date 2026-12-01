@@ -62,6 +62,7 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err != nil { return err }
 		if current.ID != user.ID || current.Email != user.Email { return nil }
+		if !current.Username.Valid && req.Username=="" { usernameConflict=true; return nil }
 		if req.Username!="" {
 			if current.Username.Valid {
 				if current.Username.String!=req.Username { usernameConflict=true; return nil }
