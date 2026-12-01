@@ -31,3 +31,5 @@ Email signup takes username, email, password only. Complete display name and occ
 Stop older binary; copy .env.example to .env if absent, set DATABASE_URL and AUTH_OTP_KEY, local Mailpit and optional Google. Run make sqlc, make migrateup, make server, then cd frontend && npm ci && npm run dev. Enable MFA only with dedicated key/ID. New migrations 24–26; do not run against production before manual acceptance. Workspaces and account deletion are now wired in React. See deploy/README.md for details.
 
 The SEC-07 workspace implementation authorizes workspace metadata and membership; future BDS property/listing APIs must call the resource policy at their own transactional boundary. Do not claim production readiness or 100% acceptance. Transfer/delete workspace and account deletion require fresh password and active MFA factor if enabled. Historical tests are retained but not part of the current code-only handoff.
+
+Final schema target is migration 27 (team-session grants). Earlier 24–26 handoff references are superseded. Team access requires a new sign-in after its 12-hour window or team-specific revocation; personal session remains valid.

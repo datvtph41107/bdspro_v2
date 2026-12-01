@@ -43,6 +43,7 @@ export const auth = {
   workspaces: sessionId => api('/api/v1/me/workspaces', { sessionId }),
   createWorkspace: (body,sessionId) => api('/api/v1/me/workspaces',{method:'POST',body,sessionId}),
   workspace: (id,sessionId) => api('/api/v1/me/workspaces/'+encodeURIComponent(id),{sessionId}),
+  enterWorkspace: (id,sessionId) => api('/api/v1/me/workspaces/'+encodeURIComponent(id)+'/access',{method:'POST',sessionId}),
   changeWorkspace: (id,body,sessionId) => api('/api/v1/me/workspaces/'+encodeURIComponent(id),{method:'POST',body,sessionId}),
   respondInvitation: (id,body,sessionId) => api('/api/v1/me/workspace-invitations/'+encodeURIComponent(id),{method:'POST',body,sessionId}),
   deleteAccount: (body,sessionId) => api('/api/v1/me/delete',{method:'POST',body,sessionId}),

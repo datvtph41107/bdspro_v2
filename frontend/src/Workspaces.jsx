@@ -2,7 +2,7 @@ import React, {useEffect,useRef,useState} from 'react';
 import {auth} from './api.js';
 
 // API determines all access; role-based UI is only an affordance.
-export default function Workspaces({sessionId,busy,perform,back}) {
+export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const [list,setList]=useState(null);
   const [detail,setDetail]=useState(null);
   const [name,setName]=useState('');
@@ -25,6 +25,20 @@ export default function Workspaces({sessionId,busy,perform,back}) {
   async function open(id) {
     const result=await auth.workspace(id,sessionId);
     if(mounted.current){setDetail(result);setRename(result.workspace.name);setIdentifier('')}
+  }
+  async function enter(workspace) {
+    try { await open(workspace.id); }
+    catch(err) {
+      if(workspace.kind!=='team'||err.message!=='team_access_required')throw err;
+      await auth.enterWorkspace(workspace.id,sessionId);
+      await open(workspace.id);
+    }
+  }
+  function revokeTeam(workspace) {
+    void perform(async()=>{
+      await auth.changeWorkspace(workspace.id,{action:'revoke_team_sessions'},sessionId);
+      if(mounted.current){setDetail(null);await load()}
+    });
   }
   function beginSensitive(body) {
     setPassword('');setCode('');setConfirmed(false);setFactor('totp');setSecurity(null);
@@ -80,6 +94,8 @@ export default function Workspaces({sessionId,busy,perform,back}) {
     const owner=access==='owner';
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{workspace.kind} · {access}</small>
+      {detail.teamAccessExpiresAt&&<small>Team access expires {new Date(detail.teamAccessExpiresAt).toLocaleString()}</small>}
+      {workspace.kind==='team'&&<button className="secondary" disabled={busy} onClick={()=>{if(window.confirm('End all your sessions for this team? Personal sessions stay active.'))revokeTeam(workspace)}}>Revoke my team sessions</button>}
       {(owner||access==='editor')&&<form className="stack" onSubmit={e=>{e.preventDefault();change({action:'rename',name:rename})}}>
         <label>Workspace name<input required maxLength={100} value={rename} onChange={e=>setRename(e.target.value)}/></label>
         <button disabled={busy}>Save workspace name</button>
@@ -109,7 +125,9 @@ export default function Workspaces({sessionId,busy,perform,back}) {
   }
   return <div className="stack">
     <h3>Your workspaces</h3>
-    {list===null?<p>Workspace list not loaded.</p>:list.workspaces.length===0?<p>No workspaces yet.</p>:list.workspaces.map(w=><button className="secondary" key={w.id} disabled={busy} onClick={()=>perform(()=>open(w.id))}>{w.name}<small>{w.kind} · {w.role}</small></button>)}
+    {list===null?<p>Workspace list not loaded.</p>:list.workspaces.length===0?<p>No workspaces yet.</p>:list.workspaces.map(w=><button className="secondary" key={w.id} disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{w.kind} · {w.role}</small></button>)}
+    <small>Team access is limited to 12 hours from sign-in. If expired or revoked, authenticate again.</small>
+    <button className="secondary" disabled={busy} onClick={signInAgain}>Sign in again for team access</button>
     <h3>Invitations</h3>
     {list?.invitations.length===0&&<p>No pending invitations.</p>}
     {list?.invitations.map(i=><div className="workspace-row" key={i.id}><strong>{i.name}</strong><small>{i.role} · expires {new Date(i.expiresAt).toLocaleString()}</small><button disabled={busy} onClick={()=>respond(i.id,'accept')}>Accept invitation</button><button className="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>Decline</button></div>)}

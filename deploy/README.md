@@ -12,3 +12,5 @@
 - No deployment, external mail, OAuth or restore was performed. User will configure/run locally.
 
 Migrations 25–26 add workspace ownership and deletion guards. Account removal deletes live identity data only after all team membership/ownership is resolved. Retained backups remain subject to operator retention; restore into isolated environment, do not expose deleted accounts by restoring a stale backup without reconciliation. Google re-admission guard lasts 10 minutes. Invitation requires registered verified identity and is shown in account workspace UI.
+
+Migration 27 adds non-renewable 12-hour team access grants bound to account authentication, separate from personal remembered sessions. Revoking team grants requires fresh sign-in for access again; global session revocation still invalidates every grant. Grant rows cascade on session/workspace deletion; do not delete revoked markers while a session is eligible to enter.

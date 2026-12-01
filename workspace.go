@@ -39,13 +39,25 @@ func rawObjects(values [][]byte) []json.RawMessage {
 // All workspace mutations use the actor's active session, then the workspace
 // row lock. Owner is canonical in workspaces; members are editor/viewer only.
 // Check access in the same transaction as each read/write, not in React.
-func workspaceAccess(ctx context.Context,q *db.Queries,id,userID int64,action string) (string,error) {
+func workspaceMembership(ctx context.Context,q *db.Queries,id,userID int64) (string,error) {
 	if _,err:=q.LockWorkspace(ctx,id);err!=nil {return "",err}
 	role,err:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:userID})
 	if err!=nil {return "",err}
 	if role=="" {return "",workspaceProblem(404,"workspace_not_found")}
+	return role,nil
+}
+func workspaceAccess(ctx context.Context,q *db.Queries,id int64,s db.Session,action string) (string,error) {
+	role,err:=workspaceMembership(ctx,q,id,s.UserID);if err!=nil{return "",err}
+	kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return "",err}
+	// Leaving and revoking one's own grants must remain possible even when
+	// team access has expired. No resource data is returned for these actions.
+	if kind=="team" && action!="exit" {
+		_,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})
+		if errors.Is(err,pgx.ErrNoRows){return "",workspaceProblem(403,"team_access_required")}
+		if err!=nil{return "",err}
+	}
 	switch action {
-	case "read": return role,nil
+	case "read","exit": return role,nil
 	case "edit": if role=="owner" || role=="editor" {return role,nil}
 	case "admin": if role=="owner" {return role,nil}
 	}
@@ -84,12 +96,19 @@ func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
 func (a *authService) getWorkspace(w http.ResponseWriter,r *http.Request) {
 	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
 	a.workspaceRequest(w,r,"workspace_read",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
-		role,err:=workspaceAccess(ctx,q,id,s.UserID,"read");if err!=nil{return nil,err}
+		role,err:=workspaceAccess(ctx,q,id,s,"read");if err!=nil{return nil,err}
 		view,err:=q.GetWorkspaceView(ctx,id);if err!=nil{return nil,err}
 		members,err:=q.ListWorkspaceMembers(ctx,id);if err!=nil{return nil,err}
 		var invites [][]byte
 		if role=="owner" {invites,err=q.ListWorkspaceInvitations(ctx,id);if err!=nil{return nil,err}}
-		return map[string]any{"workspace":json.RawMessage(view),"role":role,"members":rawObjects(members),"invitations":rawObjects(invites)},nil
+		result:=map[string]any{"workspace":json.RawMessage(view),"role":role,"members":rawObjects(members),"invitations":rawObjects(invites)}
+		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		if kind=="team" {
+			deadline,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})
+			if errors.Is(err,pgx.ErrNoRows){return nil,workspaceProblem(403,"team_access_required")};if err!=nil{return nil,err}
+			result["teamAccessExpiresAt"]=deadline.Time
+		}
+		return result,nil
 	})
 }
 func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
@@ -117,8 +136,8 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 	a.workspaceRequest(w,r,"workspace_change",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		permission:="admin"
 		if req.Action=="rename" {permission="edit"}
-		if req.Action=="leave" {permission="read"}
-		current,err:=workspaceAccess(ctx,q,id,s.UserID,permission);if err!=nil{return nil,err}
+		if req.Action=="leave"||req.Action=="revoke_team_sessions" {permission="exit"}
+		current,err:=workspaceAccess(ctx,q,id,s,permission);if err!=nil{return nil,err}
 		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
 		if sensitive {
 			u,err:=q.GetUserByID(ctx,s.UserID);if err!=nil{return nil,err}
@@ -161,6 +180,7 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 				n,err=q.ChangeWorkspaceMemberRole(ctx,db.ChangeWorkspaceMemberRoleParams{WorkspaceID:id,UserID:target,Role:req.Role})
 			case "remove_member":
 				n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:target})
+				if err==nil&&n==1{err=q.RevokeWorkspaceUserGrants(ctx,db.RevokeWorkspaceUserGrantsParams{WorkspaceID:id,UserID:target})}
 			case "transfer":
 				n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:target})
 				if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"workspace_changed")}
@@ -171,6 +191,11 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 		case "leave":
 			if kind!="team"||current=="owner"{return nil,workspaceProblem(409,"transfer_ownership_first")}
 			n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:s.UserID})
+			if err==nil&&n==1{err=q.RevokeWorkspaceUserGrants(ctx,db.RevokeWorkspaceUserGrantsParams{WorkspaceID:id,UserID:s.UserID})}
+		case "revoke_team_sessions":
+			if kind!="team"{return nil,workspaceProblem(400,"invalid_workspace_action")}
+			if err:=q.RevokeWorkspaceUserGrants(ctx,db.RevokeWorkspaceUserGrantsParams{WorkspaceID:id,UserID:s.UserID});err!=nil{return nil,err}
+			return map[string]string{"status":"team_sessions_revoked"},nil
 		case "delete":
 			count,e:=q.CountWorkspaceMembers(ctx,id);if e!=nil{return nil,e}
 			if count!=0{return nil,workspaceProblem(409,"workspace_has_members")}
@@ -196,5 +221,22 @@ func (a *authService) respondWorkspaceInvitation(w http.ResponseWriter,r *http.R
 		n,err:=q.RemoveMyInvitation(ctx,db.RemoveMyInvitationParams{ID:id,UserID:s.UserID})
 		if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"invitation_expired_or_changed")}
 		status:="invitation_declined";if req.Action=="accept"{status="invitation_accepted"};return map[string]string{"status":status},nil
+	})
+}
+
+// Issue once for a team/session, bounded by the original authentication time.
+// Membership, session and grant must all remain valid. No sliding team TTL.
+func (a *authService) enterWorkspace(w http.ResponseWriter,r *http.Request) {
+	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
+	a.workspaceRequest(w,r,"workspace_enter",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		if _,err:=workspaceMembership(ctx,q,id,s.UserID);err!=nil{return nil,err}
+		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		if kind!="team"{return map[string]string{"status":"workspace_access_active"},nil}
+		_,err=q.IssueWorkspaceGrant(ctx,db.IssueWorkspaceGrantParams{WorkspaceID:id,SessionID:s.ID})
+		if err!=nil{return nil,err}
+		deadline,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})
+		if errors.Is(err,pgx.ErrNoRows){return nil,workspaceProblem(403,"team_access_expired")}
+		if err!=nil{return nil,err}
+		return map[string]any{"status":"workspace_access_active","teamAccessExpiresAt":deadline.Time},nil
 	})
 }

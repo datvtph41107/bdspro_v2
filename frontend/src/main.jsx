@@ -102,6 +102,8 @@ const errors = {
   personal_workspace_exists: 'You already have a personal workspace.',
   workspace_not_found: 'This workspace or invitation is unavailable.',
   workspace_forbidden: 'You do not have permission to perform this action.',
+  team_access_required: 'Team access is not active. Return to the list and open the team again.',
+  team_access_expired: 'Your team access has expired or been revoked. Sign in again to receive a new team grant.',
   workspace_has_members: 'Remove or transfer all other members before deleting the workspace.',
   transfer_ownership_first: 'Transfer ownership before leaving this team.',
   invite_account_not_found: 'Invite an existing verified BDSPro account.',
@@ -1031,7 +1033,7 @@ function App() {
               disabled={() => afterMFADisabled(selection.id)}
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
           ) : page === 'workspaces' && selection ? (
-            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} />
+            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
