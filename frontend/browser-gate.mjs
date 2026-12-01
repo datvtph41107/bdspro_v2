@@ -216,11 +216,11 @@ try {
   const row=mailbox.locator('.remembered-row').filter({hasText:changedEmail});
   await row.waitFor();
   assert.equal(await row.getByRole('button',{name:/Continue session/}).count(),0);
-  await mailbox.goto(origin);
-  // Use the account chooser's sign-in action, not a new registration.
-  const signIn=row.getByRole('button',{name:/Sign in/i});
-  await signIn.click();
+  // The expired-account action's accessible name contains its email and
+  // status, not a generic "Sign in" label.
+  await row.getByRole('button').filter({hasText:changedEmail}).click();
   await heading(mailbox,'Sign in to BDSPro').waitFor();
+  assert.equal(await mailbox.locator('input[name=email]').inputValue(),changedEmail);
   await mailbox.locator('input[name=email]').fill('browser_b');
   await mailbox.locator('input[type=password]').fill(password);
   const fresh=mailbox.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
