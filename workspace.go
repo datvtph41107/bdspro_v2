@@ -1,0 +1,182 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
+)
+
+type workspaceError struct { status int; code string }
+func (e workspaceError) Error() string { return e.code }
+func workspaceProblem(status int,code string) error { return workspaceError{status,code} }
+func writeWorkspaceError(w http.ResponseWriter,err error) {
+	var problem workspaceError
+	if errors.As(err,&problem) {writeStatus(w,problem.status,problem.code);return}
+	if errors.Is(err,pgx.ErrNoRows) {writeStatus(w,404,"workspace_not_found");return}
+	if violatesUniqueConstraint(err,"workspaces_one_personal_idx") {writeStatus(w,409,"personal_workspace_exists");return}
+	authFailure(w,"workspace operation",err)
+}
+func workspaceID(value string) (int64,bool) {
+	if !validSessionSelector(value) {return 0,false}
+	n,_:=strconv.ParseInt(value,10,64);return n,true
+}
+func workspaceName(value string) bool {
+	return value!="" && utf8.ValidString(value) && utf8.RuneCountInString(value)<=100 && strings.IndexFunc(value,unicode.IsControl)==-1
+}
+func memberRole(value string) bool {return value=="editor" || value=="viewer"}
+func rawObjects(values [][]byte) []json.RawMessage {
+	out:=make([]json.RawMessage,0,len(values));for _,v:=range values {out=append(out,json.RawMessage(v))};return out
+}
+
+// All workspace mutations use the actor's active session, then the workspace
+// row lock. Owner is canonical in workspaces; members are editor/viewer only.
+// Check access in the same transaction as each read/write, not in React.
+func workspaceAccess(ctx context.Context,q *db.Queries,id,userID int64,action string) (string,error) {
+	if _,err:=q.LockWorkspace(ctx,id);err!=nil {return "",err}
+	role,err:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:userID})
+	if err!=nil {return "",err}
+	if role=="" {return "",workspaceProblem(404,"workspace_not_found")}
+	switch action {
+	case "read": return role,nil
+	case "edit": if role=="owner" || role=="editor" {return role,nil}
+	case "admin": if role=="owner" {return role,nil}
+	}
+	return "",workspaceProblem(403,"workspace_forbidden")
+}
+func (a *authService) workspaceRequest(w http.ResponseWriter,r *http.Request,operation string,fn func(context.Context,*db.Queries,db.Session)(any,error)) {
+	hash,ok:=bearerHash(r)
+	if !ok {writeStatus(w,401,"invalid_session");return}
+	if r.Method!=http.MethodGet {
+		hash,ok=a.securityActor(w,r,operation);if !ok{return};defer func(){<-a.work}()
+	}
+	var result any
+	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
+		var err error;result,err=fn(ctx,q,s);return err
+	})
+	if err!=nil {writeWorkspaceError(w,err);return}
+	if !active {writeStatus(w,401,"invalid_session");return}
+	authJSON(w,200,result)
+}
+func (a *authService) listWorkspaces(w http.ResponseWriter,r *http.Request) {
+	a.workspaceRequest(w,r,"workspace_list",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		items,err:=q.ListUserWorkspaces(ctx,s.UserID);if err!=nil{return nil,err}
+		invites,err:=q.ListMyInvitations(ctx,s.UserID);if err!=nil{return nil,err}
+		return map[string]any{"workspaces":rawObjects(items),"invitations":rawObjects(invites)},nil
+	})
+}
+func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
+	var req struct {Name string `json:"name"`; Kind string `json:"kind"`}
+	if !readAuthJSON(w,r,&req){return};req.Name=strings.TrimSpace(req.Name)
+	if !workspaceName(req.Name)||(req.Kind!="personal"&&req.Kind!="team"){writeStatus(w,400,"invalid_workspace");return}
+	a.workspaceRequest(w,r,"workspace_create",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		id,err:=q.CreateWorkspace(ctx,db.CreateWorkspaceParams{UserID:s.UserID,Kind:req.Kind,Name:req.Name})
+		return map[string]string{"id":strconv.FormatInt(id,10),"status":"workspace_created"},err
+	})
+}
+func (a *authService) getWorkspace(w http.ResponseWriter,r *http.Request) {
+	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
+	a.workspaceRequest(w,r,"workspace_read",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		role,err:=workspaceAccess(ctx,q,id,s.UserID,"read");if err!=nil{return nil,err}
+		view,err:=q.GetWorkspaceView(ctx,id);if err!=nil{return nil,err}
+		members,err:=q.ListWorkspaceMembers(ctx,id);if err!=nil{return nil,err}
+		var invites [][]byte
+		if role=="owner" {invites,err=q.ListWorkspaceInvitations(ctx,id);if err!=nil{return nil,err}}
+		return map[string]any{"workspace":json.RawMessage(view),"role":role,"members":rawObjects(members),"invitations":rawObjects(invites)},nil
+	})
+}
+func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
+	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
+	var req struct {
+		Action string `json:"action"`
+		Name string `json:"name"`
+		Identifier string `json:"identifier"`
+		Role string `json:"role"`
+		TargetID string `json:"targetID"`
+	}
+	if !readAuthJSON(w,r,&req){return}
+	a.workspaceRequest(w,r,"workspace_change",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		permission:="admin"
+		if req.Action=="rename" {permission="edit"}
+		if req.Action=="leave" {permission="read"}
+		current,err:=workspaceAccess(ctx,q,id,s.UserID,permission);if err!=nil{return nil,err}
+		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		target,targetOK:=workspaceID(req.TargetID)
+		var n int64
+		switch req.Action {
+		case "rename":
+			req.Name=strings.TrimSpace(req.Name);if !workspaceName(req.Name){return nil,workspaceProblem(400,"invalid_workspace")}
+			n,err=q.RenameWorkspace(ctx,db.RenameWorkspaceParams{ID:id,Name:req.Name})
+		case "invite":
+			if kind!="team" || !memberRole(req.Role){return nil,workspaceProblem(400,"invalid_invitation")}
+			identifier:=strings.TrimSpace(req.Identifier)
+			var user db.User
+			if strings.Contains(identifier,"@") {
+				identifier=normalizeEmail(identifier);if !validEmail(identifier){return nil,workspaceProblem(400,"invalid_invitation")}
+				user,err=q.GetUserByEmail(ctx,identifier)
+			} else {
+				identifier=normalizeUsername(identifier);if !validUsername(identifier){return nil,workspaceProblem(400,"invalid_invitation")}
+				user,err=q.GetUserByUsername(ctx,usernameValue(identifier))
+			}
+			if errors.Is(err,pgx.ErrNoRows){return nil,workspaceProblem(404,"invite_account_not_found")};if err!=nil{return nil,err}
+			if !user.EmailVerifiedAt.Valid {return nil,workspaceProblem(404,"invite_account_not_found")}
+			existing,err:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:user.ID});if err!=nil{return nil,err}
+			if existing!="" {return nil,workspaceProblem(409,"already_workspace_member")}
+			n,err=q.PutWorkspaceInvitation(ctx,db.PutWorkspaceInvitationParams{WorkspaceID:id,UserID:user.ID,Role:req.Role})
+		case "revoke_invite":
+			if kind!="team"||!targetOK{return nil,workspaceProblem(400,"invalid_invitation")}
+			n,err=q.RevokeWorkspaceInvitation(ctx,db.RevokeWorkspaceInvitationParams{ID:target,WorkspaceID:id})
+		case "change_role","remove_member","transfer":
+			if kind!="team"||!targetOK||target==s.UserID{return nil,workspaceProblem(400,"invalid_member")}
+			targetRole,e:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:target});if e!=nil{return nil,e}
+			if !memberRole(targetRole){return nil,workspaceProblem(404,"member_not_found")}
+			switch req.Action {
+			case "change_role":
+				if !memberRole(req.Role){return nil,workspaceProblem(400,"invalid_member_role")}
+				n,err=q.ChangeWorkspaceMemberRole(ctx,db.ChangeWorkspaceMemberRoleParams{WorkspaceID:id,UserID:target,Role:req.Role})
+			case "remove_member":
+				n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:target})
+			case "transfer":
+				n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:target})
+				if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"workspace_changed")}
+				n,err=q.TransferWorkspaceOwner(ctx,db.TransferWorkspaceOwnerParams{ID:id,TargetID:target})
+				if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"workspace_changed")}
+				n,err=q.AddWorkspaceMember(ctx,db.AddWorkspaceMemberParams{WorkspaceID:id,UserID:s.UserID,Role:"editor"})
+			}
+		case "leave":
+			if kind!="team"||current=="owner"{return nil,workspaceProblem(409,"transfer_ownership_first")}
+			n,err=q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:id,UserID:s.UserID})
+		case "delete":
+			count,e:=q.CountWorkspaceMembers(ctx,id);if e!=nil{return nil,e}
+			if count!=0{return nil,workspaceProblem(409,"workspace_has_members")}
+			n,err=q.DeleteWorkspace(ctx,id)
+		default:return nil,workspaceProblem(400,"invalid_workspace_action")
+		}
+		if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"workspace_changed")}
+		return map[string]string{"status":"workspace_updated"},nil
+	})
+}
+func (a *authService) respondWorkspaceInvitation(w http.ResponseWriter,r *http.Request) {
+	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_invitation");return}
+	var req struct {Action string `json:"action"`}
+	if !readAuthJSON(w,r,&req){return}
+	if req.Action!="accept"&&req.Action!="decline"{writeStatus(w,400,"invalid_invitation");return}
+	a.workspaceRequest(w,r,"workspace_invitation",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+		workspace,err:=q.GetInvitationWorkspace(ctx,db.GetInvitationWorkspaceParams{ID:id,UserID:s.UserID});if err!=nil{return nil,err}
+		if _,err=q.LockWorkspace(ctx,workspace);err!=nil{return nil,err}
+		if req.Action=="accept" {
+			n,err:=q.AcceptWorkspaceInvitation(ctx,db.AcceptWorkspaceInvitationParams{ID:id,WorkspaceID:workspace,UserID:s.UserID})
+			if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"invitation_expired_or_changed")}
+		}
+		n,err:=q.RemoveMyInvitation(ctx,db.RemoveMyInvitationParams{ID:id,UserID:s.UserID})
+		if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"invitation_expired_or_changed")}
+		return map[string]string{"status":"invitation_"+req.Action+"ed"},nil
+	})
+}

@@ -248,6 +248,9 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 				return nil
 			}
 			if err := q.LockIdentity(ctx,"email:"+p.Email); err != nil { return err }
+			blocked,err:=a.googleDeletionGuard(ctx,q,p.Email,p.Sub)
+			if err!=nil{return err}
+			if blocked {status,message=http.StatusConflict,"account_recently_deleted";return nil}
 			user,err = q.GetUserByEmail(ctx,p.Email)
 			if err == nil {
 				if !canAutoLinkGoogle(user,p) {

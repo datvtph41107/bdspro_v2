@@ -185,6 +185,13 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/google/start", auth.googleStart)
 	mux.HandleFunc("POST /api/v1/auth/google/complete", auth.googleComplete)
 
+	mux.HandleFunc("GET /api/v1/me/workspaces",auth.listWorkspaces)
+	mux.HandleFunc("POST /api/v1/me/workspaces",auth.createWorkspace)
+	mux.HandleFunc("GET /api/v1/me/workspaces/{id}",auth.getWorkspace)
+	mux.HandleFunc("POST /api/v1/me/workspaces/{id}",auth.changeWorkspace)
+	mux.HandleFunc("POST /api/v1/me/workspace-invitations/{id}",auth.respondWorkspaceInvitation)
+	mux.HandleFunc("POST /api/v1/me/delete",auth.deleteAccount)
+
 	return auth.sessionTransport(mux)
 }
 

@@ -26,3 +26,6 @@ The original main-oriented bootstrap text above is historical for the current de
 
 ### Current signup and session target
 Email signup takes username, email, password only. Complete display name and occupation after sign-in. New remembered sessions: 30-day idle, 90-day absolute. See deploy/README.md for environment and provider setup. Code-only; no new CI verification.
+
+### Local code handoff (no CI)
+Stop older binary; copy .env.example to .env if absent, set DATABASE_URL and AUTH_OTP_KEY, local Mailpit and optional Google. Run make sqlc, make migrateup, make server, then cd frontend && npm ci && npm run dev. Enable MFA only with dedicated key/ID. New migrations 24–26; do not run against production before manual acceptance. Workspaces and account deletion are now wired in React. See deploy/README.md for details.

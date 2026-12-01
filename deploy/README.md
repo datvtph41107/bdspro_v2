@@ -10,3 +10,5 @@
 - Cleanup every 5m, batches 500 per table; expired proofs/budgets and revoked/absolute-expired session metadata older than 30 days. At high traffic tune cadence using observed growth. Request logs contain ID/status/route/latency only; monitor service journal and readiness, alert on 5xx/DB/SMTP failure; no raw URLs, secrets or bodies.
 - Lost MFA: existing authenticator or unused recovery code. If all are lost, no automated mailbox-only override; use support with a separately approved identity-proofing procedure. Do not disable via direct SQL.
 - No deployment, external mail, OAuth or restore was performed. User will configure/run locally.
+
+Migrations 25–26 add workspace ownership and deletion guards. Account removal deletes live identity data only after all team membership/ownership is resolved. Retained backups remain subject to operator retention; restore into isolated environment, do not expose deleted accounts by restoring a stale backup without reconciliation. Google re-admission guard lasts 10 minutes. Invitation requires registered verified identity and is shown in account workspace UI.

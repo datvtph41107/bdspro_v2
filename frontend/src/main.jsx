@@ -8,6 +8,7 @@ import SignInMethods from './SignInMethods.jsx';
 import MFASettings from './MFASettings.jsx';
 import MFAEnrollment from './MFAEnrollment.jsx';
 import MFAManagement from './MFAManagement.jsx';
+import Workspaces from './Workspaces.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
@@ -179,6 +180,8 @@ function App() {
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
+  const [deleteEmail,setDeleteEmail]=useState('');
+  const [deleteConfirmed,setDeleteConfirmed]=useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
@@ -265,6 +268,7 @@ function App() {
 
   function forgetInvalid(record, reason) {
     removeRecord(record);
+    if(reason==='account_deleted') {localStorage.setItem(REMEMBERED,JSON.stringify(rememberedAccounts().filter(a=>a.id!==record.user.id)));refreshRegistry();return;}
     if (!records().some(item => item.user.id === record.user.id)) {
       rememberAccount(record.user, ['logout','logout_all'].includes(reason) ? 'signed_out' : 'expired');
     }
@@ -381,7 +385,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable'].includes(pageRef.current)) return;
+          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -608,6 +612,7 @@ function App() {
     });
   }
   function clearProof() {
+    setDeleteEmail(''); setDeleteConfirmed(false);
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
     setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
   }
@@ -870,6 +875,21 @@ function App() {
         }
         break;
       }
+      case 'delete-account': {
+        const record=selectedRef.current;
+        if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
+        try {
+          const result=await auth.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
+          if(result?.status!=='account_deleted'||result.signInRequired!==true) throw new Error('unexpected_response');
+          for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
+          localStorage.setItem(REMEMBERED,JSON.stringify(rememberedAccounts().filter(a=>a.id!==record.user.id&&a.email!==record.user.email)));
+          publishSessionChange();
+          if(sameRecord(selectedRef.current,record)||!selectedRef.current){
+            choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice('Your account was permanently deleted.');
+          }else refreshRegistry();
+        } finally {setCurrentPassword('');setMFACode('')}
+        break;
+      }
       case 'unlink-google': {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
@@ -928,6 +948,8 @@ function App() {
     'register-verified': ['Account successfully verified!', 'Sign in to continue using BDSPro.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
+    workspaces: ['Teams and workspaces','Manage membership and resource ownership.'],
+    'delete-account': ['Delete account','Permanent account deletion. Leave teams or transfer ownership before continuing.'],
     sessions: ['Active sessions', ''],
     'sign-in-methods': ['Sign-in methods', 'Manage how you sign in to BDSPro.'],
     'mfa-settings': ['Two-factor authentication settings', 'Review the security status of this account.'],
@@ -995,6 +1017,8 @@ function App() {
               regenerated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
               disabled={() => afterMFADisabled(selection.id)}
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+          ) : page === 'workspaces' && selection ? (
+            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
@@ -1049,10 +1073,21 @@ function App() {
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); setUsername(user?.username || ''); navigate('onboarding'); }}>Edit profile</button>
               <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.id === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
+              <button disabled={busy || !session} className="secondary" onClick={()=>navigate('workspaces')}>Teams and workspaces</button>
+              <button disabled={busy || !user} className="danger" onClick={()=>navigate('delete-account')}>Delete account</button>
               <button disabled={busy} className="danger" onClick={logout}>Đăng xuất</button>
             </div>
           ) : (
             <form onSubmit={submit} className="stack">
+              {page === 'delete-account' && <>
+                <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in credentials. Team data is not deleted automatically.</p>
+                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><button type="button" className="secondary" onClick={()=>{setEmail(user?.email||'');navigate('forgot')}}>Set password</button></> : <>
+                  <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
+                  <label>Type your email to confirm<input required type="email" value={deleteEmail} onChange={e=>setDeleteEmail(e.target.value)}/></label>
+                  <label><input type="checkbox" checked={deleteConfirmed} onChange={e=>setDeleteConfirmed(e.target.checked)}/> I understand this cannot be undone</label>
+                  <button type="button" className="secondary" disabled={busy} onClick={()=>navigate('workspaces')}>Review teams and workspaces</button>
+                </>}
+              </>}
               {page === 'unlink-google' && <>
                 <p className="identity">{user?.email || selection?.user.email}</p>
                 <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
@@ -1109,7 +1144,7 @@ function App() {
               </>}</>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
               {page === 'register' && <small>Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.</small>}
-              <button disabled={busy || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <button disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
