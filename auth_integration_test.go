@@ -129,7 +129,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	}
 	const email="gate-local@example.invalid"
 	const changedEmail="gate-new@example.invalid"
-	const code="12345678"
+	const code="123456"
+	const emailChangeCode="12345678"
 	gateExpect(t,get("me",""),401,"invalid_session")
 	reg:=post("auth/register","",map[string]string{"email":" GATE-LOCAL@example.invalid ","displayName":"Gate Local","password":gatePassword})
 	gateExpect(t,reg,503,"delivery_failed")
@@ -139,7 +140,24 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	// Replace the unknown undelivered OTP MAC with a synthetic fixture;
 	// do not claim the mail delivery or OTP generation path was verified.
 	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
-	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"00000000"}),400,"invalid_or_expired_code")
+	gateExpect(t,post("auth/login","",map[string]string{"email":email,"password":gatePassword}),401,"invalid_credentials")
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"12345678"}),400,"invalid_proof")
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"000000"}),400,"invalid_or_expired_code")
+	otherBrowser,err:=newToken()
+	if err!=nil { t.Fatal("fixture browser token generation") }
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":otherBrowser,"code":code}),400,"invalid_or_expired_code")
+	resendBody:=map[string]string{"email":email,"browserToken":browser}
+	gateExpect(t,post("auth/register/resend","",resendBody),429,"resend_cooldown")
+	exec("UPDATE email_verifications SET sent_at=statement_timestamp()-interval '61 seconds',expires_at=statement_timestamp()-interval '1 second' WHERE email=$1",email)
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code}),400,"invalid_or_expired_code")
+	// SMTP intentionally fails, but resend must commit a new proof and reset attempts.
+	gateExpect(t,post("auth/register/resend","",resendBody),503,"delivery_failed")
+	var renewedMAC []byte
+	var attempts int
+	if err:=pool.QueryRow(ctx,"SELECT code_mac,attempts FROM email_verifications WHERE email=$1",email).Scan(&renewedMAC,&attempts);err!=nil || attempts!=0 || bytes.Equal(renewedMAC,a.codeMAC("register",email,code,browserHash)) { t.Fatal("resend did not replace old proof") }
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code}),400,"invalid_or_expired_code")
+	// Use a known six-digit fixture for the concurrent verification test below.
+	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
 	// Both requests use the real router and database transactions.
 	proof:=map[string]string{"email":email,"browserToken":browser,"code":code}
 	var wg sync.WaitGroup
@@ -194,8 +212,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	emailProof:=reauth(tokenA,"change_email",gateReplacement)
 	gateExpect(t,post("me/email/change/request",tokenA,map[string]string{"newEmail":changedEmail,"reauthToken":emailProof}),503,"delivery_failed")
 	hashA,_:=tokenHash(tokenA)
-	exec("UPDATE email_change_requests SET old_code_mac=$1,new_code_mac=$2 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$3)",a.codeMAC("email_change_old",email,code,hashA),a.codeMAC("email_change_new",changedEmail,"87654321",hashA),hashA)
-	verifyBody:=map[string]string{"newEmail":changedEmail,"oldCode":code,"newCode":"87654321"}
+	exec("UPDATE email_change_requests SET old_code_mac=$1,new_code_mac=$2 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$3)",a.codeMAC("email_change_old",email,emailChangeCode,hashA),a.codeMAC("email_change_new",changedEmail,"87654321",hashA),hashA)
+	verifyBody:=map[string]string{"newEmail":changedEmail,"oldCode":emailChangeCode,"newCode":"87654321"}
 	gateExpect(t,post("me/email/change/verify",tokenB,verifyBody),400,"invalid_or_expired_code")
 	gateExpect(t,post("me/email/change/verify",tokenA,verifyBody),200,"email_changed")
 	invalid(tokenA,"email_changed")
@@ -260,8 +278,14 @@ func TestTokenAndOTPSeparation(t *testing.T) {
 		if _,ok:=tokenHash(invalid);ok { t.Fatal("invalid token accepted") }
 	}
 	a:=&authService{key:bytes.Repeat([]byte{0x41},32)}
-	code,err:=newCode()
-	if err!=nil || !validCode(code) { t.Fatal("OTP generation") }
+	code,err:=newCode(registrationCodeDigits)
+	if err!=nil || !validCode(code,registrationCodeDigits) { t.Fatal("registration code generation") }
+	for _,invalid:=range []string{"12345","12345678","12a456","１２３４５６"} {
+		if validCode(invalid,registrationCodeDigits) { t.Fatal("invalid registration code format accepted") }
+	}
+	if !validCode("000001",registrationCodeDigits) { t.Fatal("leading zero rejected") }
+	changeCode,err:=newCode(emailChangeCodeDigits)
+	if err!=nil || !validCode(changeCode,emailChangeCodeDigits) { t.Fatal("email change code generation") }
 	mac:=a.codeMAC("register","a@example.invalid",code,h)
 	if bytes.Equal(mac,a.codeMAC("reset","a@example.invalid",code,h)) ||
 		bytes.Equal(mac,a.codeMAC("register","b@example.invalid",code,h)) ||

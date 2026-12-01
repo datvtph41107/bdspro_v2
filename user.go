@@ -32,6 +32,8 @@ const (
 	resendInterval = time.Minute
 	sessionTTL = 7 * 24 * time.Hour
 	maxCodeAttempts = 5
+	registrationCodeDigits = 6
+	emailChangeCodeDigits = 8
 )
 
 type authService struct {
@@ -211,12 +213,21 @@ func tokenHash(token string) ([]byte, bool) {
 	return hash[:], true
 }
 
-func newCode() (string, error) {
-	number, err := rand.Int(rand.Reader, big.NewInt(100000000))
+func newCode(digits int) (string, error) {
+	var limit int64
+	switch digits {
+	case registrationCodeDigits:
+		limit = 1000000
+	case emailChangeCodeDigits:
+		limit = 100000000
+	default:
+		return "", errors.New("unsupported verification code length")
+	}
+	number, err := rand.Int(rand.Reader, big.NewInt(limit))
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%08d", number.Int64()), nil
+	return fmt.Sprintf("%0*d", digits, number.Int64()), nil
 }
 
 func (a *authService) codeMAC(purpose, email, code string, browser []byte) []byte {
@@ -228,8 +239,8 @@ func (a *authService) codeMAC(purpose, email, code string, browser []byte) []byt
 	return mac.Sum(nil)
 }
 
-func validCode(code string) bool {
-	if len(code) != 8 {
+func validCode(code string, digits int) bool {
+	if (digits != registrationCodeDigits && digits != emailChangeCodeDigits) || len(code) != digits {
 		return false
 	}
 	for i := range code {
@@ -276,7 +287,7 @@ func (a *authService) deliverCode(ctx context.Context, email, code, subject stri
 	return a.mail.Send(ctx, mailMessage{
 		To: email,
 		Subject: subject,
-		Body: "Mã xác minh BDSPro: " + code + "\nMã có hiệu lực trong 5 phút. Không chia sẻ mã này.",
+		Body: "Your BDSPro verification code is: " + code + "\n\nThis code expires in 5 minutes. Do not share this code. If you did not request it, ignore this email.",
 	})
 }
 
@@ -306,7 +317,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	browserHash, _ := tokenHash(browser)
-	code, err := newCode()
+	code, err := newCode(registrationCodeDigits)
 	if err != nil {
 		authFailure(w, "registration code", err)
 		return
@@ -355,7 +366,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, status, "resend_cooldown")
 		return
 	}
-	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Xác minh email"); err != nil {
+	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Verify your account"); err != nil {
 		log.Print("registration email delivery failed")
 		authJSON(w, http.StatusServiceUnavailable, map[string]string{"status":"delivery_failed", "browserToken":browser})
 		return
@@ -369,7 +380,7 @@ func (a *authService) readProof(w http.ResponseWriter, r *http.Request, req *pro
 	}
 	req.Email = normalizeEmail(req.Email)
 	browser, ok := tokenHash(req.BrowserToken)
-	if !validEmail(req.Email) || !ok || (checkCode && !validCode(req.Code)) {
+	if !validEmail(req.Email) || !ok || (checkCode && !validCode(req.Code, registrationCodeDigits)) {
 		writeStatus(w, http.StatusBadRequest, "invalid_proof")
 		return nil, false
 	}
@@ -382,7 +393,7 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	code, err := newCode()
+	code, err := newCode(registrationCodeDigits)
 	if err != nil {
 		authFailure(w, "new code", err)
 		return
@@ -406,7 +417,14 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 			status = http.StatusTooManyRequests
 			return nil
 		}
-		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: a.codeMAC("register", req.Email, code, browser), ExpiresAt: dbTime(time.Now().Add(codeTTL))})
+		// Ensure the replacement is different from the previously issued code.
+		mac := a.codeMAC("register", req.Email, code, browser)
+		for hmac.Equal(v.CodeMac, mac) {
+			code, err = newCode(registrationCodeDigits)
+			if err != nil { return err }
+			mac = a.codeMAC("register", req.Email, code, browser)
+		}
+		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, ExpiresAt: dbTime(time.Now().Add(codeTTL))})
 	})
 	if err != nil {
 		authFailure(w, "resend registration", err)
@@ -421,8 +439,9 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		writeStatus(w, status, "invalid_challenge")
 		return
 	}
-	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Xác minh email"); err != nil {
+	if err := a.deliverCode(r.Context(), req.Email, code, "BDSPro - Verify your account"); err != nil {
 		log.Print("registration resend delivery failed")
+		w.Header().Set("Retry-After", "60")
 		writeStatus(w, http.StatusServiceUnavailable, "delivery_failed")
 		return
 	}

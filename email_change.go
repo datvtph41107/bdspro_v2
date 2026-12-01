@@ -27,12 +27,12 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	if !ok { return }
 	defer func(){ <-a.work }()
 	if !a.allow(w,r,"email_change_destination",req.NewEmail,5) { return }
-	oldCode,err:=newCode()
+	oldCode,err:=newCode(emailChangeCodeDigits)
 	if err!=nil { authFailure(w,"old email code",err); return }
-	newCodeValue,err:=newCode()
+	newCodeValue,err:=newCode(emailChangeCodeDigits)
 	if err!=nil { authFailure(w,"new email code",err); return }
 	for newCodeValue==oldCode {
-		newCodeValue,err=newCode()
+		newCodeValue,err=newCode(emailChangeCodeDigits)
 		if err!=nil { authFailure(w,"new email code",err); return }
 	}
 	status,message:=http.StatusBadRequest,"invalid_or_expired_reauth_proof"
@@ -94,7 +94,7 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	}
 	if !readAuthJSON(w,r,&req) { return }
 	req.NewEmail=normalizeEmail(req.NewEmail)
-	if !validEmail(req.NewEmail) || !validCode(req.OldCode) || !validCode(req.NewCode) {
+	if !validEmail(req.NewEmail) || !validCode(req.OldCode, emailChangeCodeDigits) || !validCode(req.NewCode, emailChangeCodeDigits) {
 		writeStatus(w,http.StatusBadRequest,"invalid_request"); return
 	}
 	hash,ok:=a.securityActor(w,r,"email_change_verify")

@@ -473,7 +473,7 @@ function App() {
     setChallenge({ email: address, browserToken: data.browserToken });
     setCode(''); setPassword(''); cooldown(data.retryAfter || 60);
     setPage('register-code');
-    setNotice('Mã xác minh email đã được yêu cầu. Mở hộp thư để đọc mã.');
+    setNotice('Check your inbox for the verification code.');
   }
   async function submit(event) {
     event.preventDefault();
@@ -617,9 +617,10 @@ function App() {
       try {
         const result = await auth.resendRegistration(proof());
         cooldown(result.retryAfter || 60);
-        setCode(''); setNotice('Mã mới đã được gửi. Chỉ sử dụng email OTP mới nhất.');
+        setCode(''); setNotice('A new verification code has been sent. Use the latest email.');
       } catch (err) {
         if (err.status === 429 || err.status === 503) cooldown(err.retryAfter || 60);
+        if (err.status === 503) setCode('');
         throw err;
       }
     });
@@ -647,7 +648,7 @@ function App() {
     'reset-success': ['Your password has been reset!', 'Sign in again with your new password.'],
     register: ['Create BDSPro account', ''],
     forgot: ['Reset your password', 'Enter your email address and we will send you a link to reset your password.'],
-    'register-code': ['Xác minh email', 'Nhập mã 8 chữ số được gửi qua email.'],
+    'register-code': ['Verify your account', ''],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
     sessions: ['Active sessions', ''],
@@ -757,7 +758,10 @@ function App() {
               {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <button type="button" className="link" onClick={() => navigate('forgot')}>reset your password</button> first.</div>}
               {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : 'Email'}<input name="email" required type="email" autoComplete="email" aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <button type="button" className="link" onClick={() => navigate('login')}>Sign in</button> with this address.</span>}</label>}
               {page === 'register' && <label>Username<input name="username" required maxLength={100} autoComplete="username" value={displayName} onChange={e => setDisplayName(e.target.value)} /></label>}
-              {otpPage && <><p className="identity">{challenge?.email}</p><label>Mã OTP<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></label></>}
+              {otpPage && <label>Verification code
+                <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>
+                <input required inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6 digit code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
+              </label>}
               {page === 'register' ? (
                 <div className="signup-password">
                   <div className="password-heading"><label htmlFor="signup-password">Password</label><button type="button" className="password-toggle" aria-controls="signup-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
@@ -765,8 +769,13 @@ function App() {
                 </div>
               ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
-              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
-              {otpPage && <><button className="secondary" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã OTP'}</button><a href="http://localhost:8025" target="_blank" rel="noreferrer">Đọc mã trong Mailpit ↗</a><button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge.email); navigate('register'); }}>Bắt đầu lại yêu cầu</button></>}
+              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              {otpPage && <>
+                <button className="secondary" type="button" disabled={busy} onClick={() => { const address = challenge?.email; navigate('login'); setEmail(address || ''); setNotice('Sign in using your account credentials. Your email must already be verified.'); }}>I've Verified My Account</button>
+                <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
+                <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>
+                <button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</button>
+              </>}
               {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
               {page === 'reset-link' && !linkValid && <button type="button" className="link" onClick={() => navigate('forgot')}>Request a new reset link</button>}
               {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
