@@ -30,7 +30,6 @@ import (
 const (
 	codeTTL = 5 * time.Minute
 	resendInterval = time.Minute
-	resetTTL = 15 * time.Minute
 	sessionTTL = 7 * 24 * time.Hour
 	maxCodeAttempts = 5
 )
@@ -485,6 +484,7 @@ func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request)
 		writeStatus(w,http.StatusBadRequest,"invalid_or_expired_code")
 		return
 	}
+	a.notifyWelcome(r.Context(), result.Email)
 	authJSON(w,http.StatusCreated,result)
 }
 
@@ -510,7 +510,8 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	hash,_ := tokenHash(token)
 	var result userResponse
 	status := http.StatusUnauthorized
-	expires := time.Now().Add(sessionTTL)
+	issuedAt := time.Now()
+	expires := issuedAt.Add(sessionTTL)
 	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
 		user,err := db.New(tx).GetUserByEmail(ctx,req.Email)
 		if errors.Is(err,pgx.ErrNoRows) {
@@ -550,6 +551,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	a.notifySignIn(r.Context(), r, result.Email, "password", issuedAt, false)
 	authJSON(w,status,map[string]any{"user":result,"accessToken":token,"tokenType":"Bearer","expiresAt":expires})
 }
 

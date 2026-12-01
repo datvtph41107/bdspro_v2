@@ -140,7 +140,6 @@ function App() {
   const [occupation, setOccupation] = useState('');
   const [remembered, setRemembered] = useState(rememberedAccounts);
   const [fieldError, setFieldError] = useState('');
-  const [recoveryMode, setRecoveryMode] = useState('link');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
   const [failure, setFailure] = useState('');
@@ -188,7 +187,7 @@ function App() {
     forgetInvalid(record, reason);
     if (selectedRef.current?.token !== record.token) return;
     const previousPage = pageRef.current;
-    const recovery = ['forgot','email-sent','reset-code','reset-password','reset-link','reset-success'].includes(previousPage);
+    const recovery = ['forgot','email-sent','reset-link','reset-success'].includes(previousPage);
     choose(null, recovery ? previousPage : 'continue');
     if (!recovery) {
       clearProof();
@@ -470,12 +469,11 @@ function App() {
     }));
     location.assign(url.href);
   }
-  function beginProof(kind, data, address) {
-    setChallenge({ kind, email: address, browserToken: data.browserToken });
+  function beginRegistration(data, address) {
+    setChallenge({ email: address, browserToken: data.browserToken });
     setCode(''); setPassword(''); cooldown(data.retryAfter || 60);
-    setPage(kind === 'register' ? 'register-code' : 'reset-code');
-    setNotice(kind === 'register' ? 'Mã OTP đã được yêu cầu. Mở Mailpit để đọc mã.' :
-      'Nếu tài khoản đủ điều kiện, email sẽ được gửi. Nếu không nhận được mã, thử gửi lại hoặc bắt đầu lại sau 60 giây.');
+    setPage('register-code');
+    setNotice('Mã xác minh email đã được yêu cầu. Mở hộp thư để đọc mã.');
   }
   async function submit(event) {
     event.preventDefault();
@@ -483,10 +481,10 @@ function App() {
       const address = email.trim().toLowerCase();
       switch (page) {
       case 'register':
-        try { beginProof('register', await auth.register({ displayName, email: address, password }), address); }
+        try { beginRegistration(await auth.register({ displayName, email: address, password }), address); }
         catch (err) {
           if (err.status === 503 && err.body?.browserToken) {
-            beginProof('register', err.body, address);
+            beginRegistration(err.body, address);
           }
           throw err;
         }
@@ -495,8 +493,7 @@ function App() {
         await acceptSession(await auth.login({ email: address, password }), staySignedIn);
         break;
       case 'forgot':
-        if (recoveryMode === 'otp') { beginProof('reset', await auth.forgot({ email: address }), address); }
-        else { await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent'); }
+        await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
         break;
       case 'change-email': {
         const record = selectedRef.current;
@@ -571,14 +568,8 @@ function App() {
         await auth.verifyRegistration({ ...proof(), code });
         setEmail(challenge.email); clearProof(); setPage('login'); setNotice('Account created. Sign in to continue.');
         break;
-      case 'reset-code': {
-        const result = await auth.verifyReset({ ...proof(), code });
-        setResetToken(result.resetToken); setCode(''); setPage('reset-password');
-        break;
-      }
-      case 'reset-password':
       case 'reset-link': {
-        const resetEmail = page === 'reset-link' ? email : challenge.email;
+        const resetEmail = email;
         await auth.reset({ email: resetEmail, resetToken, password });
         // The server invalidates this account's old sessions. Do not clear
         // another account or a new session issued concurrently after reset.
@@ -624,7 +615,7 @@ function App() {
     await perform(async () => {
       if (seconds > 0 || !challenge) return;
       try {
-        const result = await (challenge.kind === 'register' ? auth.resendRegistration(proof()) : auth.resendReset(proof()));
+        const result = await auth.resendRegistration(proof());
         cooldown(result.retryAfter || 60);
         setCode(''); setNotice('Mã mới đã được gửi. Chỉ sử dụng email OTP mới nhất.');
       } catch (err) {
@@ -646,7 +637,7 @@ function App() {
     });
   }
 
-  const otpPage = page === 'register-code' || page === 'reset-code';
+  const otpPage = page === 'register-code';
   const titles = {
     login: ['Sign in to BDSPro', ''],
     continue: ['Continue using BDSPro', ''],
@@ -657,8 +648,6 @@ function App() {
     register: ['Create BDSPro account', ''],
     forgot: ['Reset your password', 'Enter your email address and we will send you a link to reset your password.'],
     'register-code': ['Xác minh email', 'Nhập mã 8 chữ số được gửi qua email.'],
-    'reset-code': ['Xác minh khôi phục', 'Nhập mã OTP mới nhất từ hộp thư.'],
-    'reset-password': ['Thiết lập mật khẩu', 'Tạo mật khẩu mới cho tài khoản hiện có.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
     sessions: ['Active sessions', ''],
@@ -675,7 +664,7 @@ function App() {
   };
   const [title, subtitle] = titles[page];
   const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
-  const simplePage = ['register','login','forgot','reset-link','reset-password','reset-success','email-sent','continue'].includes(page);
+  const simplePage = ['register','login','forgot','reset-link','reset-success','email-sent','continue'].includes(page);
   return (
     <main className="shell">
       <aside className="intro" inert={Boolean(expired)}>
@@ -774,12 +763,11 @@ function App() {
                   <div className="password-heading"><label htmlFor="signup-password">Password</label><button type="button" className="password-toggle" aria-controls="signup-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
                   <input id="signup-password" name="password" required type={showPassword ? 'text' : 'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
                 </div>
-              ) : ['login','reset-password','reset-link','google-link'].includes(page) && <label>{['reset-password','reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-password','reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-password','reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-password' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
+              ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
-              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Submit' : ['reset-password','reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
-              {otpPage && <><button className="secondary" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã OTP'}</button><a href="http://localhost:8025" target="_blank" rel="noreferrer">Đọc mã trong Mailpit ↗</a><button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge.email); navigate(challenge.kind === 'register' ? 'register' : 'forgot'); }}>Bắt đầu lại yêu cầu</button></>}
+              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification codes' : page === 'change-email-verify' ? 'Verify and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              {otpPage && <><button className="secondary" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã OTP'}</button><a href="http://localhost:8025" target="_blank" rel="noreferrer">Đọc mã trong Mailpit ↗</a><button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge.email); navigate('register'); }}>Bắt đầu lại yêu cầu</button></>}
               {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
-              {page === 'forgot' && <button type="button" className="link" disabled={busy} onClick={() => { setRecoveryMode(v => v === 'link' ? 'otp' : 'link'); setNotice(recoveryMode === 'link' ? 'OTP mode: a code will be emailed instead of a reset link.' : 'Email link mode.'); }}>{recoveryMode === 'link' ? 'Use an email code instead' : 'Use a reset link instead'}</button>}
               {page === 'reset-link' && !linkValid && <button type="button" className="link" onClick={() => navigate('forgot')}>Request a new reset link</button>}
               {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
               {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}

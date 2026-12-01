@@ -203,12 +203,22 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	tokenA=login(changedEmail,gateReplacement)
 	if me(tokenA)!=id || me(googleToken)!=googleID { t.Fatal("email change violated account isolation") }
 
+	// Legacy OTP routes and previously issued OTP reset capabilities must not work.
+	gateExpect(t,post("auth/password/reset/resend","",map[string]string{}),404,"")
+	gateExpect(t,post("auth/password/reset/verify","",map[string]string{}),404,"")
+	legacyToken,err:=newToken()
+	if err!=nil { t.Fatal("legacy fixture token generation") }
+	legacyHash,_:=tokenHash(legacyToken)
+	exec("INSERT INTO password_resets(user_id,browser_hash,code_mac,expires_at,sent_at,reset_hash) SELECT id,$1,$1,statement_timestamp()+interval '10 minutes',statement_timestamp(),$1 FROM users WHERE email=$2",legacyHash,googleProfileFixture.Email)
+	gateExpect(t,post("auth/password/reset","",map[string]string{"email":googleProfileFixture.Email,"resetToken":legacyToken,"password":gateResetPassword}),400,"invalid_or_expired_reset_token")
+	if me(googleToken)!=googleID { t.Fatal("legacy OTP proof changed session") }
+	gateExpect(t,post("auth/password/forgot","",map[string]string{"email":googleProfileFixture.Email}),202,"recovery_requested")
 	// Seed a reset capability for Google-only account; this exercises the
 	// actual reset handler, not the external delivery or provider consent.
 	resetToken,err:=newToken()
 	if err!=nil { t.Fatal("fixture token generation") }
 	resetHash,_:=tokenHash(resetToken)
-	exec("INSERT INTO password_reset_links(user_id,token_hash,expires_at) SELECT id,$1,statement_timestamp()+interval '10 minutes' FROM users WHERE email=$2",resetHash,googleProfileFixture.Email)
+	exec("UPDATE password_reset_links SET token_hash=$1,expires_at=statement_timestamp()+interval '10 minutes' WHERE user_id=(SELECT id FROM users WHERE email=$2)",resetHash,googleProfileFixture.Email)
 	resetBody:=map[string]string{"email":googleProfileFixture.Email,"resetToken":resetToken,"password":gateResetPassword}
 	gateExpect(t,post("auth/password/reset","",resetBody),200,"password_reset")
 	invalid(googleToken,"password_reset")

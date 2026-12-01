@@ -204,10 +204,12 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	token,err := newToken()
 	if err != nil { authFailure(w,"google session",err); return }
 	hash,_ := tokenHash(token)
-	expires := time.Now().Add(sessionTTL)
+	issuedAt := time.Now()
+	expires := issuedAt.Add(sessionTTL)
 	status := http.StatusOK
 	message := ""
 	var user db.User
+	created := false
 	err = a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
 		linked,err := q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
 		switch {
@@ -242,6 +244,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			err = q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub})
 			if err != nil { return err }
 			if err := q.DeleteEmailVerification(ctx,p.Email); err != nil { return err }
+			created = true
 		default:
 			return err
 		}
@@ -266,6 +269,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 		return
 	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
+	a.notifySignIn(r.Context(), r, user.Email, "google", issuedAt, created)
 	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"accessToken":token,"tokenType":"Bearer","expiresAt":expires})
 }
 
