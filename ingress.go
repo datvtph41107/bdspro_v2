@@ -1,0 +1,62 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+type responseStatus struct { http.ResponseWriter; status int }
+func (w *responseStatus) WriteHeader(status int) {
+	if w.status!=0 { return }
+	w.status=status
+	w.ResponseWriter.WriteHeader(status)
+}
+func (w *responseStatus) Write(p []byte) (int,error) {
+	if w.status==0 { w.WriteHeader(http.StatusOK) }
+	return w.ResponseWriter.Write(p)
+}
+func (w *responseStatus) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// One explicitly trusted same-host proxy. It must overwrite, not append,
+// forwarding headers. Local mode ignores forwarded client IP entirely.
+func ingress(cfg config,next http.Handler) http.Handler {
+	origin,_:=url.Parse(cfg.FrontendURL)
+	return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		var id [16]byte
+		_,_=rand.Read(id[:])
+		requestID:=hex.EncodeToString(id[:])
+		w.Header().Set("X-Request-ID",requestID)
+		w.Header().Set("X-Content-Type-Options","nosniff")
+		w.Header().Set("Referrer-Policy","no-referrer")
+		w.Header().Set("X-Frame-Options","DENY")
+		sw:=&responseStatus{ResponseWriter:w}
+		started:=time.Now()
+		defer func(){
+			status:=sw.status;if status==0 {status=200}
+			// Log matched route, not raw URL/query/body/headers or tokens.
+			route:=r.Pattern;if route=="" {route="unmatched"}
+			log.Printf("http request_id=%s method=%s route=%q status=%d duration_ms=%d",requestID,r.Method,route,status,time.Since(started).Milliseconds())
+		}()
+		if cfg.Environment!="local" {
+			host,_,err:=net.SplitHostPort(r.RemoteAddr)
+			forwarded:=r.Header.Values("X-Forwarded-For")
+			protos:=r.Header.Values("X-Forwarded-Proto")
+			if err!=nil || !net.ParseIP(host).Equal(cfg.TrustedProxyIP) || origin==nil ||
+				!strings.EqualFold(r.Host,origin.Host) || len(forwarded)!=1 || len(protos)!=1 || protos[0]!="https" {
+				writeStatus(sw,http.StatusForbidden,"invalid_ingress");return
+			}
+			ip:=net.ParseIP(forwarded[0])
+			if ip==nil { writeStatus(sw,http.StatusForbidden,"invalid_ingress");return }
+			r=r.Clone(r.Context())
+			r.RemoteAddr=net.JoinHostPort(ip.String(),"0")
+			w.Header().Set("Strict-Transport-Security","max-age=31536000")
+		}
+		next.ServeHTTP(sw,r)
+	})
+}

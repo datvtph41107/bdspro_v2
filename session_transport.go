@@ -57,6 +57,10 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 		selectors := r.Header.Values(sessionSelectorHeader)
 		transports := r.Header.Values(sessionTransportHeader)
 		if len(selectors) == 0 && len(transports) == 0 {
+			if a.cookieOnly && (len(r.Header.Values("Authorization"))>0 || (r.Method==http.MethodPost &&
+				(r.URL.Path=="/api/v1/auth/login" || r.URL.Path=="/api/v1/auth/google/complete" || r.URL.Path=="/api/v1/auth/mfa/complete"))) {
+				writeStatus(w,http.StatusBadRequest,"cookie_transport_required");return
+			}
 			next.ServeHTTP(w, r)
 			return
 		}

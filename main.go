@@ -62,10 +62,10 @@ func run() error {
 
 	server := &http.Server{
 		Addr: cfg.Addr,
-		Handler: newRouter(
+		Handler: ingress(cfg,newRouter(
 			auth,
 			readyHandler(pool, cfg.DBQueryTimeout),
-		),
+		)),
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 		ReadTimeout:       15 * time.Second,
@@ -73,6 +73,10 @@ func run() error {
 	}
 
 	defer server.Close()
+	maintenanceCtx, stopMaintenance:=context.WithCancel(ctx)
+	maintenanceDone:=make(chan struct{})
+	go func(){ defer close(maintenanceDone);runMaintenance(maintenanceCtx,pool,cfg.DBQueryTimeout) }()
+	defer func(){stopMaintenance();<-maintenanceDone}()
 
 	listener, err := net.Listen("tcp", server.Addr)
 	if err != nil {

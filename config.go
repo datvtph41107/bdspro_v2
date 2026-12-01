@@ -16,6 +16,7 @@ import (
 
 type config struct {
 	Environment string
+	TrustedProxyIP net.IP
 	Addr              string
 	ReadHeaderTimeout time.Duration
 	IdleTimeout       time.Duration
@@ -147,7 +148,7 @@ func loadConfig() (config, error) {
 	if cfg.SMTP.TLSMode == "" {
 		cfg.SMTP.TLSMode = "implicit"
 	}
-	if cfg.SMTP.From == "" && cfg.SMTP.TLSMode == "implicit" {
+	if cfg.SMTP.From == "" && (cfg.SMTP.TLSMode == "implicit" || cfg.SMTP.TLSMode == "starttls") {
 		cfg.SMTP.From = cfg.SMTP.Username
 	}
 	sender, err := mail.ParseAddress(cfg.SMTP.From)
@@ -163,7 +164,7 @@ func loadConfig() (config, error) {
 		if cfg.SMTP.Username != "" || cfg.SMTP.Password != "" {
 			return config{}, errors.New("plaintext SMTP must not use credentials")
 		}
-	case "implicit":
+	case "implicit", "starttls":
 		if cfg.SMTP.Username == "" || cfg.SMTP.Password == "" {
 			return config{}, errors.New("SMTP credentials are required")
 		}
@@ -216,6 +217,10 @@ func loadConfig() (config, error) {
 		return config{}, errors.New("FRONTEND_URL must be an HTTPS origin or loopback HTTP origin")
 	}
 	cfg.FrontendURL = strings.TrimRight(cfg.FrontendURL, "/")
+	if cfg.Environment != "local" {
+		cfg.TrustedProxyIP = net.ParseIP(os.Getenv("TRUSTED_PROXY_IP"))
+		if cfg.TrustedProxyIP == nil || !cfg.TrustedProxyIP.IsLoopback() { return config{},errors.New("deployed environment requires TRUSTED_PROXY_IP as exact loopback proxy IP") }
+	}
 	if err := validateAuthEnvironment(cfg, frontendExplicit); err != nil {
 		return config{}, err
 	}
@@ -252,8 +257,8 @@ func validateAuthEnvironment(cfg config, frontendExplicit bool) error {
 	if err != nil || net.ParseIP(listenHost) == nil || !net.ParseIP(listenHost).IsLoopback() {
 		return errors.New("dev and production HTTP_ADDR must be a loopback IP:port behind the same-host reverse proxy")
 	}
-	if cfg.SMTP.TLSMode != "implicit" || cfg.SMTP.Username == "" || cfg.SMTP.Password == "" {
-		return errors.New("dev and production require authenticated implicit TLS SMTP")
+	if (cfg.SMTP.TLSMode != "implicit" && cfg.SMTP.TLSMode != "starttls") || cfg.SMTP.Username == "" || cfg.SMTP.Password == "" {
+		return errors.New("dev and production require authenticated TLS SMTP")
 	}
 	if !googleConfigured {
 		return errors.New("dev and production require Google OAuth configuration for the supported sign-in journey")

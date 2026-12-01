@@ -48,6 +48,7 @@ type authService struct {
 	work chan struct{}
 	google googleConfig
 	frontendURL string
+	cookieOnly bool
 }
 
 type attemptWindow struct {
@@ -64,6 +65,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 		pool: pool,
 		google: cfg.Google,
 		frontendURL: cfg.FrontendURL,
+		cookieOnly: cfg.Environment == "dev" || cfg.Environment == "production",
 		mail: &mailer{cfg: cfg.SMTP},
 		key: cfg.AuthKey,
 		totpKey: cfg.TOTPKey,
@@ -158,38 +160,24 @@ func authFailure(w http.ResponseWriter, operation string, err error) {
 
 // Limit both source and target; process-local deliberately for the local baseline.
 // Never trust forwarding headers until a trusted reverse proxy is configured.
-func (a *authService) allow(w http.ResponseWriter, r *http.Request, operation, email string, targetLimit int) bool {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	now := time.Now()
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	for key, entry := range a.limits {
-		if !now.Before(entry.until) {
-			delete(a.limits, key)
-		}
-	}
-	if len(a.limits) >= 10000 {
-		writeStatus(w, http.StatusTooManyRequests, "try_later")
-		return false
-	}
-	keys := []string{operation + ":ip:" + host, operation + ":email:" + email}
-	caps := []int{60, targetLimit}
-	for i, key := range keys {
-		if a.limits[key].count >= caps[i] {
-			writeStatus(w, http.StatusTooManyRequests, "try_later")
-			return false
-		}
-	}
-	for _, key := range keys {
-		entry := a.limits[key]
-		if entry.until.IsZero() {
-			entry.until = now.Add(15 * time.Minute)
-		}
-		entry.count++
-		a.limits[key] = entry
+// Reserve IP before target so attacker-selected email addresses cannot
+// create unbounded target rows from one source. Charge each reservation
+// independently before password/OTP/SMTP work; no refund on failure.
+func (a *authService) allow(w http.ResponseWriter,r *http.Request,operation,target string,targetLimit int) bool {
+	host,_,err:=net.SplitHostPort(r.RemoteAddr)
+	if err!=nil { host=r.RemoteAddr }
+	if ip:=net.ParseIP(host);ip!=nil { host=ip.String() } else { host="unknown" }
+	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
+	defer cancel()
+	q:=db.New(a.pool)
+	for _,bucket:=range []struct{kind,value string;limit int32}{
+		{"ip",host,60},{"target",target,int32(targetLimit)},
+	} {
+		mac:=hmac.New(sha256.New,a.key)
+		mac.Write([]byte("rate-limit:v1\x00"+operation+"\x00"+bucket.kind+"\x00"+bucket.value))
+		n,err:=q.ReserveAuthRateLimit(ctx,db.ReserveAuthRateLimitParams{BucketHash:mac.Sum(nil),MaxAttempts:bucket.limit})
+		if err!=nil { authFailure(w,"reserve authentication budget",err);return false }
+		if n!=1 { w.Header().Set("Retry-After","900");writeStatus(w,http.StatusTooManyRequests,"try_later");return false }
 	}
 	return true
 }

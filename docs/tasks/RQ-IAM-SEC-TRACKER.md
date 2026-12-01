@@ -139,3 +139,7 @@ Resume MFA lifecycle at recovery and disable UI. Shared RecoveryCodes component 
 ## Code completion mode (user directive)
 
 Stop automated CI/tests; retain previous evidence and test source, remove dev workflow trigger. No new test, build, execution or CI result is claimed. SEC-05 code now includes local QR, sensitive MFA step-up and keyring/startup validation/offline rotation; opt-in enrollment and active credential management registered. Physical authenticator, provider, backup restore and runtime acceptance remain local/deployment responsibilities. Historical 18/34 PASS remains an evidence count, not the code completion count. Continue SEC-02/06/07 implementation without CI gates.
+
+## Code completion — SEC-02/06 operational implementation
+
+Retain current remembered policy (24h idle/7d absolute), no arbitrary 30-day extension. Deployed cookie-only ingress with explicit same-host proxy, Caddy/static SPA and service templates, remote DB verify-full, authenticated implicit TLS or mandatory STARTTLS SMTP; migration 24 durable HMAC-keyed per-IP and per-target rate limits, bounded cleanup and request logs. Prior per-credential MFA budget retained. SQLC new binding provisional; run make sqlc locally. Backup/restore/provider setup remains operator work and has not been executed. No new tests/CI. SEC-02.R04 policy decided; SEC-02.R05/06.R02–05 code delivered, operational acceptance not claimed. See deploy/README.md.

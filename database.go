@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"syscall"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -17,6 +19,16 @@ func openDatabase(
 	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
 		return nil, errors.New("invalid DATABASE_URL")
+	}
+	if cfg.Environment == "dev" || cfg.Environment == "production" {
+		host:=poolConfig.ConnConfig.Host
+		ip:=net.ParseIP(host)
+		if host!="localhost" && (ip==nil || !ip.IsLoopback()) {
+			u,err:=url.Parse(cfg.DatabaseURL)
+			if err!=nil || u.Query().Get("sslmode")!="verify-full" || poolConfig.ConnConfig.TLSConfig==nil || poolConfig.ConnConfig.TLSConfig.InsecureSkipVerify {
+				return nil,errors.New("remote deployed PostgreSQL requires sslmode=verify-full")
+			}
+		}
 	}
 	poolConfig.ConnConfig.ConnectTimeout = cfg.DBConnectTimeout
 

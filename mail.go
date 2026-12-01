@@ -51,6 +51,9 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		}
 		dialer := net.Dialer{}
 		conn, err = dialer.DialContext(ctx, "tcp", addr)
+	case "starttls":
+		dialer := net.Dialer{}
+		conn, err = dialer.DialContext(ctx,"tcp",addr)
 	case "implicit":
 		dialer := tls.Dialer{Config: &tls.Config{
 			ServerName: m.cfg.Host,
@@ -81,7 +84,11 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 	}
 	defer client.Close()
 
-	if m.cfg.TLSMode == "implicit" {
+	if m.cfg.TLSMode == "starttls" {
+		if ok,_:=client.Extension("STARTTLS");!ok { return errors.New("SMTP server does not support required STARTTLS") }
+		if err:=client.StartTLS(&tls.Config{ServerName:m.cfg.Host,MinVersion:tls.VersionTLS12});err!=nil { return fmt.Errorf("SMTP STARTTLS: %w",err) }
+	}
+	if m.cfg.TLSMode == "implicit" || m.cfg.TLSMode == "starttls" {
 		auth := smtp.PlainAuth("", m.cfg.Username, m.cfg.Password, m.cfg.Host)
 		if err := client.Auth(auth); err != nil {
 			return fmt.Errorf("authenticate SMTP: %w", err)

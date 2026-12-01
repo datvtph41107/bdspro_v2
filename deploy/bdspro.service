@@ -1,0 +1,21 @@
+[Unit]
+Description=BDSPro Go application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bdspro
+Group=bdspro
+WorkingDirectory=/opt/bdspro
+EnvironmentFile=/etc/bdspro/bdspro.env
+ExecStart=/opt/bdspro/bin/bdspro
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

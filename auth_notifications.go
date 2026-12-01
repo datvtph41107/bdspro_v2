@@ -31,7 +31,7 @@ func signInMessage(r *http.Request, email, method, frontendURL string, issuedAt 
 	return mailMessage{
 		To: email,
 		Subject: "Review new sign-in activity",
-		Body: fmt.Sprintf("We detected a new sign-in for your BDSPro account. If this was you, no further action is needed.\n\nAccount: %s\nDate and time (UTC): %s\nConnection IP (server-observed peer): %s\nApplication (reported User-Agent): %s\nSign-in method: %s\n\nDon't recognize this sign-in?\nOpen BDSPro, choose Forgot password, and review your active sessions:\n%s\n", email, issuedAt.UTC().Format(time.RFC3339), peer, agent, method, frontendURL),
+		Body: fmt.Sprintf("We detected a new sign-in for your BDSPro account. If this was you, no further action is needed.\n\nAccount: %s\nDate and time (UTC): %s\nConnection IP (server-validated source): %s\nApplication (reported User-Agent): %s\nSign-in method: %s\n\nDon't recognize this sign-in?\nOpen BDSPro, choose Forgot password, and review your active sessions:\n%s\n", email, issuedAt.UTC().Format(time.RFC3339), peer, agent, method, frontendURL),
 	}
 }
 
