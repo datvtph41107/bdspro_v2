@@ -125,7 +125,10 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   }
   return <div className="stack">
     <h3>Your workspaces</h3>
-    {list===null?<p>Workspace list not loaded.</p>:list.workspaces.length===0?<p>No workspaces yet.</p>:list.workspaces.map(w=><button className="secondary" key={w.id} disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{w.kind} · {w.role}</small></button>)}
+    {list===null?<p>Workspace list not loaded.</p>:list.workspaces.length===0?<p>No workspaces yet.</p>:list.workspaces.map(w=><div className="workspace-row" key={w.id}><button className="secondary" disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{w.kind} · {w.role}</small></button>
+      {w.kind==='team'&&w.role!=='owner'&&<button className="secondary" disabled={busy} onClick={()=>{if(window.confirm('Leave this team?'))void perform(async()=>{await auth.changeWorkspace(w.id,{action:'leave'},sessionId);await load()})}}>Leave team</button>}
+      {w.kind==='team'&&<button className="secondary" disabled={busy} onClick={()=>{if(window.confirm('Revoke your access to this team on all eligible sessions?'))revokeTeam(w)}}>Revoke my team sessions</button>}
+    </div>)}
     <small>Team access is limited to 12 hours from sign-in. If expired or revoked, authenticate again.</small>
     <button className="secondary" disabled={busy} onClick={signInAgain}>Sign in again for team access</button>
     <h3>Invitations</h3>

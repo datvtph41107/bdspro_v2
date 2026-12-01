@@ -52,6 +52,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if err != nil && !errors.Is(err,pgx.ErrNoRows) { return err }
 		valid := err == nil && hmac.Equal(link.TokenHash,hash) && time.Now().Before(link.ExpiresAt.Time)
 		if !valid { return nil }
+		if a.passwordBlocked(req.Password,user.Email,user.Username.String){return workspaceProblem(400,"password_blocked")}
 		if err = q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID:user.ID, PasswordHash:pgtype.Text{String:password,Valid:true}}); err != nil {
 			return err
 		}
@@ -67,7 +68,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		return nil
 	})
 	if err != nil {
-		authFailure(w,"reset password",err)
+		writeWorkspaceError(w,err)
 		return
 	}
 	if !changed {

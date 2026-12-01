@@ -674,11 +674,18 @@ function App() {
     }));
     location.assign(url.href);
   }
+  function updateRegistrationTiming(data,pending) {
+    const expiresAt=Date.parse(data?.expiresAt),until=Date.parse(data?.resendUntil);
+    if (!Number.isFinite(expiresAt)||!Number.isFinite(until)||expiresAt>until) throw new Error('unexpected_response');
+    const next={email:pending.email,browserToken:pending.browserToken,expiresAt,until};
+    try {localStorage.setItem(registrationKey(next.email),JSON.stringify(next))}catch{}
+    setChallenge(next);
+    cooldown(Number.isFinite(data.retryAfter)?Math.max(0,data.retryAfter):60);
+  }
   function beginRegistration(data, address) {
-    const pending = { email: address, browserToken: data.browserToken, until: Date.now() + 24 * 60 * 60 * 1000 };
-    try { localStorage.setItem(registrationKey(address), JSON.stringify(pending)); } catch {}
-    setChallenge(pending);
-    setCode(''); setPassword(''); cooldown(data.retryAfter || 60);
+    if(typeof data?.browserToken!=='string'||!data.browserToken)throw new Error('unexpected_response');
+    updateRegistrationTiming(data,{email:address,browserToken:data.browserToken});
+    setCode(''); setPassword('');
     setPage('register-code');
     setNotice('Check your inbox for the verification code.');
   }
@@ -694,8 +701,11 @@ function App() {
       if (!challenge) throw new Error('invalid_challenge');
       const result = await auth.registrationStatus(proof());
       if (result.status === 'account_verified') finishRegistration(challenge.email);
-      else if (result.status === 'verification_expired') setNotice('The verification code and link have expired. Request a new verification email.');
-      else setNotice('Your account is not verified yet. Enter the latest code or open the verification link.');
+      else {
+        updateRegistrationTiming(result,challenge);
+        if (result.status === 'verification_expired') setNotice('The verification code and link have expired. Request a new verification email.');
+        else setNotice('Your account is not verified yet. Enter the latest code or open the verification link.');
+      }
     });
   }
   async function verifyRegistrationLink() {
@@ -928,11 +938,14 @@ function App() {
       if (seconds > 0 || !challenge) return;
       try {
         const result = await auth.resendRegistration(proof());
-        cooldown(result.retryAfter || 60);
+        updateRegistrationTiming(result,challenge);
         setCode(''); setNotice('A new verification code has been sent. Use the latest email.');
       } catch (err) {
         if (err.status === 429 || err.status === 503) cooldown(err.retryAfter || 60);
-        if (err.status === 503) setCode('');
+        if (err.status === 503) {
+          setCode('');
+          if(err.body?.expiresAt&&err.body?.resendUntil)updateRegistrationTiming(err.body,challenge);
+        }
         throw err;
       }
     });
@@ -1146,6 +1159,7 @@ function App() {
               {page === 'register' && <label>Username<input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
               {otpPage && <label>Verification code
                 <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>
+                {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?'Code and link expired. Request a new email.':'Code and link expire in '+Math.ceil((challenge.expiresAt-now)/1000)+'s.'} Server verifies the actual deadline.</small>}
                 <input required inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6 digit code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
               </label>}
               {page === 'register' ? (

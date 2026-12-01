@@ -33,3 +33,6 @@ Stop older binary; copy .env.example to .env if absent, set DATABASE_URL and AUT
 The SEC-07 workspace implementation authorizes workspace metadata and membership; future BDS property/listing APIs must call the resource policy at their own transactional boundary. Do not claim production readiness or 100% acceptance. Transfer/delete workspace and account deletion require fresh password and active MFA factor if enabled. Historical tests are retained but not part of the current code-only handoff.
 
 Final schema target is migration 27 (team-session grants). Earlier 24–26 handoff references are superseded. Team access requires a new sign-in after its 12-hour window or team-specific revocation; personal session remains valid.
+
+## Final local IAM handoff
+Canonical schema target: migration 29. Read [RQ-IAM-FINAL-HANDOFF](docs/tasks/RQ-IAM-FINAL-HANDOFF.md) before local setup. No CI, build or migration performed for this final source revision. SQLC source is canonical; run make sqlc locally. Do not treat partial business-resource integration or unapproved legal policy as complete.

@@ -95,6 +95,7 @@ func (a *authService) registrationStatus(w http.ResponseWriter,r *http.Request) 
 	browser,ok:=a.readProof(w,r,&req,"register_status",false)
 	if !ok { return }
 	status:="invalid_challenge"
+	var timing map[string]any
 	err:=a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx)error{
 		q:=db.New(tx)
 		v,err:=q.GetEmailVerification(ctx,req.Email)
@@ -102,8 +103,10 @@ func (a *authService) registrationStatus(w http.ResponseWriter,r *http.Request) 
 		if err!=nil { return err }
 		if !hmac.Equal(v.BrowserHash,browser) { return nil }
 		if !v.VerifiedUserID.Valid {
+			if time.Since(v.SentAt.Time)>=registrationResendTTL{return nil}
 			status="verification_required"
 			if !time.Now().Before(v.ExpiresAt.Time) { status="verification_expired" }
+			timing=registrationTiming(v,status)
 			return nil
 		}
 		if !time.Now().Before(v.ExpiresAt.Time) { return nil }
@@ -115,5 +118,23 @@ func (a *authService) registrationStatus(w http.ResponseWriter,r *http.Request) 
 	})
 	if err!=nil { authFailure(w,"registration status",err); return }
 	if status=="invalid_challenge" { writeStatus(w,http.StatusBadRequest,status); return }
+	if timing!=nil{authJSON(w,http.StatusOK,timing);return}
 	writeStatus(w,http.StatusOK,status)
+}
+
+func remainingSeconds(deadline time.Time) int {
+	left:=time.Until(deadline)
+	if left<=0{return 0}
+	return int((left+time.Second-1)/time.Second)
+}
+
+// Separate the validity of an issued code/link from the ability to resend
+// using the original browser capability.
+func registrationTiming(v db.EmailVerification,status string) map[string]any {
+	return map[string]any{
+		"status":status,
+		"expiresAt":v.ExpiresAt.Time,
+		"resendUntil":v.SentAt.Time.Add(registrationResendTTL),
+		"retryAfter":remainingSeconds(v.SentAt.Time.Add(resendInterval)),
+	}
 }

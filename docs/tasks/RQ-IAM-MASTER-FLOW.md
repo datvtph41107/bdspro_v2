@@ -71,3 +71,7 @@ Email signup accepts exactly username/email/password, even pre-existing pending 
 ## SEC-07 independent team access — code-only
 
 Migration 27 adds workspace_session_grants. Team resource reads/writes require active account session + current owner/membership role + active grant under the workspace lock. Enter is a POST, one grant per workspace/session, immutable deadline at min(account absolute, authenticated_at + 12h). 12h is an initial BDSPro design decision (not Postman internal policy); remembered personal sessions do not extend it. Revoking one's team grants creates terminal markers for all currently eligible account sessions for that workspace, including unopened ones. Removing/leaving members revokes their grants. New sign-in required after expiry/revoke; other teams/personal account sessions unchanged. No role authority stored in grant. React opens team with explicit API and displays deadline/revoke/sign-in-again. Workspace-specific properties/listings still absent, so actual business resource integration remains partial. No build/test/action performed. Migration 27 and provisional SQLC binding require local generation and acceptance.
+
+## Final code-only implementation handoff
+
+See [RQ-IAM-FINAL-HANDOFF.md](RQ-IAM-FINAL-HANDOFF.md) for current flow, exact time policy, migration 28/29, security evidence, password policy, data export, registration timing/cleanup fix, outstanding business/legal boundaries and local acceptance. Supersedes older schema-27 handoff descriptions. No new PASS or production/legal claim; no build/test/CI.

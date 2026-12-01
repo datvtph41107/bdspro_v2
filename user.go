@@ -30,6 +30,7 @@ import (
 const (
 	registrationVerificationTTL = 10 * time.Minute
 	registrationReceiptTTL = 24 * time.Hour
+	registrationResendTTL = 24 * time.Hour
 	resendInterval = time.Minute
 	maxCodeAttempts = 5
 	registrationCodeDigits = 6
@@ -318,6 +319,8 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 	linkHash, _ := tokenHash(linkToken)
 	status := http.StatusAccepted
 	conflict := "email_already_exists"
+	var issuedVerification db.EmailVerification
+	retryAfter:=60
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := db.New(tx).GetUserByEmail(ctx, req.Email)
 		if err == nil {
@@ -335,6 +338,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		}
 		verification, err := q.GetEmailVerification(ctx, req.Email)
 		if err == nil && time.Since(verification.SentAt.Time) < resendInterval {
+			retryAfter=remainingSeconds(verification.SentAt.Time.Add(resendInterval))
 			status = http.StatusTooManyRequests
 			return nil
 		}
@@ -344,10 +348,12 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		if err := q.DeleteEmailVerification(ctx, req.Email); err != nil {
 			return err
 		}
-		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
+		if err:=q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
 			Email: req.Email, DisplayName: "", PasswordHash: password, Username: usernameValue(req.Username),
 			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC(req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
-		})
+		});err!=nil{return err}
+		issuedVerification,err=q.GetEmailVerification(ctx,req.Email)
+		return err
 	})
 	if err != nil {
 		if violatesUniqueConstraint(err, "email_verifications_email_unique") {
@@ -363,15 +369,19 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if status == http.StatusTooManyRequests {
+		w.Header().Set("Retry-After",fmt.Sprint(retryAfter))
 		writeStatus(w, status, "resend_cooldown")
 		return
 	}
 	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
 		log.Print("registration email delivery failed")
-		authJSON(w, http.StatusServiceUnavailable, map[string]string{"status":"delivery_failed", "browserToken":browser})
+		response:=registrationTiming(issuedVerification,"delivery_failed");response["browserToken"]=browser
+		w.Header().Set("Retry-After",fmt.Sprint(response["retryAfter"]))
+		authJSON(w, http.StatusServiceUnavailable,response)
 		return
 	}
-	authJSON(w, status, map[string]string{"status":"verification_required", "browserToken":browser})
+	response:=registrationTiming(issuedVerification,"verification_required");response["browserToken"]=browser
+	authJSON(w,status,response)
 }
 
 func (a *authService) readProof(w http.ResponseWriter, r *http.Request, req *proofRequest, operation string, checkCode bool) ([]byte, bool) {
@@ -402,6 +412,8 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 	if err != nil { authFailure(w, "registration link token", err); return }
 	linkHash, _ := tokenHash(linkToken)
 	status := http.StatusAccepted
+	var issuedVerification db.EmailVerification
+	retryAfter:=60
 	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
 		q := db.New(tx)
 		v, err := q.GetEmailVerification(ctx, req.Email)
@@ -412,11 +424,12 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 		if err != nil {
 			return err
 		}
-		if v.VerifiedUserID.Valid || !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= 24*time.Hour {
+		if v.VerifiedUserID.Valid || !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= registrationResendTTL {
 			status = http.StatusBadRequest
 			return nil
 		}
 		if time.Since(v.SentAt.Time) < resendInterval {
+			retryAfter=remainingSeconds(v.SentAt.Time.Add(resendInterval))
 			status = http.StatusTooManyRequests
 			return nil
 		}
@@ -427,14 +440,16 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 			if err != nil { return err }
 			mac = a.registrationCodeMAC(req.Email, code, browser)
 		}
-		return q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))})
+		if err:=q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))});err!=nil{return err}
+		issuedVerification,err=q.GetEmailVerification(ctx,req.Email)
+		return err
 	})
 	if err != nil {
 		authFailure(w, "resend registration", err)
 		return
 	}
 	if status == http.StatusTooManyRequests {
-		w.Header().Set("Retry-After", "60")
+		w.Header().Set("Retry-After",fmt.Sprint(retryAfter))
 		writeStatus(w, status, "resend_cooldown")
 		return
 	}
@@ -444,11 +459,12 @@ func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request)
 	}
 	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
 		log.Print("registration resend delivery failed")
-		w.Header().Set("Retry-After", "60")
-		writeStatus(w, http.StatusServiceUnavailable, "delivery_failed")
+		response:=registrationTiming(issuedVerification,"delivery_failed")
+		w.Header().Set("Retry-After",fmt.Sprint(response["retryAfter"]))
+		authJSON(w,http.StatusServiceUnavailable,response)
 		return
 	}
-	writeStatus(w, status, "verification_required")
+	authJSON(w,status,registrationTiming(issuedVerification,"verification_required"))
 }
 
 func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request) {
