@@ -121,3 +121,7 @@ Frontend MFA recovery sign-in PASS in run 46652994994 (Chromium 5.11s). MFA stat
 ## SEC-05.5e.3 checkpoint
 
 SEC-05.5e.2 status PASS in run 46653714837. Manual setup, confirm/cancel, recovery display and disposable browser lab capability CODE, CI pending. QR and remaining lifecycle client/operational acceptance pending. Overall 18/34 PASS.
+
+## Baseline delivery scope reset (2026-12-01)
+
+User approved prioritizing core account journeys over optional MFA expansion. Last MFA enrollment browser gate 46654960436 passed at 7782c60; preserve code, schema and enforcement, do not expose activation or continue UI/key work now. All five SEC-05 top-level requirements DEFERRED for baseline delivery, not PASS or removed; historical acceptance 18/34 remains. Active queue: [IAM baseline delivery](RQ-IAM-BASELINE-RELEASE.md) IAM-B01 environment contract CODE. Remaining SEC-02/03/06 operational and SEC-07 ownership/lifecycle need acceptance or explicit scope decision. No production approval or main promotion.

@@ -15,6 +15,7 @@ import (
 )
 
 type config struct {
+	Environment string
 	Addr              string
 	ReadHeaderTimeout time.Duration
 	IdleTimeout       time.Duration
@@ -53,7 +54,16 @@ func loadConfig() (config, error) {
 	}
 
 	cfg := config{
+		Environment: os.Getenv("APP_ENV"),
 		Addr: "127.0.0.1:8080",
+	}
+	if cfg.Environment == "" {
+		cfg.Environment = "local"
+	}
+	switch cfg.Environment {
+	case "local", "dev", "production":
+	default:
+		return config{}, errors.New("APP_ENV must be local, dev or production")
 	}
 
 	if value, ok := os.LookupEnv("HTTP_ADDR"); ok {
@@ -192,14 +202,56 @@ func loadConfig() (config, error) {
 	}
 
 	cfg.FrontendURL = os.Getenv("FRONTEND_URL")
-	if cfg.FrontendURL == "" { cfg.FrontendURL = "http://localhost:3000" }
+	frontendExplicit := cfg.FrontendURL != ""
+	if !frontendExplicit { cfg.FrontendURL = "http://localhost:3000" }
 	origin, err := url.Parse(cfg.FrontendURL)
 	if err != nil || origin.Hostname() == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || (origin.Path != "" && origin.Path != "/") || (origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "localhost" || origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
 		return config{}, errors.New("FRONTEND_URL must be an HTTPS origin or loopback HTTP origin")
 	}
 	cfg.FrontendURL = strings.TrimRight(cfg.FrontendURL, "/")
+	if err := validateAuthEnvironment(cfg, frontendExplicit); err != nil {
+		return config{}, err
+	}
 
 	return cfg, nil
+}
+
+// One deployment contract: the frontend and API share an origin, with a
+// same-host HTTPS reverse proxy in deployed environments. No environment
+// may silently exchange an OAuth code for a different frontend callback.
+func validateAuthEnvironment(cfg config, frontendExplicit bool) error {
+	googleConfigured := cfg.Google.ClientID != "" || cfg.Google.ClientSecret != "" || cfg.Google.RedirectURI != ""
+	if googleConfigured && (cfg.Google.ClientID == "" || cfg.Google.ClientSecret == "" ||
+		cfg.Google.RedirectURI != cfg.FrontendURL+"/auth/google/callback") {
+		return errors.New("GOOGLE_REDIRECT_URI must equal FRONTEND_URL + /auth/google/callback; configure all Google settings together")
+	}
+	switch cfg.Environment {
+	case "local":
+		return nil
+	case "dev", "production":
+	default:
+		return errors.New("invalid APP_ENV")
+	}
+	origin, err := url.Parse(cfg.FrontendURL)
+	if err != nil || !frontendExplicit || origin.Scheme != "https" || origin.Hostname() == "" {
+		return errors.New("dev and production require an explicit HTTPS FRONTEND_URL")
+	}
+	host := strings.ToLower(strings.TrimSuffix(origin.Hostname(), "."))
+	ip := net.ParseIP(host)
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") || (ip != nil && (ip.IsLoopback() || ip.IsUnspecified())) {
+		return errors.New("dev and production FRONTEND_URL must not be loopback")
+	}
+	listenHost, _, err := net.SplitHostPort(cfg.Addr)
+	if err != nil || net.ParseIP(listenHost) == nil || !net.ParseIP(listenHost).IsLoopback() {
+		return errors.New("dev and production HTTP_ADDR must be a loopback IP:port behind the same-host reverse proxy")
+	}
+	if cfg.SMTP.TLSMode != "implicit" || cfg.SMTP.Username == "" || cfg.SMTP.Password == "" {
+		return errors.New("dev and production require authenticated implicit TLS SMTP")
+	}
+	if !googleConfigured {
+		return errors.New("dev and production require Google OAuth configuration for the supported sign-in journey")
+	}
+	return nil
 }
 
 func loadEnv(path string) error {

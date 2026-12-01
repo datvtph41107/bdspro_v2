@@ -73,7 +73,8 @@ func run() error {
 	}
 
 	log.Printf(
-		"HTTP listener ready: addr=%s read_header_timeout=%s idle_timeout=%s shutdown_timeout=%s",
+		"HTTP listener ready: environment=%s addr=%s read_header_timeout=%s idle_timeout=%s shutdown_timeout=%s",
+		cfg.Environment,
 		listener.Addr(),
 		cfg.ReadHeaderTimeout,
 		cfg.IdleTimeout,

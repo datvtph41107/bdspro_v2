@@ -9,6 +9,9 @@ import MFASettings from './MFASettings.jsx';
 import MFAEnrollment from './MFAEnrollment.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
+// Local-only convenience links. Deployed HTTPS builds do not advertise
+// Mailpit or a localhost mailbox; users check their actual mailbox.
+const localMailbox = location.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 const OAUTH = 'bdspro.local.google';
 const REMEMBERED = 'bdspro.local.remembered';
 
@@ -120,7 +123,7 @@ const errors = {
   email_unchanged: 'Enter an email address different from your current address.',
   identity_changed_retry: 'Your account changed while signing in. Start Google sign-in again.',
   password_confirmation_mismatch: 'The new passwords do not match.',
-  delivery_failed: 'Gửi email thất bại. Kiểm tra Mailpit và gửi lại sau 60 giây.',
+  delivery_failed: 'Gửi email thất bại. Vui lòng thử gửi lại sau 60 giây.',
   try_later: 'Quá nhiều yêu cầu. Hãy thử lại sau.',
   google_not_configured: 'Backend chưa cấu hình Google OAuth.',
   account_link_required: 'This account requires explicit Google linking. Sign in with your password, then connect Google in Account Settings.',
@@ -880,13 +883,13 @@ function App() {
   return (
     <main className="shell">
       <aside className="intro" inert={Boolean(expired)}>
-        <div className="brand"><span className="brand-mark">B</span> BDSPro <span className="version">LOCAL / AUTH</span></div>
+        <div className="brand"><span className="brand-mark">B</span> BDSPro {localMailbox && <span className="version">LOCAL / AUTH</span>}</div>
         <div className="intro-copy">
-          <p className="eyebrow">DEVELOPMENT WORKSPACE</p>
+          <p className="eyebrow">{localMailbox ? "DEVELOPMENT WORKSPACE" : "BDSPro Identity"}</p>
           <h1>Một tài khoản.<br />Nhiều cách đăng nhập.</h1>
-          <p>Kiểm chứng vòng đời xác thực bằng Email, Google và Mailpit trên cùng một backend.</p>
+          <p>{localMailbox ? "Kiểm chứng vòng đời xác thực bằng Email, Google và Mailpit trên cùng một backend." : "Đăng nhập và quản lý tài khoản BDSPro bằng email hoặc Google."}</p>
           <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'sẵn sàng' : health === 'checking' ? 'đang kiểm tra' : 'chưa sẵn sàng'}</div>
-          <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mở hộp thư Mailpit ↗</a>
+          {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mở hộp thư Mailpit ↗</a>}
         </div>
         <footer>Go · PostgreSQL · SMTP · React</footer>
       </aside>
@@ -948,7 +951,7 @@ function App() {
           ) : page === 'register-verified' ? (
             <div className="stack"><p role="status">✓ Your email has been verified.</p><button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p><a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a><button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
+            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
           ) : page === 'change-email-mailbox-sent' ? (
             <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><button type="button" className="link" onClick={() => navigate('account')}>Return to Account</button></div>
           ) : page === 'change-email-sent' ? (
@@ -1020,7 +1023,7 @@ function App() {
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
-                <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>
+                {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>}
                 <button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</button>
               </>}
               {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}

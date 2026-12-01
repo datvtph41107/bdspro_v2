@@ -1,0 +1,45 @@
+# IAM baseline delivery — revised scope 2026-12-01
+
+Decision: user approved prioritizing the existing email/password, username, display name, Google and session journeys over expanding optional MFA. Source baseline 7782c60e411d0a5a60abe1468b3dc4d43deadaf6; [CI 46654960436](https://github.com/datvtph41107/bdspro_v2/actions/runs/46654960436), job 142668812802, successful (HTTP 1.97s, Chromium 8.10s, manual authenticator enrollment). Keep MFA migrations 20–23, tested enforcement and private lifecycle handlers; no new enrollment, QR, regeneration/disable UI or key rotation now. Do not bypass an existing active credential. No production approval or migration rollback. Historical 18/34 tracker remains historical acceptance count; five SEC-05 items deferred, eleven other not-PASS items retain their prior status. Baseline release is a separate scope, not 34/34.
+
+## Intent / concrete journeys
+
+| Journey | Expected behavior | Source |
+|---|---|---|
+| Email signup | Pending registration; verify mailbox with code/link, then explicit sign in | user.go, registration_verification.go |
+| Username/email sign in | Both identifiers resolve the same canonical users.id | user.go, username.go |
+| Display name | Mutable presentation label, non-unique, never login identifier; current signup UI initializes it from username, onboarding/profile can change it | frontend/src/main.jsx, profile.go |
+| Google-first | Verified authoritative provider identity creates user; no local signup OTP; name from provider subject to existing fallback; username assigned during onboarding | google.go, profile.go |
+| Password then Google | Narrow eligible verified Gmail association or explicit password-authenticated link; preserve users.id; no silent merge of unrelated identities | google.go, sign_in_methods.go |
+| Google then password | Recovery/setup for existing verified mailbox sets local password; no second user | password_recovery.go |
+| Continue/switch/logout | Server-authoritative session, browser registry metadata only; independent tabs, session revoke | session.go, session_transport.go, frontend/src/session-store.js |
+| Change email/password | Purpose/session-bound proof, mailbox verification as applicable; revoke old sessions per policy | account_security.go, email_change.go, email_change_reauth.go |
+| Guest/resource access | Not implied by authentication; validate actual property ownership and membership separately | SEC-07 |
+
+## Active delivery queue (one bounded increment at a time)
+
+| ID | Intent / scope | Acceptance | State |
+|---|---|---|---|
+| IAM-B01 | Environment contract | local works without provider keys; deployed dev/production reject HTTP origin, wrong callback, plaintext SMTP, exposed backend binding; local-only Mailpit UI | CODE |
+| IAM-B02 | Verify existing signup/profile UX and display-name contract | Separate label and login identifier; signup verification through actual browser/loopback SMTP, correct duplicate/invalid inputs, same user across profile edits | NEXT |
+| IAM-B03 | Live Google OAuth and real mail in isolated deployed dev | exact redirect; actual external mail; tested signup/signin/link/unlink/reset/continue, same user ID; dedicated dev config | BLOCKED until provider setup |
+| IAM-B04 | Deployment & session/abuse/retention | HTTPS ingress, real IP handling, bounded logging, rate budgets, backup/restore, migration and rollback, session lifetime and bearer decision | PENDING |
+| IAM-B05 | Baseline release review | approved environment, no secrets in Git, tested permissions for exposed self endpoints, rollback/monitoring, main workflow reconciliation | PENDING |
+| IAM-B06 | Resource/organization authorization | validate property/listing workflow, ownership and team membership; independent deletion/retention decisions | PENDING |
+
+## IAM-B01 — environment decisions and limits
+
+APP_ENV is local (default for existing development), dev (deployed nonproduction), or production. Git branch names do not select runtime environment. Explicitly configure APP_ENV outside local. Local uses Vite :3000 and Go :8080 with Mailpit loopback, optional Google client. Deployed environments use a distinct HTTPS origin, reverse proxy/static frontend and same-host loopback Go listener, existing authenticated implicit TLS SMTP (port 465 typical), and Google web application credentials. Do not expose Go directly or use Vite preview for public ingress. Require Google redirect exactly FRONTEND_URL + /auth/google/callback, including local. This prevents mismatched callback origin/path; it does not prove provider configuration or TLS is working. Same-host topology and requiring both providers are deliberate initial choices for this product journey; revisit when hosting or provider actually requires another topology or STARTTLS. Do not invent production domain or credentials. Separate databases, OTP keys, OAuth clients and SMTP sender credentials per environment, outside Git; runtime cannot prove separation across hosts. Explicit APP_ENV, FRONTEND_URL and environment injection at deployment are operator responsibilities. No real secret requested or stored. Never set local mode on a public service.
+
+| Setting | Local | Deployed dev | Production |
+|---|---|---|---|
+| APP_ENV | local | dev | production |
+| HTTP_ADDR | 127.0.0.1:8080 | loopback IP:port | loopback IP:port |
+| FRONTEND_URL | http://localhost:3000 | own HTTPS origin | separate HTTPS origin |
+| DATABASE_URL | local bdspro | isolated dev DB | isolated production DB |
+| SMTP_TLS_MODE | none, loopback only | implicit/authenticated | implicit/authenticated |
+| Google | optional | configured dev client | separate production client |
+| AUTH_OTP_KEY | generated locally | independent secret | independent secret |
+| MFA enrollment | unavailable | unavailable | unavailable |
+
+No production reverse proxy or database has been provisioned in this change. Remote DB TLS, trusted proxy/IP, rate limit, SMTP sender/domain policy, external acceptance, frontend asset deployment and backup/restore remain IAM-B03/B04; passing configuration unit tests cannot close them. Keep current session lifetime (short 30m/12h, remembered 24h/7d) pending actual UX/risk review; no arbitrary extension. Main untouched; root legacy control documents require explicit reconciliation before promotion.

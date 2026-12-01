@@ -41,3 +41,7 @@ flowchart TD
 Evidence: Postman signup https://learning.postman.com/docs/getting-started/installation/account/sign-up-for-postman/ and settings https://learning.postman.com/docs/getting-started/installation/account/settings/; Google identity https://developers.google.com/identity/gsi/web/guides/verify-google-id-token; RFC 6238 https://www.rfc-editor.org/rfc/rfc6238; NIST https://pages.nist.gov/800-63-4/sp800-63b/authenticators/. No inference of Postman internal DB, key policy or provider-specific MFA. No traffic/cost measurement or production readiness claim.
 
 Current requirement tracker: [RQ-IAM-SEC-TRACKER.md](RQ-IAM-SEC-TRACKER.md), with normalized IDs and scoped acceptance evidence; not a release checklist for production alone.
+
+## Revised baseline scope (2026-12-01)
+
+See [IAM baseline delivery](RQ-IAM-BASELINE-RELEASE.md) for the active implementation queue. Prioritize email signup/signin, Google association, distinct username/display name, session UX and real environment acceptance. Optional MFA lifecycle expansion deferred; preserve existing enforcement and private activation. Historical table above is not the current delivery queue. No production approval.
