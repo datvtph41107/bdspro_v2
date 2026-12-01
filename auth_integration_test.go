@@ -75,8 +75,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=17 || dirty {
-		t.Fatal("expected clean schema version 17")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=18 || dirty {
+		t.Fatal("expected clean schema version 18")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -133,7 +133,6 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	const email="gate-local@example.invalid"
 	const changedEmail="gate-new@example.invalid"
 	const code="123456"
-	const emailChangeCode="12345678"
 	gateExpect(t,get("me",""),401,"invalid_session")
 	reg:=post("auth/register","",map[string]string{"email":" GATE-LOCAL@example.invalid ","displayName":"Gate Local","username":" Gate_Local ","password":gatePassword})
 	gateExpect(t,reg,503,"delivery_failed")
@@ -265,15 +264,35 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/login","",map[string]string{"email":email,"password":gatePassword}),401,"invalid_credentials")
 	tokenA=login(email,gateReplacement)
 
-	// Purpose and account isolation, then actual email request handler
-	// with intentional SMTP failure. Inject only the undelivered codes.
+	// Purpose and session isolation, then real link request handler
+	// with intentional SMTP failure. Seed only the undelivered link hash.
 	emailProof:=reauth(tokenA,"change_email",gateReplacement)
 	gateExpect(t,post("me/email/change/request",tokenA,map[string]string{"newEmail":changedEmail,"reauthToken":emailProof}),503,"delivery_failed")
 	hashA,_:=tokenHash(tokenA)
-	exec("UPDATE email_change_requests SET old_code_mac=$1,new_code_mac=$2 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$3)",a.codeMAC("email_change_old",email,emailChangeCode,hashA),a.codeMAC("email_change_new",changedEmail,"87654321",hashA),hashA)
-	verifyBody:=map[string]string{"newEmail":changedEmail,"oldCode":emailChangeCode,"newCode":"87654321"}
-	gateExpect(t,post("me/email/change/verify",tokenB,verifyBody),400,"invalid_or_expired_code")
+	var emailLinkBounded bool
+	if err:=pool.QueryRow(ctx,"SELECT e.expires_at<=s.idle_expires_at AND e.expires_at<=s.expires_at AND e.expires_at<=e.sent_at+interval '10 minutes' AND octet_length(e.link_hash)=32 FROM email_change_requests e JOIN sessions s ON s.id=e.session_id WHERE s.token_hash=$1",hashA).Scan(&emailLinkBounded);err!=nil || !emailLinkBounded {t.Fatal("email change deadline or proof invariant")}
+	oldLink,err:=newToken()
+	if err!=nil {t.Fatal("link fixture")}
+	oldLinkHash,_:=tokenHash(oldLink)
+	exec("UPDATE email_change_requests SET link_hash=$1,sent_at=statement_timestamp()-interval '61 seconds' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2)",oldLinkHash,hashA)
+	emailProof=reauth(tokenA,"change_email",gateReplacement)
+	gateExpect(t,post("me/email/change/request",tokenA,map[string]string{"newEmail":changedEmail,"reauthToken":emailProof}),503,"delivery_failed")
+	gateExpect(t,post("me/email/change/verify",tokenA,map[string]string{"newEmail":changedEmail,"linkToken":oldLink}),400,"invalid_or_expired_email_change_link")
+	link,err:=newToken()
+	if err!=nil {t.Fatal("link fixture")}
+	linkHash,_:=tokenHash(link)
+	exec("UPDATE email_change_requests SET link_hash=$1 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2)",linkHash,hashA)
+	verifyBody:=map[string]string{"newEmail":changedEmail,"linkToken":link}
+	gateExpect(t,post("me/email/change/verify",tokenB,verifyBody),400,"invalid_or_expired_email_change_link")
+	gateExpect(t,post("me/email/change/verify",googleToken,verifyBody),400,"invalid_or_expired_email_change_link")
+	gateExpect(t,post("me/email/change/verify",tokenA,map[string]string{"newEmail":changedEmail,"oldCode":"12345678","newCode":"87654321"}),400,"invalid_request")
+	exec("UPDATE email_change_requests SET expires_at=statement_timestamp()-interval '1 second' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$1)",hashA)
+	gateExpect(t,post("me/email/change/verify",tokenA,verifyBody),400,"invalid_or_expired_email_change_link")
+	if me(tokenA)!=id {t.Fatal("invalid link changed identity")}
+	exec("UPDATE email_change_requests SET expires_at=statement_timestamp()+interval '1 minute' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$1)",hashA)
 	gateExpect(t,post("me/email/change/verify",tokenA,verifyBody),200,"email_changed")
+	gateExpect(t,post("me/email/change/verify",tokenA,verifyBody),401,"invalid_session")
+	t.Log("PASS: email change link rotation, session binding, expiry and one-use mutation")
 	invalid(tokenA,"email_changed")
 	invalid(tokenB,"email_changed")
 	tokenA=login(changedEmail,gateReplacement)

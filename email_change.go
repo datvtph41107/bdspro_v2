@@ -4,13 +4,26 @@ import (
 	"context"
 	"crypto/hmac"
 	"errors"
+	"html"
 	"log"
 	"net/http"
+	"net/url"
+	"strconv"
 	"time"
 
 	db "github.com/bdspro/db/sqlc"
 	"github.com/jackc/pgx/v5"
 )
+
+const emailChangeLinkTTL = 10 * time.Minute
+
+func emailChangeVerificationMessage(email,link string) mailMessage {
+	return mailMessage{
+		To:email,Subject:"BDSPro - Verify your new email",
+		Body:"To confirm your new BDSPro email, open this link in the browser where you requested the change and confirm it:\n\n"+link+"\n\nThis link expires within 10 minutes, or sooner if your session expires. If you did not request this change, ignore the link and review your account security.",
+		HTML:"<!doctype html><html><body><h2>Verify your new email</h2><p>Open this link in the browser where you requested the change.</p><p><a href=\""+html.EscapeString(link)+"\">Verify Email</a></p><p>This link expires within 10 minutes, or sooner if your session expires. If you did not request this change, ignore it.</p></body></html>",
+	}
+}
 
 // A new address is not reserved while verification is pending. Registration
 // and the final change compete under the same email locks and UNIQUE guard.
@@ -27,16 +40,12 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	if !ok { return }
 	defer func(){ <-a.work }()
 	if !a.allow(w,r,"email_change_destination",req.NewEmail,5) { return }
-	oldCode,err:=newCode(emailChangeCodeDigits)
-	if err!=nil { authFailure(w,"old email code",err); return }
-	newCodeValue,err:=newCode(emailChangeCodeDigits)
-	if err!=nil { authFailure(w,"new email code",err); return }
-	for newCodeValue==oldCode {
-		newCodeValue,err=newCode(emailChangeCodeDigits)
-		if err!=nil { authFailure(w,"new email code",err); return }
-	}
+	token,err:=newToken()
+	if err!=nil { authFailure(w,"email change link",err); return }
+	linkHash,_:=tokenHash(token)
 	status,message:=http.StatusBadRequest,"invalid_or_expired_reauth_proof"
-	var oldEmail string
+	var sessionID int64
+	var deadline time.Time
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
@@ -56,15 +65,14 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 			status,message=http.StatusTooManyRequests,"resend_cooldown"; return nil
 		}
 		if err!=nil && !errors.Is(err,pgx.ErrNoRows) { return err }
-		oldEmail=user.Email
-		expires:=time.Now().Add(codeTTL)
+		sessionID=s.ID
+		expires:=time.Now().Add(emailChangeLinkTTL)
 		if s.ExpiresAt.Time.Before(expires) { expires=s.ExpiresAt.Time }
 		if s.IdleExpiresAt.Time.Before(expires) { expires=s.IdleExpiresAt.Time }
+		deadline=expires
 		err=q.UpsertEmailChangeRequest(ctx,db.UpsertEmailChangeRequestParams{
-			SessionID:s.ID,OldEmail:oldEmail,NewEmail:req.NewEmail,
-			OldCodeMac:a.codeMAC("email_change_old",oldEmail,oldCode,hash),
-			NewCodeMac:a.codeMAC("email_change_new",req.NewEmail,newCodeValue,hash),
-			ExpiresAt:dbTime(expires),
+			SessionID:s.ID,OldEmail:user.Email,NewEmail:req.NewEmail,
+			LinkHash:linkHash,ExpiresAt:dbTime(expires),
 		})
 		if err==nil { status,message=http.StatusAccepted,"email_change_verification_required" }
 		return err
@@ -74,27 +82,29 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	if status==http.StatusTooManyRequests { w.Header().Set("Retry-After","60") }
 	if status!=http.StatusAccepted { writeStatus(w,status,message); return }
 
-	// No mail I/O while holding database locks. Both messages are required.
-	oldErr:=a.deliverCode(r.Context(),oldEmail,oldCode,"BDSPro - Confirm your current email")
-	newErr:=a.deliverCode(r.Context(),req.NewEmail,newCodeValue,"BDSPro - Verify your new email")
-	if oldErr!=nil || newErr!=nil {
+	// The fragment is not sent in the initial HTTP GET. The link alone
+	// cannot authorize a change: verification needs the issuing session.
+	link:=a.frontendURL+"/auth/email/change/verify#"+url.Values{
+		"session":{strconv.FormatInt(sessionID,10)},"email":{req.NewEmail},"token":{token},
+	}.Encode()
+	if err:=a.mail.Send(r.Context(),emailChangeVerificationMessage(req.NewEmail,link)); err!=nil {
 		log.Print("email change verification delivery failed")
 		w.Header().Set("Retry-After","60")
 		writeStatus(w,http.StatusServiceUnavailable,"delivery_failed")
 		return
 	}
-	authJSON(w,status,map[string]any{"status":message,"newEmail":req.NewEmail,"expiresIn":int(codeTTL/time.Second),"retryAfter":60})
+	authJSON(w,status,map[string]any{"status":message,"newEmail":req.NewEmail,"expiresIn":max(0,int(time.Until(deadline)/time.Second)),"retryAfter":60})
 }
 
 func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	var req struct {
 		NewEmail string `json:"newEmail"`
-		OldCode string `json:"oldCode"`
-		NewCode string `json:"newCode"`
+		LinkToken string `json:"linkToken"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
 	req.NewEmail=normalizeEmail(req.NewEmail)
-	if !validEmail(req.NewEmail) || !validCode(req.OldCode, emailChangeCodeDigits) || !validCode(req.NewCode, emailChangeCodeDigits) {
+	linkHash,valid:=tokenHash(req.LinkToken)
+	if !validEmail(req.NewEmail) || !valid {
 		writeStatus(w,http.StatusBadRequest,"invalid_request"); return
 	}
 	hash,ok:=a.securityActor(w,r,"email_change_verify")
@@ -106,7 +116,7 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if err!=nil { authFailure(w,"email change actor",err); return }
 
-	status,message:=http.StatusBadRequest,"invalid_or_expired_code"
+	status,message:=http.StatusBadRequest,"invalid_or_expired_email_change_link"
 	// No provider lock here. The existing provider subject remains attached
 	// to the immutable user ID. Lock both email names before re-reading.
 	err=a.emailsTx(r.Context(),[]string{user.Email,req.NewEmail},func(ctx context.Context,tx pgx.Tx) error {
@@ -122,11 +132,9 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 		v,err:=q.GetEmailChangeRequest(ctx,s.ID)
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err!=nil { return err }
-		if v.OldEmail!=current.Email || v.NewEmail!=req.NewEmail || v.Attempts>=maxCodeAttempts ||
-			!time.Now().Before(v.ExpiresAt.Time) || !current.PasswordHash.Valid { return nil }
-		oldOK:=hmac.Equal(v.OldCodeMac,a.codeMAC("email_change_old",v.OldEmail,req.OldCode,hash))
-		newOK:=hmac.Equal(v.NewCodeMac,a.codeMAC("email_change_new",v.NewEmail,req.NewCode,hash))
-		if !oldOK || !newOK { return q.IncrementEmailChangeAttempts(ctx,s.ID) }
+		if v.OldEmail!=current.Email || v.NewEmail!=req.NewEmail ||
+			!time.Now().Before(v.ExpiresAt.Time) || !current.PasswordHash.Valid ||
+			!hmac.Equal(v.LinkHash,linkHash) { return nil }
 
 		_,err=q.GetUserByEmail(ctx,v.NewEmail)
 		if err==nil { status,message=http.StatusConflict,"email_already_exists"; return nil }
@@ -151,8 +159,10 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
 	// Best-effort notifications after commit. No secrets or new email in
 	// the old mailbox notification; do not expose the replacement address.
+	notifyCtx,notifyCancel:=context.WithTimeout(r.Context(),a.mail.cfg.Timeout)
+	defer notifyCancel()
 	for _,address:=range []string{user.Email,req.NewEmail} {
-		if err:=a.mail.Send(r.Context(),mailMessage{
+		if err:=a.mail.Send(notifyCtx,mailMessage{
 			To:address,Subject:"BDSPro security alert: email updated",
 			Body:"Your BDSPro sign-in email was changed. All previous sessions ended. If this was not you, contact BDSPro support.",
 		});err!=nil { log.Print("email change notification delivery failed") }

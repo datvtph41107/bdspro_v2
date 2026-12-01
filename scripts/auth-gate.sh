@@ -130,14 +130,20 @@ migration up 1
 check username_constraints
 migration up 1
 check google_first_association
+migration up 1
+check email_change_link_constraints
+migration down 1
+check email_change_constraints
+migration up 1
+check email_change_link_constraints
 # Remove all lab data via a full schema rollback before HTTP tests.
 echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
-migration down 17
-migration up 17
+migration down 18
+migration up 18
 check identity_constraints
 check session_constraints
 check reauthentication_constraints
-check email_change_constraints
+check email_change_link_constraints
 check sign_in_methods
 check username_constraints
 check google_first_association
