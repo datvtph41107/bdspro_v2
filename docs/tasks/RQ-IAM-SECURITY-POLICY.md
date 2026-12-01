@@ -134,3 +134,7 @@ Run 46639634507 failed at strict generated parity only; artifact 15484177350 ver
 ## SEC-05.1b verified / SEC-05.2 candidate
 
 Run 46640667213 at 37ca03473099af24dee218b666d7f615696ce03d SUCCESS; migration 20 and generated pending enrollment boundary verified. HTTP 1.04s, Chromium 6.15s. [Master business flow](RQ-IAM-MASTER-FLOW.md) and [MFA checkpoint](RQ-IAM-SEC05.md) now record migration 21 candidate, replay transaction and guarded downgrade acceptance. SQLC parity and full CI pending. No active MFA exposed; 18/34 PASS.
+
+## SEC-05.2d generated synchronization
+
+Run 46641714323 failed at strict SQLC parity before build/DB. Artifact 15485937978 verified (archive digest, HEAD, v1.31.1, 14 checksums); synchronize exact bindings and verify all 14 Git blob hashes. Replay and migration 21 acceptance pending. See RQ-IAM-SEC05.md for recovery-code candidate policy; master flow unchanged. Overall 18/34 PASS, no activation or deployment.

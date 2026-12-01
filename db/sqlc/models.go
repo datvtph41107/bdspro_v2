@@ -110,3 +110,11 @@ type UserProfile struct {
 	Occupation  string
 	CompletedAt pgtype.Timestamptz
 }
+
+type UserTotpCredential struct {
+	UserID         int64
+	Generation     []byte
+	SecretEnvelope []byte
+	LastUsedStep   int64
+	EnabledAt      pgtype.Timestamptz
+}
