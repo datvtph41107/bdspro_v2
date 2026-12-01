@@ -14,7 +14,7 @@ import (
 const completeEmailVerification = `-- name: CompleteEmailVerification :execrows
 UPDATE email_verifications
 SET verified_user_id = $1, password_hash = '', display_name = '',
-    code_mac = ''::bytea, link_hash = NULL, attempts = 0, expires_at = $2
+    code_mac = ''::bytea, link_hash = NULL, username = NULL, attempts = 0, expires_at = $2
 WHERE email = $3 AND verified_user_id IS NULL
 `
 
@@ -33,8 +33,8 @@ func (q *Queries) CompleteEmailVerification(ctx context.Context, arg CompleteEma
 }
 
 const createEmailVerification = `-- name: CreateEmailVerification :exec
-INSERT INTO email_verifications (email, display_name, password_hash, browser_hash, code_mac, expires_at, sent_at, link_hash)
-VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
+INSERT INTO email_verifications (email, display_name, password_hash, browser_hash, code_mac, expires_at, sent_at, link_hash, username)
+VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $8)
 `
 
 type CreateEmailVerificationParams struct {
@@ -45,6 +45,7 @@ type CreateEmailVerificationParams struct {
 	CodeMac      []byte
 	ExpiresAt    pgtype.Timestamptz
 	LinkHash     []byte
+	Username     pgtype.Text
 }
 
 func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error {
@@ -56,6 +57,7 @@ func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVe
 		arg.CodeMac,
 		arg.ExpiresAt,
 		arg.LinkHash,
+		arg.Username,
 	)
 	return err
 }
@@ -70,7 +72,7 @@ func (q *Queries) DeleteEmailVerification(ctx context.Context, email string) err
 }
 
 const getEmailVerification = `-- name: GetEmailVerification :one
-SELECT email, display_name, password_hash, browser_hash, code_mac, attempts, expires_at, sent_at, link_hash, verified_user_id FROM email_verifications WHERE email = $1
+SELECT email, display_name, password_hash, browser_hash, code_mac, attempts, expires_at, sent_at, link_hash, verified_user_id, username FROM email_verifications WHERE email = $1
 `
 
 func (q *Queries) GetEmailVerification(ctx context.Context, email string) (EmailVerification, error) {
@@ -87,6 +89,7 @@ func (q *Queries) GetEmailVerification(ctx context.Context, email string) (Email
 		&i.SentAt,
 		&i.LinkHash,
 		&i.VerifiedUserID,
+		&i.Username,
 	)
 	return i, err
 }

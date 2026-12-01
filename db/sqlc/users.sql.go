@@ -11,20 +11,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const assignUsername = `-- name: AssignUsername :execrows
+UPDATE users SET username = $1, updated_at = NOW()
+WHERE id = $2 AND username IS NULL
+`
+
+type AssignUsernameParams struct {
+	Username pgtype.Text
+	ID       int64
+}
+
+func (q *Queries) AssignUsername(ctx context.Context, arg AssignUsernameParams) (int64, error) {
+	result, err := q.db.Exec(ctx, assignUsername, arg.Username, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createVerifiedUser = `-- name: CreateVerifiedUser :one
-INSERT INTO users (display_name, email, password_hash, email_verified_at)
-VALUES ($1, $2, $3, NOW())
-RETURNING id, display_name, email, password_hash, email_verified_at, created_at, updated_at
+INSERT INTO users (display_name, email, password_hash, email_verified_at, username)
+VALUES ($1, $2, $3, NOW(), $4)
+RETURNING id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username
 `
 
 type CreateVerifiedUserParams struct {
 	DisplayName  string
 	Email        string
 	PasswordHash pgtype.Text
+	Username     pgtype.Text
 }
 
 func (q *Queries) CreateVerifiedUser(ctx context.Context, arg CreateVerifiedUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, createVerifiedUser, arg.DisplayName, arg.Email, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, createVerifiedUser,
+		arg.DisplayName,
+		arg.Email,
+		arg.PasswordHash,
+		arg.Username,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -34,12 +58,13 @@ func (q *Queries) CreateVerifiedUser(ctx context.Context, arg CreateVerifiedUser
 		&i.EmailVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at FROM users WHERE email = $1
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -53,12 +78,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.EmailVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at FROM users WHERE id = $1
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
@@ -72,6 +98,27 @@ func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
 		&i.EmailVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
+	)
+	return i, err
+}
+
+const getUserByUsername = `-- name: GetUserByUsername :one
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE username = $1
+`
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username pgtype.Text) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByUsername, username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.DisplayName,
+		&i.Email,
+		&i.PasswordHash,
+		&i.EmailVerifiedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }

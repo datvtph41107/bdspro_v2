@@ -192,7 +192,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/register/verify/link","",linkBody),400,"invalid_or_expired_verification_link")
 	gateExpect(t,post("auth/register/verify","",proof),400,"invalid_or_expired_code")
 	var cleared bool
-	if err:=pool.QueryRow(ctx,"SELECT password_hash='' AND octet_length(code_mac)=0 AND link_hash IS NULL AND verified_user_id IS NOT NULL FROM email_verifications WHERE email=$1",email).Scan(&cleared);err!=nil || !cleared { t.Fatal("completed proof retains secrets") }
+	if err:=pool.QueryRow(ctx,"SELECT password_hash='' AND octet_length(code_mac)=0 AND link_hash IS NULL AND username IS NULL AND verified_user_id IS NOT NULL FROM email_verifications WHERE email=$1",email).Scan(&cleared);err!=nil || !cleared { t.Fatal("completed proof retains secrets") }
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",email).Scan(&count);err!=nil || count!=1 { t.Fatal("duplicate account invariant") }
 	gateExpect(t,post("auth/register","",map[string]string{"email":email,"displayName":"Duplicate","password":gatePassword}),409,"email_already_exists")
 	gateExpect(t,post("auth/register","",map[string]string{"email":"other-name@example.invalid","displayName":"Duplicate username","username":"GATE_LOCAL","password":gatePassword}),409,"username_already_exists")
@@ -370,6 +370,54 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	}
 	gateExpect(t,post("auth/login","",map[string]string{"identifier":"alias_rate","password":gateReplacement}),429,"try_later")
 	gateExpect(t,post("auth/login","",map[string]string{"identifier":"alias-rate@example.invalid","password":gateReplacement}),429,"try_later")
+
+	// Different email locks must not allow two pending registrations to claim
+	// the same username. The DB uniqueness constraint is the final arbiter.
+	const raceUsername="race_username"
+	raceEmails:=[]string{"username-race-a@example.invalid","username-race-b@example.invalid"}
+	raceProofs:=make([]map[string]string,len(raceEmails))
+	for i,address:=range raceEmails {
+		res:=post("auth/register","",map[string]string{"email":address,"username":raceUsername,"password":gatePassword})
+		gateExpect(t,res,503,"delivery_failed") // SMTP deliberately disabled
+		browserToken:=gateString(t,res.body,"browserToken")
+		browserHash,ok:=tokenHash(browserToken)
+		if !ok { t.Fatal("invalid race browser fixture") }
+		exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",address,code,browserHash),address)
+		raceProofs[i]=map[string]string{"email":address,"browserToken":browserToken,"code":code}
+	}
+	type usernameRaceResult struct { index int; response gateResponse }
+	claims:=make(chan usernameRaceResult,2)
+	start:=make(chan struct{})
+	for i:=range raceProofs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			claims<-usernameRaceResult{i,post("auth/register/verify","",raceProofs[i])}
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+	close(claims)
+	winner,loser:=-1,-1
+	for claim:=range claims {
+		switch claim.response.code {
+		case 201:
+			if winner!=-1 { t.Fatal("multiple username winners") }
+			winner=claim.index
+		case 409:
+			gateExpect(t,claim.response,409,"username_already_exists")
+			loser=claim.index
+		default: t.Fatalf("unexpected username race HTTP %d",claim.response.code)
+		}
+	}
+	if winner<0 || loser<0 { t.Fatal("username race must have one winner and one loser") }
+	var winningID int64
+	if err:=pool.QueryRow(ctx,"SELECT id FROM users WHERE username=$1 AND email=$2",raceUsername,raceEmails[winner]).Scan(&winningID);err!=nil { t.Fatal("winning username not persisted") }
+	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",raceEmails[loser]).Scan(&count);err!=nil || count!=0 { t.Fatal("losing registration created a partial user") }
+	gateExpect(t,post("auth/register/status","",map[string]string{"email":raceEmails[winner],"browserToken":raceProofs[winner]["browserToken"]}),200,"account_verified")
+	gateExpect(t,post("auth/register/status","",map[string]string{"email":raceEmails[loser],"browserToken":raceProofs[loser]["browserToken"]}),200,"verification_required")
+	t.Log("PASS: concurrent username claim is atomic across email identities")
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 

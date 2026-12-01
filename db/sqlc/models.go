@@ -36,6 +36,7 @@ type EmailVerification struct {
 	SentAt         pgtype.Timestamptz
 	LinkHash       []byte
 	VerifiedUserID pgtype.Int8
+	Username       pgtype.Text
 }
 
 type GoogleOauthRequest struct {
@@ -96,6 +97,7 @@ type User struct {
 	EmailVerifiedAt pgtype.Timestamptz
 	CreatedAt       pgtype.Timestamptz
 	UpdatedAt       pgtype.Timestamptz
+	Username        pgtype.Text
 }
 
 type UserOauthAccount struct {

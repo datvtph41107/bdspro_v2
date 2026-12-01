@@ -110,7 +110,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (Sess
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT u.id, u.display_name, u.email, u.password_hash, u.email_verified_at, u.created_at, u.updated_at FROM users AS u
+SELECT u.id, u.display_name, u.email, u.password_hash, u.email_verified_at, u.created_at, u.updated_at, u.username FROM users AS u
 WHERE u.id = (
     SELECT a.user_id FROM active_sessions AS a
     WHERE a.token_hash = $1::bytea
@@ -128,6 +128,7 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, e
 		&i.EmailVerifiedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Username,
 	)
 	return i, err
 }
