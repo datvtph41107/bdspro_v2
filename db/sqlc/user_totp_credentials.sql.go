@@ -9,6 +9,35 @@ import (
 	"context"
 )
 
+const activatePendingTOTPCredential = `-- name: ActivatePendingTOTPCredential :execrows
+INSERT INTO user_totp_credentials(user_id,generation,secret_envelope,last_used_step)
+SELECT s.user_id,p.generation,p.secret_envelope,$1::bigint
+FROM pending_totp_enrollments p
+JOIN sessions s ON s.id=p.session_id
+JOIN users u ON u.id=s.user_id
+WHERE p.session_id=$2::bigint
+  AND p.generation=$3::bytea
+  AND p.expires_at>statement_timestamp()
+  AND u.password_hash IS NOT NULL
+  AND s.id IN (SELECT a.id FROM active_sessions a)
+ON CONFLICT (user_id) DO NOTHING
+`
+
+type ActivatePendingTOTPCredentialParams struct {
+	Step       int64
+	SessionID  int64
+	Generation []byte
+}
+
+// Caller verifies the pending secret and initial TOTP under the identity lock.
+func (q *Queries) ActivatePendingTOTPCredential(ctx context.Context, arg ActivatePendingTOTPCredentialParams) (int64, error) {
+	result, err := q.db.Exec(ctx, activatePendingTOTPCredential, arg.Step, arg.SessionID, arg.Generation)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const consumeTOTPStep = `-- name: ConsumeTOTPStep :execrows
 UPDATE user_totp_credentials
 SET last_used_step = $1::bigint

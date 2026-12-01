@@ -89,3 +89,7 @@ Run 46647989646 failed at unused time import in mfa_login.go, SQLC parity passed
 ## SEC-05.5b candidate
 
 SEC-05.R01 CODE: private enrollment start/confirm/cancel and atomic activation. SQLC generated output and candidate gate pending, no public routes. Overall 18/34 PASS.
+
+## SEC-05.5b.1 checkpoint
+
+Fresh MFA step-up PASS in scoped backend gate 46648600020; SEC-05.R01 remains CODE. Enrollment candidate 46649168747 failed generated parity before runtime, artifact 15488932721 verified. Exact generated synchronization, full gate pending. No top-level PASS change or public enrollment. Next acceptance then recovery regeneration/disable.

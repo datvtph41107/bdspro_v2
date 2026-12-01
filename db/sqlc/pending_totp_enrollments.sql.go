@@ -29,6 +29,20 @@ func (q *Queries) DeletePendingTOTPEnrollment(ctx context.Context, arg DeletePen
 	return result.RowsAffected(), nil
 }
 
+const deleteUserPendingTOTPEnrollments = `-- name: DeleteUserPendingTOTPEnrollments :execrows
+DELETE FROM pending_totp_enrollments p
+USING sessions s
+WHERE p.session_id=s.id AND s.user_id=$1
+`
+
+func (q *Queries) DeleteUserPendingTOTPEnrollments(ctx context.Context, userID int64) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUserPendingTOTPEnrollments, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getPendingTOTPEnrollment = `-- name: GetPendingTOTPEnrollment :one
 SELECT p.session_id, p.generation, p.secret_envelope, p.created_at, p.expires_at FROM pending_totp_enrollments AS p
 WHERE p.session_id = $1::bigint
