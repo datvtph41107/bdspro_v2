@@ -99,7 +99,7 @@ const errors = {
   delivery_failed: 'Gửi email thất bại. Kiểm tra Mailpit và gửi lại sau 60 giây.',
   try_later: 'Quá nhiều yêu cầu. Hãy thử lại sau.',
   google_not_configured: 'Backend chưa cấu hình Google OAuth.',
-  account_link_required: 'Email này đã có tài khoản. Đăng nhập bằng mật khẩu rồi liên kết Google.',
+  account_link_required: 'This account requires explicit Google linking. Sign in with your password, then connect Google in Account Settings.',
   google_email_mismatch: 'Email Google không khớp email tài khoản.',
   google_already_linked: 'Tài khoản Google đã được liên kết.',
   google_not_linked: 'Google is no longer connected to this account.',

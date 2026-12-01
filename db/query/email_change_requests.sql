@@ -16,5 +16,6 @@ DELETE FROM email_change_requests WHERE session_id IN (SELECT id FROM sessions W
 
 -- name: UpdateUserEmail :execrows
 UPDATE users SET email = sqlc.arg(new_email), email_verified_at = statement_timestamp(),
+    google_auto_link_allowed = FALSE,
     updated_at = statement_timestamp()
 WHERE id = sqlc.arg(id) AND email = sqlc.arg(old_email);

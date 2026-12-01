@@ -108,6 +108,7 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 		})
 		if err != nil { return err }
 		if n != 1 { return errors.New("unlink lost expected identity mapping") }
+		if err := q.DisableGoogleAutoLink(ctx,current.ID); err != nil { return err }
 		if err := invalidateSignInChange(ctx,q,current.ID,"google_unlinked"); err != nil { return err }
 		email=current.Email
 		status,message=http.StatusOK,"google_unlinked"

@@ -75,8 +75,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	var version int
 	var dirty bool
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=16 || dirty {
-		t.Fatal("expected clean schema version 16")
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=17 || dirty {
+		t.Fatal("expected clean schema version 17")
 	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
@@ -418,6 +418,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/register/status","",map[string]string{"email":raceEmails[winner],"browserToken":raceProofs[winner]["browserToken"]}),200,"account_verified")
 	gateExpect(t,post("auth/register/status","",map[string]string{"email":raceEmails[loser],"browserToken":raceProofs[loser]["browserToken"]}),200,"verification_required")
 	t.Log("PASS: concurrent username claim is atomic across email identities")
+	testGoogleFirstAssociation(t,a,router,pool)
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 

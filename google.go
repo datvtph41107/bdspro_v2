@@ -135,9 +135,23 @@ func googleJSON(client *http.Client, req *http.Request, dst any) error {
 	return nil
 }
 
+func eligibleGmailAddress(email string) bool {
+	return email==normalizeEmail(email) && validEmail(email) && strings.HasSuffix(email,"@gmail.com")
+}
+
 func (p googleProfile) authoritativeEmail() bool {
 	return p.EmailVerified && validEmail(p.Email) &&
-		(strings.HasSuffix(p.Email,"@gmail.com") || p.HostedDomain!="")
+		(eligibleGmailAddress(p.Email) || p.HostedDomain!="")
+}
+
+// Deliberately narrower than Google's authoritative-email rule for new
+// accounts. Workspace mailboxes may be reassigned; third-party email_verified
+// is not current ownership proof. A historical account or explicit unlink
+// cannot regain automatic association merely because the email matches.
+func canAutoLinkGoogle(user db.User,p googleProfile) bool {
+	return user.GoogleAutoLinkAllowed && user.PasswordHash.Valid &&
+		user.EmailVerifiedAt.Valid && p.EmailVerified &&
+		user.Email==p.Email && eligibleGmailAddress(p.Email)
 }
 
 func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
@@ -209,6 +223,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	message := ""
 	var user db.User
 	created := false
+	linkedNow := false
 	err = a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
 		linked,err := q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
 		switch {
@@ -229,10 +244,25 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 				return nil
 			}
 			if err := q.LockIdentity(ctx,"email:"+p.Email); err != nil { return err }
-			_,err := q.GetUserByEmail(ctx,p.Email)
+			user,err = q.GetUserByEmail(ctx,p.Email)
 			if err == nil {
-				status,message=http.StatusConflict,"account_link_required"
-				return nil
+				if !canAutoLinkGoogle(user,p) {
+					status,message=http.StatusConflict,"account_link_required"
+					return nil
+				}
+				// Never overwrite an existing provider mapping, including
+				// a different subject asserting the same email.
+				_,err=q.GetUserOAuthAccount(ctx,db.GetUserOAuthAccountParams{UserID:user.ID,Provider:googleProvider})
+				if err==nil { status,message=http.StatusConflict,"google_already_linked"; return nil }
+				if !errors.Is(err,pgx.ErrNoRows) { return err }
+				if err:=q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub}); err!=nil { return err }
+				if err:=q.DisableGoogleAutoLink(ctx,user.ID); err!=nil { return err }
+				// Same invalidation semantics as an explicit method change.
+				// Issue the new session only after invalidating prior proofs
+				// and sessions, within this same transaction.
+				if err:=invalidateSignInChange(ctx,q,user.ID,"google_linked"); err!=nil { return err }
+				linkedNow=true
+				break
 			}
 			if !errors.Is(err,pgx.ErrNoRows) { return err }
 			name := p.Name
@@ -269,7 +299,15 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 		return
 	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
-	a.notifySignIn(r.Context(), r, user.Email, "google", issued.CreatedAt.Time, created)
+	if linkedNow {
+		// One shared notification timeout; do not send a second welcome.
+		ctx,cancel:=context.WithTimeout(r.Context(),a.mail.cfg.Timeout)
+		a.notifySignInChange(ctx,user.Email,"Google sign-in was connected to your BDSPro account during sign-in.")
+		a.notifySignIn(ctx,r,user.Email,"google",issued.CreatedAt.Time,false)
+		cancel()
+	} else {
+		a.notifySignIn(r.Context(), r, user.Email, "google", issued.CreatedAt.Time, created)
+	}
 	a.writeLoginSession(w,r,toUserResponse(user),issued,token)
 }
 
@@ -305,6 +343,7 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 			status,message=http.StatusUnauthorized,"invalid_credentials"; return nil
 		}
 		if err := q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub}); err != nil { return err }
+		if err := q.DisableGoogleAutoLink(ctx,user.ID); err != nil { return err }
 		if err := invalidateSignInChange(ctx,q,user.ID,"google_linked"); err != nil { return err }
 		email=user.Email
 		return nil
