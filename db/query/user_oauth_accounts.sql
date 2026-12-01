@@ -11,7 +11,7 @@ INSERT INTO user_oauth_accounts (user_id, provider, provider_user_id)
 VALUES (sqlc.arg(user_id), sqlc.arg(provider), sqlc.arg(provider_user_id));
 
 -- name: GetSignInMethods :one
-SELECT (u.password_hash IS NOT NULL) AS has_password,
+SELECT (u.password_hash IS NOT NULL)::boolean AS has_password,
     EXISTS (SELECT 1 FROM user_oauth_accounts o WHERE o.user_id = u.id AND o.provider = 'google') AS google_connected
 FROM users u JOIN active_sessions s ON s.user_id = u.id
 WHERE s.token_hash = $1;
