@@ -205,15 +205,14 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		}
 		q := db.New(tx)
 		v, err := q.GetPasswordReset(ctx,user.ID)
-		if errors.Is(err,pgx.ErrNoRows) {
-			return nil
+		if err != nil && !errors.Is(err,pgx.ErrNoRows) { return err }
+		valid := err == nil && hmac.Equal(v.ResetHash,hash) && time.Now().Before(v.ExpiresAt.Time)
+		if !valid {
+			link, err := q.GetPasswordResetLink(ctx,user.ID)
+			if err != nil && !errors.Is(err,pgx.ErrNoRows) { return err }
+			valid = err == nil && hmac.Equal(link.TokenHash,hash) && time.Now().Before(link.ExpiresAt.Time)
 		}
-		if err != nil {
-			return err
-		}
-		if !hmac.Equal(v.ResetHash,hash) || !time.Now().Before(v.ExpiresAt.Time) {
-			return nil
-		}
+		if !valid { return nil }
 		if err = q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID:user.ID, PasswordHash:pgtype.Text{String:password,Valid:true}}); err != nil {
 			return err
 		}
@@ -223,6 +222,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if err = q.DeletePasswordReset(ctx,user.ID); err != nil {
 			return err
 		}
+		if err = q.DeletePasswordResetLink(ctx,user.ID); err != nil { return err }
 		changed = true
 		return nil
 	})

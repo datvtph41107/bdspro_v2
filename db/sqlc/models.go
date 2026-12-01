@@ -59,3 +59,16 @@ type GoogleOauthRequest struct {
 	SessionHash []byte
 	ExpiresAt pgtype.Timestamptz
 }
+
+type UserProfile struct {
+	UserID int64
+	Occupation string
+	CompletedAt pgtype.Timestamptz
+}
+
+type PasswordResetLink struct {
+	UserID int64
+	TokenHash []byte
+	SentAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}

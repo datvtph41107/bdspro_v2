@@ -27,6 +27,7 @@ type config struct {
 	SMTP smtpConfig
 	AuthKey []byte
 	Google googleConfig
+	FrontendURL string
 }
 
 type googleConfig struct {
@@ -183,6 +184,14 @@ func loadConfig() (config, error) {
 			return config{}, errors.New("configure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a valid GOOGLE_REDIRECT_URI together")
 		}
 	}
+
+	cfg.FrontendURL = os.Getenv("FRONTEND_URL")
+	if cfg.FrontendURL == "" { cfg.FrontendURL = "http://localhost:3000" }
+	origin, err := url.Parse(cfg.FrontendURL)
+	if err != nil || origin.Hostname() == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || (origin.Path != "" && origin.Path != "/") || (origin.Scheme != "https" && !(origin.Scheme == "http" && (origin.Hostname() == "localhost" || origin.Hostname() == "127.0.0.1" || origin.Hostname() == "::1"))) {
+		return config{}, errors.New("FRONTEND_URL must be an HTTPS origin or loopback HTTP origin")
+	}
+	cfg.FrontendURL = strings.TrimRight(cfg.FrontendURL, "/")
 
 	return cfg, nil
 }

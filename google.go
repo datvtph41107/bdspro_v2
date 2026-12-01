@@ -81,6 +81,7 @@ func (a *authService) googleStart(w http.ResponseWriter, r *http.Request) {
 	authJSON(w,http.StatusOK,map[string]string{
 		"authorizationUrl":"https://accounts.google.com/o/oauth2/v2/auth?"+params.Encode(),
 		"browserToken":browser,
+		"expiresIn":"600",
 	})
 }
 

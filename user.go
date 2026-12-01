@@ -44,6 +44,7 @@ type authService struct {
 	limits map[string]attemptWindow
 	work chan struct{}
 	google googleConfig
+	frontendURL string
 }
 
 type attemptWindow struct {
@@ -59,6 +60,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 	return &authService{
 		pool: pool,
 		google: cfg.Google,
+		frontendURL: cfg.FrontendURL,
 		mail: &mailer{cfg: cfg.SMTP},
 		key: cfg.AuthKey,
 		timeout: cfg.DBQueryTimeout,
@@ -96,6 +98,7 @@ type userResponse struct {
 	DisplayName string `json:"displayName"`
 	Email string `json:"email"`
 	EmailVerified bool `json:"emailVerified"`
+	HasPassword bool `json:"hasPassword"`
 }
 
 func normalizeEmail(email string) string {
@@ -446,7 +449,7 @@ func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request)
 		if err = q.DeleteEmailVerification(ctx, req.Email); err != nil {
 			return err
 		}
-		result = userResponse{ID:user.ID,DisplayName:user.DisplayName,Email:user.Email,EmailVerified:true}
+		result = toUserResponse(user)
 		verified = true
 		return nil
 	})
@@ -507,7 +510,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		if err := db.New(tx).CreateSession(ctx, db.CreateSessionParams{UserID:user.ID, TokenHash:hash, ExpiresAt:dbTime(expires)}); err != nil {
 			return err
 		}
-		result = userResponse{ID:user.ID,DisplayName:user.DisplayName,Email:user.Email,EmailVerified:true}
+		result = toUserResponse(user)
 		status = http.StatusOK
 		return nil
 	})
@@ -572,5 +575,5 @@ func (a *authService) logout(w http.ResponseWriter,r *http.Request) {
 func dbTime(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
 
 func toUserResponse(user db.User) userResponse {
-	return userResponse{ID: user.ID, DisplayName: user.DisplayName, Email: user.Email, EmailVerified: user.EmailVerifiedAt.Valid}
+	return userResponse{ID: user.ID, DisplayName: user.DisplayName, Email: user.Email, EmailVerified: user.EmailVerifiedAt.Valid, HasPassword: user.PasswordHash.Valid}
 }
