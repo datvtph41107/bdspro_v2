@@ -171,6 +171,7 @@ function App() {
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
   const [mfaStatus, setMFAStatus] = useState(null);
+  const [stepUp, setStepUp] = useState(null);
   const [expired, setExpired] = useState(null);
   const [connection, setConnection] = useState('online');
   const inFlight = useRef(false);
@@ -255,6 +256,7 @@ function App() {
     setActiveSessions(null);
     setMethods(null);
     setMFAStatus(null);
+    setStepUp(null);
     setConnection('online');
     lastActivity.current = 0;
     setPage(nextPage);
@@ -501,6 +503,29 @@ function App() {
     if (page === 'mfa-settings' && selection) void perform(loadMFAStatus);
   }, [page, selection]);
 
+  const sensitivePage = ['change-email','change-password','google-link','unlink-google','delete-account'].includes(page);
+  const stepUpReady = sensitivePage && stepUp?.page === page && stepUp?.sessionId === selection?.id;
+  useEffect(() => {
+    setStepUp(null);
+    setMFACode(''); setMFAFactor('totp');
+    if (!sensitivePage || !selection) return;
+    const record = selection;
+    let active = true;
+    auth.mfaStatus(record.id).then(data => {
+      if (!active || !sameRecord(selectedRef.current,record)) return;
+      if (typeof data?.enabled !== 'boolean') throw new Error('unexpected_response');
+      setStepUp({page,sessionId:record.id,enabled:data.enabled});
+    }).catch(err => {
+      if (active && sameRecord(selectedRef.current,record)) setFailure('Cannot determine MFA status. Return to Account and retry.');
+    });
+    return () => { active = false; };
+  }, [page, selection?.id]);
+
+  function stepUpBody() {
+    if (!stepUpReady) throw new Error('mfa_status_unavailable');
+    return stepUp.enabled ? {factor:mfaFactor,code:mfaCode} : {};
+  }
+
   async function loadMFAStatus() {
     const record = selectedRef.current;
     setMFAStatus(null);
@@ -733,7 +758,7 @@ function App() {
         const record = selectedRef.current;
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_email', currentPassword }, record.id);
+          const proof = await auth.reauthenticate({ purpose: 'change_email', currentPassword, ...stepUpBody() }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
           const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
@@ -744,7 +769,7 @@ function App() {
         } catch (err) {
           if (err.message === 'email_already_exists') throw new Error('This email address already belongs to another account.');
           throw err;
-        } finally { setCurrentPassword(''); }
+        } finally { setCurrentPassword(''); setMFACode(''); }
         break;
       }
       case 'change-email-verify': {
@@ -781,7 +806,7 @@ function App() {
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         if (password !== confirmPassword) throw new Error('password_confirmation_mismatch');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_password', currentPassword }, record.id);
+          const proof = await auth.reauthenticate({ purpose: 'change_password', currentPassword, ...stepUpBody() }, record.id);
           setCurrentPassword('');
           if (!sameRecord(selectedRef.current, record)) break;
           await auth.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
@@ -795,7 +820,7 @@ function App() {
             clearProof();
           }
         } finally {
-          setCurrentPassword(''); setPassword(''); setConfirmPassword('');
+          setCurrentPassword(''); setPassword(''); setConfirmPassword(''); setMFACode('');
         }
         break;
       }
@@ -836,10 +861,11 @@ function App() {
         const record = selectedRef.current;
         if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
         try {
-          await auth.googleComplete(googleBody(callback, password), record.id);
+          const factor = stepUpBody();
+          await auth.googleComplete({ ...googleBody(callback, password), ...(factor.factor ? {factor:factor.factor,mfaCode:factor.code} : {}) }, record.id);
           await signInMethodChanged(record, 'google_linked');
         } finally {
-          setCallback(null); setPassword('');
+          setCallback(null); setPassword(''); setMFACode('');
           if (sameRecord(selectedRef.current, record)) setPage('account');
         }
         break;
@@ -848,11 +874,11 @@ function App() {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword }, record.id);
+          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword, ...stepUpBody() }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
           await auth.unlinkGoogle({ reauthToken: proof.reauthToken }, record.id);
           await signInMethodChanged(record, 'google_unlinked');
-        } finally { setCurrentPassword(''); }
+        } finally { setCurrentPassword(''); setMFACode(''); }
         break;
       }
       default: break;
@@ -1072,9 +1098,19 @@ function App() {
                   <input id="signup-password" name="password" required type={showPassword ? 'text' : 'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
                 </div>
               ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
+              {sensitivePage && <>{!stepUpReady ? <small>Reading account security status…</small> : stepUp.enabled && <>
+                <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
+                  <input required type="text" autoComplete="one-time-code" inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
+                    pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined} maxLength={mfaFactor === 'totp' ? 6 : 32}
+                    value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
+                </label>
+                <button type="button" className="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); }}>
+                  {mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}
+                </button>
+              </>}</>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
               {page === 'register' && <small>Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.</small>}
-              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <button disabled={busy || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>

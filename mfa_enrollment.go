@@ -104,7 +104,7 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 		pending,err:=q.GetPendingTOTPEnrollment(ctx,db.GetPendingTOTPEnrollmentParams{SessionID:s.ID,Generation:gen})
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err!=nil { return err }
-		secret,err:=openTOTPSecret(a.totpKey.Key,a.totpKey.ID,user.ID,gen,pending.SecretEnvelope)
+		secret,err:=a.totpKey.open(user.ID,gen,pending.SecretEnvelope)
 		if err!=nil { return errMFAUnavailable }
 		step,valid:=matchTOTP(secret,req.Code,time.Now())
 		if !valid { status,message=http.StatusUnauthorized,"invalid_mfa_code"; return nil }

@@ -40,6 +40,7 @@ type authService struct {
 	mail *mailer
 	key []byte
 	totpKey totpKeyConfig
+	mfaEnrollmentEnabled bool
 	timeout time.Duration
 	dummyPassword string
 	mu sync.Mutex
@@ -66,6 +67,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 		mail: &mailer{cfg: cfg.SMTP},
 		key: cfg.AuthKey,
 		totpKey: cfg.TOTPKey,
+		mfaEnrollmentEnabled: cfg.MFAEnrollmentEnabled,
 		timeout: cfg.DBQueryTimeout,
 		dummyPassword: dummy,
 		limits: make(map[string]attemptWindow),

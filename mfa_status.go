@@ -13,12 +13,12 @@ import (
 // lock used by lifecycle mutations. This is a status snapshot, not a proof
 // authorizing an account change. No secret, generation or hash leaves here.
 func (a *authService) mfaStatus(w http.ResponseWriter, r *http.Request) {
-	a.writeMFAStatus(w, r, false)
+	a.writeMFAStatus(w, r, a.mfaEnrollmentEnabled, true)
 }
 
 // Capability is selected by the server's registered routes, not by client
 // headers, user input or the presence of an encryption key.
-func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, lifecycleAvailable bool) {
+func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, lifecycleAvailable bool, management ...bool) {
 	hash, ok := bearerHash(r)
 	if !ok {
 		writeStatus(w, http.StatusUnauthorized, "invalid_session")
@@ -46,7 +46,9 @@ func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, lif
 			return err
 		}
 		response.Enabled = true
-		response.ManagementAvailable = lifecycleAvailable && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
+		manage := lifecycleAvailable
+		if len(management) != 0 { manage = management[0] }
+		response.ManagementAvailable = manage && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
 		response.RecoveryCodesRemaining, err = q.CountTOTPRecoveryCodes(ctx, db.CountTOTPRecoveryCodesParams{
 			UserID: user.ID, Generation: credential.Generation,
 		})

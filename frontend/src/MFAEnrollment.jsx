@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { auth } from './api.js';
 import { parseEnrollment, readRecoverySet } from './mfa-enrollment.js';
 import RecoveryCodes from './RecoveryCodes.jsx';
+import AuthenticatorQR from './AuthenticatorQR.jsx';
 
 export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
   const [step, setStep] = useState('password');
@@ -24,7 +25,8 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     event.preventDefault();
     void perform(async () => {
       try {
-        const next = parseEnrollment(await auth.startMFAEnrollment({ currentPassword: password }, sessionId));
+        const data = await auth.startMFAEnrollment({ currentPassword: password }, sessionId);
+        const next = { ...parseEnrollment(data), uri: data.provisioningURI };
         if (mounted.current) { setPending(next); setStep('setup'); }
       } finally { if (mounted.current) setPassword(''); }
     });
@@ -69,9 +71,10 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   </form>;
 
   if (step === 'setup' && pending) return <form className="stack" onSubmit={confirm}>
-    <p>In your authenticator app, add a time-based account named BDSPro ({email}). Enter the setup key below manually.</p>
+    <p>In your authenticator app, add a time-based account named BDSPro ({email}). Scan the QR or enter the setup key below manually.</p>
+    <AuthenticatorQR uri={pending.uri} />
     <label>Setup key<input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
-    <small>Time based, SHA-1, 6 digits, 30 seconds. This key is confidential. QR setup is not included in this build.</small>
+    <small>Time based, SHA-1, 6 digits, 30 seconds. This key is confidential.</small>
     <small>Setup expires in {Math.max(0,Math.ceil((pending.deadline-now)/1000))} seconds.</small>
     <label>Authenticator code<input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
       disabled={busy} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g,''))} /></label>

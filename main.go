@@ -48,6 +48,13 @@ func run() error {
 
 	log.Print("PostgreSQL connection verified")
 
+	if len(os.Args) > 1 {
+		if len(os.Args) == 2 && os.Args[1] == "mfa-rotate" {
+			return rotateMFAKeys(ctx, pool, cfg.TOTPKey)
+		}
+		return errors.New("unknown command")
+	}
+	if err := validateStoredMFAKeys(ctx, pool, cfg.TOTPKey); err != nil { return err }
 	auth, err := newAuth(pool, cfg)
 	if err != nil {
 		return fmt.Errorf("initialize authentication: %w", err)
@@ -151,6 +158,15 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("POST /api/v1/me/email/change/verify", auth.verifyEmailChange)
 	mux.HandleFunc("GET /api/v1/me/sign-in-methods", auth.signInMethods)
 	mux.HandleFunc("GET /api/v1/me/mfa", auth.mfaStatus)
+	if auth.mfaEnrollmentEnabled {
+		mux.HandleFunc("POST /api/v1/me/mfa/enroll/start", auth.startTOTPEnrollment)
+		mux.HandleFunc("POST /api/v1/me/mfa/enroll/confirm", auth.confirmTOTPEnrollment)
+		mux.HandleFunc("POST /api/v1/me/mfa/enroll/cancel", auth.cancelTOTPEnrollment)
+	}
+	// Existing active credentials must remain manageable even when new
+	// enrollment is paused. Handler still requires fresh password and factor.
+	mux.HandleFunc("POST /api/v1/me/mfa/recovery/regenerate", auth.regenerateRecoveryCodes)
+	mux.HandleFunc("POST /api/v1/me/mfa/disable", auth.disableTOTP)
 	mux.HandleFunc("POST /api/v1/me/sign-in-methods/google/unlink", auth.unlinkGoogle)
 	mux.HandleFunc("GET /api/v1/auth/session", auth.sessionStatus)
 	mux.HandleFunc("POST /api/v1/auth/session/activity", auth.sessionActivity)

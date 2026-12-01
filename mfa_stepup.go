@@ -19,7 +19,7 @@ var (
 // Caller holds the identity lock, reserved an attempt independently and
 // commits the protected action together with factor consumption.
 func (a *authService) consumeMFAFactor(ctx context.Context, q *db.Queries, credential db.UserTotpCredential, factor, code string) error {
-	secret, err := openTOTPSecret(a.totpKey.Key, a.totpKey.ID, credential.UserID, credential.Generation, credential.SecretEnvelope)
+	secret, err := a.totpKey.open(credential.UserID, credential.Generation, credential.SecretEnvelope)
 	if err != nil {
 		return errMFAUnavailable
 	}

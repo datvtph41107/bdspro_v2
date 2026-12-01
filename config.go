@@ -28,6 +28,7 @@ type config struct {
 	SMTP smtpConfig
 	AuthKey []byte
 	TOTPKey totpKeyConfig
+	MFAEnrollmentEnabled bool
 	Google googleConfig
 	FrontendURL string
 }
@@ -186,6 +187,12 @@ func loadConfig() (config, error) {
 	if err != nil {
 		return config{}, err
 	}
+	if err := cfg.TOTPKey.loadPrevious(os.Getenv("MFA_TOTP_PREVIOUS_KEYS"), cfg.AuthKey); err != nil { return config{}, err }
+	if raw := os.Getenv("MFA_ENROLLMENT_ENABLED"); raw != "" {
+		if raw != "true" && raw != "false" { return config{}, errors.New("MFA_ENROLLMENT_ENABLED must be true or false") }
+		cfg.MFAEnrollmentEnabled = raw == "true"
+	}
+	if cfg.MFAEnrollmentEnabled && cfg.TOTPKey.ID == 0 { return config{}, errors.New("MFA enrollment requires an active encryption key") }
 
 	cfg.Google = googleConfig{
 		ClientID: os.Getenv("GOOGLE_CLIENT_ID"),
