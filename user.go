@@ -79,7 +79,6 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 
 type registerRequest struct {
 	Username string `json:"username"`
-	DisplayName string `json:"displayName"`
 	Email string `json:"email"`
 	Password string `json:"password"`
 }
@@ -158,8 +157,6 @@ func authFailure(w http.ResponseWriter, operation string, err error) {
 	writeStatus(w, http.StatusInternalServerError, "internal_error")
 }
 
-// Limit both source and target; process-local deliberately for the local baseline.
-// Never trust forwarding headers until a trusted reverse proxy is configured.
 // Reserve IP before target so attacker-selected email addresses cannot
 // create unbounded target rows from one source. Charge each reservation
 // independently before password/OTP/SMTP work; no refund on failure.
@@ -285,11 +282,9 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	req.Email = normalizeEmail(req.Email)
-	req.DisplayName = strings.TrimSpace(req.DisplayName)
 	req.Username = normalizeUsername(req.Username)
-	if req.Username != "" && !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
-	if req.DisplayName == "" { req.DisplayName = req.Username }
-	if !validEmail(req.Email) || !validPassword(req.Password) || req.DisplayName == "" || utf8.RuneCountInString(req.DisplayName) > 100 {
+	if !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
+	if !validEmail(req.Email) || !validPassword(req.Password) {
 		writeStatus(w, http.StatusBadRequest, "invalid_registration")
 		return
 	}
@@ -345,7 +340,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		return q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
-			Email: req.Email, DisplayName: req.DisplayName, PasswordHash: password, Username: usernameValue(req.Username),
+			Email: req.Email, DisplayName: "", PasswordHash: password, Username: usernameValue(req.Username),
 			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC(req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
 		})
 	})

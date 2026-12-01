@@ -12,10 +12,10 @@ import (
 const createSession = `-- name: CreateSession :one
 INSERT INTO sessions (user_id, token_hash, expires_at, auth_method, user_agent, created_at, authenticated_at, last_seen_at, idle_expires_at, session_mode)
 VALUES ($1, $2,
-    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '168 hours' ELSE interval '12 hours' END,
+    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '2160 hours' ELSE interval '12 hours' END,
     $4, $5, statement_timestamp(), statement_timestamp(),
     statement_timestamp(),
-    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '24 hours' ELSE interval '30 minutes' END,
+    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '720 hours' ELSE interval '30 minutes' END,
     $3::text)
 RETURNING user_id, token_hash, created_at, expires_at, id, auth_method, user_agent, authenticated_at, last_seen_at, idle_expires_at, revoked_at, revoke_reason, session_mode
 `
@@ -237,7 +237,9 @@ func (q *Queries) RevokeUserSessions(ctx context.Context, arg RevokeUserSessions
 const touchSession = `-- name: TouchSession :exec
 UPDATE sessions AS s SET last_seen_at = statement_timestamp(),
     idle_expires_at = LEAST(s.expires_at, statement_timestamp() +
-        CASE WHEN s.session_mode = 'short' THEN interval '30 minutes' ELSE interval '24 hours' END)
+        CASE WHEN s.session_mode = 'short' THEN interval '30 minutes'
+             WHEN s.session_mode = 'remembered' AND s.expires_at = s.created_at + interval '2160 hours' THEN interval '720 hours'
+             ELSE interval '24 hours' END)
 WHERE s.id = $1 AND s.id IN (SELECT a.id FROM active_sessions AS a)
 AND s.last_seen_at <= statement_timestamp() - interval '60 seconds'
 `

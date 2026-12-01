@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { qrcode } from './vendor/qrcode.mjs';
+import qrcode from './vendor/qrcode.mjs';
 
 // Generate the QR matrix in the browser, no network, HTML injection or
 // external service. The URI contains a confidential enrollment secret.

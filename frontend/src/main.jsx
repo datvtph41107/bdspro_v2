@@ -236,7 +236,7 @@ function App() {
       selectedRef.current = updated;
     }
     setUser(data.user);
-    setDisplayName(data.user.displayName);
+    setDisplayName(data.user.displayName || '');
     setUsername(data.user.username || '');
     setOccupation(data.occupation || '');
     rememberAccount(data.user, 'active');
@@ -695,7 +695,7 @@ function App() {
       const address = email.trim().toLowerCase();
       switch (page) {
       case 'register':
-        try { beginRegistration(await auth.register({ username: username.trim(), displayName: displayName.trim(), email: address, password }), address); }
+        try { beginRegistration(await auth.register({ username: username.trim(), email: address, password }), address); }
         catch (err) {
           if (err.status === 503 && err.body?.browserToken) {
             beginRegistration(err.body, address);
@@ -1039,7 +1039,7 @@ function App() {
             <div className="stack"><button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</button></div>
           ) : page === 'account' ? (
             <div className="stack">
-              {user ? <dl><dt>Người dùng</dt><dd>{user.displayName}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Username</dt><dd>{user.username || 'Not set'}</dd><dt>ID</dt><dd>{user.id}</dd><dt>Email verification</dt><dd>{user.emailVerified ? 'Verified' : 'Unverified'}</dd><dt>Password</dt><dd>{user.hasPassword ? 'Configured' : 'Not set'}</dd><dt>Occupation</dt><dd>{occupations.find(x => x[0] === occupation)?.[1] || 'Not set'}</dd></dl> : <p>Đang tải tài khoản...</p>}
+              {user ? <dl><dt>Người dùng</dt><dd>{user.displayName || user.username || user.email}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Username</dt><dd>{user.username || 'Not set'}</dd><dt>ID</dt><dd>{user.id}</dd><dt>Email verification</dt><dd>{user.emailVerified ? 'Verified' : 'Unverified'}</dd><dt>Password</dt><dd>{user.hasPassword ? 'Configured' : 'Not set'}</dd><dt>Occupation</dt><dd>{occupations.find(x => x[0] === occupation)?.[1] || 'Not set'}</dd></dl> : <p>Đang tải tài khoản...</p>}
               <button disabled={busy || !session} className="secondary" onClick={() => { setActiveSessions(null); navigate('sessions'); void perform(loadSessions); }}>Active sessions</button>
               <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
               <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
@@ -1086,7 +1086,6 @@ function App() {
               {page === 'onboarding' && <><label>What is your name?<input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
               {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <button type="button" className="link" onClick={() => navigate('forgot')}>reset your password</button> first.</div>}
               {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : page === 'login' ? 'Username or email' : 'Email'}<input name="email" required type={page === 'login' ? 'text' : 'email'} autoComplete={page === 'login' ? 'username' : 'email'} aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <button type="button" className="link" onClick={() => navigate('login')}>Sign in</button> with this address.</span>}</label>}
-              {page === 'register' && <label>Display name<input name="displayName" required maxLength={100} autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} /><small>Your name shown to other people. You can change it later.</small></label>}
               {page === 'register' && <label>Username<input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
               {otpPage && <label>Verification code
                 <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>

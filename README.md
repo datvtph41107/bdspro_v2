@@ -23,3 +23,6 @@ Tài liệu là baseline nghiên cứu do developer lựa chọn, không phải 
 ## Active dev checkpoint — IAM baseline delivery
 
 The original main-oriented bootstrap text above is historical for the current dev implementation. See [current IAM delivery scope and environment contract](docs/tasks/RQ-IAM-BASELINE-RELEASE.md) and [acceptance tracker](docs/tasks/RQ-IAM-SEC-TRACKER.md). APP_ENV=local for local Vite/Mailpit; deployed dev/production require explicit HTTPS origin, same-host loopback API behind proxy, configured Google callback and authenticated TLS SMTP. Main remains unchanged pending explicit reconciliation. No production deployment approval.
+
+### Current signup and session target
+Email signup takes username, email, password only. Complete display name and occupation after sign-in. New remembered sessions: 30-day idle, 90-day absolute. See deploy/README.md for environment and provider setup. Code-only; no new CI verification.
