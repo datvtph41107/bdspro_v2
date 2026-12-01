@@ -61,10 +61,22 @@ port=$(docker port "$cid" 5432/tcp)
 case "$port" in 127.0.0.1:*) ;; *) echo "Unexpected database binding" >&2; exit 1;; esac
 export BDS_AUTH_GATE_URL="postgres://postgres:$pw@$port/bdspro_auth_gate?sslmode=disable"
 unset pw
-# Avoid printing database URLs or arbitrary migration diagnostics containing secrets.
+# The lab uses only synthetic data and a random disposable hex password.
+# Redact the password and PostgreSQL URLs before emitting diagnostics.
 migration() {
+    echo "RUN: migration $*"
     if ! migrate -path db/migrations -database "$BDS_AUTH_GATE_URL" "$@" >"$lab/migrate.log" 2>&1; then
-        echo "FAIL: migration $*; inspect isolated migration separately (raw output withheld)" >&2
+        echo "FAIL: migration $*" >&2
+        node -e '
+          const fs = require("node:fs");
+          const dsn = process.env.BDS_AUTH_GATE_URL;
+          const password = new URL(dsn).password;
+          if (!/^[a-f0-9]{48}$/.test(password)) process.exit(1);
+          const log = fs.readFileSync(process.argv[1], "utf8");
+          process.stderr.write(log.replaceAll(password, "[redacted]").replace(/postgres(?:ql)?:\/\/[^\s"\x27]+/gi, "[redacted database URL]"));
+        ' "$lab/migrate.log" || echo "Diagnostic redaction failed; raw log withheld." >&2
+        docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
+            -c "SELECT version, dirty FROM schema_migrations;" >&2 || true
         return 1
     fi
     echo "PASS: migration $*"
@@ -87,7 +99,11 @@ migration up 1
 check sign_in_methods
 echo "== Rehearse session rollback with retained data (13 -> 9 -> 13) =="
 check session_rollback_seed
-migration down 4
+# Isolate the failing version rather than reporting only a batch error.
+for version in 13 12 11 10; do
+    echo "Downgrading schema version $version"
+    migration down 1
+done
 check session_rollback_legacy
 migration up 4
 check session_rollback_restored
