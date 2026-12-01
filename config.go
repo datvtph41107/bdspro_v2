@@ -26,6 +26,7 @@ type config struct {
 
 	SMTP smtpConfig
 	AuthKey []byte
+	TOTPKey totpKeyConfig
 	Google googleConfig
 	FrontendURL string
 }
@@ -169,6 +170,11 @@ func loadConfig() (config, error) {
 	cfg.AuthKey, err = hex.DecodeString(os.Getenv("AUTH_OTP_KEY"))
 	if err != nil || len(cfg.AuthKey) != 32 {
 		return config{}, errors.New("AUTH_OTP_KEY must contain 32 random bytes encoded as 64 hex characters")
+	}
+
+	cfg.TOTPKey, err = parseTOTPKey(os.Getenv("MFA_TOTP_KEY"), os.Getenv("MFA_TOTP_KEY_ID"), cfg.AuthKey)
+	if err != nil {
+		return config{}, err
 	}
 
 	cfg.Google = googleConfig{

@@ -146,10 +146,18 @@ check recovery_retirement_preserved
 migration up 1
 check recovery_retirement_removed
 check recovery_retirement_preserved
+migration up 1
+check mfa_pending_empty
+check mfa_pending_seed
+migration down 1
+check recovery_retirement_preserved
+migration up 1
+check mfa_pending_empty
+check recovery_retirement_preserved
 # Remove all lab data via a full schema rollback before HTTP tests.
 echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
-migration down 19
-migration up 19
+migration down 20
+migration up 20
 check identity_constraints
 check session_constraints
 check reauthentication_constraints
@@ -158,6 +166,7 @@ check sign_in_methods
 check username_constraints
 check google_first_association
 check recovery_retirement_removed
+check mfa_pending_empty
 docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
     -c "CREATE TABLE auth_gate_marker (marker text PRIMARY KEY); INSERT INTO auth_gate_marker VALUES ('disposable-auth-gate-v1');" >/dev/null
 export BDS_AUTH_GATE=1

@@ -122,3 +122,7 @@ Retirement gate preflight: active_sessions view intentionally exposes only id, u
 CI [46629880617](https://github.com/datvtph41107/bdspro_v2/actions/runs/46629880617), job 142581435594 at f1709b897b1a0ece70355891200522c09dc33d92 SUCCESS. Migration 19 retained-data 18->19->18->19 and full rollback 19->0->19, strict SQLC parity, HTTP 1.11s, Chromium 4.09s. External SMTP, live Google, production ingress remain pending. Legacy recovery removal and retained-data gate are PASS. Global checklist 18/34 PASS.
 
 SEC-05.1a: see [RQ-IAM-SEC05.md](RQ-IAM-SEC05.md) for evidence, source audit, candidate decisions and scoped TODO. Four Go files from the isolated tested candidate; Go 1.23.2 race-enabled unit tests and vet passed locally; full Go 1.27.1 CI pending. User explicitly requested direct dev commit for this increment. No active MFA, new routes, key provisioning, migrations, main change, deployment or external secrets. No production-ready claim.
+
+## SEC-05.1a verified / SEC-05.1b pending persistence
+
+CI 46638832305, job 142612336544, HEAD 6ca38cda5edcd2f39eeb334e52cc2f9cfae2b064 SUCCESS; TOTP reference vectors, AEAD tests, HTTP 1.14s, Chromium 6.27s, migration 19 and SQLC parity. See [RQ-IAM-SEC05.md](RQ-IAM-SEC05.md) for next candidate: optional dedicated key pair, generation-bound encryption, migration 20 pending enrollment only, session-bounded SQLC operations, rollback and generated-query tests. No activation or session issuance change. Candidate parity and full CI pending; overall 18/34 PASS.
