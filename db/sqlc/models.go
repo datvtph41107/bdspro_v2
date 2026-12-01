@@ -54,6 +54,14 @@ type PasswordResetLink struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
+type PendingTotpEnrollment struct {
+	SessionID      int64
+	Generation     []byte
+	SecretEnvelope []byte
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
 type ReauthenticationProof struct {
 	SessionID int64
 	Purpose   string

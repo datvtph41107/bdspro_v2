@@ -126,3 +126,7 @@ SEC-05.1a: see [RQ-IAM-SEC05.md](RQ-IAM-SEC05.md) for evidence, source audit, ca
 ## SEC-05.1a verified / SEC-05.1b pending persistence
 
 CI 46638832305, job 142612336544, HEAD 6ca38cda5edcd2f39eeb334e52cc2f9cfae2b064 SUCCESS; TOTP reference vectors, AEAD tests, HTTP 1.14s, Chromium 6.27s, migration 19 and SQLC parity. See [RQ-IAM-SEC05.md](RQ-IAM-SEC05.md) for next candidate: optional dedicated key pair, generation-bound encryption, migration 20 pending enrollment only, session-bounded SQLC operations, rollback and generated-query tests. No activation or session issuance change. Candidate parity and full CI pending; overall 18/34 PASS.
+
+## SEC-05.1b SQLC synchronization checkpoint
+
+Run 46639634507 failed at strict generated parity only; artifact 15484177350 verified against archive digest, HEAD, version and 13 file checksums. Synchronize exact generated outputs; full CI pending. Postman v12 business workflow and BDSPro technical deviations documented in RQ-IAM-SEC05.md. No activation, schema changes beyond existing migration 20, main change or deployment.
