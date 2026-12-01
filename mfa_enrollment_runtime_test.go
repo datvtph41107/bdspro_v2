@@ -35,6 +35,7 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	lab.HandleFunc("POST /api/v1/me/mfa/enroll/confirm",a.confirmTOTPEnrollment)
 	lab.HandleFunc("POST /api/v1/me/mfa/enroll/cancel",a.cancelTOTPEnrollment)
 	lab.HandleFunc("POST /api/v1/me/mfa/recovery/regenerate",a.regenerateRecoveryCodes)
+	lab.HandleFunc("POST /api/v1/me/mfa/disable",a.disableTOTP)
 	lab.Handle("/",router)
 	testRouter:=a.sessionTransport(lab)
 	post:=func(path,token string,body any)gateResponse{
@@ -241,6 +242,81 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	if _,err:=pool.Exec(ctx,"UPDATE mfa_verification_budgets SET window_ends_at=statement_timestamp()-interval '1 second' WHERE user_id=$1",uid);err!=nil { t.Fatal("expire fixture budget") }
 	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
 	gateExpect(t,res,202,"mfa_required")
-	gateExpect(t,complete(gateString(t,res.body,"loginProof"),replacement[0].(string)),200,"")
+	res=complete(gateString(t,res.body,"loginProof"),replacement[0].(string))
+	gateExpect(t,res,200,"")
+	second=gateString(t,res.body,"accessToken")
 	t.Log("PASS: recovery regeneration, old-set invalidation, unchanged authenticator, session/proof revocation and shared budget")
+
+	disable:=func(token,password,factor,value string)gateResponse {
+		return post("me/mfa/disable",token,map[string]string{"currentPassword":password,"factor":factor,"code":value})
+	}
+	gateExpect(t,gateRequest(router,http.MethodPost,"/api/v1/me/mfa/disable",first,map[string]string{"currentPassword":gatePassword}),404,"")
+	gateExpect(t,disable("",gatePassword,"recovery",replacement[1].(string)),401,"invalid_session")
+	gateExpect(t,disable(first,gatePassword,"",""),403,"mfa_required")
+	gateExpect(t,disable(first,"wrong","recovery",replacement[1].(string)),401,"invalid_credentials")
+	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
+	gateExpect(t,res,202,"mfa_required")
+	pendingProof=gateString(t,res.body,"loginProof")
+	// A failure at session revocation occurs after the credential deletion
+	// and its cascades. Verify the actual protected transaction restores them.
+	if _,err:=pool.Exec(ctx,`CREATE FUNCTION auth_gate_fail_mfa_revocation() RETURNS trigger LANGUAGE plpgsql AS $gate$
+	BEGIN
+	    RAISE EXCEPTION 'auth gate synthetic MFA revocation failure';
+	END;
+	$gate$`);err!=nil { t.Fatal("create revocation failure fixture function") }
+	dropRevocationFailure:=func(){
+		if _,err:=pool.Exec(ctx,"DROP TRIGGER IF EXISTS auth_gate_fail_mfa_revocation ON sessions");err!=nil { t.Error("drop revocation failure fixture trigger") }
+		if _,err:=pool.Exec(ctx,"DROP FUNCTION IF EXISTS auth_gate_fail_mfa_revocation()");err!=nil { t.Error("drop revocation failure fixture function") }
+	}
+	t.Cleanup(dropRevocationFailure)
+	if _,err:=pool.Exec(ctx,"CREATE TRIGGER auth_gate_fail_mfa_revocation BEFORE UPDATE ON sessions FOR EACH ROW WHEN (OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL) EXECUTE FUNCTION auth_gate_fail_mfa_revocation()");err!=nil { t.Fatal("create revocation failure fixture trigger") }
+	failed=disable(first,gatePassword,"recovery",replacement[1].(string))
+	dropRevocationFailure()
+	gateExpect(t,failed,500,"internal_error")
+	after,err=q.GetUserTOTPCredential(ctx,uid)
+	if err!=nil||!bytes.Equal(after.Generation,credential.Generation)||!bytes.Equal(after.SecretEnvelope,credential.SecretEnvelope) { t.Fatal("failed disable lost authenticator") }
+	count,err=q.CountTOTPRecoveryCodes(ctx,db.CountTOTPRecoveryCodesParams{UserID:uid,Generation:credential.Generation})
+	if err!=nil||count!=9 { t.Fatal("failed disable lost recovery codes") }
+	h,_:=recoveryCodeHash(replacement[1].(string))
+	var found bool
+	if err:=pool.QueryRow(ctx,"SELECT EXISTS(SELECT 1 FROM totp_recovery_codes WHERE generation=$1 AND code_hash=$2)",credential.Generation,h[:]).Scan(&found);err!=nil||!found { t.Fatal("failed disable lost authorizing factor") }
+	proofHash,_:=tokenHash(pendingProof)
+	if err:=pool.QueryRow(ctx,"SELECT EXISTS(SELECT 1 FROM mfa_login_proofs WHERE token_hash=$1)",proofHash).Scan(&found);err!=nil||!found { t.Fatal("failed disable lost pending login proof") }
+	if err:=pool.QueryRow(ctx,"SELECT attempts FROM mfa_verification_budgets WHERE user_id=$1",uid).Scan(&attempts);err!=nil||attempts!=3 { t.Fatal("failed disable refunded budget") }
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",first,nil),200,"")
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",second,nil),200,"")
+	t.Log("PASS: disable revocation failure rolled back credential, cascades, factor and sessions")
+
+	res=disable(first,gatePassword,"recovery",replacement[1].(string))
+	gateExpect(t,res,200,"mfa_disabled")
+	if res.body["signInRequired"]!=true||res.body["accessToken"]!=nil||res.body["recoveryCodes"]!=nil { t.Fatal("disable response granted credentials") }
+	var activeLeft,codeLeft,proofLeft,budgetLeft,sessionLeft int
+	if err:=pool.QueryRow(ctx,`SELECT
+	    (SELECT count(*) FROM user_totp_credentials WHERE user_id=$1),
+	    (SELECT count(*) FROM totp_recovery_codes WHERE generation=$2),
+	    (SELECT count(*) FROM mfa_login_proofs WHERE generation=$2),
+	    (SELECT count(*) FROM mfa_verification_budgets WHERE user_id=$1),
+	    (SELECT count(*) FROM active_sessions WHERE user_id=$1)`,uid,credential.Generation).Scan(&activeLeft,&codeLeft,&proofLeft,&budgetLeft,&sessionLeft);err!=nil||activeLeft!=0||codeLeft!=0||proofLeft!=0||budgetLeft!=0||sessionLeft!=0 { t.Fatal("disable left active credential state or session") }
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",first,nil),401,"invalid_session")
+	gateExpect(t,gateRequest(testRouter,http.MethodGet,"/api/v1/me",second,nil),401,"invalid_session")
+	gateExpect(t,complete(pendingProof,replacement[2].(string)),401,"invalid_or_expired_mfa_proof")
+	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword})
+	gateExpect(t,res,200,"")
+	fresh:=gateString(t,res.body,"accessToken")
+	gateExpect(t,disable(fresh,gatePassword,"recovery",replacement[2].(string)),409,"mfa_not_enabled")
+	// Re-enrollment creates a different generation and never revives old codes.
+	res=start(fresh)
+	gateExpect(t,res,200,"mfa_enrollment_pending")
+	newGen:=gateString(t,res.body,"generation")
+	if newGen==gen { t.Fatal("retired generation reused") }
+	u,err=url.Parse(gateString(t,res.body,"provisioningURI"))
+	if err!=nil { t.Fatal("parse second enrollment URI") }
+	newSecret,err:=base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(u.Query().Get("secret"))
+	if err!=nil||len(newSecret)!=totpSecretSize { t.Fatal("decode second setup secret") }
+	res=confirm(fresh,newGen,totpCode(newSecret,time.Now().Unix()/totpPeriod))
+	gateExpect(t,res,200,"mfa_enabled")
+	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword,"browserToken":browser})
+	gateExpect(t,res,202,"mfa_required")
+	gateExpect(t,complete(gateString(t,res.body,"loginProof"),replacement[2].(string)),401,"invalid_mfa_code")
+	t.Log("PASS: authorized disable, cascade retirement, all-session revocation, fresh password login and re-enrollment isolation")
 }

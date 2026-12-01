@@ -89,19 +89,7 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 		}
 		// A security change invalidates outstanding authorization and other
 		// sessions. The verified issuing session remains valid.
-		if err := q.DeleteUserReauthenticationProofs(ctx, user.ID); err != nil {
-			return err
-		}
-		if err := q.DeleteUserEmailChangeRequests(ctx, user.ID); err != nil {
-			return err
-		}
-		if err := q.DeletePasswordResetLink(ctx, user.ID); err != nil {
-			return err
-		}
-		if _, err := q.DeleteUserMFALoginProofs(ctx, user.ID); err != nil {
-			return err
-		}
-		if _, err := q.DeleteUserPendingTOTPEnrollments(ctx, user.ID); err != nil {
+		if err := invalidateMFAChangeProofs(ctx, q, user.ID); err != nil {
 			return err
 		}
 		if _, err := q.RevokeOtherSessions(ctx, db.RevokeOtherSessionsParams{UserID: user.ID, CurrentID: s.ID}); err != nil {
@@ -137,4 +125,24 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 	}); err != nil {
 		log.Print("recovery regeneration notification delivery failed")
 	}
+}
+
+// Invalidate outstanding authorization after an MFA lifecycle mutation.
+// Caller holds the identity lock; session revocation is selected separately
+// by the operation and must commit in this same transaction.
+func invalidateMFAChangeProofs(ctx context.Context, q *db.Queries, userID int64) error {
+	if err := q.DeleteUserReauthenticationProofs(ctx, userID); err != nil {
+		return err
+	}
+	if err := q.DeleteUserEmailChangeRequests(ctx, userID); err != nil {
+		return err
+	}
+	if err := q.DeletePasswordResetLink(ctx, userID); err != nil {
+		return err
+	}
+	if _, err := q.DeleteUserMFALoginProofs(ctx, userID); err != nil {
+		return err
+	}
+	_, err := q.DeleteUserPendingTOTPEnrollments(ctx, userID)
+	return err
 }

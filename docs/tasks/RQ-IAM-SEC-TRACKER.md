@@ -101,3 +101,7 @@ Activation concurrency and rollback tests authored; SEC-05.R01 remains CODE. Ful
 ## SEC-05.5c checkpoint
 
 Activation rollback/concurrency PASS in run 46650176593 (private lab). Recovery regeneration runtime CODE; candidate tests and gate pending. SEC-05.R01/R03 remain CODE until lifecycle and UI acceptance. Next disable after green regeneration gate. Overall 18/34 PASS.
+
+## SEC-05.5d candidate
+
+SEC-05.R05 CODE: private disable/retirement and rollback acceptance candidate. No new migration; one generated operation pending synchronization. Overall 18/34 PASS. Next exact parity, full gate, then frontend lifecycle and key restore.

@@ -23,3 +23,10 @@ WHERE p.session_id=sqlc.arg(session_id)::bigint
   AND u.password_hash IS NOT NULL
   AND s.id IN (SELECT a.id FROM active_sessions a)
 ON CONFLICT (user_id) DO NOTHING;
+
+-- name: DeleteUserTOTPCredential :execrows
+-- Require fresh password and factor consumption under the identity lock.
+-- Cascades recovery hashes, intermediate login proofs and credential budget.
+DELETE FROM user_totp_credentials
+WHERE user_id = sqlc.arg(user_id)::bigint
+  AND generation = sqlc.arg(generation)::bytea;

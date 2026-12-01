@@ -178,3 +178,7 @@ Add guarded HTTP activation fault-injection, concurrent confirmation, cancel and
 ## SEC-05.5c candidate
 
 Run 46650176593 verified activation rollback/concurrency (HTTP 1.88s, enrollment 0.34s, Chromium 6.04s). Private recovery regeneration candidate, fresh password/factor and atomic replacement; revoke others and unfinished proofs, preserve authenticator and shared budget. No schema/public routes. Full gate pending; 18/34 PASS.
+
+## SEC-05.5d candidate
+
+Private MFA disable handler uses exact generation retirement and atomic all-session revocation; fresh password and factor, shared proof invalidation, cascade cleanup. One SQLC operation pending generator sync. No public endpoint; full gate pending. 18/34 PASS.

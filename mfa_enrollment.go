@@ -119,11 +119,9 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 			if n!=1 { return errors.New("recovery issuance lost credential") }
 		}
 		// Old proofs were issued under a weaker security policy.
-		if err:=q.DeleteUserReauthenticationProofs(ctx,user.ID);err!=nil { return err }
-		if err:=q.DeleteUserEmailChangeRequests(ctx,user.ID);err!=nil { return err }
-		if err:=q.DeletePasswordResetLink(ctx,user.ID);err!=nil { return err }
-		if _,err:=q.DeleteUserMFALoginProofs(ctx,user.ID);err!=nil { return err }
-		if _,err:=q.DeleteUserPendingTOTPEnrollments(ctx,user.ID);err!=nil { return err }
+		if err := invalidateMFAChangeProofs(ctx, q, user.ID); err != nil {
+			return err
+		}
 		if _,err:=q.RevokeOtherSessions(ctx,db.RevokeOtherSessionsParams{UserID:user.ID,CurrentID:s.ID});err!=nil { return err }
 		email=user.Email
 		status,message=http.StatusOK,"mfa_enabled"
