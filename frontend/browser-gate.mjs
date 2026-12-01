@@ -529,6 +529,117 @@ try {
     assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
     pass(stage);
   } finally {await setupContext.close();}
+
+  stage='email signup, actual mailbox link and explicit sign-in';
+  const signupContext=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await signupContext.route('**/*',route=>route.request().url().startsWith(origin+'/')||route.request().url().startsWith(otherOrigin+'/')?route.continue():route.abort());
+    const page=await signupContext.newPage();
+    const signupEmail='browser-signup@example.invalid';
+    const username='browser_signup';
+    const originalName='Nguyễn Minh An';
+    const editedName='Nguyễn Minh An - BĐS';
+    const field=(p,name)=>p.locator('dt').filter({hasText:new RegExp('^'+name+'$')}).locator('xpath=following-sibling::dd[1]');
+    await page.goto(origin);
+    await heading(page,'Sign in to BDSPro').waitFor();
+    await button(page,'Đăng ký').click();
+    await heading(page,'Create BDSPro account').waitFor();
+    const fillSignup=async(address,handle,name)=>{
+      await page.locator('input[name=email]').fill(address);
+      await page.locator('input[name=username]').fill(handle);
+      await page.locator('input[name=displayName]').fill(name);
+      await page.locator('input[name=password]').fill(password);
+    };
+    await fillSignup(signupEmail,username,originalName);
+    const created=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
+    await button(page,'Create Free Account').click();
+    const accepted=await created;
+    assert.equal(accepted.status(),202);
+    assert.equal(accepted.request().postDataJSON().displayName,originalName);
+    assert.equal(accepted.request().postDataJSON().username,username);
+    await heading(page,'Verify your account').waitFor();
+    assert.ok(!(await signupContext.cookies(origin)).some(c=>c.name.startsWith(prefix)));
+    // Direct sign-in before mailbox verification must not issue a session.
+    const before=await page.evaluate(async({identifier,password})=>{
+      const r=await fetch('/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-BDSPro-Transport':'cookie'},body:JSON.stringify({identifier,password})});
+      return r.status;
+    },{identifier:signupEmail,password});
+    assert.equal(before,401);
+    const mailbox=await signupContext.newPage();
+    await mailbox.goto(otherOrigin+'/__gate/mailbox?kind=registration&recipient='+encodeURIComponent(signupEmail));
+    await mailbox.getByRole('link',{name:'Verify Email',exact:true}).click();
+    await heading(mailbox,'Account successfully verified!').waitFor();
+    assert.equal(new URL(mailbox.url()).hash,'');
+    assert.ok(!(await signupContext.cookies(origin)).some(c=>c.name.startsWith(prefix)));
+    await button(page,"I've Verified My Account").click();
+    await heading(page,'Account successfully verified!').waitFor();
+    await button(page,'Continue to Sign In').click();
+    const signIn=async(identifier)=>{
+      await heading(page,'Sign in to BDSPro').waitFor();
+      await page.locator('input[name=email]').fill(identifier);
+      await page.locator('input[type=password]').fill(password);
+      const response=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login'&&r.request().method()==='POST');
+      await button(page,'Sign In').click();
+      const r=await response;assert.equal(r.status(),200);return r.json();
+    };
+    const first=await signIn(signupEmail);
+    assert.equal(first.user.displayName,originalName);
+    assert.equal(first.user.username,username);
+    await page.getByLabel('What is your name?').waitFor();
+    assert.equal(await page.getByLabel('What is your name?').inputValue(),originalName);
+    assert.equal(await page.locator('input[name=profile-username]').inputValue(),username);
+    assert.equal(await page.locator('input[name=profile-username]').getAttribute('readonly'),'');
+    await page.getByRole('radio',{name:'Real estate broker'}).check();
+    await button(page,'Continue').click();
+    await account(page,signupEmail);
+    pass(stage);
+
+    stage='display name edit preserves identity and refreshes Continue metadata';
+    await button(page,'Edit profile').click();
+    await page.getByLabel('What is your name?').fill(editedName);
+    await button(page,'Continue').click();
+    await account(page,signupEmail);
+    assert.equal(await field(page,'Người dùng').textContent(),editedName);
+    assert.equal(await field(page,'ID').textContent(),first.user.id);
+    assert.equal(await field(page,'Username').textContent(),username);
+    await button(page,'Switch account').click();
+    await heading(page,'Continue using BDSPro').waitFor();
+    const candidate=page.locator('.remembered-row').filter({hasText:signupEmail});
+    assert.ok((await candidate.innerText()).includes(editedName));
+    await select(page,signupEmail);
+    assert.equal(await field(page,'Người dùng').textContent(),editedName);
+    await page.reload();
+    await account(page,signupEmail);
+    assert.equal(await field(page,'Người dùng').textContent(),editedName);
+    await button(page,'Đăng xuất').click();
+    await heading(page,'Continue using BDSPro').waitFor();
+    await button(page,'Sign in with a different account').click();
+    const second=await signIn(username.toUpperCase());
+    assert.equal(second.user.id,first.user.id);
+    assert.equal(second.user.displayName,editedName);
+    await account(page,signupEmail);
+    pass(stage);
+
+    stage='duplicate verified email and username rejected without new identity';
+    await button(page,'Add account').click();
+    await button(page,'Đăng ký').click();
+    await heading(page,'Create BDSPro account').waitFor();
+    await fillSignup(signupEmail,'unused_signup_name','Another display name');
+    const duplicate=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
+    await button(page,'Create Free Account').click();
+    const conflict=await duplicate;
+    assert.equal(conflict.status(),409);
+    assert.equal((await conflict.json()).status,'email_already_exists');
+    await page.getByText('There’s already an account with this email address.',{exact:false}).waitFor();
+    await fillSignup('browser-unused@example.invalid',username,'Another display name');
+    const duplicateName=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
+    await button(page,'Create Free Account').click();
+    const nameConflict=await duplicateName;
+    assert.equal(nameConflict.status(),409);
+    assert.equal((await nameConflict.json()).status,'username_already_exists');
+    await page.getByRole('alert').waitFor();
+    pass(stage);
+  } finally { await signupContext.close(); }
 } catch {
   // Avoid printing Playwright call logs, response bodies, cookie values or passwords.
   console.error('FAIL: browser '+stage);

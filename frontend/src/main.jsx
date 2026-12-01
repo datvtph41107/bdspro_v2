@@ -218,6 +218,30 @@ function App() {
     setRemembered(rememberedAccounts());
   }
 
+  // Profile data is authoritative only after a server read for the selected
+  // session. Update presentation metadata, never credential or session identity.
+  function applyProfile(record, data) {
+    if (!sameRecord(selectedRef.current, record)) return false;
+    if (data.user.id !== record.user.id || data.user.email !== record.user.email) {
+      expire(record);
+      return false;
+    }
+    const current = selectedRef.current;
+    if (current.user.displayName !== data.user.displayName) {
+      const updated = { ...current, user: { ...current.user, displayName: data.user.displayName } };
+      saveRecord(updated);
+      selectRecord(updated);
+      selectedRef.current = updated;
+    }
+    setUser(data.user);
+    setDisplayName(data.user.displayName);
+    setUsername(data.user.username || '');
+    setOccupation(data.occupation || '');
+    rememberAccount(data.user, 'active');
+    refreshRegistry();
+    return true;
+  }
+
   function choose(record, nextPage = 'loading') {
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
     selectedRef.current = record;
@@ -295,15 +319,7 @@ function App() {
         if (!status || !active || !sameRecord(selectedRef.current, record)) return;
         const data = await auth.profile(record.id);
         if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (data.user.id !== record.user.id) {
-          expire(record); return;
-        }
-        setUser(data.user);
-        setDisplayName(data.user.displayName);
-        setUsername(data.user.username || '');
-        setOccupation(data.occupation || '');
-        rememberAccount(data.user, 'active');
-        refreshRegistry();
+        if (!applyProfile(record, data)) return;
         if (pageRef.current === 'loading') setPage(data.onboardingCompleted ? 'account' : 'onboarding');
         setConnection('online');
       } catch (err) {
@@ -635,7 +651,7 @@ function App() {
       const address = email.trim().toLowerCase();
       switch (page) {
       case 'register':
-        try { beginRegistration(await auth.register({ username: username.trim(), displayName: username.trim(), email: address, password }), address); }
+        try { beginRegistration(await auth.register({ username: username.trim(), displayName: displayName.trim(), email: address, password }), address); }
         catch (err) {
           if (err.status === 503 && err.body?.browserToken) {
             beginRegistration(err.body, address);
@@ -764,11 +780,19 @@ function App() {
         }
         break;
       }
-      case 'onboarding':
-        await auth.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, session);
-        if (selectedRef.current?.id !== session) break;
-        setUser({ ...user, displayName: displayName.trim(), username: username.trim().toLowerCase() }); rememberAccount({ ...user, displayName: displayName.trim() }, 'active'); setRemembered(rememberedAccounts()); setPage('account'); setNotice('Profile saved.');
+      case 'onboarding': {
+        const record = selectedRef.current;
+        if (!record) throw new Error('invalid_session');
+        await auth.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, record.id);
+        if (!sameRecord(selectedRef.current, record)) break;
+        // A committed profile change is safe to repeat if the following read
+        // fails. Do not guess server normalization or update another account.
+        const data = await auth.profile(record.id);
+        if (!applyProfile(record, data)) break;
+        setPage('account');
+        setNotice('Profile saved.');
         break;
+      }
       case 'register-code':
         await auth.verifyRegistration({ ...proof(), code });
         finishRegistration(challenge.email);
@@ -1007,6 +1031,7 @@ function App() {
               {page === 'onboarding' && <><label>What is your name?<input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
               {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <button type="button" className="link" onClick={() => navigate('forgot')}>reset your password</button> first.</div>}
               {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : page === 'login' ? 'Username or email' : 'Email'}<input name="email" required type={page === 'login' ? 'text' : 'email'} autoComplete={page === 'login' ? 'username' : 'email'} aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <button type="button" className="link" onClick={() => navigate('login')}>Sign in</button> with this address.</span>}</label>}
+              {page === 'register' && <label>Display name<input name="displayName" required maxLength={100} autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} /><small>Your name shown to other people. You can change it later.</small></label>}
               {page === 'register' && <label>Username<input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
               {otpPage && <label>Verification code
                 <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>
@@ -1019,6 +1044,7 @@ function App() {
                 </div>
               ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
+              {page === 'register' && <small>Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.</small>}
               <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
@@ -1032,7 +1058,7 @@ function App() {
               {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
             </form>
           )}
-          {page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
+          {localMailbox && page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
         </div>
       </section>
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">

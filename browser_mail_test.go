@@ -96,9 +96,10 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 	subject,err:=new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
 	if err!=nil { return false }
 	switch subject {
-	case "BDSPro - Verify your new email", "BDSPro - Confirm your current email":
+	case "BDSPro - Verify your new email", "BDSPro - Confirm your current email", "BDSPro - Verify your account":
 		path:="/auth/email/change/verify"
 		if subject=="BDSPro - Confirm your current email" { path="/auth/email/change/authorize" }
+		if subject=="BDSPro - Verify your account" { path="/auth/register/verify" }
 		kind,params,err:=mime.ParseMediaType(msg.Header.Get("Content-Type"))
 		if err!=nil || kind!="multipart/alternative" { return false }
 		reader:=multipart.NewReader(msg.Body,params["boundary"])
@@ -121,9 +122,14 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 			u,err:=url.Parse(link)
 			if err!=nil || u.Scheme!="https" || u.Hostname()!="127.0.0.1" || u.Path!=path { continue }
 			values,err:=url.ParseQuery(u.Fragment)
-			if err!=nil || !validSessionSelector(values.Get("session")) { return false }
-			if path=="/auth/email/change/verify" && values.Get("email")!=recipient { return false }
-			if path=="/auth/email/change/authorize" && values.Get("email")!="" { return false }
+			if err!=nil { return false }
+			if path=="/auth/register/verify" {
+				if values.Get("email")!=recipient || values.Get("session")!="" { return false }
+			} else {
+				if !validSessionSelector(values.Get("session")) { return false }
+				if path=="/auth/email/change/verify" && values.Get("email")!=recipient { return false }
+				if path=="/auth/email/change/authorize" && values.Get("email")!="" { return false }
+			}
 			if _,ok:=tokenHash(values.Get("token"));!ok { return false }
 			if !strings.Contains(bodyHTML,html.EscapeString(link)) { return false }
 			b.mu.Lock()
@@ -150,6 +156,8 @@ func (b *browserMailbox) serveLink(w http.ResponseWriter,r *http.Request,origin 
 	path,label:="/auth/email/change/verify","Verify Email"
 	if r.URL.Query().Get("kind")=="authorize" {
 		path,label="/auth/email/change/authorize","Continue email change"
+	} else if r.URL.Query().Get("kind")=="registration" {
+		path="/auth/register/verify"
 	}
 	b.mu.Lock()
 	link:=b.links[recipient+"|"+path]

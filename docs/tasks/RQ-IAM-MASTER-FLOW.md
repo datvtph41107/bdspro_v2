@@ -45,3 +45,7 @@ Current requirement tracker: [RQ-IAM-SEC-TRACKER.md](RQ-IAM-SEC-TRACKER.md), wit
 ## Revised baseline scope (2026-12-01)
 
 See [IAM baseline delivery](RQ-IAM-BASELINE-RELEASE.md) for the active implementation queue. Prioritize email signup/signin, Google association, distinct username/display name, session UX and real environment acceptance. Optional MFA lifecycle expansion deferred; preserve existing enforcement and private activation. Historical table above is not the current delivery queue. No production approval.
+
+## IAM-B02 candidate reconciliation
+
+Signup UI now explicitly collects mutable display name separately from immutable canonical username; profile save reads server-authoritative identity and updates selected session's display metadata. No admission/session/linking policy changes. Browser mailbox signup journey candidate pending CI. See [baseline delivery](RQ-IAM-BASELINE-RELEASE.md).

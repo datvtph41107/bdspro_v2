@@ -8,7 +8,7 @@ Decision: user approved prioritizing the existing email/password, username, disp
 |---|---|---|
 | Email signup | Pending registration; verify mailbox with code/link, then explicit sign in | user.go, registration_verification.go |
 | Username/email sign in | Both identifiers resolve the same canonical users.id | user.go, username.go |
-| Display name | Mutable presentation label, non-unique, never login identifier; current signup UI initializes it from username, onboarding/profile can change it | frontend/src/main.jsx, profile.go |
+| Display name | Mutable presentation label, non-unique, never login identifier; explicit signup display name separate from username; onboarding/profile can change it | frontend/src/main.jsx, profile.go |
 | Google-first | Verified authoritative provider identity creates user; no local signup OTP; name from provider subject to existing fallback; username assigned during onboarding | google.go, profile.go |
 | Password then Google | Narrow eligible verified Gmail association or explicit password-authenticated link; preserve users.id; no silent merge of unrelated identities | google.go, sign_in_methods.go |
 | Google then password | Recovery/setup for existing verified mailbox sets local password; no second user | password_recovery.go |
@@ -20,8 +20,8 @@ Decision: user approved prioritizing the existing email/password, username, disp
 
 | ID | Intent / scope | Acceptance | State |
 |---|---|---|---|
-| IAM-B01 | Environment contract | local works without provider keys; deployed dev/production reject HTTP origin, wrong callback, plaintext SMTP, exposed backend binding; local-only Mailpit UI | CODE |
-| IAM-B02 | Verify existing signup/profile UX and display-name contract | Separate label and login identifier; signup verification through actual browser/loopback SMTP, correct duplicate/invalid inputs, same user across profile edits | NEXT |
+| IAM-B01 | Environment contract | local works without provider keys; deployed dev/production reject HTTP origin, wrong callback, plaintext SMTP, exposed backend binding; local-only Mailpit UI | PASS (configuration gate only) |
+| IAM-B02 | Verify existing signup/profile UX and display-name contract | Separate label and login identifier; signup verification through actual browser/loopback SMTP, correct duplicate/invalid inputs, same user across profile edits | CODE |
 | IAM-B03 | Live Google OAuth and real mail in isolated deployed dev | exact redirect; actual external mail; tested signup/signin/link/unlink/reset/continue, same user ID; dedicated dev config | BLOCKED until provider setup |
 | IAM-B04 | Deployment & session/abuse/retention | HTTPS ingress, real IP handling, bounded logging, rate budgets, backup/restore, migration and rollback, session lifetime and bearer decision | PENDING |
 | IAM-B05 | Baseline release review | approved environment, no secrets in Git, tested permissions for exposed self endpoints, rollback/monitoring, main workflow reconciliation | PENDING |
@@ -43,3 +43,11 @@ APP_ENV is local (default for existing development), dev (deployed nonproduction
 | MFA enrollment | unavailable | unavailable | unavailable |
 
 No production reverse proxy or database has been provisioned in this change. Remote DB TLS, trusted proxy/IP, rate limit, SMTP sender/domain policy, external acceptance, frontend asset deployment and backup/restore remain IAM-B03/B04; passing configuration unit tests cannot close them. Keep current session lifetime (short 30m/12h, remembered 24h/7d) pending actual UX/risk review; no arbitrary extension. Main untouched; root legacy control documents require explicit reconciliation before promotion.
+
+## IAM-B02 — signup/display name and Continue candidate
+
+IAM-B01 baseline [46656553553](https://github.com/datvtph41107/bdspro_v2/actions/runs/46656553553), job 142674485370 at 47fa61fede74ef85981134aecdf506567885c3bd SUCCESS, config contract and Chromium regression 8.47s. No provider or deployment acceptance.
+
+Surface: signup sent username as displayName, and profile save updated React state/remembered account optimistically without refreshing selected-session registry display name. Root: UI conflated identity handle with presentation label and did not read authoritative profile after mutation. Decision: explicit required display name in signup form (existing API field; preserve backend fallback for older clients), mutable label and immutable username remain separate. No schema or auth policy change. applyProfile scopes server response to selected canonical ID/email, updates verified selected registry metadata without changing session identity, then refreshes display state. Profile save re-reads server; if read fails, safe to retry idempotent save. Other session metadata refreshed when selected and profile read, not a cross-tab real-time profile synchronization promise. Remove remaining local-only notice on deployed UI. Registration uses existing verify-first/code-or-link policy and explicit login; no auto session. Signup Stay signed in applies to Google signup; direct email registration has no session. UI now explains that explicit email login chooses mode. Existing password/Google linking rules unchanged.
+
+Disposable browser gate extends actual SMTP sink to validate registration multipart verification link and uses new synthetic recipient. Test signup form submits distinct username/name, preverify login denied, mailbox link verification and original tab receipt, no cookie before explicit login, onboarding, display name edit, same user ID and username, Continue metadata/reload, uppercase username login, duplicate email and username rejection. Test-only mailbox never relays. Candidate CI pending; code-path OTP, resend, race and expiry retain existing HTTP acceptance; browser code entry/resend, live Google/SMTP and deploy acceptance not established by this test. MFA expansion remains deferred, no public activation change, main untouched, no new migration/dependency. Historical 18/34 retained; release queue B01 PASS, B02 CODE, B03 next with provider inputs, B04-B06 pending.

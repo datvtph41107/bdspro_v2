@@ -65,7 +65,8 @@ func TestBrowserAuthGate(t *testing.T) {
 	recoveryHash,valid:=recoveryCodeHash("AAAAAAAAAAAAAAAAAAAAAAAAAA")
 	if !valid { t.Fatal("invalid synthetic recovery fixture") }
 	if _,err:=pool.Exec(ctx,"INSERT INTO totp_recovery_codes(generation,code_hash) VALUES ($1,$2)",generation,recoveryHash[:]);err!=nil { t.Fatal("insert browser recovery fixture") }
-	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail,mfaEmail,enrollmentEmail)
+	const signupEmail="browser-signup@example.invalid"
+	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail,mfaEmail,enrollmentEmail,signupEmail)
 	a,err:=newAuth(pool,config{
 		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
 		SMTP:smtp,TOTPKey:key,
