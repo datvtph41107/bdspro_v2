@@ -1,0 +1,186 @@
+package main
+
+import (
+	"context"
+	"crypto/hmac"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
+)
+
+// The User-Agent is untrusted display metadata, never a device identifier.
+func sessionParams(r *http.Request, userID int64, hash []byte, expires time.Time, method string) db.CreateSessionParams {
+	agent := strings.Map(func(ch rune) rune {
+		if unicode.IsControl(ch) || ch == 0 { return -1 }
+		return ch
+	}, r.UserAgent())
+	runes := []rune(agent)
+	if len(runes) > 256 { agent = string(runes[:256]) }
+	return db.CreateSessionParams{
+		UserID: userID, TokenHash: hash, ExpiresAt: dbTime(expires),
+		AuthMethod: method, UserAgent: agent,
+	}
+}
+
+type sessionResponse struct {
+	ID int64 `json:"id,string"`
+	AuthMethod string `json:"authMethod"`
+	UserAgent string `json:"userAgent"`
+	Current bool `json:"current"`
+	CreatedAt time.Time `json:"createdAt"`
+	AuthenticatedAt time.Time `json:"authenticatedAt"`
+	LastSeenAt time.Time `json:"lastSeenAt"`
+	IdleExpiresAt time.Time `json:"idleExpiresAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+func sessionView(s db.Session, current bool) sessionResponse {
+	return sessionResponse{
+		ID: s.ID, AuthMethod: s.AuthMethod, UserAgent: s.UserAgent, Current: current,
+		CreatedAt: s.CreatedAt.Time, AuthenticatedAt: s.AuthenticatedAt.Time,
+		LastSeenAt: s.LastSeenAt.Time, IdleExpiresAt: s.IdleExpiresAt.Time, ExpiresAt: s.ExpiresAt.Time,
+	}
+}
+
+// Diagnostic reason is not an authorization decision. active_sessions is the
+// authority, and only the holder of the old credential can obtain its reason.
+func (a *authService) sessionStatus(w http.ResponseWriter, r *http.Request) {
+	hash, ok := bearerHash(r)
+	if !ok { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
+	ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
+	defer cancel()
+	q := db.New(a.pool)
+	s, err := q.GetActiveSession(ctx, hash)
+	if err == nil {
+		authJSON(w, http.StatusOK, map[string]any{"status":"active","session":sessionView(s,true)})
+		return
+	}
+	if !errors.Is(err, pgx.ErrNoRows) { authFailure(w,"session status",err); return }
+	s, err = q.GetSessionByToken(ctx,hash)
+	if err != nil && !errors.Is(err,pgx.ErrNoRows) { authFailure(w,"session reason",err); return }
+	reason := "unknown_or_invalid"
+	if err == nil {
+		now := time.Now()
+		switch {
+		case s.RevokedAt.Valid: reason = s.RevokeReason
+		case !now.Before(s.ExpiresAt.Time): reason = "absolute_timeout"
+		case !now.Before(s.IdleExpiresAt.Time): reason = "idle_timeout"
+		}
+	}
+	authJSON(w,http.StatusUnauthorized,map[string]string{"status":"invalid_session","reason":reason})
+}
+
+func (a *authService) listSessions(w http.ResponseWriter, r *http.Request) {
+	hash, ok := bearerHash(r)
+	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
+	defer cancel()
+	q := db.New(a.pool)
+	current,err := q.GetActiveSession(ctx,hash)
+	if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	if err != nil { authFailure(w,"list sessions identity",err); return }
+	sessions,err := q.ListActiveSessions(ctx,current.UserID)
+	if err != nil { authFailure(w,"list sessions",err); return }
+	result := make([]sessionResponse,0,len(sessions))
+	for _,s := range sessions {
+		result=append(result,sessionView(s,hmac.Equal(s.TokenHash,hash)))
+	}
+	authJSON(w,http.StatusOK,map[string]any{"sessions":result})
+}
+
+// All session mutations acquire the same email lock as login, password reset,
+// Google linking and profile writes. Recheck the credential after the lock.
+// Never keep this lock while talking to an external service.
+func (a *authService) sessionTx(r *http.Request, hash []byte, fn func(context.Context,*db.Queries,db.Session) error) (bool,error) {
+	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
+	user,err := db.New(a.pool).GetSessionUser(ctx,hash)
+	cancel()
+	if errors.Is(err,pgx.ErrNoRows) { return false,nil }
+	if err != nil { return false,err }
+	active := false
+	err = a.emailTx(r.Context(),user.Email,func(ctx context.Context,tx pgx.Tx) error {
+		q := db.New(tx)
+		s,err := q.GetActiveSession(ctx,hash)
+		if errors.Is(err,pgx.ErrNoRows) { return nil }
+		if err != nil { return err }
+		if s.UserID != user.ID { return nil }
+		if err := fn(ctx,q,s); err != nil { return err }
+		active=true
+		return nil
+	})
+	return active,err
+}
+
+func (a *authService) logout(w http.ResponseWriter, r *http.Request) {
+	hash,ok := bearerHash(r)
+	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	// Idempotent for a syntactically valid bearer, including already-ended sessions.
+	_,err := a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
+		_,err := q.RevokeSessionByID(ctx,db.RevokeSessionByIDParams{ID:s.ID,UserID:s.UserID,Reason:"logout"})
+		return err
+	})
+	if err != nil { authFailure(w,"logout",err); return }
+	writeStatus(w,http.StatusOK,"logged_out")
+}
+
+func (a *authService) sessionActivity(w http.ResponseWriter,r *http.Request) {
+	hash,ok := bearerHash(r)
+	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	active,err := a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
+		return q.TouchSession(ctx,s.ID)
+	})
+	if err != nil { authFailure(w,"session activity",err); return }
+	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	writeStatus(w,http.StatusOK,"activity_recorded")
+}
+
+func (a *authService) revokeSession(w http.ResponseWriter,r *http.Request) {
+	hash,ok := bearerHash(r)
+	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	id,err := strconv.ParseInt(r.PathValue("id"),10,64)
+	if err != nil || id <= 0 { writeStatus(w,http.StatusBadRequest,"invalid_session_id"); return }
+	var count int64
+	active,err := a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
+		reason := "revoked_by_user"
+		if s.ID == id { reason = "logout" }
+		var err error
+		count,err=q.RevokeSessionByID(ctx,db.RevokeSessionByIDParams{ID:id,UserID:s.UserID,Reason:reason})
+		return err
+	})
+	if err != nil { authFailure(w,"revoke session",err); return }
+	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	if count == 0 { writeStatus(w,http.StatusNotFound,"session_not_found"); return }
+	writeStatus(w,http.StatusOK,"session_revoked")
+}
+
+func (a *authService) revokeOthers(w http.ResponseWriter,r *http.Request) {
+	a.revokeSessions(w,r,false)
+}
+
+func (a *authService) revokeAll(w http.ResponseWriter,r *http.Request) {
+	a.revokeSessions(w,r,true)
+}
+
+func (a *authService) revokeSessions(w http.ResponseWriter,r *http.Request,all bool) {
+	hash,ok := bearerHash(r)
+	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	var count int64
+	active,err := a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
+		var err error
+		if all {
+			count,err=q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:s.UserID,Reason:"logout_all"})
+		} else {
+			count,err=q.RevokeOtherSessions(ctx,db.RevokeOtherSessionsParams{UserID:s.UserID,CurrentID:s.ID})
+		}
+		return err
+	})
+	if err != nil { authFailure(w,"revoke sessions",err); return }
+	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	authJSON(w,http.StatusOK,map[string]any{"status":"sessions_revoked","count":count})
+}

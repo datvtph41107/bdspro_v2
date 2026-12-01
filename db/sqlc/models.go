@@ -41,6 +41,14 @@ type Session struct {
 	TokenHash []byte
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
+	ID int64
+	AuthMethod string
+	UserAgent string
+	AuthenticatedAt pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+	IdleExpiresAt pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
+	RevokeReason string
 }
 
 type UserOauthAccount struct {

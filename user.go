@@ -518,7 +518,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusForbidden
 			return nil
 		}
-		if err := db.New(tx).CreateSession(ctx, db.CreateSessionParams{UserID:user.ID, TokenHash:hash, ExpiresAt:dbTime(expires)}); err != nil {
+		if err := db.New(tx).CreateSession(ctx, sessionParams(r, user.ID, hash, expires, "password")); err != nil {
 			return err
 		}
 		result = toUserResponse(user)
@@ -566,21 +566,6 @@ func (a *authService) me(w http.ResponseWriter,r *http.Request) {
 		return
 	}
 	authJSON(w,http.StatusOK, toUserResponse(user))
-}
-
-func (a *authService) logout(w http.ResponseWriter,r *http.Request) {
-	hash,ok := bearerHash(r)
-	if !ok {
-		writeStatus(w,http.StatusUnauthorized,"invalid_session")
-		return
-	}
-	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
-	defer cancel()
-	if err := db.New(a.pool).DeleteSession(ctx, hash); err != nil {
-		authFailure(w,"logout",err)
-		return
-	}
-	writeStatus(w,http.StatusOK,"logged_out")
 }
 
 func dbTime(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }

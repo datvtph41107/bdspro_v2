@@ -216,7 +216,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if err = q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID:user.ID, PasswordHash:pgtype.Text{String:password,Valid:true}}); err != nil {
 			return err
 		}
-		if err = q.DeleteUserSessions(ctx,user.ID); err != nil {
+		if _, err = q.RevokeUserSessions(ctx, db.RevokeUserSessionsParams{UserID: user.ID, Reason: "password_reset"}); err != nil {
 			return err
 		}
 		if err = q.DeletePasswordReset(ctx,user.ID); err != nil {

@@ -240,7 +240,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			status,message=http.StatusForbidden,"email_not_verified"
 			return nil
 		}
-		return q.CreateSession(ctx,db.CreateSessionParams{UserID:user.ID,TokenHash:hash,ExpiresAt:dbTime(expires)})
+		return q.CreateSession(ctx,sessionParams(r, user.ID, hash, expires, "google"))
 	})
 	if err != nil {
 		// Account creation, mapping and session are rolled back together.
