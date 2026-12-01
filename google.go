@@ -182,7 +182,8 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 
 // Acquire the provider lock first; then the same email lock used by password
 // registration/login/recovery. This serializes account linking and creation
-// among cooperating application writers without new UNIQUE constraints.
+// among cooperating application writers. Migration 9 also enforces identity
+// uniqueness for writers that do not participate in this lock protocol.
 func (a *authService) googleTx(ctx context.Context,subject string,fn func(context.Context,*db.Queries) error) error {
 	ctx,cancel := context.WithTimeout(ctx,a.timeout)
 	defer cancel()
@@ -241,7 +242,20 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 		}
 		return q.CreateSession(ctx,db.CreateSessionParams{UserID:user.ID,TokenHash:hash,ExpiresAt:dbTime(expires)})
 	})
-	if err != nil { authFailure(w,"google login",err); return }
+	if err != nil {
+		// Account creation, mapping and session are rolled back together.
+		if violatesUniqueConstraint(err, "users_email_unique") {
+			writeStatus(w, http.StatusConflict, "account_link_required")
+			return
+		}
+		if violatesUniqueConstraint(err, "user_oauth_accounts_subject_unique") ||
+			violatesUniqueConstraint(err, "user_oauth_accounts_provider_unique") {
+			writeStatus(w, http.StatusConflict, "google_already_linked")
+			return
+		}
+		authFailure(w,"google login",err)
+		return
+	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
 	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"accessToken":token,"tokenType":"Bearer","expiresAt":expires})
 }
@@ -277,7 +291,15 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		}
 		return q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub})
 	})
-	if err != nil { authFailure(w,"google link",err); return }
+	if err != nil {
+		if violatesUniqueConstraint(err, "user_oauth_accounts_subject_unique") ||
+			violatesUniqueConstraint(err, "user_oauth_accounts_provider_unique") {
+			writeStatus(w, http.StatusConflict, "google_already_linked")
+			return
+		}
+		authFailure(w,"google link",err)
+		return
+	}
 	writeStatus(w,status,message)
 }
 

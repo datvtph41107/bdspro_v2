@@ -70,3 +70,12 @@ func databaseError(err error) error {
 		"database operation failed; check connection configuration and PostgreSQL logs",
 	)
 }
+
+// Match a specific uniqueness invariant, not every integrity failure.
+// PostgreSQL details can contain personal data; never return them to clients.
+func violatesUniqueConstraint(err error, name string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) &&
+		pgErr.Code == "23505" &&
+		pgErr.ConstraintName == name
+}

@@ -327,6 +327,11 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
+		if violatesUniqueConstraint(err, "email_verifications_email_unique") {
+			w.Header().Set("Retry-After", "60")
+			writeStatus(w, http.StatusTooManyRequests, "resend_cooldown")
+			return
+		}
 		authFailure(w, "register", err)
 		return
 	}
@@ -454,6 +459,12 @@ func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request)
 		return nil
 	})
 	if err != nil {
+		// The transaction has rolled back. Do not activate a password on
+		// an account created by another registration path.
+		if violatesUniqueConstraint(err, "users_email_unique") {
+			writeStatus(w, http.StatusBadRequest, "invalid_or_expired_code")
+			return
+		}
 		authFailure(w,"verify registration",err)
 		return
 	}
