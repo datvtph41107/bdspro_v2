@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Isolated, fail-closed integration gate. Never reads the working .env.
+set -euo pipefail
+umask 077
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+git diff --quiet && git diff --cached --quiet || { echo "Commit or preserve tracked changes before testing HEAD." >&2; exit 1; }
+for tool in docker git tar go sqlc migrate node npm openssl; do
+    command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool" >&2; exit 1; }
+done
+docker info >/dev/null
+sha=$(git rev-parse HEAD)
+lab=$(mktemp -d)
+cid=
+cleanup() {
+    if [[ -n "$cid" ]]; then docker rm -f "$cid" >/dev/null 2>&1 || true; fi
+    rm -rf -- "$lab"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+printf 'AUTH GATE HEAD %s\n' "$sha"
+git archive "$sha" | tar -x -C "$lab"
+cd "$lab"
+unset MAIL_TEST_TO BDS_AUTH_GATE_URL BDS_AUTH_GATE
+go version
+sqlc version
+migrate -version
+node --version
+npm --version
+echo "== SQLC generation and Go compilation =="
+sqlc generate
+go build ./...
+go vet ./...
+echo "== Frontend =="
+(cd frontend && npm install --no-audit --no-fund && npm test && npm run build)
+echo "== Disposable PostgreSQL 17 =="
+pw=$(openssl rand -hex 24)
+cid=$(docker run --detach --rm --publish 127.0.0.1::5432 \
+    -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=bdspro_auth_gate postgres:17)
+for ((i=0;i<60;i++)); do
+    if docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres -d bdspro_auth_gate >/dev/null 2>&1; then break; fi
+    sleep 1
+done
+docker exec "$cid" pg_isready -h 127.0.0.1 -U postgres -d bdspro_auth_gate >/dev/null
+port=$(docker port "$cid" 5432/tcp)
+case "$port" in 127.0.0.1:*) ;; *) echo "Unexpected database binding" >&2; exit 1;; esac
+export BDS_AUTH_GATE_URL="postgres://postgres:$pw@$port/bdspro_auth_gate?sslmode=disable"
+unset pw
+# Avoid printing database URLs or arbitrary migration diagnostics containing secrets.
+migration() {
+    if ! migrate -path db/migrations -database "$BDS_AUTH_GATE_URL" "$@" >"$lab/migrate.log" 2>&1; then
+        echo "FAIL: migration $*; inspect isolated migration separately (raw output withheld)" >&2
+        return 1
+    fi
+    echo "PASS: migration $*"
+}
+check() {
+    docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < "db/checks/$1.sql"
+}
+migration up 8
+check identity_preflight
+migration up 1
+check identity_constraints
+check session_preflight
+migration up 1
+check session_constraints
+migration up 1
+check reauthentication_constraints
+migration up 1
+check email_change_constraints
+migration up 1
+check sign_in_methods
+echo "== Rehearse full rollback and fresh upgrade on empty lab =="
+migration down 13
+migration up 13
+check identity_constraints
+check session_constraints
+check reauthentication_constraints
+check email_change_constraints
+check sign_in_methods
+docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
+    -c "CREATE TABLE auth_gate_marker (marker text PRIMARY KEY); INSERT INTO auth_gate_marker VALUES ('disposable-auth-gate-v1');" >/dev/null
+export BDS_AUTH_GATE=1
+echo "== HTTP integration with real PostgreSQL and generated SQLC =="
+go test -count=1 -v ./...
+echo "PASS: automated local auth gate for $sha"
+echo "PENDING: real Google OAuth, real SMTP delivery, browser scenarios, production policy and operational review."

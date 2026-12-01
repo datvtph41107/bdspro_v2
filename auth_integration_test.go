@@ -1,0 +1,261 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const gatePassword = "Synthetic gate password 01!"
+const gateReplacement = "Synthetic gate password 02!"
+const gateResetPassword = "Synthetic gate password 03!"
+
+type gateResponse struct {
+	code int
+	body map[string]any
+}
+
+func gateRequest(router http.Handler, method, path, token string, body any) gateResponse {
+	var data []byte
+	if body != nil { data, _ = json.Marshal(body) }
+	r := httptest.NewRequest(method, path, bytes.NewReader(data))
+	if body != nil { r.Header.Set("Content-Type", "application/json") }
+	if token != "" { r.Header.Set("Authorization", "Bearer "+token) }
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, r)
+	var result map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &result)
+	return gateResponse{code:w.Code,body:result}
+}
+
+func gateExpect(t *testing.T, res gateResponse, code int, status string) {
+	t.Helper()
+	if res.code != code || (status != "" && res.body["status"] != status) {
+		// Never include full body: it may contain a bearer or proof.
+		t.Fatalf("expected HTTP %d (%s), got HTTP %d",code,status,res.code)
+	}
+}
+
+func gateString(t *testing.T, body map[string]any,key string) string {
+	t.Helper()
+	v,ok:=body[key].(string)
+	if !ok || v=="" { t.Fatalf("missing response field %s",key) }
+	return v
+}
+
+func TestAuthenticationIntegrationGate(t *testing.T) {
+	if os.Getenv("BDS_AUTH_GATE") != "1" { t.Skip("requires isolated scripts/auth-gate.sh") }
+	dsn := os.Getenv("BDS_AUTH_GATE_URL")
+	u,err:=url.Parse(dsn)
+	if err!=nil || u.Scheme!="postgres" || u.Hostname()!="127.0.0.1" || u.Path!="/bdspro_auth_gate" || u.Query().Get("sslmode")!="disable" {
+		t.Fatal("refusing non-lab database")
+	}
+	ctx,cancel:=context.WithTimeout(context.Background(),2*time.Minute)
+	defer cancel()
+	pool,err:=pgxpool.New(ctx,dsn)
+	if err!=nil { t.Fatal("lab database configuration failed") }
+	defer pool.Close()
+	var marker string
+	if err:=pool.QueryRow(ctx,"SELECT marker FROM auth_gate_marker").Scan(&marker);err!=nil || marker!="disposable-auth-gate-v1" {
+		t.Fatal("missing disposable database marker")
+	}
+	var version int
+	var dirty bool
+	var count int64
+	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=13 || dirty {
+		t.Fatal("expected clean schema version 13")
+	}
+	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
+		t.Fatal("refusing nonempty lab")
+	}
+	// Deliberately fail SMTP before any network dial. Exercise committed
+	// mutation behavior under delivery failure; delivery itself is NOT tested.
+	a,err:=newAuth(pool,config{
+		DBQueryTimeout:10*time.Second,
+		AuthKey:bytes.Repeat([]byte{0x42},32),
+		SMTP:smtpConfig{TLSMode:"test-disabled",Timeout:time.Second},
+	})
+	if err!=nil { t.Fatal("initialize lab auth") }
+	router:=newRouter(a,readyHandler(pool,2*time.Second))
+	post:=func(path,token string,body any) gateResponse { return gateRequest(router,http.MethodPost,"/api/v1/"+path,token,body) }
+	get:=func(path,token string) gateResponse { return gateRequest(router,http.MethodGet,"/api/v1/"+path,token,nil) }
+	exec:=func(sql string,args ...any) {
+		t.Helper()
+		if _,err:=pool.Exec(ctx,sql,args...);err!=nil { t.Fatal("lab fixture statement failed") }
+	}
+	login:=func(email,password string) string {
+		t.Helper()
+		res:=post("auth/login","",map[string]string{"email":email,"password":password})
+		gateExpect(t,res,200,"")
+		return gateString(t,res.body,"accessToken")
+	}
+	me:=func(token string) string {
+		t.Helper()
+		res:=get("me",token)
+		gateExpect(t,res,200,"")
+		return gateString(t,res.body,"id")
+	}
+	reauth:=func(token,purpose,password string) string {
+		t.Helper()
+		res:=post("auth/reauth",token,map[string]string{"purpose":purpose,"currentPassword":password})
+		gateExpect(t,res,200,"reauthenticated")
+		return gateString(t,res.body,"reauthToken")
+	}
+	invalid:=func(token,reason string) {
+		t.Helper()
+		gateExpect(t,get("me",token),401,"invalid_session")
+		res:=get("auth/session",token)
+		gateExpect(t,res,401,"invalid_session")
+		if res.body["reason"]!=reason { t.Fatal("wrong revocation reason") }
+	}
+	googleLogin:=func(profile googleProfile) gateResponse {
+		// Bypass only Google's network exchange. The actual local Google
+		// identity transaction and session issuance still run.
+		w:=httptest.NewRecorder()
+		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),profile)
+		var body map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(),&body)
+		return gateResponse{code:w.Code,body:body}
+	}
+	const email="gate-local@example.invalid"
+	const changedEmail="gate-new@example.invalid"
+	const code="12345678"
+	gateExpect(t,get("me",""),401,"invalid_session")
+	reg:=post("auth/register","",map[string]string{"email":" GATE-LOCAL@example.invalid ","displayName":"Gate Local","password":gatePassword})
+	gateExpect(t,reg,503,"delivery_failed")
+	browser:=gateString(t,reg.body,"browserToken")
+	browserHash,ok:=tokenHash(browser)
+	if !ok { t.Fatal("bad registration browser token") }
+	// Replace the unknown undelivered OTP MAC with a synthetic fixture;
+	// do not claim the mail delivery or OTP generation path was verified.
+	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
+	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":"00000000"}),400,"invalid_or_expired_code")
+	// Both requests use the real router and database transactions.
+	proof:=map[string]string{"email":email,"browserToken":browser,"code":code}
+	var wg sync.WaitGroup
+	results:=make(chan gateResponse,2)
+	for i:=0;i<2;i++ {
+		wg.Add(1)
+		go func(){ defer wg.Done(); results<-post("auth/register/verify","",proof) }()
+	}
+	wg.Wait()
+	close(results)
+	success,rejected:=0,0
+	for res:=range results {
+		switch res.code { case 201: success++; case 400: rejected++; default: t.Fatalf("unexpected concurrent verify HTTP %d",res.code) }
+	}
+	if success!=1 || rejected!=1 { t.Fatal("concurrent registration did not have exactly one winner") }
+	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users WHERE email=$1",email).Scan(&count);err!=nil || count!=1 { t.Fatal("duplicate account invariant") }
+	gateExpect(t,post("auth/register","",map[string]string{"email":email,"displayName":"Duplicate","password":gatePassword}),409,"email_already_exists")
+	tokenA,tokenB:=login(email,gatePassword),login(email,gatePassword)
+	id:=me(tokenA)
+	if me(tokenB)!=id { t.Fatal("identity changed between logins") }
+
+	googleProfileFixture:=googleProfile{Sub:"gate-google-subject",Email:"gate-google@gmail.com",EmailVerified:true,Name:"Gate Google"}
+	g:=googleLogin(googleProfileFixture)
+	gateExpect(t,g,200,"")
+	googleToken:=gateString(t,g.body,"accessToken")
+	googleID:=me(googleToken)
+	if googleID==id { t.Fatal("account isolation failed") }
+	gateExpect(t,post("auth/reauth",googleToken,map[string]string{"purpose":"unlink_google","currentPassword":gatePassword}),409,"password_not_set")
+
+	session:=get("auth/session",tokenB)
+	gateExpect(t,session,200,"active")
+	sessionFields,ok:=session.body["session"].(map[string]any)
+	if !ok { t.Fatal("missing session metadata") }
+	sid:=gateString(t,sessionFields,"id")
+	gateExpect(t,gateRequest(router,http.MethodDelete,"/api/v1/me/sessions/"+sid,googleToken,nil),404,"session_not_found")
+	gateExpect(t,gateRequest(router,http.MethodDelete,"/api/v1/me/sessions/"+sid,tokenA,nil),200,"session_revoked")
+	invalid(tokenB,"revoked_by_user")
+	if me(tokenA)!=id { t.Fatal("current session revoked unexpectedly") }
+
+	tokenB=login(email,gatePassword)
+	changeProof:=reauth(tokenA,"change_password",gatePassword)
+	changeBody:=map[string]any{"reauthToken":changeProof,"newPassword":gateReplacement,"signOutOthers":false}
+	gateExpect(t,post("me/password/change",tokenB,changeBody),400,"invalid_or_expired_reauth_proof")
+	gateExpect(t,post("me/password/change",tokenA,changeBody),200,"password_changed")
+	invalid(tokenA,"password_changed")
+	if me(tokenB)!=id { t.Fatal("unchecked other session should remain active") }
+	gateExpect(t,post("auth/login","",map[string]string{"email":email,"password":gatePassword}),401,"invalid_credentials")
+	tokenA=login(email,gateReplacement)
+
+	// Purpose and account isolation, then actual email request handler
+	// with intentional SMTP failure. Inject only the undelivered codes.
+	emailProof:=reauth(tokenA,"change_email",gateReplacement)
+	gateExpect(t,post("me/email/change/request",tokenA,map[string]string{"newEmail":changedEmail,"reauthToken":emailProof}),503,"delivery_failed")
+	hashA,_:=tokenHash(tokenA)
+	exec("UPDATE email_change_requests SET old_code_mac=$1,new_code_mac=$2 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$3)",a.codeMAC("email_change_old",email,code,hashA),a.codeMAC("email_change_new",changedEmail,"87654321",hashA),hashA)
+	verifyBody:=map[string]string{"newEmail":changedEmail,"oldCode":code,"newCode":"87654321"}
+	gateExpect(t,post("me/email/change/verify",tokenB,verifyBody),400,"invalid_or_expired_code")
+	gateExpect(t,post("me/email/change/verify",tokenA,verifyBody),200,"email_changed")
+	invalid(tokenA,"email_changed")
+	invalid(tokenB,"email_changed")
+	tokenA=login(changedEmail,gateReplacement)
+	if me(tokenA)!=id || me(googleToken)!=googleID { t.Fatal("email change violated account isolation") }
+
+	// Seed a reset capability for Google-only account; this exercises the
+	// actual reset handler, not the external delivery or provider consent.
+	resetToken,err:=newToken()
+	if err!=nil { t.Fatal("fixture token generation") }
+	resetHash,_:=tokenHash(resetToken)
+	exec("INSERT INTO password_reset_links(user_id,token_hash,expires_at) SELECT id,$1,statement_timestamp()+interval '10 minutes' FROM users WHERE email=$2",resetHash,googleProfileFixture.Email)
+	resetBody:=map[string]string{"email":googleProfileFixture.Email,"resetToken":resetToken,"password":gateResetPassword}
+	gateExpect(t,post("auth/password/reset","",resetBody),200,"password_reset")
+	invalid(googleToken,"password_reset")
+	gateExpect(t,post("auth/password/reset","",resetBody),400,"invalid_or_expired_reset_token")
+	googleToken=login(googleProfileFixture.Email,gateResetPassword)
+	if me(googleToken)!=googleID { t.Fatal("Google-first password setup changed user ID") }
+	unlinkProof:=reauth(googleToken,"unlink_google",gateResetPassword)
+	gateExpect(t,post("me/sign-in-methods/google/unlink",googleToken,map[string]string{"reauthToken":unlinkProof}),200,"google_unlinked")
+	invalid(googleToken,"google_unlinked")
+	googleToken=login(googleProfileFixture.Email,gateResetPassword)
+	methods:=get("me/sign-in-methods",googleToken)
+	gateExpect(t,methods,200,"")
+	google,ok:=methods.body["google"].(map[string]any)
+	if !ok || google["connected"]!=false { t.Fatal("Google mapping not disconnected") }
+	gateExpect(t,googleLogin(googleProfileFixture),409,"account_link_required")
+	// Local link transaction only; external OAuth code/state/PKCE is pending.
+	w:=httptest.NewRecorder()
+	h,_:=tokenHash(googleToken)
+	a.linkGoogle(w,httptest.NewRequest("POST","/synthetic-link",nil),googleProfileFixture,h,gateResetPassword)
+	if w.Code!=200 { t.Fatalf("local link HTTP %d",w.Code) }
+	invalid(googleToken,"google_linked")
+	g=googleLogin(googleProfileFixture)
+	gateExpect(t,g,200,"")
+	if me(gateString(t,g.body,"accessToken"))!=googleID || me(tokenA)!=id { t.Fatal("relink violated account identity") }
+	// Test expired sessions without sleeping or touching existing databases.
+	hashA,_=tokenHash(tokenA)
+	exec("UPDATE sessions SET idle_expires_at=statement_timestamp()-interval '1 second' WHERE token_hash=$1",hashA)
+	invalid(tokenA,"idle_timeout")
+	gateExpect(t,post("auth/session/activity",tokenA,nil),401,"invalid_session")
+	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
+}
+
+func TestTokenAndOTPSeparation(t *testing.T) {
+	token,err:=newToken()
+	if err!=nil { t.Fatal("token generation") }
+	h,ok:=tokenHash(token)
+	if !ok || len(h)!=32 { t.Fatal("token format") }
+	for _,invalid:=range []string{"",token+"=",strings.Repeat("A",42)} {
+		if _,ok:=tokenHash(invalid);ok { t.Fatal("invalid token accepted") }
+	}
+	a:=&authService{key:bytes.Repeat([]byte{0x41},32)}
+	code,err:=newCode()
+	if err!=nil || !validCode(code) { t.Fatal("OTP generation") }
+	mac:=a.codeMAC("register","a@example.invalid",code,h)
+	if bytes.Equal(mac,a.codeMAC("reset","a@example.invalid",code,h)) ||
+		bytes.Equal(mac,a.codeMAC("register","b@example.invalid",code,h)) ||
+		bytes.Equal(mac,a.codeMAC("register","a@example.invalid",code,bytes.Repeat([]byte{0},32))) {
+		t.Fatal("OTP MAC not bound to purpose/email/browser")
+	}
+}
