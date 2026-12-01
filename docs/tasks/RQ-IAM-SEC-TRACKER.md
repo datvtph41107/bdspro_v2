@@ -105,3 +105,7 @@ Activation rollback/concurrency PASS in run 46650176593 (private lab). Recovery 
 ## SEC-05.5d candidate
 
 SEC-05.R05 CODE: private disable/retirement and rollback acceptance candidate. No new migration; one generated operation pending synchronization. Overall 18/34 PASS. Next exact parity, full gate, then frontend lifecycle and key restore.
+
+## SEC-05.5d.1 checkpoint
+
+Regeneration backend accepted by run 46650885068; SEC-05.R03 remains CODE pending lifecycle/UI acceptance. Disable candidate run 46651507820 stopped at generated parity before build. Verified artifact 15489919028; exact generated retirement binding synchronization; SEC-05.R05 remains CODE pending full gate. No top-level PASS change. Next disable acceptance then frontend login and settings.

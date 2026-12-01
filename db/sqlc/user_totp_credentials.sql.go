@@ -62,6 +62,27 @@ func (q *Queries) ConsumeTOTPStep(ctx context.Context, arg ConsumeTOTPStepParams
 	return result.RowsAffected(), nil
 }
 
+const deleteUserTOTPCredential = `-- name: DeleteUserTOTPCredential :execrows
+DELETE FROM user_totp_credentials
+WHERE user_id = $1::bigint
+  AND generation = $2::bytea
+`
+
+type DeleteUserTOTPCredentialParams struct {
+	UserID     int64
+	Generation []byte
+}
+
+// Require fresh password and factor consumption under the identity lock.
+// Cascades recovery hashes, intermediate login proofs and credential budget.
+func (q *Queries) DeleteUserTOTPCredential(ctx context.Context, arg DeleteUserTOTPCredentialParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUserTOTPCredential, arg.UserID, arg.Generation)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getUserTOTPCredential = `-- name: GetUserTOTPCredential :one
 SELECT user_id, generation, secret_envelope, last_used_step, enabled_at FROM user_totp_credentials WHERE user_id = $1
 `

@@ -182,3 +182,7 @@ Run 46650176593 verified activation rollback/concurrency (HTTP 1.88s, enrollment
 ## SEC-05.5d candidate
 
 Private MFA disable handler uses exact generation retirement and atomic all-session revocation; fresh password and factor, shared proof invalidation, cascade cleanup. One SQLC operation pending generator sync. No public endpoint; full gate pending. 18/34 PASS.
+
+## SEC-05.5d.1 checkpoint
+
+Regeneration accepted by run 46650885068 (private lab; HTTP 2.08s, Chromium regression 4.45s). Disable candidate run 46651507820 stopped at SQLC parity. Verified artifact 15489919028 archive, HEAD, version and 17 per-file checksums; synchronize exact retirement binding subject to 17 Git blob matches. Full CI pending. No public route, schema or deployment change. 18/34 PASS.
