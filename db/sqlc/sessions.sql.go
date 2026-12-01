@@ -7,38 +7,56 @@ package db
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createSession = `-- name: CreateSession :exec
-INSERT INTO sessions (user_id, token_hash, expires_at, auth_method, user_agent, created_at, authenticated_at, last_seen_at, idle_expires_at)
-VALUES ($1, $2, $3::timestamptz,
+const createSession = `-- name: CreateSession :one
+INSERT INTO sessions (user_id, token_hash, expires_at, auth_method, user_agent, created_at, authenticated_at, last_seen_at, idle_expires_at, session_mode)
+VALUES ($1, $2,
+    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '168 hours' ELSE interval '12 hours' END,
     $4, $5, statement_timestamp(), statement_timestamp(),
-    statement_timestamp(), LEAST($3::timestamptz, statement_timestamp() + interval '24 hours'))
+    statement_timestamp(),
+    statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '24 hours' ELSE interval '30 minutes' END,
+    $3::text)
+RETURNING user_id, token_hash, created_at, expires_at, id, auth_method, user_agent, authenticated_at, last_seen_at, idle_expires_at, revoked_at, revoke_reason, session_mode
 `
 
 type CreateSessionParams struct {
-	UserID     int64
-	TokenHash  []byte
-	ExpiresAt  pgtype.Timestamptz
-	AuthMethod string
-	UserAgent  string
+	UserID      int64
+	TokenHash   []byte
+	SessionMode string
+	AuthMethod  string
+	UserAgent   string
 }
 
-func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
-	_, err := q.db.Exec(ctx, createSession,
+func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error) {
+	row := q.db.QueryRow(ctx, createSession,
 		arg.UserID,
 		arg.TokenHash,
-		arg.ExpiresAt,
+		arg.SessionMode,
 		arg.AuthMethod,
 		arg.UserAgent,
 	)
-	return err
+	var i Session
+	err := row.Scan(
+		&i.UserID,
+		&i.TokenHash,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.ID,
+		&i.AuthMethod,
+		&i.UserAgent,
+		&i.AuthenticatedAt,
+		&i.LastSeenAt,
+		&i.IdleExpiresAt,
+		&i.RevokedAt,
+		&i.RevokeReason,
+		&i.SessionMode,
+	)
+	return i, err
 }
 
 const getActiveSession = `-- name: GetActiveSession :one
-SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason FROM sessions AS s
+SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason, s.session_mode FROM sessions AS s
 WHERE s.id = (
     SELECT a.id FROM active_sessions AS a
     WHERE a.token_hash = $1::bytea
@@ -61,12 +79,13 @@ func (q *Queries) GetActiveSession(ctx context.Context, tokenHash []byte) (Sessi
 		&i.IdleExpiresAt,
 		&i.RevokedAt,
 		&i.RevokeReason,
+		&i.SessionMode,
 	)
 	return i, err
 }
 
 const getSessionByToken = `-- name: GetSessionByToken :one
-SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason FROM sessions AS s WHERE s.token_hash = $1
+SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason, s.session_mode FROM sessions AS s WHERE s.token_hash = $1
 `
 
 func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (Session, error) {
@@ -85,6 +104,7 @@ func (q *Queries) GetSessionByToken(ctx context.Context, tokenHash []byte) (Sess
 		&i.IdleExpiresAt,
 		&i.RevokedAt,
 		&i.RevokeReason,
+		&i.SessionMode,
 	)
 	return i, err
 }
@@ -113,7 +133,7 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (User, e
 }
 
 const listActiveSessions = `-- name: ListActiveSessions :many
-SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason FROM sessions AS s
+SELECT s.user_id, s.token_hash, s.created_at, s.expires_at, s.id, s.auth_method, s.user_agent, s.authenticated_at, s.last_seen_at, s.idle_expires_at, s.revoked_at, s.revoke_reason, s.session_mode FROM sessions AS s
 WHERE s.id IN (
     SELECT a.id FROM active_sessions AS a
     WHERE a.user_id = $1::bigint
@@ -143,6 +163,7 @@ func (q *Queries) ListActiveSessions(ctx context.Context, userID int64) ([]Sessi
 			&i.IdleExpiresAt,
 			&i.RevokedAt,
 			&i.RevokeReason,
+			&i.SessionMode,
 		); err != nil {
 			return nil, err
 		}
@@ -213,7 +234,8 @@ func (q *Queries) RevokeUserSessions(ctx context.Context, arg RevokeUserSessions
 
 const touchSession = `-- name: TouchSession :exec
 UPDATE sessions AS s SET last_seen_at = statement_timestamp(),
-    idle_expires_at = LEAST(s.expires_at, statement_timestamp() + interval '24 hours')
+    idle_expires_at = LEAST(s.expires_at, statement_timestamp() +
+        CASE WHEN s.session_mode = 'short' THEN interval '30 minutes' ELSE interval '24 hours' END)
 WHERE s.id = $1 AND s.id IN (SELECT a.id FROM active_sessions AS a)
 AND s.last_seen_at <= statement_timestamp() - interval '60 seconds'
 `

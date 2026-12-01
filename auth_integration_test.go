@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -330,6 +333,16 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 		if !ok { t.Fatal("invalid OAuth state") }
 		var stored bool
 		if err:=pool.QueryRow(ctx,"SELECT stay_signed_in FROM google_oauth_requests WHERE state_hash=$1",stateHash).Scan(&stored);err!=nil || stored!=stay { t.Fatal("OAuth request lost session preference") }
+		browserHash,ok:=tokenHash(gateString(t,res.body,"browserToken"))
+		if !ok { t.Fatal("invalid OAuth browser proof") }
+		q:=db.New(pool)
+		_,err=q.ConsumeGoogleOAuthRequest(ctx,db.ConsumeGoogleOAuthRequestParams{StateHash:stateHash,BrowserHash:make([]byte,32)})
+		if !errors.Is(err,pgx.ErrNoRows) { t.Fatal("incorrect browser consumed OAuth request") }
+		params:=db.ConsumeGoogleOAuthRequestParams{StateHash:stateHash,BrowserHash:browserHash}
+		flow,err:=q.ConsumeGoogleOAuthRequest(ctx,params)
+		if err!=nil || flow.StaySignedIn!=stay || flow.Intent!="login" { t.Fatal("OAuth consumption did not preserve requested session policy") }
+		_,err=q.ConsumeGoogleOAuthRequest(ctx,params)
+		if !errors.Is(err,pgx.ErrNoRows) { t.Fatal("OAuth state was reusable") }
 	}
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }

@@ -45,6 +45,7 @@ type GoogleOauthRequest struct {
 	Intent       string
 	SessionHash  []byte
 	ExpiresAt    pgtype.Timestamptz
+	StaySignedIn bool
 }
 
 type PasswordReset struct {
@@ -84,6 +85,7 @@ type Session struct {
 	IdleExpiresAt   pgtype.Timestamptz
 	RevokedAt       pgtype.Timestamptz
 	RevokeReason    string
+	SessionMode     string
 }
 
 type User struct {

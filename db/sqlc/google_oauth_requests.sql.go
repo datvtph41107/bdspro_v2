@@ -14,7 +14,7 @@ import (
 const consumeGoogleOAuthRequest = `-- name: ConsumeGoogleOAuthRequest :one
 DELETE FROM google_oauth_requests
 WHERE state_hash = $1 AND browser_hash = $2 AND expires_at > NOW()
-RETURNING state_hash, browser_hash, code_verifier, intent, session_hash, expires_at
+RETURNING state_hash, browser_hash, code_verifier, intent, session_hash, expires_at, stay_signed_in
 `
 
 type ConsumeGoogleOAuthRequestParams struct {
@@ -32,13 +32,14 @@ func (q *Queries) ConsumeGoogleOAuthRequest(ctx context.Context, arg ConsumeGoog
 		&i.Intent,
 		&i.SessionHash,
 		&i.ExpiresAt,
+		&i.StaySignedIn,
 	)
 	return i, err
 }
 
 const createGoogleOAuthRequest = `-- name: CreateGoogleOAuthRequest :exec
-INSERT INTO google_oauth_requests (state_hash, browser_hash, code_verifier, intent, session_hash, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO google_oauth_requests (state_hash, browser_hash, code_verifier, intent, session_hash, expires_at, stay_signed_in)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateGoogleOAuthRequestParams struct {
@@ -48,6 +49,7 @@ type CreateGoogleOAuthRequestParams struct {
 	Intent       string
 	SessionHash  []byte
 	ExpiresAt    pgtype.Timestamptz
+	StaySignedIn bool
 }
 
 func (q *Queries) CreateGoogleOAuthRequest(ctx context.Context, arg CreateGoogleOAuthRequestParams) error {
@@ -58,6 +60,7 @@ func (q *Queries) CreateGoogleOAuthRequest(ctx context.Context, arg CreateGoogle
 		arg.Intent,
 		arg.SessionHash,
 		arg.ExpiresAt,
+		arg.StaySignedIn,
 	)
 	return err
 }
