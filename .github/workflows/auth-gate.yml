@@ -59,4 +59,13 @@ jobs:
         shell: bash
         env:
           GOTOOLCHAIN: local
+          BDS_AUTH_GATE_EXPORT_DIR: ${{ runner.temp }}/auth-gate-generated
         run: bash scripts/auth-gate.sh full
+
+      - name: Upload tested SQLC bindings
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sqlc-generated-${{ github.sha }}
+          path: ${{ runner.temp }}/auth-gate-generated/
+          if-no-files-found: error
+          retention-days: 7
