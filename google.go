@@ -270,7 +270,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
 	a.notifySignIn(r.Context(), r, user.Email, "google", issued.CreatedAt.Time, created)
-	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"accessToken":token,"tokenType":"Bearer","expiresAt":issued.ExpiresAt.Time,"session":sessionView(issued,true)})
+	a.writeLoginSession(w,r,toUserResponse(user),issued,token)
 }
 
 func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password string) {

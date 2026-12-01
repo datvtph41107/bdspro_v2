@@ -525,10 +525,11 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.notifySignIn(r.Context(), r, result.Email, "password", issued.CreatedAt.Time, false)
-	authJSON(w,status,map[string]any{"user":result,"accessToken":token,"tokenType":"Bearer","expiresAt":issued.ExpiresAt.Time,"session":sessionView(issued,true)})
+	a.writeLoginSession(w,r,result,issued,token)
 }
 
 func bearerHash(r *http.Request) ([]byte,bool) {
+	if selected:=cookieSession(r); selected.id!="" { return selected.hash,true }
 	scheme, token, ok := strings.Cut(r.Header.Get("Authorization")," ")
 	if !ok || !strings.EqualFold(scheme,"Bearer") {
 		return nil,false

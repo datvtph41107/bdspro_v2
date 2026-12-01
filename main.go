@@ -118,7 +118,7 @@ func run() error {
 	return nil
 }
 
-func newRouter(auth *authService, ready http.HandlerFunc) *http.ServeMux {
+func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler)
@@ -161,7 +161,7 @@ func newRouter(auth *authService, ready http.HandlerFunc) *http.ServeMux {
 	mux.HandleFunc("POST /api/v1/auth/google/start", auth.googleStart)
 	mux.HandleFunc("POST /api/v1/auth/google/complete", auth.googleComplete)
 
-	return mux
+	return auth.sessionTransport(mux)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

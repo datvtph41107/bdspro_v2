@@ -82,6 +82,7 @@ func (a *authService) sessionStatus(w http.ResponseWriter, r *http.Request) {
 		case !now.Before(s.IdleExpiresAt.Time): reason = "idle_timeout"
 		}
 	}
+	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusUnauthorized,map[string]string{"status":"invalid_session","reason":reason})
 }
 
@@ -135,6 +136,7 @@ func (a *authService) logout(w http.ResponseWriter, r *http.Request) {
 		return err
 	})
 	if err != nil { authFailure(w,"logout",err); return }
+	a.clearSelectedSessionCookie(w,r)
 	writeStatus(w,http.StatusOK,"logged_out")
 }
 
@@ -165,6 +167,7 @@ func (a *authService) revokeSession(w http.ResponseWriter,r *http.Request) {
 	if err != nil { authFailure(w,"revoke session",err); return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if count == 0 { writeStatus(w,http.StatusNotFound,"session_not_found"); return }
+	if cookieSession(r).id==strconv.FormatInt(id,10) { a.clearSelectedSessionCookie(w,r) }
 	writeStatus(w,http.StatusOK,"session_revoked")
 }
 
@@ -191,5 +194,6 @@ func (a *authService) revokeSessions(w http.ResponseWriter,r *http.Request,all b
 	})
 	if err != nil { authFailure(w,"revoke sessions",err); return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+	if all { a.clearSelectedSessionCookie(w,r) }
 	authJSON(w,http.StatusOK,map[string]any{"status":"sessions_revoked","count":count})
 }

@@ -344,6 +344,10 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 		_,err=q.ConsumeGoogleOAuthRequest(ctx,params)
 		if !errors.Is(err,pgx.ErrNoRows) { t.Fatal("OAuth state was reusable") }
 	}
+	// SEC-02.1: real router, two independent cookie-backed accounts, same
+	// PostgreSQL authorization. Synthetic HTTPS origin; no real browser/TLS.
+	a.frontendURL="https://app.example.invalid"
+	testBrowserSessionTransport(t,router,changedEmail,gateReplacement,googleProfileFixture.Email,gateResetPassword,id,googleID)
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 
