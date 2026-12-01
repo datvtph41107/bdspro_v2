@@ -47,6 +47,24 @@ type GoogleOauthRequest struct {
 	StaySignedIn bool
 }
 
+type MfaLoginProof struct {
+	TokenHash     []byte
+	Generation    []byte
+	BrowserHash   []byte
+	PrimaryMethod string
+	GoogleSubject string
+	StaySignedIn  bool
+	Transport     string
+	CreatedAt     pgtype.Timestamptz
+	ExpiresAt     pgtype.Timestamptz
+}
+
+type MfaVerificationBudget struct {
+	UserID       int64
+	Attempts     int32
+	WindowEndsAt pgtype.Timestamptz
+}
+
 type PasswordResetLink struct {
 	UserID    int64
 	TokenHash []byte
