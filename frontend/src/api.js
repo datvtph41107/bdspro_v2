@@ -13,7 +13,7 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   if (token) headers.Authorization = 'Bearer ' + token;
   const response = await fetch(path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-    cache: 'no-store',
+    cache: 'no-store', signal: AbortSignal.timeout(30000),
   });
   let data;
   try { data = await response.json(); }
@@ -40,6 +40,12 @@ export const auth = {
   forgotLink: body => post('/password/forgot/link', body),
   validateResetLink: body => post('/password/reset/link/validate', body),
   logout: token => post('/logout', undefined, token),
+  session: token => api(root + '/session', { token }),
+  activity: token => post('/session/activity', undefined, token),
+  sessions: token => api('/api/v1/me/sessions', { token }),
+  revokeSession: (id, token) => api('/api/v1/me/sessions/' + encodeURIComponent(id), { method: 'DELETE', token }),
+  revokeOthers: token => api('/api/v1/me/sessions/revoke-others', { method: 'POST', token }),
+  revokeAll: token => api('/api/v1/me/sessions/revoke-all', { method: 'POST', token }),
   googleStart: (intent, token) => post('/google/start', { intent }, token),
   googleComplete: (body, token) => post('/google/complete', body, token),
 };

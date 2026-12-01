@@ -1,0 +1,33 @@
+import React from 'react';
+
+function deviceName(agent = '') {
+  const os = /Windows/i.test(agent) ? 'Windows' : /iPhone|iPad/i.test(agent) ? 'iOS' :
+    /Android/i.test(agent) ? 'Android' : /Macintosh|Mac OS/i.test(agent) ? 'macOS' :
+    /Linux/i.test(agent) ? 'Linux' : '';
+  const browser = /Edg(?:A|iOS)?\//i.test(agent) ? 'Edge' : /OPR\//i.test(agent) ? 'Opera' :
+    /Firefox|FxiOS/i.test(agent) ? 'Firefox' : /Chrome|CriOS/i.test(agent) ? 'Chrome' :
+    /Safari/i.test(agent) ? 'Safari' : /PostmanRuntime/i.test(agent) ? 'Postman' : 'Unknown client';
+  return os ? browser + ' for ' + os : browser;
+}
+const time = value => value ? new Date(value).toLocaleString() : 'Unknown';
+
+export default function ActiveSessions({ sessions, busy, refresh, revoke, revokeOthers, revokeAll, back }) {
+  return <div className="stack sessions-panel">
+    <p className="sessions-description">The list of sessions signed into your account. Revoke any session you no longer use or recognize.</p>
+    <div className="session-toolbar"><button type="button" className="secondary" disabled={busy} onClick={refresh}>Refresh</button></div>
+    {sessions === null ? <p>Session list not loaded. Select Refresh to retry.</p> : sessions.length === 0 ? <p>No active sessions returned.</p> :
+      sessions.map(item => <div className="session-row" key={item.id}>
+        <div><strong>{deviceName(item.userAgent)}</strong>
+          <small>{item.current ? 'Current' : 'Last accessed ' + time(item.lastSeenAt)}</small>
+          <small>Sign-in method: {item.authMethod} · Session #{item.id}</small>
+          <small>Expires: {time(item.expiresAt)}</small>
+          <small>Idle expires: {time(item.idleExpiresAt)}</small>
+        </div>
+        {!item.current && <button type="button" className="secondary" disabled={busy} onClick={() => revoke(item.id)}>Revoke</button>}
+      </div>)}
+    <button type="button" className="secondary" disabled={busy || !sessions?.some(item => !item.current)} onClick={revokeOthers}>Revoke all other sessions</button>
+    <button type="button" className="danger" disabled={busy} onClick={revokeAll}>Sign out everywhere</button>
+    <button type="button" className="link" disabled={busy} onClick={back}>Back to account</button>
+    <small>Device names are inferred from User-Agent, not verified device identity.</small>
+  </div>;
+}

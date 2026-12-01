@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, auth } from './api.js';
 import './style.css';
+import ActiveSessions from './ActiveSessions.jsx';
+import { records, selectedRecord, selectRecord, saveRecord, removeRecord, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
-const TOKEN = 'bdspro.local.session';
 const OAUTH = 'bdspro.local.google';
 const REMEMBERED = 'bdspro.local.remembered';
 
@@ -29,10 +30,17 @@ function readResetLink() {
 
 const initialResetLink = readResetLink();
 
-function clearStoredSession() {
-  sessionStorage.removeItem(TOKEN);
-  localStorage.removeItem(TOKEN);
-}
+const legacyDiscarded = discardLegacy();
+
+const sessionReasons = {
+  logout: 'You signed out of this session.',
+  logout_all: 'You signed out of all sessions.',
+  revoked_by_user: 'This session was revoked.',
+  password_reset: 'Your password was reset. Sign in again.',
+  idle_timeout: 'Your session timed out due to inactivity.',
+  absolute_timeout: 'Your session has reached its maximum lifetime.',
+  unknown_or_invalid: 'Your session is no longer valid.',
+};
 const errors = {
   invalid_registration: 'Kiểm tra tên, email và mật khẩu (ít nhất 15 ký tự).',
   invalid_request: 'Dữ liệu không hợp lệ.',
@@ -74,10 +82,24 @@ function readCallback() {
 }
 
 const initialCallback = readCallback();
+// A recovery link is independent of the account selected in this tab.
+// Keep other credentials in the registry; do not sign them out.
+if (initialResetLink || initialCallback?.intent === 'login') selectRecord(null);
+const initialRecord = selectedRecord();
 
 function App() {
-  const [page, setPage] = useState(initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' ? 'google-link' : initialCallback?.from === 'register' ? 'register' : rememberedAccounts().length && !initialCallback ? 'continue' : 'login');
-  const [session, setSession] = useState(() => sessionStorage.getItem(TOKEN) || localStorage.getItem(TOKEN) || '');
+  const [page, setPage] = useState(initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
+  const [selection, setSelection] = useState(initialRecord);
+  const selectedRef = useRef(initialRecord);
+  const session = selection?.token || '';
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const [available, setAvailable] = useState(records);
+  const [activeSessions, setActiveSessions] = useState(null);
+  const [expired, setExpired] = useState(null);
+  const [connection, setConnection] = useState('online');
+  const inFlight = useRef(false);
+  const lastActivity = useRef(0);
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState(initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
@@ -93,7 +115,7 @@ function App() {
   const [fieldError, setFieldError] = useState('');
   const [recoveryMode, setRecoveryMode] = useState('link');
   const [callback, setCallback] = useState(initialCallback);
-  const [notice, setNotice] = useState(initialCallback?.error || '');
+  const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
   const [until, setUntil] = useState(0);
@@ -107,35 +129,163 @@ function App() {
     return () => clearInterval(timer);
   }, []);
 
+  function refreshRegistry() {
+    setAvailable(records());
+    setRemembered(rememberedAccounts());
+  }
+
+  function choose(record, nextPage = 'loading') {
+    selectedRef.current = record;
+    selectRecord(record);
+    setSelection(record);
+    setUser(null);
+    setDisplayName('');
+    setOccupation('');
+    setActiveSessions(null);
+    setConnection('online');
+    lastActivity.current = 0;
+    setPage(nextPage);
+    refreshRegistry();
+  }
+
+  function forgetInvalid(record, reason) {
+    removeRecord(record);
+    if (!records().some(item => item.user.id === record.user.id)) {
+      rememberAccount(record.user, ['logout','logout_all'].includes(reason) ? 'signed_out' : 'expired');
+    }
+    refreshRegistry();
+  }
+
+  function expire(record, reason = 'unknown_or_invalid') {
+    forgetInvalid(record, reason);
+    if (selectedRef.current?.token !== record.token) return;
+    const previousPage = pageRef.current;
+    const recovery = ['forgot','email-sent','reset-code','reset-password','reset-link','reset-success'].includes(previousPage);
+    choose(null, recovery ? previousPage : 'continue');
+    if (!recovery) {
+      clearProof();
+      setCallback(null);
+      setExpired({ user: record.user, reason });
+    }
+  }
+
+  async function checkSelected(record, confirmedUnauthorized = false) {
+    try {
+      const result = await auth.session(record.token);
+      if (selectedRef.current?.token === record.token) setConnection('online');
+      return result;
+    } catch (err) {
+      if (err.status === 401 && err.message === 'invalid_session') {
+        expire(record, err.body?.reason);
+      } else if (confirmedUnauthorized) {
+        expire(record);
+      } else if (selectedRef.current?.token === record.token) setConnection('unavailable');
+      return null;
+    }
+  }
+
+  async function verifyCandidates() {
+    const candidates = records();
+    await Promise.all(candidates.map(async record => {
+      if (record.token === selectedRef.current?.token) return;
+      try { await auth.session(record.token); }
+      catch (err) {
+        if (err.status === 401 && err.message === 'invalid_session') forgetInvalid(record, err.body?.reason);
+      }
+    }));
+    refreshRegistry();
+  }
+
   useEffect(() => {
-    if (!session || (initialResetLink && !user) || (initialCallback?.intent === 'login' && !user)) return;
+    if (!selection) return;
+    const record = selection;
     let active = true;
-    async function refreshProfile() {
+    async function loadProfile() {
       try {
-        const data = await auth.profile(session);
-        if (!active) return;
+        const data = await auth.profile(record.token);
+        if (!active || selectedRef.current?.token !== record.token) return;
+        if (data.user.id !== record.user.id) {
+          expire(record); return;
+        }
         setUser(data.user);
         setDisplayName(data.user.displayName);
         setOccupation(data.occupation || '');
         rememberAccount(data.user, 'active');
-        setRemembered(rememberedAccounts());
-        if (!initialCallback?.intent || initialCallback.intent !== 'link') {
-          setPage(data.onboardingCompleted ? 'account' : 'onboarding');
+        refreshRegistry();
+        if (pageRef.current === 'loading') setPage(data.onboardingCompleted ? 'account' : 'onboarding');
+        setConnection('online');
+      } catch (err) {
+        if (!active || selectedRef.current?.token !== record.token) return;
+        if (err.status === 401 && err.message === 'invalid_session') {
+          const status = await checkSelected(record, true);
+          if (status && selectedRef.current?.token === record.token) setFailure('Could not load profile. Retry.');
         }
-      } catch (error) {
-        if (!active) return;
-        if (error.status === 401) {
-          for (const account of rememberedAccounts()) {
-            if (account.status === 'active') rememberAccount(account, 'expired');
-          }
-          setRemembered(rememberedAccounts());
-          clearStoredSession(); setSession(''); setUser(null); setPage('continue');
-        } else setFailure(error.message);
+        else { setConnection('unavailable'); setFailure(err.message); }
       }
     }
-    refreshProfile();
+    loadProfile();
     return () => { active = false; };
-  }, [session]);
+  }, [selection]);
+
+  // Poll only the selected session. Revalidate on focus or an invalidation hint.
+  // Hidden tabs catch up when visible again. Do not treat polling as activity.
+  useEffect(() => {
+    let stopped = false;
+    let checking = false;
+    let pending = false;
+    async function check(includeCandidates = false) {
+      if (stopped || document.visibilityState === 'hidden') return;
+      if (checking) { pending = pending || includeCandidates; return; }
+      checking = true;
+      try {
+        const record = selectedRef.current;
+        if (record) await checkSelected(record);
+        if (includeCandidates && pageRef.current === 'continue') await verifyCandidates();
+      } finally {
+        checking = false;
+        if (pending && !stopped) { pending = false; void check(true); }
+      }
+    }
+    const recheck = () => { refreshRegistry(); void check(true); };
+    const timer = setInterval(() => { void check(); }, 60000);
+    window.addEventListener('focus', recheck);
+    document.addEventListener('visibilitychange', recheck);
+    const unsubscribe = subscribeSessionChanges(recheck);
+    void check(true);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', recheck);
+      document.removeEventListener('visibilitychange', recheck);
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (page === 'continue') void verifyCandidates();
+  }, [page]);
+
+  // Only trusted user input on a visible authenticated page counts as activity.
+  useEffect(() => {
+    function activity(event) {
+      const record = selectedRef.current;
+      if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
+          !['account','onboarding','sessions','google-link'].includes(pageRef.current)) return;
+      const now = Date.now();
+      if (now - lastActivity.current < 60000) return;
+      lastActivity.current = now;
+      auth.activity(record.token).catch(err => {
+        if (err.status === 401 && err.message === 'invalid_session') void checkSelected(record, true);
+        else if (selectedRef.current?.token === record.token) setConnection('unavailable');
+      });
+    }
+    window.addEventListener('pointerdown', activity);
+    window.addEventListener('keydown', activity);
+    return () => {
+      window.removeEventListener('pointerdown', activity);
+      window.removeEventListener('keydown', activity);
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialResetLink) return;
@@ -149,7 +299,7 @@ function App() {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { acceptSession(await auth.googleComplete(googleBody(initialCallback)), initialCallback.staySignedIn); }
+        try { await acceptSession(await auth.googleComplete(googleBody(initialCallback)), initialCallback.staySignedIn); }
         finally { setCallback(null); }
       });
     }
@@ -159,16 +309,77 @@ function App() {
     setNow(Date.now());
     setUntil(Date.now() + value * 1000);
   }
-  function acceptSession(data, persist = false) {
-    clearStoredSession();
-    (persist ? localStorage : sessionStorage).setItem(TOKEN, data.accessToken);
-    setStaySignedIn(false);
-    setSession(data.accessToken);
-    setUser(data.user);
-    rememberAccount(data.user, 'active'); setRemembered(rememberedAccounts());
+  async function acceptSession(data, persist = false) {
+    const status = await auth.session(data.accessToken);
+    const record = { id: status.session.id, token: data.accessToken, user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName } };
+    saveRecord(record, persist);
+    rememberAccount(record.user, 'active');
     clearProof();
-    setPage('account');
+    setStaySignedIn(false);
+    setExpired(null);
+    choose(record);
+    publishSessionChange();
     setNotice('Đăng nhập thành công.');
+  }
+
+  async function continueSession(record) {
+    try {
+      const result = await auth.session(record.token);
+      if (result.session.id !== record.id) { expire(record); return; }
+      clearProof();
+      setExpired(null);
+      choose(record);
+    } catch (err) {
+      if (err.status === 401 && err.message === 'invalid_session') {
+        forgetInvalid(record, err.body?.reason);
+        setEmail(record.user.email);
+        navigate('login');
+        setNotice('Session expired. Sign in again.');
+        return;
+      }
+      throw err;
+    }
+  }
+
+  function openAccountChooser() {
+    clearProof();
+    setFailure('');
+    setNotice('');
+    choose(null, 'continue');
+  }
+
+  function addAccount() {
+    choose(null, 'login');
+    setEmail('');
+    navigate('login');
+  }
+
+  async function loadSessions() {
+    const record = selectedRef.current;
+    if (!record) return;
+    const data = await auth.sessions(record.token);
+    if (selectedRef.current?.token === record.token) setActiveSessions(data.sessions);
+  }
+
+  async function revokeAction(action, id) {
+    const record = selectedRef.current;
+    if (!record) return;
+    if (!window.confirm(action === 'all' ? 'Sign out of every session for this account?' :
+        action === 'others' ? 'Revoke all other sessions?' : 'Revoke this session?')) return;
+    await perform(async () => {
+      if (action === 'all') await auth.revokeAll(record.token);
+      else if (action === 'others') await auth.revokeOthers(record.token);
+      else await auth.revokeSession(id, record.token);
+      publishSessionChange();
+      if (action === 'all') {
+        forgetInvalid(record, 'logout_all');
+        if (selectedRef.current?.token === record.token) choose(null, 'continue');
+        setNotice('Signed out everywhere.');
+      } else {
+        await loadSessions();
+        setNotice('Session revoked.');
+      }
+    });
   }
   function clearProof() {
     setChallenge(null); setResetToken(''); setPassword(''); setShowPassword(false); setCode(''); setUntil(0);
@@ -178,19 +389,22 @@ function App() {
     setStaySignedIn(next === 'register');
   }
   async function perform(fn) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
+    const requestSelection = selectedRef.current;
     setBusy(true); setFailure(''); setFieldError(''); setNotice('');
     try { await fn(); }
     catch (err) {
       if (err.retryAfter) cooldown(err.retryAfter);
-      if (err.status === 401 && err.message === 'invalid_session') {
-        if (user) rememberAccount(user, 'expired');
-        setRemembered(rememberedAccounts()); clearStoredSession(); setSession(''); setUser(null); setPage('continue');
+      if (err.status === 401 && err.message === 'invalid_session' && requestSelection) {
+        const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
+        if (status && selectedRef.current?.token === requestSelection.token) setFailure('The request could not be authenticated. Please retry.');
+        return;
       }
       if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
       setFailure((errors[err.message] || err.message || 'Không kết nối được backend.') +
         (err.status ? ' (' + err.status + ')' : ''));
-    } finally { setBusy(false); }
+    } finally { inFlight.current = false; setBusy(false); }
   }
   const proof = () => ({ email: challenge.email, browserToken: challenge.browserToken });
   function googleBody(c, currentPassword) {
@@ -231,7 +445,7 @@ function App() {
         }
         break;
       case 'login':
-        acceptSession(await auth.login({ email: address, password }), staySignedIn);
+        await acceptSession(await auth.login({ email: address, password }), staySignedIn);
         break;
       case 'forgot':
         if (recoveryMode === 'otp') { beginProof('reset', await auth.forgot({ email: address }), address); }
@@ -239,6 +453,7 @@ function App() {
         break;
       case 'onboarding':
         await auth.saveProfile({ displayName: displayName.trim(), occupation }, session);
+        if (selectedRef.current?.token !== session) break;
         setUser({ ...user, displayName: displayName.trim() }); rememberAccount({ ...user, displayName: displayName.trim() }, 'active'); setRemembered(rememberedAccounts()); setPage('account'); setNotice('Profile saved.');
         break;
       case 'register-code':
@@ -254,10 +469,16 @@ function App() {
       case 'reset-link': {
         const resetEmail = page === 'reset-link' ? email : challenge.email;
         await auth.reset({ email: resetEmail, resetToken, password });
+        // The server invalidates this account's old sessions. Do not clear
+        // another account or a new session issued concurrently after reset.
+        const record = selectedRef.current;
+        if (record?.user.email === resetEmail) await checkSelected(record);
+        await verifyCandidates();
         const saved = rememberedAccounts().find(a => a.email === resetEmail);
-        if (saved) rememberAccount(saved, 'expired');
-        setRemembered(rememberedAccounts());
-        clearStoredSession(); setSession(''); setUser(null);
+        if (saved && !records().some(item => item.user.email === resetEmail)) rememberAccount(saved, 'expired');
+        refreshRegistry();
+        publishSessionChange();
+        choose(null, 'reset-success');
         setEmail(resetEmail); navigate('reset-success');
         break;
       }
@@ -267,7 +488,8 @@ function App() {
           await auth.googleComplete(googleBody(callback, password), session);
           setNotice('Đã liên kết Google với tài khoản hiện tại.');
         } finally {
-          setCallback(null); setPassword(''); setPage(session ? 'account' : 'login');
+          setCallback(null); setPassword('');
+          if (selectedRef.current?.token === session) setPage('account');
         }
         break;
       default: break;
@@ -289,9 +511,13 @@ function App() {
   }
   async function logout() {
     await perform(async () => {
-      await auth.logout(session);
-      if (user) rememberAccount(user, 'signed_out'); setRemembered(rememberedAccounts());
-      clearStoredSession(); setSession(''); setUser(null); navigate('continue');
+      const record = selectedRef.current;
+      if (!record) return;
+      await auth.logout(record.token);
+      forgetInvalid(record, 'logout');
+      publishSessionChange();
+      if (selectedRef.current?.token === record.token) choose(null, 'continue');
+      clearProof();
       setNotice('Đã đăng xuất.');
     });
   }
@@ -311,13 +537,15 @@ function App() {
     'reset-password': ['Thiết lập mật khẩu', 'Tạo mật khẩu mới cho tài khoản hiện có.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
+    sessions: ['Active sessions', ''],
+    loading: ['Checking your session', ''],
   };
   const [title, subtitle] = titles[page];
   const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
   const simplePage = ['register','login','forgot','reset-link','reset-password','reset-success','email-sent','continue'].includes(page);
   return (
     <main className="shell">
-      <aside className="intro">
+      <aside className="intro" inert={Boolean(expired)}>
         <div className="brand"><span className="brand-mark">B</span> BDSPro <span className="version">LOCAL / AUTH</span></div>
         <div className="intro-copy">
           <p className="eyebrow">DEVELOPMENT WORKSPACE</p>
@@ -328,16 +556,29 @@ function App() {
         </div>
         <footer>Go · PostgreSQL · SMTP · React</footer>
       </aside>
-      <section className="panel">
-        <div className={simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : 'auth-card'}>
+      <section className="panel" inert={Boolean(expired)}>
+        <div className={simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : page === 'sessions' ? 'auth-card sessions-card' : 'auth-card'}>
           {!simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}
           <h2>{title}</h2>{subtitle && <p className="subtitle">{subtitle}</p>}
           {notice && <div className="notice" role="status">{notice}</div>}
           {failure && <div className="error" role="alert">{failure}</div>}
-          {page === 'continue' ? (
+          {connection === 'unavailable' && selection && <div className="error" role="status">Cannot verify session right now. Check your connection. This is not a sign-out.</div>}
+          {page === 'loading' ? (
+            <div className="stack"><p>Checking account information…</p><button className="secondary" disabled={busy} onClick={() => { if (selection) setSelection({ ...selection }); }}>Retry</button><button className="link" disabled={busy} onClick={openAccountChooser}>Switch account</button></div>
+          ) : page === 'sessions' ? (
+            <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
+              revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
+              back={() => navigate('account')} />
+          ) : page === 'continue' ? (
             <div className="stack">
-              {remembered.map(account => <div className="remembered-row" key={account.email}><button className="secondary" type="button" onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></button><button type="button" className="link" aria-label={'Forget ' + account.email} onClick={() => { const list = remembered.filter(a => a.email !== account.email); localStorage.setItem(REMEMBERED, JSON.stringify(list)); setRemembered(list); }}>Remove</button></div>)}
-              <button type="button" className="secondary" onClick={() => { setEmail(''); navigate('login'); }}>Sign in with a different account</button>
+              {available.map(record => <div className="remembered-row" key={record.id}>
+                <button className="secondary" type="button" disabled={busy} onClick={() => perform(() => continueSession(record))}>{record.user.displayName || record.user.email}<small>{record.user.email}</small><small>Continue session #{record.id} — verified on selection</small></button>
+              </div>)}
+              {remembered.filter(account => !available.some(record => record.user.email === account.email)).map(account => <div className="remembered-row" key={account.email}>
+                <button className="secondary" type="button" disabled={busy} onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></button>
+                <button type="button" className="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { const list = rememberedAccounts().filter(a => a.email !== account.email); localStorage.setItem(REMEMBERED, JSON.stringify(list)); refreshRegistry(); }}>Remove</button>
+              </div>)}
+              <button type="button" className="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</button>
             </div>
           ) : page === 'email-sent' ? (
             <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p><a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a><button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
@@ -346,10 +587,13 @@ function App() {
           ) : page === 'account' ? (
             <div className="stack">
               {user ? <dl><dt>Người dùng</dt><dd>{user.displayName}</dd><dt>Email</dt><dd>{user.email}</dd><dt>ID</dt><dd>{user.id}</dd><dt>Email verification</dt><dd>{user.emailVerified ? 'Verified' : 'Unverified'}</dd><dt>Password</dt><dd>{user.hasPassword ? 'Configured' : 'Not set'}</dd><dt>Occupation</dt><dd>{occupations.find(x => x[0] === occupation)?.[1] || 'Not set'}</dd></dl> : <p>Đang tải tài khoản...</p>}
+              <button disabled={busy || !session} className="secondary" onClick={() => { setActiveSessions(null); navigate('sessions'); void perform(loadSessions); }}>Active sessions</button>
+              <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
+              <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
               <button disabled={busy || !session} className="secondary" onClick={() => perform(() => startGoogle('link'))}>Liên kết Google</button>
               <button disabled={busy} className="secondary" onClick={() => { setEmail(user?.email || ''); navigate('forgot'); }}>{user?.hasPassword ? 'Reset password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); navigate('onboarding'); }}>Edit profile</button>
-              <button disabled={busy} onClick={() => perform(async () => { setUser(await auth.me(session)); setNotice('Phiên đăng nhập hợp lệ.'); })}>Kiểm tra phiên (/me)</button>
+              <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.token === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
               <button disabled={busy} className="danger" onClick={logout}>Đăng xuất</button>
             </div>
           ) : (
@@ -371,13 +615,19 @@ function App() {
               {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
               {page === 'forgot' && <button type="button" className="link" disabled={busy} onClick={() => { setRecoveryMode(v => v === 'link' ? 'otp' : 'link'); setNotice(recoveryMode === 'link' ? 'OTP mode: a code will be emailed instead of a reset link.' : 'Email link mode.'); }}>{recoveryMode === 'link' ? 'Use an email code instead' : 'Use a reset link instead'}</button>}
               {page === 'reset-link' && !linkValid && <button type="button" className="link" onClick={() => navigate('forgot')}>Request a new reset link</button>}
-              {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
+              {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
               {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
             </form>
           )}
           {page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
         </div>
       </section>
+      {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
+        <h3 id="expired-title">Session Expired</h3>
+        <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>
+        <strong>{expired.user.displayName || expired.user.email}</strong><p>{expired.user.email}</p>
+        <div className="dialog-actions"><button type="button" onClick={() => { setExpired(null); navigate('continue'); }}>Sign Out</button><button type="button" autoFocus className="primary" onClick={() => { setEmail(expired.user.email); setExpired(null); navigate('login'); }}>Sign In</button></div>
+      </section></div>}
     </main>
   );
 }
