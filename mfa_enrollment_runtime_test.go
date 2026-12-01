@@ -47,6 +47,16 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 		return gateString(t,res.body,"accessToken")
 	}
 	first,other:=login(),login()
+	checkMFAStatus:=func(token string, enabled bool, remaining int) {
+		t.Helper()
+		got:=gateRequest(router,http.MethodGet,"/api/v1/me/mfa",token,nil)
+		gateExpect(t,got,200,"")
+		if len(got.body)!=3 || got.body["enabled"]!=enabled || got.body["passwordConfigured"]!=true || got.body["recoveryCodesRemaining"]!=float64(remaining) {
+			t.Fatal("unexpected MFA status snapshot")
+		}
+	}
+	gateExpect(t,gateRequest(router,http.MethodGet,"/api/v1/me/mfa","",nil),401,"invalid_session")
+	checkMFAStatus(first,false,0)
 	start:=func(token string)gateResponse {
 		return post("me/mfa/enroll/start",token,map[string]string{"currentPassword":gatePassword})
 	}
@@ -141,6 +151,8 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	loser:=bResult
 	if bResult.code==200 { res,loser=bResult,aResult }
 	gateExpect(t,res,200,"mfa_enabled")
+	checkMFAStatus(first,true,10)
+	gateExpect(t,gateRequest(router,http.MethodGet,"/api/v1/me/mfa",other,nil),401,"invalid_session")
 	gateExpect(t,loser,409,"mfa_already_enabled")
 	if loser.body["recoveryCodes"]!=nil { t.Fatal("second activation exposed recovery codes") }
 	t.Log("PASS: concurrent activation returned exactly one recovery set")
@@ -245,6 +257,8 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	res=complete(gateString(t,res.body,"loginProof"),replacement[0].(string))
 	gateExpect(t,res,200,"")
 	second=gateString(t,res.body,"accessToken")
+	checkMFAStatus(first,true,9)
+	checkMFAStatus(second,true,9)
 	t.Log("PASS: recovery regeneration, old-set invalidation, unchanged authenticator, session/proof revocation and shared budget")
 
 	disable:=func(token,password,factor,value string)gateResponse {
@@ -303,6 +317,9 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	res=post("auth/login","",map[string]string{"email":email,"password":gatePassword})
 	gateExpect(t,res,200,"")
 	fresh:=gateString(t,res.body,"accessToken")
+	checkMFAStatus(fresh,false,0)
+	gateExpect(t,gateRequest(router,http.MethodGet,"/api/v1/me/mfa",first,nil),401,"invalid_session")
+	t.Log("PASS: MFA status follows activation, recovery consumption and retirement; revoked sessions cannot read it")
 	gateExpect(t,disable(fresh,gatePassword,"recovery",replacement[2].(string)),409,"mfa_not_enabled")
 	// Re-enrollment creates a different generation and never revives old codes.
 	res=start(fresh)

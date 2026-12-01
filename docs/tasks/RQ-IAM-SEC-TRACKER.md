@@ -113,3 +113,7 @@ Regeneration backend accepted by run 46650885068; SEC-05.R03 remains CODE pendin
 ## SEC-05.5e.1 checkpoint
 
 Disable private backend gate PASS in run 46652017589. Frontend MFA login CODE: password and Google callback challenge handling, memory-only proof, completion and browser test. SEC-05.R02/R04 remain CODE pending full UI/browser and provider acceptance. Next full gate and Account Settings/step-up. 18/34 PASS unchanged.
+
+## SEC-05.5e.2 checkpoint
+
+Frontend MFA recovery sign-in PASS in run 46652994994 (Chromium 5.11s). MFA status endpoint and settings UI CODE; tests authored, candidate gate pending. Top-level MFA requirements remain CODE pending complete lifecycle UI and operational acceptance; 18/34 PASS.

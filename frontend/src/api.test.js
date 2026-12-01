@@ -55,3 +55,20 @@ test('MFA completion uses cookie issuance without a selected session or bearer',
   };
   try { await auth.completeMFA(body); } finally { globalThis.fetch = original; }
 });
+
+test('MFA status reads only the selected authenticated session', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, '/api/v1/me/mfa');
+    assert.equal(options.method, 'GET');
+    assert.equal(options.headers['X-BDSPro-Session'], '42');
+    assert.equal(options.headers['X-BDSPro-Transport'], undefined);
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.body, undefined);
+    assert.equal(options.cache, 'no-store');
+    return { ok: true, json: async () => ({ enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 }) };
+  };
+  try {
+    assert.deepEqual(await auth.mfaStatus('42'), { enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 });
+  } finally { globalThis.fetch = original; }
+});

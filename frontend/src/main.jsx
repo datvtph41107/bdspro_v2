@@ -5,6 +5,7 @@ import { newMFABrowserToken, mfaLoginChallenge } from './mfa-login.js';
 import './style.css';
 import ActiveSessions from './ActiveSessions.jsx';
 import SignInMethods from './SignInMethods.jsx';
+import MFASettings from './MFASettings.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 const OAUTH = 'bdspro.local.google';
@@ -164,6 +165,7 @@ function App() {
   const [available, setAvailable] = useState(records);
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
+  const [mfaStatus, setMFAStatus] = useState(null);
   const [expired, setExpired] = useState(null);
   const [connection, setConnection] = useState('online');
   const inFlight = useRef(false);
@@ -223,6 +225,7 @@ function App() {
     setOccupation('');
     setActiveSessions(null);
     setMethods(null);
+    setMFAStatus(null);
     setConnection('online');
     lastActivity.current = 0;
     setPage(nextPage);
@@ -355,7 +358,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google'].includes(pageRef.current)) return;
+          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -471,6 +474,24 @@ function App() {
     choose(null, 'login');
     setEmail('');
     navigate('login');
+  }
+
+  useEffect(() => {
+    if (page === 'mfa-settings' && selection) void perform(loadMFAStatus);
+  }, [page, selection]);
+
+  async function loadMFAStatus() {
+    const record = selectedRef.current;
+    setMFAStatus(null);
+    if (!record) throw new Error('invalid_session');
+    const data = await auth.mfaStatus(record.id);
+    if (!sameRecord(selectedRef.current, record) || pageRef.current !== 'mfa-settings') return;
+    if (typeof data?.enabled !== 'boolean' || typeof data.passwordConfigured !== 'boolean' ||
+        !Number.isInteger(data.recoveryCodesRemaining) || data.recoveryCodesRemaining < 0 ||
+        data.recoveryCodesRemaining > 10 || (!data.enabled && data.recoveryCodesRemaining !== 0)) {
+      throw new Error('unexpected_response');
+    }
+    setMFAStatus(data);
   }
 
   async function loadMethods() {
@@ -834,6 +855,7 @@ function App() {
     account: ['Account', 'Manage your account and sign-in methods.'],
     sessions: ['Active sessions', ''],
     'sign-in-methods': ['Sign-in methods', 'Manage how you sign in to BDSPro.'],
+    'mfa-settings': ['Two-factor authentication settings', 'Review the security status of this account.'],
     'unlink-google': ['Disconnect Google', 'Verify your current BDSPro password. All existing sessions will end.'],
     'google-linked': ['Google is connected!', 'Sign in again with your password or connected Google account.'],
     'google-unlinked': ['Google is disconnected', 'Sign in with your BDSPro email and password.'],
@@ -878,6 +900,8 @@ function App() {
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
               password={configured => { if (configured) navigate('change-password'); else { setEmail(user?.email || selection?.user.email || ''); navigate('forgot'); } }}
               back={() => navigate('account')} />
+          ) : page === 'mfa-settings' ? (
+            <MFASettings status={mfaStatus} busy={busy} refresh={() => perform(loadMFAStatus)} back={() => { setMFAStatus(null); navigate('account'); }} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
@@ -927,6 +951,7 @@ function App() {
               <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
               <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
               <button disabled={busy || !session} className="secondary" onClick={() => { setMethods(null); navigate('sign-in-methods'); void perform(loadMethods); }}>Sign-in methods</button>
+              <button disabled={busy || !session || !user} className="secondary" onClick={() => { setMFAStatus(null); navigate('mfa-settings'); }}>Two-factor authentication</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { navigate(user.hasPassword ? 'change-email' : 'change-email-mailbox'); }}>Update Email Address</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); setUsername(user?.username || ''); navigate('onboarding'); }}>Edit profile</button>

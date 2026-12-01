@@ -40,6 +40,7 @@ export const auth = {
   completeMFA: body => loginPost('/mfa/complete', body),
   reset: body => post('/password/reset', body),
   me: sessionId => api('/api/v1/me', { sessionId }),
+  mfaStatus: sessionId => api('/api/v1/me/mfa', { sessionId }),
   reauthenticate: (body, sessionId) => post('/reauth', body, sessionId),
   signInMethods: sessionId => api('/api/v1/me/sign-in-methods', { sessionId }),
   unlinkGoogle: (body, sessionId) => api('/api/v1/me/sign-in-methods/google/unlink', { method: 'POST', body, sessionId }),

@@ -354,6 +354,14 @@ try {
   await select(nextMailbox,googleChangedEmail);
   assert.equal((await status(nextMailbox,googleFresh.session.id)).code,200);
   pass(stage);
+  stage='MFA settings for passwordless non-MFA account';
+  await button(nextMailbox,'Two-factor authentication').click();
+  await heading(nextMailbox,'Two-factor authentication settings').waitFor();
+  await nextMailbox.getByText('Two-factor authentication is not enabled',{exact:true}).waitFor();
+  await nextMailbox.getByText('Set a BDSPro password before configuring two-factor authentication.',{exact:true}).waitFor();
+  await button(nextMailbox,'Back to account').click();
+  await account(nextMailbox,googleChangedEmail);
+  pass(stage);
   await context.close();
 
   stage='MFA login challenge and recovery completion';
@@ -414,6 +422,23 @@ try {
     assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==='Strict');
     assert.ok(await m.evaluate(secrets=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>secrets.some(v=>(s.getItem(k)||'').includes(v)))),[pending.proof,pending.browser,'AAAAAAAAAAAAAAAAAAAAAAAAAA',cookie.value]));
     await m.reload();
+    await account(m,mfaEmail);
+    pass(stage);
+
+    stage='MFA settings reads active credential and remaining recovery count';
+    const read=m.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa' && r.request().method()==='GET');
+    await button(m,'Two-factor authentication').click();
+    await heading(m,'Two-factor authentication settings').waitFor();
+    const snapshot=await read;
+    assert.equal(snapshot.status(),200);
+    assert.deepEqual(await snapshot.json(),{enabled:true,passwordConfigured:true,recoveryCodesRemaining:0});
+    await m.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
+    await m.getByText('No unused recovery codes remain. Keep access to your authenticator.',{exact:true}).waitFor();
+    const statusRefresh=m.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa');
+    await button(m,'Refresh').click();
+    assert.equal((await statusRefresh).status(),200);
+    await m.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
+    await button(m,'Back to account').click();
     await account(m,mfaEmail);
     pass(stage);
   } finally { await mfaContext.close(); }

@@ -190,3 +190,7 @@ Regeneration accepted by run 46650885068 (private lab; HTTP 2.08s, Chromium regr
 ## SEC-05.5e.1 candidate
 
 Disable accepted by run 46652017589. Frontend transient login challenge, authenticator/recovery form and cookie completion candidate, strict session acceptance retained. Node and Chromium recovery-flow tests authored; gate pending. No public lifecycle route. Overall 18/34 PASS.
+
+## SEC-05.5e.2 candidate
+
+Frontend MFA recovery login accepted by run 46652994994. Authenticated read-only MFA status endpoint and settings UI candidate; canonical credential existence and remaining recovery count, no secrets or mutation routes. Full gate pending. 18/34 PASS.
