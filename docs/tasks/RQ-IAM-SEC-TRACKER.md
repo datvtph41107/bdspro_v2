@@ -73,3 +73,7 @@ CI run 46643732540 at b1486705e4691f97561577265909aa702bbe9141 reports success. 
 ## SEC-05.4b.1 checkpoint
 
 Migration 22 persistence verified by run 46643732540; SEC-05.R03 remains CODE (runtime issuance/regeneration and recovery login still pending). Migration 23 strict parity failed before build in run 46644485089. Exact generated synchronization of verified artifact 15484849373; full CI pending. Next actual primary authentication enforcement and MFA completion; no top-level PASS change.
+
+## SEC-05.4 runtime candidate
+
+Migration 23 verified by run 46646166298. SEC-05.R02/R04 CODE: primary challenge, completion, committed budget, atomic factor/proof/session and deferred Google mapping; runtime tests authored, CI pending. R03 remains CODE; activation/regeneration UI and sensitive step-up pending. No top-level PASS change.

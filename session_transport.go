@@ -78,7 +78,7 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 		}
 		var selected browserSession
 		if len(transports)==1 {
-			if transports[0]!="cookie" || r.Method!=http.MethodPost || (r.URL.Path!="/api/v1/auth/login" && r.URL.Path!="/api/v1/auth/google/complete") {
+			if transports[0]!="cookie" || r.Method!=http.MethodPost || (r.URL.Path!="/api/v1/auth/login" && r.URL.Path!="/api/v1/auth/google/complete" && r.URL.Path!="/api/v1/auth/mfa/complete") {
 				writeStatus(w,http.StatusBadRequest,"invalid_session_transport"); return
 			}
 			// Bound the number of credential cookies observed on the request.

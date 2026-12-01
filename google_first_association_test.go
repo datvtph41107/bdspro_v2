@@ -53,7 +53,7 @@ func testGoogleFirstAssociation(t *testing.T,a *authService,router http.Handler,
 	}
 	googleLogin:=func(p googleProfile)gateResponse{
 		w:=httptest.NewRecorder()
-		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),p,false)
+		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),p,false,nil)
 		var result map[string]any
 		_ = json.Unmarshal(w.Body.Bytes(),&result)
 		return gateResponse{code:w.Code,body:result}

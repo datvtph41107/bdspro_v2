@@ -150,6 +150,7 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 		if err:=q.DeleteEmailVerification(ctx,v.NewEmail);err!=nil { return err }
 		if err:=q.DeletePasswordResetLink(ctx,current.ID);err!=nil { return err }
 		if err:=q.DeleteUserReauthenticationProofs(ctx,current.ID);err!=nil { return err }
+		if _,err:=q.DeleteUserMFALoginProofs(ctx,current.ID);err!=nil { return err }
 		if err:=q.DeleteUserEmailChangeRequests(ctx,current.ID);err!=nil { return err }
 		if _,err:=q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:current.ID,Reason:"email_changed"});err!=nil { return err }
 		status,message=http.StatusOK,"email_changed"

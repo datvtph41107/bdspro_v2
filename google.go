@@ -195,7 +195,7 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 		a.linkGoogle(w,r,profile,sessionHash,req.Password)
 		return
 	}
-	a.loginGoogle(w,r,profile,flow.StaySignedIn)
+	a.loginGoogle(w,r,profile,flow.StaySignedIn,browser)
 }
 
 // Acquire the provider lock first; then the same email lock used by password
@@ -214,7 +214,7 @@ func (a *authService) googleTx(ctx context.Context,subject string,fn func(contex
 	return tx.Commit(ctx)
 }
 
-func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,staySignedIn bool) {
+func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,staySignedIn bool,browserHash []byte) {
 	token,err := newToken()
 	if err != nil { authFailure(w,"google session",err); return }
 	hash,_ := tokenHash(token)
@@ -224,6 +224,8 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	var user db.User
 	created := false
 	linkedNow := false
+	associationPending := false
+	var mfaProof string
 	err = a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
 		linked,err := q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
 		switch {
@@ -255,13 +257,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 				_,err=q.GetUserOAuthAccount(ctx,db.GetUserOAuthAccountParams{UserID:user.ID,Provider:googleProvider})
 				if err==nil { status,message=http.StatusConflict,"google_already_linked"; return nil }
 				if !errors.Is(err,pgx.ErrNoRows) { return err }
-				if err:=q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub}); err!=nil { return err }
-				if err:=q.DisableGoogleAutoLink(ctx,user.ID); err!=nil { return err }
-				// Same invalidation semantics as an explicit method change.
-				// Issue the new session only after invalidating prior proofs
-				// and sessions, within this same transaction.
-				if err:=invalidateSignInChange(ctx,q,user.ID,"google_linked"); err!=nil { return err }
-				linkedNow=true
+				associationPending=true
 				break
 			}
 			if !errors.Is(err,pgx.ErrNoRows) { return err }
@@ -281,6 +277,15 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			status,message=http.StatusForbidden,"email_not_verified"
 			return nil
 		}
+		method := "google"
+		if associationPending { method="google_association" }
+		mfaProof,err=a.beginMFALogin(ctx,q,r,user.ID,method,p.Sub,browserHash,staySignedIn)
+		if err!=nil { return err }
+		if mfaProof!="" { status=http.StatusAccepted; return nil }
+		if associationPending {
+			if err:=associateGoogleSignIn(ctx,q,user.ID,p.Sub);err!=nil { return err }
+			linkedNow=true
+		}
 		issued,err=issueSession(ctx,q,r,user.ID,hash,"google",staySignedIn)
 		return err
 	})
@@ -295,9 +300,10 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			writeStatus(w, http.StatusConflict, "google_already_linked")
 			return
 		}
-		authFailure(w,"google login",err)
+		if !writeMFALoginError(w,err) { authFailure(w,"google login",err) }
 		return
 	}
+	if status==http.StatusAccepted { writeMFARequired(w,mfaProof); return }
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
 	if linkedNow {
 		// One shared notification timeout; do not send a second welcome.

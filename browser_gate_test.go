@@ -71,7 +71,7 @@ func TestBrowserAuthGate(t *testing.T) {
 			req:=r.Clone(r.Context())
 			req.URL.Path="/api/v1/auth/google/complete"
 			a.sessionTransport(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
-				a.loginGoogle(w,r,googleProfile{Sub:"browser-gate-google-only-subject",Email:googleEmail,EmailVerified:true,Name:"Browser Google only"},false)
+				a.loginGoogle(w,r,googleProfile{Sub:"browser-gate-google-only-subject",Email:googleEmail,EmailVerified:true,Name:"Browser Google only"},false,nil)
 			})).ServeHTTP(w,req)
 			return
 		}

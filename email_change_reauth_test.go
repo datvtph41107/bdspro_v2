@@ -20,7 +20,7 @@ func testGoogleOnlyEmailChange(t *testing.T,a *authService,router http.Handler,p
 	p:=googleProfile{Sub:"gate-google-only-change-subject",Email:oldEmail,EmailVerified:true,Name:"Google only change"}
 	login:=func() string {
 		w:=httptest.NewRecorder()
-		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),p,false)
+		a.loginGoogle(w,httptest.NewRequest("POST","/synthetic-google",nil),p,false,nil)
 		var body map[string]any
 		_=json.Unmarshal(w.Body.Bytes(),&body)
 		res:=gateResponse{code:w.Code,body:body}

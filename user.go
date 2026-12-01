@@ -39,6 +39,7 @@ type authService struct {
 	pool *pgxpool.Pool
 	mail *mailer
 	key []byte
+	totpKey totpKeyConfig
 	timeout time.Duration
 	dummyPassword string
 	mu sync.Mutex
@@ -64,6 +65,7 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 		frontendURL: cfg.FrontendURL,
 		mail: &mailer{cfg: cfg.SMTP},
 		key: cfg.AuthKey,
+		totpKey: cfg.TOTPKey,
 		timeout: cfg.DBQueryTimeout,
 		dummyPassword: dummy,
 		limits: make(map[string]attemptWindow),
@@ -83,6 +85,7 @@ type loginRequest struct {
 	Email string `json:"email"`
 	Password string `json:"password"`
 	StaySignedIn bool `json:"staySignedIn"`
+	BrowserToken string `json:"browserToken"`
 }
 
 type proofRequest struct {
@@ -503,6 +506,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	}
 	hash,_ := tokenHash(token)
 	var result userResponse
+	var mfaProof string
 	status := http.StatusUnauthorized
 	var issued db.Session
 	err = a.emailTx(r.Context(),candidate.Email,func(ctx context.Context,tx pgx.Tx) error {
@@ -529,6 +533,10 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusForbidden
 			return nil
 		}
+		browserHash,_ := tokenHash(req.BrowserToken)
+		mfaProof,err = a.beginMFALogin(ctx,db.New(tx),r,user.ID,"password","",browserHash,req.StaySignedIn)
+		if err != nil { return err }
+		if mfaProof != "" { status=http.StatusAccepted; return nil }
 		issued, err = issueSession(ctx, db.New(tx), r, user.ID, hash, "password", req.StaySignedIn)
 		if err != nil { return err }
 		result = toUserResponse(user)
@@ -536,9 +544,10 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if err != nil {
-		authFailure(w,"login",err)
+		if !writeMFALoginError(w,err) { authFailure(w,"login",err) }
 		return
 	}
+	if status==http.StatusAccepted { writeMFARequired(w,mfaProof); return }
 	if status != http.StatusOK {
 		if status == http.StatusForbidden {
 			writeStatus(w,status,"email_not_verified")

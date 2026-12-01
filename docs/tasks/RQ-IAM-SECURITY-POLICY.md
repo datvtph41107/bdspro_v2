@@ -154,3 +154,7 @@ CI run 46643732540 at b1486705e4691f97561577265909aa702bbe9141 reports success. 
 ## SEC-05.4b.1 synchronization
 
 Migration 22 run 46643732540 job 142629359453 SUCCESS (HTTP 1.08s, Chromium 7.06s, recovery primitive/SQLC/replay/regeneration/downgrade gate). Migration 23 run 46644485089 failed at generated parity only; verified artifact 15484849373 and 17 file checksums. Exact generated synchronization subject to all 17 blob checks; full gate pending. No runtime enforcement or activation. 18/34 PASS.
+
+## SEC-05.4c/d/e/f runtime candidate
+
+Migration 23 run 46646166298 SUCCESS (HTTP 1.16s, Chromium 6.26s). Runtime password/Google challenge and completion, deferred association and credential-change proof invalidation now candidate; no new schema or activation/UI. See RQ-IAM-SEC05.md for policy and limitations. Full CI pending, 18/34 PASS.
