@@ -210,9 +210,14 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 		case err == nil:
 			user,err = q.GetUserByID(ctx,linked.UserID)
 			if err != nil { return err }
-			if err := q.LockIdentity(ctx,"email:"+user.Email); err != nil { return err }
+			lockedEmail := user.Email
+			if err := q.LockIdentity(ctx,"email:"+lockedEmail); err != nil { return err }
 			user,err = q.GetUserByID(ctx,linked.UserID)
 			if err != nil { return err }
+			if user.Email != lockedEmail {
+				status,message=http.StatusConflict,"identity_changed_retry"
+				return nil
+			}
 		case errors.Is(err,pgx.ErrNoRows):
 			if !p.authoritativeEmail() {
 				status,message=http.StatusForbidden,"email_verification_required"

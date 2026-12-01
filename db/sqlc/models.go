@@ -87,3 +87,14 @@ type ReauthenticationProof struct {
 	TokenHash []byte
 	ExpiresAt pgtype.Timestamptz
 }
+
+type EmailChangeRequest struct {
+	SessionID int64
+	OldEmail string
+	NewEmail string
+	OldCodeMac []byte
+	NewCodeMac []byte
+	Attempts int32
+	SentAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}

@@ -224,6 +224,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		}
 		if err = q.DeletePasswordResetLink(ctx,user.ID); err != nil { return err }
 		if err = q.DeleteUserReauthenticationProofs(ctx,user.ID); err != nil { return err }
+		if err = q.DeleteUserEmailChangeRequests(ctx,user.ID); err != nil { return err }
 		changed = true
 		return nil
 	})

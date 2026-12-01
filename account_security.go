@@ -15,6 +15,7 @@ import (
 
 const (
 	changePasswordPurpose = "change_password"
+	changeEmailPurpose = "change_email"
 	reauthenticationTTL = 5 * time.Minute
 )
 
@@ -43,7 +44,7 @@ func (a *authService) securityActor(w http.ResponseWriter, r *http.Request, oper
 	return hash, true
 }
 
-// Only the currently implemented purpose is accepted. This endpoint does not
+// Only explicitly implemented purposes are accepted. This endpoint does not
 // grant a general "recently authenticated" flag to unrelated operations.
 func (a *authService) reauthenticate(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -51,7 +52,7 @@ func (a *authService) reauthenticate(w http.ResponseWriter, r *http.Request) {
 		CurrentPassword string `json:"currentPassword"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
-	if req.Purpose != changePasswordPurpose || req.CurrentPassword == "" || len(req.CurrentPassword)>256 {
+	if (req.Purpose != changePasswordPurpose && req.Purpose != changeEmailPurpose) || req.CurrentPassword == "" || len(req.CurrentPassword)>256 {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
 		return
 	}
@@ -71,7 +72,7 @@ func (a *authService) reauthenticate(w http.ResponseWriter, r *http.Request) {
 		}
 		if !verifyPassword(req.CurrentPassword,user.PasswordHash.String) { return nil }
 		n,err:=q.IssueReauthenticationProof(ctx,db.IssueReauthenticationProofParams{
-			SessionID:s.ID, Purpose:changePasswordPurpose, TokenHash:proofHash,
+			SessionID:s.ID, Purpose:req.Purpose, TokenHash:proofHash,
 			ExpiresAt:dbTime(time.Now().Add(reauthenticationTTL)),
 		})
 		if err!=nil { return err }
@@ -120,6 +121,7 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		if err:=q.DeletePasswordReset(ctx,user.ID);err!=nil { return err }
 		if err:=q.DeletePasswordResetLink(ctx,user.ID);err!=nil { return err }
 		if err:=q.DeleteUserReauthenticationProofs(ctx,user.ID);err!=nil { return err }
+		if err:=q.DeleteUserEmailChangeRequests(ctx,user.ID);err!=nil { return err }
 		if *req.SignOutOthers {
 			_,err=q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:user.ID,Reason:"password_changed"})
 		} else {

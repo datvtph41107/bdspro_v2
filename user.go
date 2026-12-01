@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"sort"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -244,6 +245,14 @@ func validCode(code string) bool {
 // same transaction-scoped lock before reading/writing identity. This is not
 // a replacement for a UNIQUE constraint against out-of-band SQL writers.
 func (a *authService) emailTx(ctx context.Context, email string, fn func(context.Context, pgx.Tx) error) error {
+	return a.emailsTx(ctx, []string{email}, fn)
+}
+
+// The only multi-email lock path. All email locks are acquired in lexical
+// order; never acquire a provider lock after an email lock.
+func (a *authService) emailsTx(ctx context.Context, emails []string, fn func(context.Context, pgx.Tx) error) error {
+	emails = append([]string(nil), emails...)
+	sort.Strings(emails)
 	ctx, cancel := context.WithTimeout(ctx, a.timeout)
 	defer cancel()
 	tx, err := a.pool.Begin(ctx)
@@ -251,8 +260,12 @@ func (a *authService) emailTx(ctx context.Context, email string, fn func(context
 		return err
 	}
 	defer tx.Rollback(context.Background())
-	if err := db.New(tx).LockIdentity(ctx, "email:"+email); err != nil {
-		return err
+	q := db.New(tx)
+	for i, email := range emails {
+		if i > 0 && email == emails[i-1] { continue }
+		if err := q.LockIdentity(ctx, "email:"+email); err != nil {
+			return err
+		}
 	}
 	if err := fn(ctx, tx); err != nil {
 		return err
