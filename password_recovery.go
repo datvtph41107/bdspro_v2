@@ -223,6 +223,7 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 			return err
 		}
 		if err = q.DeletePasswordResetLink(ctx,user.ID); err != nil { return err }
+		if err = q.DeleteUserReauthenticationProofs(ctx,user.ID); err != nil { return err }
 		changed = true
 		return nil
 	})
@@ -234,5 +235,6 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		writeStatus(w,http.StatusBadRequest,"invalid_or_expired_reset_token")
 		return
 	}
+	a.notifyPasswordChanged(r.Context(),req.Email)
 	writeStatus(w,http.StatusOK,"password_reset")
 }

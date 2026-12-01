@@ -80,3 +80,10 @@ type PasswordResetLink struct {
 	SentAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
 }
+
+type ReauthenticationProof struct {
+	SessionID int64
+	Purpose string
+	TokenHash []byte
+	ExpiresAt pgtype.Timestamptz
+}
