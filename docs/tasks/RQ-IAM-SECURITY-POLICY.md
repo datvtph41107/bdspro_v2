@@ -158,3 +158,7 @@ Migration 22 run 46643732540 job 142629359453 SUCCESS (HTTP 1.08s, Chromium 7.06
 ## SEC-05.4c/d/e/f runtime candidate
 
 Migration 23 run 46646166298 SUCCESS (HTTP 1.16s, Chromium 6.26s). Runtime password/Google challenge and completion, deferred association and credential-change proof invalidation now candidate; no new schema or activation/UI. See RQ-IAM-SEC05.md for policy and limitations. Full CI pending, 18/34 PASS.
+
+## SEC-05.4 verified / SEC-05.5a candidate
+
+Runtime run 46647115794 at 9a1eb9ce6d4a975facd4cdcab29cec343f876ac6 SUCCESS, HTTP 1.24s, MFA subtest 0.15s, Chromium regression 6.61s. Fresh factor now required for MFA-enabled reauth and explicit Google link; shared consumer and committed attempt budget. Unsupported passwordless active credential mailbox flow fails closed. No migration/activation/UI; candidate CI pending. See RQ-IAM-SEC05.md. 18/34 PASS.

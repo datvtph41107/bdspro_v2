@@ -348,7 +348,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	// Local link transaction only; external OAuth code/state/PKCE is pending.
 	w:=httptest.NewRecorder()
 	h,_:=tokenHash(googleToken)
-	a.linkGoogle(w,httptest.NewRequest("POST","/synthetic-link",nil),googleProfileFixture,h,gateResetPassword)
+	a.linkGoogle(w,httptest.NewRequest("POST","/synthetic-link",nil),googleProfileFixture,h,gateResetPassword,"","")
 	if w.Code!=200 { t.Fatalf("local link HTTP %d",w.Code) }
 	invalid(googleToken,"google_linked")
 	g=googleLogin(googleProfileFixture)

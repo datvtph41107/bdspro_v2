@@ -77,3 +77,7 @@ Migration 22 persistence verified by run 46643732540; SEC-05.R03 remains CODE (r
 ## SEC-05.4 runtime candidate
 
 Migration 23 verified by run 46646166298. SEC-05.R02/R04 CODE: primary challenge, completion, committed budget, atomic factor/proof/session and deferred Google mapping; runtime tests authored, CI pending. R03 remains CODE; activation/regeneration UI and sensitive step-up pending. No top-level PASS change.
+
+## SEC-05.4 verified / SEC-05.5a candidate
+
+Run 46647115794 verified backend runtime enforcement with synthetic Google, not live provider or MFA UI. SEC-05.R02/R04 remain CODE pending full end-to-end acceptance. Fresh MFA reauth and explicit link callback guard CODE; shared consumer, purpose proof, durable budget. No top-level PASS change. Verify candidate CI before activation.

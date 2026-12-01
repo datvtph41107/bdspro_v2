@@ -161,6 +161,8 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 		State string `json:"state"`
 		BrowserToken string `json:"browserToken"`
 		Password string `json:"password"`
+		Factor string `json:"factor"`
+		CodeMFA string `json:"mfaCode"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
 	state,ok := tokenHash(req.State)
@@ -192,7 +194,7 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 	if flow.Intent=="link" {
 		if !a.acquire(w) { return }
 		defer func(){ <-a.work }()
-		a.linkGoogle(w,r,profile,sessionHash,req.Password)
+		a.linkGoogle(w,r,profile,sessionHash,req.Password,req.Factor,req.CodeMFA)
 		return
 	}
 	a.loginGoogle(w,r,profile,flow.StaySignedIn,browser)
@@ -317,11 +319,13 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	a.writeLoginSession(w,r,toUserResponse(user),issued,token)
 }
 
-func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password string) {
+func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password,factor,code string) {
+	generation,err:=a.reserveSessionMFA(r,sessionHash,factor,code)
+	if err!=nil { if !writeMFALoginError(w,err) { authFailure(w,"reserve Google link MFA",err) }; return }
 	status := http.StatusOK
 	message := "google_linked"
 	var email string
-	err := a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
+	err = a.googleTx(r.Context(),p.Sub,func(ctx context.Context,q *db.Queries) error {
 		user,err := q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err != nil { return err }
@@ -348,6 +352,7 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		if !user.PasswordHash.Valid || !verifyPassword(password,user.PasswordHash.String) {
 			status,message=http.StatusUnauthorized,"invalid_credentials"; return nil
 		}
+		if err:=a.consumeSessionMFA(ctx,q,user.ID,generation,factor,code);err!=nil { return err }
 		if err := q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub}); err != nil { return err }
 		if err := q.DisableGoogleAutoLink(ctx,user.ID); err != nil { return err }
 		if err := invalidateSignInChange(ctx,q,user.ID,"google_linked"); err != nil { return err }
@@ -360,7 +365,7 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 			writeStatus(w, http.StatusConflict, "google_already_linked")
 			return
 		}
-		authFailure(w,"google link",err)
+		if !writeMFALoginError(w,err) { authFailure(w,"google link",err) }
 		return
 	}
 	if status != http.StatusOK { writeStatus(w,status,message); return }

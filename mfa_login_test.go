@@ -105,6 +105,13 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	count("sessions",1)
 	response(complete(proof,browser,"recovery",codes[0].Code,true),401,"invalid_or_expired_mfa_proof")
 
+	// Explicit Google linking cannot use password alone for an enabled account.
+	sessionHash,_:=tokenHash(w.Result().Cookies()[0].Value)
+	linkResponse:=httptest.NewRecorder()
+	a.linkGoogle(linkResponse,httptest.NewRequest(http.MethodPost,"/synthetic-link",nil),googleProfile{Sub:subject,Email:email,EmailVerified:true},sessionHash,gatePassword,"","")
+	response(linkResponse,403,"mfa_required")
+	count("user_oauth_accounts",0)
+
 	// Google first association remains uncommitted until factor success.
 	googleLogin:=func()*httptest.ResponseRecorder{
 		w:=httptest.NewRecorder()
@@ -140,4 +147,31 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	count("user_totp_credentials",1)
 	count("sessions",2)
 	t.Log("PASS: password and Google MFA runtime gate, cookie/bearer binding, deferred association, replay, shared budget and reset invalidation")
+
+	// Advance only the lab budget window; login and step-up share the new window.
+	if _,err:=pool.Exec(ctx,"UPDATE mfa_verification_budgets SET window_ends_at=statement_timestamp()-interval '1 second' WHERE user_id=$1",uid);err!=nil { t.Fatal("expire lab attempt window") }
+	proof=gateString(t,response(request("auth/login",map[string]any{"email":email,"password":gateReplacement,"browserToken":browser},false),202,"mfa_required"),"loginProof")
+	access=gateString(t,response(complete(proof,browser,"recovery",codes[1].Code,false),200,""),"accessToken")
+	reauth:=func(purpose,factor,code string)gateResponse{
+		return gateRequest(router,http.MethodPost,"/api/v1/auth/reauth",access,map[string]string{
+			"purpose":purpose,"currentPassword":gateReplacement,"factor":factor,"code":code,
+		})
+	}
+	gateExpect(t,reauth("change_password","",""),403,"mfa_required")
+	gateExpect(t,reauth("change_password","recovery",codes[1].Code),401,"invalid_mfa_code")
+	res:=reauth("change_password","recovery",codes[2].Code)
+	gateExpect(t,res,200,"reauthenticated")
+	reauthToken:=gateString(t,res.body,"reauthToken")
+	gateExpect(t,reauth("change_email","recovery",codes[2].Code),401,"invalid_mfa_code")
+	gateExpect(t,gateRequest(router,http.MethodPost,"/api/v1/me/email/change/request",access,map[string]string{
+		"newEmail":"mfa-runtime-new@example.invalid","reauthToken":reauthToken,
+	}),400,"invalid_or_expired_reauth_proof")
+	gateExpect(t,gateRequest(router,http.MethodPost,"/api/v1/me/password/change",access,map[string]any{
+		"newPassword":gateResetPassword,"reauthToken":reauthToken,"signOutOthers":true,
+	}),200,"password_changed")
+	gateExpect(t,gateRequest(router,http.MethodGet,"/api/v1/me",access,nil),401,"invalid_session")
+	count("user_totp_credentials",1)
+	var attempts int
+	if err:=pool.QueryRow(ctx,"SELECT attempts FROM mfa_verification_budgets WHERE user_id=$1",uid).Scan(&attempts);err!=nil||attempts!=4 { t.Fatal("login and sensitive step-up did not share budget") }
+	t.Log("PASS: fresh MFA reauthentication, shared login/step-up budget, purpose binding, recovery replay and password-change invalidation")
 }

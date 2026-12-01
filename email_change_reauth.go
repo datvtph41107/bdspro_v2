@@ -41,6 +41,7 @@ func (a *authService) requestEmailChangeReauth(w http.ResponseWriter,r *http.Req
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
 		if user.PasswordHash.Valid { return nil }
+		if _,err:=q.GetUserTOTPCredential(ctx,user.ID);err==nil { return errMFARequired } else if !errors.Is(err,pgx.ErrNoRows) { return err }
 		allowed,err:=emailChangeAllowed(ctx,q,user)
 		if err!=nil || !allowed { return err }
 		deadline=time.Now().Add(reauthenticationTTL)
@@ -55,7 +56,7 @@ func (a *authService) requestEmailChangeReauth(w http.ResponseWriter,r *http.Req
 		status,message=http.StatusAccepted,"current_email_verification_required"
 		return nil
 	})
-	if err!=nil { authFailure(w,"email change mailbox reauth",err);return }
+	if err!=nil { if !writeMFALoginError(w,err) { authFailure(w,"email change mailbox reauth",err) };return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session");return }
 	if status!=http.StatusAccepted { writeStatus(w,status,message);return }
 	link:=a.frontendURL+"/auth/email/change/authorize#"+url.Values{

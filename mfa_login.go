@@ -28,6 +28,10 @@ func mfaTransport(r *http.Request) string {
 
 func writeMFALoginError(w http.ResponseWriter, err error) bool {
 	switch {
+	case errors.Is(err, errMFARequired):
+		writeStatus(w, http.StatusForbidden, "mfa_required")
+	case errors.Is(err, errMFABudget):
+		writeStatus(w, http.StatusTooManyRequests, "try_later")
 	case errors.Is(err, errMFABrowserRequired):
 		writeStatus(w, http.StatusBadRequest, "mfa_browser_proof_required")
 	case errors.Is(err, errMFAUnavailable):
@@ -239,31 +243,10 @@ func (a *authService) completeMFALogin(w http.ResponseWriter, r *http.Request) {
 		if !bytes.Equal(credential.Generation, proof.Generation) {
 			return errMFAProofInvalid
 		}
-		secret, err := openTOTPSecret(a.totpKey.Key, a.totpKey.ID, current.ID, credential.Generation, credential.SecretEnvelope)
-		if err != nil {
-			return errMFAUnavailable
-		}
-		var consumed int64
-		if req.Factor == "totp" {
-			step, valid := matchTOTP(secret, req.Code, time.Now())
-			if !valid {
-				return errMFAFactorInvalid
-			}
-			consumed, err = q.ConsumeTOTPStep(ctx, db.ConsumeTOTPStepParams{UserID: current.ID, Generation: proof.Generation, Step: step})
-		} else {
-			codeHash, valid := recoveryCodeHash(req.Code)
-			if !valid {
-				return errMFAFactorInvalid
-			}
-			consumed, err = q.ConsumeTOTPRecoveryCode(ctx, db.ConsumeTOTPRecoveryCodeParams{UserID: current.ID, Generation: proof.Generation, CodeHash: codeHash[:]})
-		}
-		if err != nil {
+		if err := a.consumeMFAFactor(ctx, q, credential, req.Factor, req.Code); err != nil {
 			return err
 		}
-		if consumed != 1 {
-			return errMFAFactorInvalid
-		}
-		consumed, err = q.ConsumeMFALoginProof(ctx, db.ConsumeMFALoginProofParams{
+		consumed, err := q.ConsumeMFALoginProof(ctx, db.ConsumeMFALoginProofParams{
 			UserID: current.ID, Generation: proof.Generation, TokenHash: proofHash,
 			BrowserHash: browserHash, Transport: arg.Transport,
 		})
