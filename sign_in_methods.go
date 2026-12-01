@@ -128,6 +128,7 @@ func invalidateSignInChange(ctx context.Context, q *db.Queries, userID int64, re
 	if err := q.DeletePasswordResetLink(ctx,userID); err != nil { return err }
 	if err := q.DeleteUserReauthenticationProofs(ctx,userID); err != nil { return err }
 	if _,err := q.DeleteUserMFALoginProofs(ctx,userID); err != nil { return err }
+	if _,err := q.DeleteUserPendingTOTPEnrollments(ctx,userID); err != nil { return err }
 	if err := q.DeleteUserEmailChangeRequests(ctx,userID); err != nil { return err }
 	_,err := q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:userID,Reason:reason})
 	return err

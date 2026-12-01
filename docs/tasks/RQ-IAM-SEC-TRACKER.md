@@ -85,3 +85,7 @@ Run 46647115794 verified backend runtime enforcement with synthetic Google, not 
 ## SEC-05.5a.1 build blocker
 
 Run 46647989646 failed at unused time import in mfa_login.go, SQLC parity passed. Correct stale import only; SEC-05.5a still CODE, runtime acceptance pending. Enrollment withheld. No new top-level PASS.
+
+## SEC-05.5b candidate
+
+SEC-05.R01 CODE: private enrollment start/confirm/cancel and atomic activation. SQLC generated output and candidate gate pending, no public routes. Overall 18/34 PASS.

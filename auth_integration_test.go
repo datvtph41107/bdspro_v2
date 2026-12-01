@@ -88,6 +88,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	t.Run("TOTP recovery persistence", func(t *testing.T) { testTOTPRecoveryPersistence(t, ctx, pool) })
 	t.Run("MFA login proof and budget persistence", func(t *testing.T) { testMFALoginPersistence(t, ctx, pool) })
 	t.Run("MFA runtime authentication", func(t *testing.T) { testMFARuntimeLogin(t,ctx,pool) })
+	t.Run("MFA enrollment candidate", func(t *testing.T) { testMFAEnrollmentRuntime(t,ctx,pool) })
 	// Deliberately fail SMTP before any network dial. Exercise committed
 	// mutation behavior under delivery failure; delivery itself is NOT tested.
 	a,err:=newAuth(pool,config{

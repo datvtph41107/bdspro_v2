@@ -24,3 +24,8 @@ DELETE FROM pending_totp_enrollments AS p
 WHERE p.session_id = sqlc.arg(session_id)::bigint
 AND p.generation = sqlc.arg(generation)::bytea
 AND p.session_id IN (SELECT a.id FROM active_sessions AS a);
+
+-- name: DeleteUserPendingTOTPEnrollments :execrows
+DELETE FROM pending_totp_enrollments p
+USING sessions s
+WHERE p.session_id=s.id AND s.user_id=$1;
