@@ -11,6 +11,7 @@ for (const value of [origin,otherOrigin]) {
 assert.notEqual(origin,otherOrigin);
 const emailA='browser-a@example.invalid';
 const emailB='browser-b@example.invalid';
+const changedEmail='browser-b-updated@example.invalid';
 const password='Synthetic browser password 01!';
 const prefix='__Host-bdspro-session-';
 let stage='startup';
@@ -160,6 +161,77 @@ try {
   await account(b,emailB);
   assert.equal((await status(b,newId)).code,200);
   assert.equal((await status(b,idB)).code,401);
+  pass(stage);
+
+  stage='email change link delivered and explicit confirmation';
+  const before=await b.evaluate(async id=>(await (await fetch('/api/v1/me',{headers:{'X-BDSPro-Session':id}})).json()).id,newId);
+  await button(b,'Update Email Address').click();
+  await b.getByLabel('New email',{exact:true}).fill(changedEmail);
+  await b.getByLabel('Current password',{exact:true}).fill(password);
+  const requested=b.waitForResponse(r=>r.url()===origin+'/api/v1/me/email/change/request' && r.request().method()==='POST');
+  await button(b,'Send verification link').click();
+  const sent=await requested;
+  assert.equal(sent.status(),202);
+  const sentBody=await sent.json();
+  assert.equal(sentBody.newEmail,changedEmail);
+  assert.ok(sentBody.expiresIn>0 && sentBody.expiresIn<=600);
+  assert.ok(!('linkToken' in sentBody) && !('token' in sentBody),'link token in request response');
+  await heading(b,'Check your new email').waitFor();
+  const mailbox=await context.newPage();
+  await mailbox.goto(otherOrigin+'/__gate/mailbox');
+  const href=await mailbox.getByRole('link',{name:'Verify Email'}).getAttribute('href');
+  const target=new URL(href);
+  const proof=new URLSearchParams(target.hash.slice(1)).get('token');
+  assert.equal(target.origin,origin);
+  assert.ok(proof);
+  // A separate browser context has the mailed link but not the issuing cookie.
+  const isolated=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await isolated.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    const stranger=await isolated.newPage();
+    await stranger.goto(href);
+    await heading(stranger,'Confirm your new email').waitFor();
+    assert.equal(await button(stranger,'Confirm and update email').isEnabled(),false);
+  } finally { await isolated.close(); }
+  await mailbox.getByRole('link',{name:'Verify Email'}).click();
+  await heading(mailbox,'Confirm your new email').waitFor();
+  assert.equal(new URL(mailbox.url()).hash,'');
+  assert.ok(await mailbox.evaluate(secret=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>(s.getItem(k)||'').includes(secret))),proof),'email proof in storage');
+  // GET/opening the link is not consent and must not mutate the account.
+  assert.equal((await status(b,newId)).code,200);
+  const current=await b.evaluate(async id=>(await (await fetch('/api/v1/me',{headers:{'X-BDSPro-Session':id}})).json()).email,newId);
+  assert.equal(current,emailB);
+  const verified=mailbox.waitForResponse(r=>r.url()===origin+'/api/v1/me/email/change/verify' && r.request().method()==='POST');
+  await button(mailbox,'Confirm and update email').click();
+  assert.equal((await verified).status(),200);
+  await heading(mailbox,'Your email address has been updated!').waitFor();
+  assert.equal((await status(b,newId)).code,401);
+  assert.ok(!(await context.cookies(origin)).some(c=>c.name===prefix+newId));
+  pass(stage);
+
+  stage='email change preserves identity and requires fresh login';
+  await mailbox.goto(origin);
+  await heading(mailbox,'Continue using BDSPro').waitFor();
+  // The changed address is remembered but cannot continue without a new login.
+  const row=mailbox.locator('.remembered-row').filter({hasText:changedEmail});
+  await row.waitFor();
+  assert.equal(await row.getByRole('button',{name:/Continue session/}).count(),0);
+  await mailbox.goto(origin);
+  // Use the account chooser's sign-in action, not a new registration.
+  const signIn=row.getByRole('button',{name:/Sign in/i});
+  await signIn.click();
+  await heading(mailbox,'Sign in to BDSPro').waitFor();
+  await mailbox.locator('input[name=email]').fill('browser_b');
+  await mailbox.locator('input[type=password]').fill(password);
+  const fresh=mailbox.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
+  await button(mailbox,'Sign In').click();
+  const loggedIn=await fresh;
+  assert.equal(loggedIn.status(),200);
+  const updated=await loggedIn.json();
+  assert.equal(updated.user.id,before);
+  assert.equal(updated.user.email,changedEmail);
+  assert.notEqual(updated.session.id,newId);
+  await account(mailbox,changedEmail);
   pass(stage);
   await context.close();
 } catch {

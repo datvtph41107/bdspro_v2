@@ -15,14 +15,12 @@ type ActiveSession struct {
 }
 
 type EmailChangeRequest struct {
-	SessionID  int64
-	OldEmail   string
-	NewEmail   string
-	OldCodeMac []byte
-	NewCodeMac []byte
-	Attempts   int32
-	SentAt     pgtype.Timestamptz
-	ExpiresAt  pgtype.Timestamptz
+	SessionID int64
+	OldEmail  string
+	NewEmail  string
+	SentAt    pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	LinkHash  []byte
 }
 
 type EmailVerification struct {

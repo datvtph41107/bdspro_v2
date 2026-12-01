@@ -43,15 +43,17 @@ func TestBrowserAuthGate(t *testing.T) {
 	if _,err := os.Stat(filepath.Join(dist,"index.html")); err != nil { t.Fatal("missing frontend production build") }
 	const emailA = "browser-a@example.invalid"
 	const emailB = "browser-b@example.invalid"
+	const changedEmail = "browser-b-updated@example.invalid"
 	const password = "Synthetic browser password 01!"
 	hash,err:=hashPassword(password)
 	if err != nil { t.Fatal("fixture password generation") }
 	for _,email:=range []string{emailA,emailB} {
 		if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$2,$3,statement_timestamp())",email,email,hash); err!=nil { t.Fatal("browser fixture creation failed") }
 	}
+	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail)
 	a,err:=newAuth(pool,config{
 		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
-		SMTP:smtpConfig{TLSMode:"test-disabled",Timeout:time.Second},
+		SMTP:smtp,
 	})
 	if err != nil { t.Fatal("initialize browser lab") }
 	router:=newRouter(a,readyHandler(pool,2*time.Second))
@@ -81,6 +83,7 @@ func TestBrowserAuthGate(t *testing.T) {
 	defer server.Close()
 	a.frontendURL=server.URL
 	other:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/__gate/mailbox" { mailbox.serveLink(w,r,server.URL);return }
 		w.Header().Set("Content-Type","text/html; charset=utf-8")
 		_,_=w.Write([]byte("<!doctype html><title>Untrusted lab origin</title>"))
 	}))
@@ -100,5 +103,7 @@ func TestBrowserAuthGate(t *testing.T) {
 		if strings.HasPrefix(line,"PASS: browser ") || strings.HasPrefix(line,"FAIL: browser ") { t.Log(line) }
 	}
 	if err!=nil { t.Fatal("browser integration gate failed; see safe stage diagnostics") }
-	t.Log("Chromium HTTPS loopback browser acceptance completed; SMTP and live Google not exercised")
+	if !mailbox.receivedAlerts(emailB,changedEmail) { t.Fatal("email change alerts missing from disposable mailbox") }
+	t.Log("PASS: browser actual SMTP submission and old/new mailbox security alerts")
+	t.Log("Chromium HTTPS loopback browser acceptance completed; external SMTP and live Google not exercised")
 }

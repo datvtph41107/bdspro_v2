@@ -21,7 +21,7 @@ func (q *Queries) DeleteUserEmailChangeRequests(ctx context.Context, userID int6
 }
 
 const getEmailChangeRequest = `-- name: GetEmailChangeRequest :one
-SELECT session_id, old_email, new_email, old_code_mac, new_code_mac, attempts, sent_at, expires_at FROM email_change_requests WHERE session_id = $1
+SELECT session_id, old_email, new_email, sent_at, expires_at, link_hash FROM email_change_requests WHERE session_id = $1
 `
 
 func (q *Queries) GetEmailChangeRequest(ctx context.Context, sessionID int64) (EmailChangeRequest, error) {
@@ -31,22 +31,11 @@ func (q *Queries) GetEmailChangeRequest(ctx context.Context, sessionID int64) (E
 		&i.SessionID,
 		&i.OldEmail,
 		&i.NewEmail,
-		&i.OldCodeMac,
-		&i.NewCodeMac,
-		&i.Attempts,
 		&i.SentAt,
 		&i.ExpiresAt,
+		&i.LinkHash,
 	)
 	return i, err
-}
-
-const incrementEmailChangeAttempts = `-- name: IncrementEmailChangeAttempts :exec
-UPDATE email_change_requests SET attempts = attempts + 1 WHERE session_id = $1 AND attempts < 5
-`
-
-func (q *Queries) IncrementEmailChangeAttempts(ctx context.Context, sessionID int64) error {
-	_, err := q.db.Exec(ctx, incrementEmailChangeAttempts, sessionID)
-	return err
 }
 
 const updateUserEmail = `-- name: UpdateUserEmail :execrows
@@ -71,20 +60,19 @@ func (q *Queries) UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams
 }
 
 const upsertEmailChangeRequest = `-- name: UpsertEmailChangeRequest :exec
-INSERT INTO email_change_requests (session_id, old_email, new_email, old_code_mac, new_code_mac, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO email_change_requests (session_id, old_email, new_email, link_hash, expires_at)
+VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (session_id) DO UPDATE SET old_email = EXCLUDED.old_email, new_email = EXCLUDED.new_email,
-    old_code_mac = EXCLUDED.old_code_mac, new_code_mac = EXCLUDED.new_code_mac,
-    expires_at = EXCLUDED.expires_at, attempts = 0, sent_at = statement_timestamp()
+    link_hash = EXCLUDED.link_hash,
+    expires_at = EXCLUDED.expires_at, sent_at = statement_timestamp()
 `
 
 type UpsertEmailChangeRequestParams struct {
-	SessionID  int64
-	OldEmail   string
-	NewEmail   string
-	OldCodeMac []byte
-	NewCodeMac []byte
-	ExpiresAt  pgtype.Timestamptz
+	SessionID int64
+	OldEmail  string
+	NewEmail  string
+	LinkHash  []byte
+	ExpiresAt pgtype.Timestamptz
 }
 
 func (q *Queries) UpsertEmailChangeRequest(ctx context.Context, arg UpsertEmailChangeRequestParams) error {
@@ -92,8 +80,7 @@ func (q *Queries) UpsertEmailChangeRequest(ctx context.Context, arg UpsertEmailC
 		arg.SessionID,
 		arg.OldEmail,
 		arg.NewEmail,
-		arg.OldCodeMac,
-		arg.NewCodeMac,
+		arg.LinkHash,
 		arg.ExpiresAt,
 	)
 	return err

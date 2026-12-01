@@ -280,8 +280,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("me/email/change/verify",tokenA,map[string]string{"newEmail":changedEmail,"linkToken":oldLink}),400,"invalid_or_expired_email_change_link")
 	link,err:=newToken()
 	if err!=nil {t.Fatal("link fixture")}
-	linkHash,_:=tokenHash(link)
-	exec("UPDATE email_change_requests SET link_hash=$1 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2)",linkHash,hashA)
+	emailChangeLinkHash,_:=tokenHash(link)
+	exec("UPDATE email_change_requests SET link_hash=$1 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2)",emailChangeLinkHash,hashA)
 	verifyBody:=map[string]string{"newEmail":changedEmail,"linkToken":link}
 	gateExpect(t,post("me/email/change/verify",tokenB,verifyBody),400,"invalid_or_expired_email_change_link")
 	gateExpect(t,post("me/email/change/verify",googleToken,verifyBody),400,"invalid_or_expired_email_change_link")
