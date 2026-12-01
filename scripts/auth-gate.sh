@@ -43,7 +43,20 @@ migrate -version
 node --version
 npm --version
 echo "== SQLC generation and Go compilation =="
+if [[ "$(sqlc version)" != v1.31.1 ]]; then
+    echo "BLOCKED: expected sqlc v1.31.1 for reproducible bindings" >&2
+    exit 1
+fi
+# Regenerate into an empty output directory inside the archived snapshot.
+# Comparing directories catches changed, missing and stale extra files.
+mv db/sqlc "$lab/sqlc-committed"
 sqlc generate
+if ! diff -qr "$lab/sqlc-committed" db/sqlc; then
+    echo "FAIL: committed SQLC bindings differ from generator output; run sqlc generate with v1.31.1 and review the diff" >&2
+    exit 1
+fi
+rm -rf -- "$lab/sqlc-committed"
+echo "PASS: committed SQLC bindings match clean generator output"
 go build ./...
 go vet ./...
 echo "== Frontend =="
