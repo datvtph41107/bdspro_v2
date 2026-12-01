@@ -32,6 +32,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check shell syntax before installing tools
+        shell: bash
+        run: bash -n scripts/auth-gate.sh
+
       - name: Set up Go from go.mod
         uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
         with:
@@ -42,6 +46,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22.16.0'
+
+      - name: Check browser test syntax
+        run: node --check frontend/browser-gate.mjs
 
       - name: Install versioned verification tools
         shell: bash

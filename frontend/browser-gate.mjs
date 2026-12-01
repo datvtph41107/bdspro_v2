@@ -18,11 +18,17 @@ let browser;
 const pass=name=>console.log('PASS: browser '+name);
 const heading=(p,name)=>p.getByRole('heading',{name,exact:true});
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
-const accountEmail=p=>p.locator('dd').allTextContents();
 async function account(p,email) {
   await heading(p,'Account').waitFor();
-  await p.locator('dd').filter({hasText:email}).waitFor();
-  assert.ok((await accountEmail(p)).includes(email),'account identity mismatch');
+  // Display name and email can be identical. Select by field, not by value.
+  const field=p.locator('dt').filter({hasText:/^Email$/}).locator('xpath=following-sibling::dd[1]');
+  await field.waitFor();
+  assert.equal(await field.textContent(),email,'account identity mismatch');
+}
+async function focus(p) {
+  await p.bringToFront();
+  await p.waitForFunction(()=>document.visibilityState==='visible');
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
 }
 async function select(p,email) {
   await heading(p,'Continue using BDSPro').waitFor();
@@ -109,19 +115,20 @@ try {
 
   stage='network failure is not logout';
   await a.route('**/api/v1/auth/session',route=>route.abort());
-  await a.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await focus(a);
   await a.getByText('Cannot verify session right now.',{exact:false}).waitFor();
   await account(a,emailA);
   await a.unroute('**/api/v1/auth/session');
-  await a.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await focus(a);
   await a.getByText('Cannot verify session right now.',{exact:false}).waitFor({state:'hidden'});
   pass(stage);
 
   stage='logout propagates to same-session tab only';
   const mirror=await context.newPage();await mirror.goto(origin);await select(mirror,emailA);
+  await a.bringToFront();
   await button(a,'Đăng xuất').click();
   await heading(a,'Continue using BDSPro').waitFor();
-  await mirror.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await focus(mirror);
   await mirror.getByRole('alertdialog').waitFor();
   assert.equal((await status(b,idA)).code,401);
   assert.equal((await status(b,idB)).code,200);
@@ -130,12 +137,13 @@ try {
   pass(stage);
 
   stage='idle expiry requires new authentication';
+  await b.bringToFront();
   const expired=await b.evaluate(async id=>{
     const r=await fetch('/__gate/expire',{method:'POST',headers:{'X-BDSPro-Session':id}});
     return r.status;
   },idB);
   assert.equal(expired,204);
-  await b.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await focus(b);
   await b.getByRole('alertdialog').waitFor();
   assert.equal((await status(b,idB)).code,401);
   await b.getByRole('alertdialog').getByRole('button',{name:'Sign In',exact:true}).click();
