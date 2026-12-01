@@ -13,6 +13,12 @@ import (
 // lock used by lifecycle mutations. This is a status snapshot, not a proof
 // authorizing an account change. No secret, generation or hash leaves here.
 func (a *authService) mfaStatus(w http.ResponseWriter, r *http.Request) {
+	a.writeMFAStatus(w, r, false)
+}
+
+// Capability is selected by the server's registered routes, not by client
+// headers, user input or the presence of an encryption key.
+func (a *authService) writeMFAStatus(w http.ResponseWriter, r *http.Request, enrollmentAvailable bool) {
 	hash, ok := bearerHash(r)
 	if !ok {
 		writeStatus(w, http.StatusUnauthorized, "invalid_session")
@@ -22,6 +28,7 @@ func (a *authService) mfaStatus(w http.ResponseWriter, r *http.Request) {
 		Enabled                bool  `json:"enabled"`
 		PasswordConfigured     bool  `json:"passwordConfigured"`
 		RecoveryCodesRemaining int64 `json:"recoveryCodesRemaining"`
+		EnrollmentAvailable bool `json:"enrollmentAvailable,omitempty"`
 	}
 	active, err := a.sessionTx(r, hash, func(ctx context.Context, q *db.Queries, s db.Session) error {
 		user, err := q.GetUserByID(ctx, s.UserID)
@@ -31,6 +38,7 @@ func (a *authService) mfaStatus(w http.ResponseWriter, r *http.Request) {
 		response.PasswordConfigured = user.PasswordHash.Valid
 		credential, err := q.GetUserTOTPCredential(ctx, user.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
+			response.EnrollmentAvailable = enrollmentAvailable && response.PasswordConfigured && len(a.totpKey.Key)==32 && a.totpKey.ID!=0
 			return nil
 		}
 		if err != nil {

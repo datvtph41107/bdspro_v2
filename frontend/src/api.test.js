@@ -72,3 +72,25 @@ test('MFA status reads only the selected authenticated session', async () => {
     assert.deepEqual(await auth.mfaStatus('42'), { enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 });
   } finally { globalThis.fetch = original; }
 });
+
+test('enrollment mutations use only the selected authenticated session', async () => {
+  const original = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (path, options) => {
+    calls.push({path, options});
+    return {ok:true,json:async()=>({status:'fixture'})};
+  };
+  try {
+    const body = {generation:'fixture',code:'123456'};
+    await auth.startMFAEnrollment({currentPassword:'fixture'},'42');
+    await auth.confirmMFAEnrollment(body,'42');
+    await auth.cancelMFAEnrollment({generation:'fixture'},'42');
+    assert.deepEqual(calls.map(c=>c.path), ['start','confirm','cancel'].map(name=>'/api/v1/me/mfa/enroll/'+name));
+    for (const {options} of calls) {
+      assert.equal(options.method,'POST');
+      assert.equal(options.headers['X-BDSPro-Session'],'42');
+      assert.equal(options.headers['X-BDSPro-Transport'],undefined);
+      assert.equal(options.cache,'no-store');
+    }
+  } finally {globalThis.fetch=original;}
+});

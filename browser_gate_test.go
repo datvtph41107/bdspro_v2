@@ -49,7 +49,8 @@ func TestBrowserAuthGate(t *testing.T) {
 	const password = "Synthetic browser password 01!"
 	hash,err:=hashPassword(password)
 	if err != nil { t.Fatal("fixture password generation") }
-	for _,email:=range []string{emailA,emailB} {
+	const enrollmentEmail = "browser-enrollment@example.invalid"
+	for _,email:=range []string{emailA,emailB,enrollmentEmail} {
 		if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$2,$3,statement_timestamp())",email,email,hash); err!=nil { t.Fatal("browser fixture creation failed") }
 	}
 	const mfaEmail = "browser-mfa@example.invalid"
@@ -64,13 +65,21 @@ func TestBrowserAuthGate(t *testing.T) {
 	recoveryHash,valid:=recoveryCodeHash("AAAAAAAAAAAAAAAAAAAAAAAAAA")
 	if !valid { t.Fatal("invalid synthetic recovery fixture") }
 	if _,err:=pool.Exec(ctx,"INSERT INTO totp_recovery_codes(generation,code_hash) VALUES ($1,$2)",generation,recoveryHash[:]);err!=nil { t.Fatal("insert browser recovery fixture") }
-	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail,mfaEmail)
+	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail,mfaEmail,enrollmentEmail)
 	a,err:=newAuth(pool,config{
 		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
 		SMTP:smtp,TOTPKey:key,
 	})
 	if err != nil { t.Fatal("initialize browser lab") }
 	router:=newRouter(a,readyHandler(pool,2*time.Second))
+	// Only this disposable test mux exposes enrollment. The application
+	// newRouter still has no lifecycle mutation routes.
+	enrollmentMux:=http.NewServeMux()
+	enrollmentMux.HandleFunc("GET /api/v1/me/mfa",func(w http.ResponseWriter,r *http.Request){ a.writeMFAStatus(w,r,true) })
+	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/start",a.startTOTPEnrollment)
+	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/confirm",a.confirmTOTPEnrollment)
+	enrollmentMux.HandleFunc("POST /api/v1/me/mfa/enroll/cancel",a.cancelTOTPEnrollment)
+	enrollmentRouter:=a.sessionTransport(enrollmentMux)
 	files:=http.FileServer(http.Dir(dist))
 	server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
 		if r.URL.Path=="/__gate/google-login" {
@@ -100,6 +109,9 @@ func TestBrowserAuthGate(t *testing.T) {
 				AND revoked_at IS NULL`,id,emailA,emailB)
 			if err!=nil || tag.RowsAffected()!=1 { w.WriteHeader(http.StatusConflict);return }
 			w.WriteHeader(http.StatusNoContent);return
+		}
+		if r.URL.Path=="/api/v1/me/mfa" || strings.HasPrefix(r.URL.Path,"/api/v1/me/mfa/enroll/") {
+			enrollmentRouter.ServeHTTP(w,r);return
 		}
 		if strings.HasPrefix(r.URL.Path,"/api/") || r.URL.Path=="/health" || r.URL.Path=="/ready" {
 			router.ServeHTTP(w,r);return

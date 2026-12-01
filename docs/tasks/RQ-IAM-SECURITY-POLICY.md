@@ -194,3 +194,7 @@ Disable accepted by run 46652017589. Frontend transient login challenge, authent
 ## SEC-05.5e.2 candidate
 
 Frontend MFA recovery login accepted by run 46652994994. Authenticated read-only MFA status endpoint and settings UI candidate; canonical credential existence and remaining recovery count, no secrets or mutation routes. Full gate pending. 18/34 PASS.
+
+## SEC-05.5e.3 candidate
+
+MFA settings accepted in run 46653714837. Manual authenticator setup UI, one-time recovery display and test-only enrollment capability candidate; public lifecycle routes remain closed. QR/download/management and full gate pending. 18/34 PASS.

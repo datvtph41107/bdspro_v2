@@ -117,3 +117,7 @@ Disable private backend gate PASS in run 46652017589. Frontend MFA login CODE: p
 ## SEC-05.5e.2 checkpoint
 
 Frontend MFA recovery sign-in PASS in run 46652994994 (Chromium 5.11s). MFA status endpoint and settings UI CODE; tests authored, candidate gate pending. Top-level MFA requirements remain CODE pending complete lifecycle UI and operational acceptance; 18/34 PASS.
+
+## SEC-05.5e.3 checkpoint
+
+SEC-05.5e.2 status PASS in run 46653714837. Manual setup, confirm/cancel, recovery display and disposable browser lab capability CODE, CI pending. QR and remaining lifecycle client/operational acceptance pending. Overall 18/34 PASS.

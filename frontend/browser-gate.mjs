@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import { chromium } from 'playwright';
 
 const origin=process.env.BDS_BROWSER_ORIGIN;
@@ -442,6 +443,92 @@ try {
     await account(m,mfaEmail);
     pass(stage);
   } finally { await mfaContext.close(); }
+
+  stage='authenticator enrollment via real browser and HTTP';
+  const setupContext=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await setupContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    const s=await setupContext.newPage();
+    const setupEmail='browser-enrollment@example.invalid';
+    await s.goto(origin);
+    await heading(s,'Sign in to BDSPro').waitFor();
+    await s.locator('input[name=email]').fill(setupEmail);
+    await s.locator('input[type=password]').fill(password);
+    await button(s,'Sign In').click();
+    await s.getByLabel('What is your name?').fill(setupEmail);
+    await s.locator('input[name=profile-username]').fill('browser_enrollment');
+    await s.getByRole('radio',{name:'Real estate broker'}).check();
+    await button(s,'Continue').click();
+    await account(s,setupEmail);
+    const statusResponse=s.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa');
+    await button(s,'Two-factor authentication').click();
+    assert.deepEqual(await (await statusResponse).json(),{enabled:false,passwordConfigured:true,recoveryCodesRemaining:0,enrollmentAvailable:true});
+    await button(s,'Set up authenticator').click();
+    await heading(s,'Set up authenticator').waitFor();
+    const startSetup=async(value,expected)=>{
+      await s.getByLabel('Current password',{exact:true}).fill(value);
+      const response=s.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa/enroll/start');
+      await button(s,'Continue to setup').click();
+      const result=await response;
+      assert.equal(result.status(),expected);
+      return result.json();
+    };
+    await startSetup('wrong',401);
+    await s.getByRole('alert').waitFor();
+    const canceled=await startSetup(password,200);
+    await s.getByLabel('Setup key',{exact:true}).waitFor();
+    const cancelResponse=s.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa/enroll/cancel');
+    await button(s,'Cancel setup').click();
+    assert.equal((await cancelResponse).status(),200);
+    await heading(s,'Two-factor authentication settings').waitFor();
+    await button(s,'Set up authenticator').click();
+    const pending=await startSetup(password,200);
+    assert.notEqual(pending.generation,canceled.generation);
+    const uri=new URL(pending.provisioningURI);
+    const secret=uri.searchParams.get('secret');
+    assert.equal(await s.getByLabel('Setup key',{exact:true}).inputValue(),secret);
+    assert.ok(await s.evaluate(secrets=>![localStorage,sessionStorage].some(store=>Object.keys(store).some(k=>secrets.some(v=>(store.getItem(k)||'').includes(v)))),[secret,pending.generation,pending.provisioningURI,password]));
+    assert.equal(new URL(s.url()).hash,'');
+    // Independent Node HMAC implementation, not a backend code oracle.
+    const bits=[...secret].map(ch=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch).toString(2).padStart(5,'0')).join('');
+    const seed=Buffer.from(bits.match(/.{8}/g).map(v=>parseInt(v,2)));
+    const otp=step=>{
+      const counter=Buffer.alloc(8);counter.writeBigUInt64BE(BigInt(step));
+      const sum=createHmac('sha1',seed).update(counter).digest();
+      return String((sum.readUInt32BE(sum[sum.length-1]&15)&0x7fffffff)%1000000).padStart(6,'0');
+    };
+    const step=Math.floor(Date.now()/30000);
+    const disallowed=new Set([-2,-1,0,1,2].map(delta=>otp(step+delta)));
+    let wrong=0;while(disallowed.has(String(wrong).padStart(6,'0')))wrong++;
+    const confirmSetup=async(value,expected)=>{
+      await s.getByLabel('Authenticator code',{exact:true}).fill(value);
+      const response=s.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa/enroll/confirm');
+      await button(s,'Enable two-factor authentication').click();
+      const result=await response;assert.equal(result.status(),expected);return result.json();
+    };
+    await confirmSetup(String(wrong).padStart(6,'0'),401);
+    await s.getByRole('alert').waitFor();
+    const result=await confirmSetup(otp(Math.floor(Date.now()/30000)),200);
+    assert.equal(result.status,'mfa_enabled');
+    assert.equal(result.recoveryCodes.length,10);
+    await heading(s,'Save your recovery codes').waitFor();
+    assert.deepEqual(await s.getByRole('list',{name:'Recovery codes'}).locator('li').allTextContents(),result.recoveryCodes);
+    assert.equal(await s.getByLabel('Setup key',{exact:true}).count(),0);
+    assert.ok(await s.evaluate(secrets=>![localStorage,sessionStorage].some(store=>Object.keys(store).some(k=>secrets.some(v=>(store.getItem(k)||'').includes(v)))),[secret,...result.recoveryCodes]));
+    assert.equal(await button(s,'Done').isEnabled(),false);
+    await s.getByLabel('I have saved my recovery codes').check();
+    await button(s,'Done').click();
+    await heading(s,'Two-factor authentication settings').waitFor();
+    await s.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
+    assert.equal(await s.locator('dt').filter({hasText:/^Unused recovery codes$/}).locator('xpath=following-sibling::dd[1]').textContent(),'10');
+    assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
+    await s.reload();
+    await account(s,setupEmail);
+    await button(s,'Two-factor authentication').click();
+    await s.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
+    assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
+    pass(stage);
+  } finally {await setupContext.close();}
 } catch {
   // Avoid printing Playwright call logs, response bodies, cookie values or passwords.
   console.error('FAIL: browser '+stage);

@@ -1,8 +1,7 @@
 import React from 'react';
 
-// Read-only in this build. Enrollment and credential mutation routes remain
-// private until key lifecycle and complete client acceptance.
-export default function MFASettings({ status, busy, refresh, back }) {
+// Only the server-advertised enrollment capability exposes setup controls.
+export default function MFASettings({ status, busy, refresh, back, enroll }) {
   return <div className="stack">
     {status === null ? <p>MFA status is not loaded. Select Refresh to retry.</p> : <>
       <div className="session-row">
@@ -15,7 +14,10 @@ export default function MFASettings({ status, busy, refresh, back }) {
         {status.recoveryCodesRemaining === 0 && <p className="notice">No unused recovery codes remain. Keep access to your authenticator.</p>}
       </>}
       {!status.passwordConfigured && <p>Set a BDSPro password before configuring two-factor authentication.</p>}
-      <small>Authenticator setup, recovery code regeneration and disabling MFA are not available in this build yet.</small>
+      {status.enrollmentAvailable === true && !status.enabled && status.passwordConfigured
+        ? <button type="button" disabled={busy} onClick={enroll}>Set up authenticator</button>
+        : !status.enabled && status.passwordConfigured && <small>Authenticator setup is not available in this build yet.</small>}
+      <small>Recovery code regeneration and disabling MFA are not available in this build yet.</small>
     </>}
     <button type="button" className="secondary" disabled={busy} onClick={refresh}>Refresh</button>
     <button type="button" className="link" disabled={busy} onClick={back}>Back to account</button>
