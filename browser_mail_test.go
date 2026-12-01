@@ -22,7 +22,7 @@ import (
 // It accepts only exact synthetic recipients; it never relays mail.
 type browserMailbox struct {
 	mu sync.Mutex
-	link string
+	links map[string]string
 	alerts map[string]int
 	allowed map[string]bool
 }
@@ -31,7 +31,7 @@ func startBrowserMailbox(t *testing.T, recipients ...string) (*browserMailbox,sm
 	t.Helper()
 	listener,err:=net.Listen("tcp","127.0.0.1:0")
 	if err!=nil { t.Fatal("start disposable SMTP sink") }
-	box:=&browserMailbox{alerts:make(map[string]int),allowed:make(map[string]bool)}
+	box:=&browserMailbox{links:make(map[string]string),alerts:make(map[string]int),allowed:make(map[string]bool)}
 	for _,address:=range recipients { box.allowed[address]=true }
 	done:=make(chan struct{})
 	go func(){
@@ -96,7 +96,9 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 	subject,err:=new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
 	if err!=nil { return false }
 	switch subject {
-	case "BDSPro - Verify your new email":
+	case "BDSPro - Verify your new email", "BDSPro - Confirm your current email":
+		path:="/auth/email/change/verify"
+		if subject=="BDSPro - Confirm your current email" { path="/auth/email/change/authorize" }
 		kind,params,err:=mime.ParseMediaType(msg.Header.Get("Content-Type"))
 		if err!=nil || kind!="multipart/alternative" { return false }
 		reader:=multipart.NewReader(msg.Body,params["boundary"])
@@ -117,13 +119,15 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 		for _,line:=range strings.Split(plain,"\n") {
 			link:=strings.TrimSpace(line)
 			u,err:=url.Parse(link)
-			if err!=nil || u.Scheme!="https" || u.Hostname()!="127.0.0.1" || u.Path!="/auth/email/change/verify" { continue }
+			if err!=nil || u.Scheme!="https" || u.Hostname()!="127.0.0.1" || u.Path!=path { continue }
 			values,err:=url.ParseQuery(u.Fragment)
-			if err!=nil || values.Get("email")!=recipient || !validSessionSelector(values.Get("session")) { return false }
+			if err!=nil || !validSessionSelector(values.Get("session")) { return false }
+			if path=="/auth/email/change/verify" && values.Get("email")!=recipient { return false }
+			if path=="/auth/email/change/authorize" && values.Get("email")!="" { return false }
 			if _,ok:=tokenHash(values.Get("token"));!ok { return false }
 			if !strings.Contains(bodyHTML,html.EscapeString(link)) { return false }
 			b.mu.Lock()
-			b.link=link
+			b.links[recipient+"|"+path]=link
 			b.mu.Unlock()
 			return true
 		}
@@ -142,16 +146,21 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 
 // Test-only mailbox page on the separate local HTTPS origin.
 func (b *browserMailbox) serveLink(w http.ResponseWriter,r *http.Request,origin string) {
+	recipient:=r.URL.Query().Get("recipient")
+	path,label:="/auth/email/change/verify","Verify Email"
+	if r.URL.Query().Get("kind")=="authorize" {
+		path,label="/auth/email/change/authorize","Continue email change"
+	}
 	b.mu.Lock()
-	link:=b.link
+	link:=b.links[recipient+"|"+path]
 	b.mu.Unlock()
-	if r.Method!=http.MethodGet || !strings.HasPrefix(link,origin+"/auth/email/change/verify#") {
+	if r.Method!=http.MethodGet || !b.allowed[recipient] || !strings.HasPrefix(link,origin+path+"#") {
 		w.WriteHeader(http.StatusNotFound); return
 	}
 	w.Header().Set("Content-Type","text/html; charset=utf-8")
 	w.Header().Set("Cache-Control","no-store")
 	w.Header().Set("Referrer-Policy","no-referrer")
-	_,_=fmt.Fprintf(w,"<!doctype html><title>Disposable mailbox</title><a href=\"%s\">Verify Email</a>",html.EscapeString(link))
+	_,_=fmt.Fprintf(w,"<!doctype html><title>Disposable mailbox</title><a href=\"%s\">%s</a>",html.EscapeString(link),html.EscapeString(label))
 }
 
 func (b *browserMailbox) receivedAlerts(oldEmail,newEmail string) bool {

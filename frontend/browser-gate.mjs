@@ -12,6 +12,8 @@ assert.notEqual(origin,otherOrigin);
 const emailA='browser-a@example.invalid';
 const emailB='browser-b@example.invalid';
 const changedEmail='browser-b-updated@example.invalid';
+const googleEmail='bdspro-browser-gate-google-only@gmail.com';
+const googleChangedEmail='browser-google-updated@example.invalid';
 const password='Synthetic browser password 01!';
 const prefix='__Host-bdspro-session-';
 let stage='startup';
@@ -178,7 +180,7 @@ try {
   assert.ok(!('linkToken' in sentBody) && !('token' in sentBody),'link token in request response');
   await heading(b,'Check your new email').waitFor();
   const mailbox=await context.newPage();
-  await mailbox.goto(otherOrigin+'/__gate/mailbox');
+  await mailbox.goto(otherOrigin+'/__gate/mailbox?recipient='+encodeURIComponent(changedEmail));
   const href=await mailbox.getByRole('link',{name:'Verify Email'}).getAttribute('href');
   const target=new URL(href);
   const proof=new URLSearchParams(target.hash.slice(1)).get('token');
@@ -232,6 +234,125 @@ try {
   assert.equal(updated.user.email,changedEmail);
   assert.notEqual(updated.session.id,newId);
   await account(mailbox,changedEmail);
+  pass(stage);
+
+  stage='password account cannot use current mailbox instead of password';
+  const blockedMailbox=await mailbox.evaluate(async id=>{
+    const r=await fetch('/api/v1/me/email/change/reauth',{method:'POST',headers:{'X-BDSPro-Session':id}});
+    return {code:r.status,status:(await r.json()).status};
+  },updated.session.id);
+  assert.deepEqual(blockedMailbox,{code:409,status:'mailbox_reauth_unavailable'});
+  pass(stage);
+
+  // Synthetic provider assertion supplied by the test-only harness. The
+  // production loginGoogle and cookie middleware issue actual credentials.
+  // Seed only the public registry metadata (not the cookie or token).
+  // This deliberately does not exercise external Google OAuth exchange.
+  async function googleFixture(page) {
+    const data=await page.evaluate(async ()=>{
+      const r=await fetch('/__gate/google-login',{method:'POST',headers:{'X-BDSPro-Transport':'cookie'}});
+      if(!r.ok) return {code:r.status};
+      const d=await r.json();
+      const record={id:d.session.id,createdAt:d.session.createdAt,mode:d.session.mode,
+        user:{id:d.user.id,email:d.user.email,displayName:d.user.displayName}};
+      localStorage.setItem('bdspro.local.session.v3.'+record.id,JSON.stringify(record));
+      return {code:r.status,transport:d.transport,hasToken:'accessToken' in d,user:d.user,session:d.session};
+    });
+    assert.equal(data.code,200);
+    assert.equal(data.transport,'cookie');
+    assert.equal(data.hasToken,false);
+    assert.equal(data.user.hasPassword,false);
+    return data;
+  }
+  stage='Google-only fixture session and onboarding';
+  const g=await context.newPage();
+  await g.goto(origin);
+  const google=await googleFixture(g);
+  assert.equal(google.user.email,googleEmail);
+  const gid=google.session.id;
+  assert.ok((await context.cookies(origin)).some(c=>c.name===prefix+gid && c.httpOnly && c.secure));
+  await g.reload();
+  await heading(g,'Continue using BDSPro').waitFor();
+  await g.locator('.remembered-row').filter({hasText:googleEmail}).getByRole('button',{name:/Continue session/}).click();
+  await g.getByLabel('What is your name?').fill('Browser Google only');
+  await g.locator('input[name=profile-username]').fill('browser_google');
+  await g.getByRole('radio',{name:'Real estate broker'}).check();
+  await button(g,'Continue').click();
+  await account(g,googleEmail);
+  pass(stage);
+
+  stage='Google-only current mailbox authorization';
+  await button(g,'Update Email Address').click();
+  await heading(g,'Confirm your current email').waitFor();
+  assert.equal(await g.locator('input[type=password]').count(),0);
+  const authorization=g.waitForResponse(r=>r.url()===origin+'/api/v1/me/email/change/reauth' && r.request().method()==='POST');
+  await button(g,'Send security link').click();
+  const authorized=await authorization;
+  assert.equal(authorized.status(),202);
+  const authorizationBody=await authorized.json();
+  assert.equal(authorizationBody.status,'current_email_verification_required');
+  assert.ok(authorizationBody.expiresIn>0 && authorizationBody.expiresIn<=300);
+  assert.ok(!('reauthToken' in authorizationBody) && !('token' in authorizationBody));
+  await heading(g,'Check your current email').waitFor();
+  const currentMailbox=await context.newPage();
+  await currentMailbox.goto(otherOrigin+'/__gate/mailbox?kind=authorize&recipient='+encodeURIComponent(googleEmail));
+  const currentHref=await currentMailbox.getByRole('link',{name:'Continue email change'}).getAttribute('href');
+  const currentTarget=new URL(currentHref);
+  assert.equal(currentTarget.origin,origin);
+  const currentParams=new URLSearchParams(currentTarget.hash.slice(1));
+  const currentProof=currentParams.get('token');
+  assert.ok(currentProof);
+  assert.equal(currentParams.get('session'),gid);
+  const strangerContext=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await strangerContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    const stranger=await strangerContext.newPage();
+    await stranger.goto(currentHref);
+    await heading(stranger,'Enter your new email').waitFor();
+    assert.equal(await button(stranger,'Send verification link').isEnabled(),false);
+  } finally { await strangerContext.close(); }
+  await currentMailbox.getByRole('link',{name:'Continue email change'}).click();
+  await heading(currentMailbox,'Enter your new email').waitFor();
+  assert.equal(new URL(currentMailbox.url()).hash,'');
+  assert.ok(await currentMailbox.evaluate(secret=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>(s.getItem(k)||'').includes(secret))),currentProof),'current mailbox proof in storage');
+  await currentMailbox.getByLabel('New email',{exact:true}).fill(googleChangedEmail);
+  const requestedGoogle=currentMailbox.waitForResponse(r=>r.url()===origin+'/api/v1/me/email/change/request' && r.request().method()==='POST');
+  await button(currentMailbox,'Send verification link').click();
+  assert.equal((await requestedGoogle).status(),202);
+  await heading(currentMailbox,'Check your new email').waitFor();
+  const unchangedGoogle=await g.evaluate(async id=>(await (await fetch('/api/v1/me',{headers:{'X-BDSPro-Session':id}})).json()).email,gid);
+  assert.equal(unchangedGoogle,googleEmail);
+  pass(stage);
+
+  stage='Google-only new mailbox verification and identity preservation';
+  const nextMailbox=await context.newPage();
+  await nextMailbox.goto(otherOrigin+'/__gate/mailbox?recipient='+encodeURIComponent(googleChangedEmail));
+  const nextHref=await nextMailbox.getByRole('link',{name:'Verify Email'}).getAttribute('href');
+  const nextTarget=new URL(nextHref);
+  assert.equal(nextTarget.origin,origin);
+  const nextParams=new URLSearchParams(nextTarget.hash.slice(1));
+  assert.equal(nextParams.get('session'),gid);
+  assert.equal(nextParams.get('email'),googleChangedEmail);
+  assert.ok(nextParams.get('token') && nextParams.get('token')!==currentProof);
+  await nextMailbox.getByRole('link',{name:'Verify Email'}).click();
+  await heading(nextMailbox,'Confirm your new email').waitFor();
+  assert.equal(new URL(nextMailbox.url()).hash,'');
+  assert.equal((await status(g,gid)).code,200);
+  const googleVerified=nextMailbox.waitForResponse(r=>r.url()===origin+'/api/v1/me/email/change/verify' && r.request().method()==='POST');
+  await button(nextMailbox,'Confirm and update email').click();
+  assert.equal((await googleVerified).status(),200);
+  await heading(nextMailbox,'Your email address has been updated!').waitFor();
+  assert.equal((await status(g,gid)).code,401);
+  assert.equal((await status(mailbox,updated.session.id)).code,200);
+  assert.ok(!(await context.cookies(origin)).some(c=>c.name===prefix+gid));
+  const googleFresh=await googleFixture(nextMailbox);
+  assert.equal(googleFresh.user.id,google.user.id);
+  assert.equal(googleFresh.user.email,googleChangedEmail);
+  assert.equal(googleFresh.user.username,'browser_google');
+  assert.notEqual(googleFresh.session.id,gid);
+  await nextMailbox.goto(origin);
+  await select(nextMailbox,googleChangedEmail);
+  assert.equal((await status(nextMailbox,googleFresh.session.id)).code,200);
   pass(stage);
   await context.close();
 } catch {

@@ -44,13 +44,15 @@ func TestBrowserAuthGate(t *testing.T) {
 	const emailA = "browser-a@example.invalid"
 	const emailB = "browser-b@example.invalid"
 	const changedEmail = "browser-b-updated@example.invalid"
+	const googleEmail = "bdspro-browser-gate-google-only@gmail.com"
+	const googleChangedEmail = "browser-google-updated@example.invalid"
 	const password = "Synthetic browser password 01!"
 	hash,err:=hashPassword(password)
 	if err != nil { t.Fatal("fixture password generation") }
 	for _,email:=range []string{emailA,emailB} {
 		if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$2,$3,statement_timestamp())",email,email,hash); err!=nil { t.Fatal("browser fixture creation failed") }
 	}
-	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail)
+	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail)
 	a,err:=newAuth(pool,config{
 		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
 		SMTP:smtp,
@@ -59,6 +61,20 @@ func TestBrowserAuthGate(t *testing.T) {
 	router:=newRouter(a,readyHandler(pool,2*time.Second))
 	files:=http.FileServer(http.Dir(dist))
 	server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+		if r.URL.Path=="/__gate/google-login" {
+			// Fixed synthetic provider profile, test binary only. Reuse the
+			// actual cookie transport and Google identity transaction.
+			if r.Method!=http.MethodPost || r.Header.Get("Origin")!=a.frontendURL ||
+				r.Header.Get(sessionTransportHeader)!="cookie" {
+				w.WriteHeader(http.StatusForbidden);return
+			}
+			req:=r.Clone(r.Context())
+			req.URL.Path="/api/v1/auth/google/complete"
+			a.sessionTransport(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+				a.loginGoogle(w,r,googleProfile{Sub:"browser-gate-google-only-subject",Email:googleEmail,EmailVerified:true,Name:"Browser Google only"},false)
+			})).ServeHTTP(w,req)
+			return
+		}
 		if r.URL.Path=="/__gate/expire" {
 			// Test-only deterministic idle expiry. No production route or
 			// arbitrary fixture mutation; restricted to browser A/B users.
@@ -103,7 +119,7 @@ func TestBrowserAuthGate(t *testing.T) {
 		if strings.HasPrefix(line,"PASS: browser ") || strings.HasPrefix(line,"FAIL: browser ") { t.Log(line) }
 	}
 	if err!=nil { t.Fatal("browser integration gate failed; see safe stage diagnostics") }
-	if !mailbox.receivedAlerts(emailB,changedEmail) { t.Fatal("email change alerts missing from disposable mailbox") }
+	if !mailbox.receivedAlerts(emailB,changedEmail) || !mailbox.receivedAlerts(googleEmail,googleChangedEmail) { t.Fatal("email change alerts missing from disposable mailbox") }
 	t.Log("PASS: browser actual SMTP submission and old/new mailbox security alerts")
 	t.Log("Chromium HTTPS loopback browser acceptance completed; external SMTP and live Google not exercised")
 }

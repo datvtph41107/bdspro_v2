@@ -50,6 +50,17 @@ func testGoogleOnlyEmailChange(t *testing.T,a *authService,router http.Handler,p
 	proofHash,_:=tokenHash(proof)
 	if _,err:=pool.Exec(ctx,"UPDATE reauthentication_proofs SET token_hash=$1 WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2) AND purpose='change_email'",proofHash,sessionHash);err!=nil {t.Fatal("mailbox fixture hash")}
 	body:=map[string]string{"newEmail":newEmail,"reauthToken":proof}
+	// Reissuing rotates the proof even if delivery fails. An older
+	// capability cannot become valid again.
+	gateExpect(t,post("me/email/change/reauth",token,nil),503,"delivery_failed")
+	gateExpect(t,post("me/email/change/request",token,body),400,"invalid_or_expired_reauth_proof")
+	proof,err=newToken()
+	if err!=nil { t.Fatal("rotated mailbox fixture") }
+	proofHash,_=tokenHash(proof)
+	body["reauthToken"]=proof
+	if _,err:=pool.Exec(ctx,"UPDATE reauthentication_proofs SET token_hash=$1,expires_at=statement_timestamp()-interval '1 second' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$2) AND purpose='change_email'",proofHash,sessionHash);err!=nil {t.Fatal("expired mailbox fixture")}
+	gateExpect(t,post("me/email/change/request",token,body),400,"invalid_or_expired_reauth_proof")
+	if _,err:=pool.Exec(ctx,"UPDATE reauthentication_proofs SET expires_at=statement_timestamp()+interval '1 minute' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$1) AND purpose='change_email'",sessionHash);err!=nil {t.Fatal("valid mailbox fixture")}
 	gateExpect(t,post("me/email/change/request",other,body),400,"invalid_or_expired_reauth_proof")
 	gateExpect(t,post("me/sign-in-methods/google/unlink",token,map[string]string{"reauthToken":proof}),409,"last_sign_in_method")
 	gateExpect(t,post("me/email/change/request",token,body),503,"delivery_failed")
