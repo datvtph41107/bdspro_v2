@@ -32,10 +32,12 @@ flowchart TD
 | Identity | Canonical users.id; username distinct from display name; Google subject; narrow one-time authoritative Gmail association; no arbitrary auto-merge | live Google |
 | Session | Password/Google common issuance; short 30m idle/12h absolute, remembered 24h idle/7d absolute; HttpOnly cookie, explicit selector, same-origin checks; metadata-only React registry; per-device revoke and logout-all | 30d remembered and production ingress, legacy bearer review |
 | Account security | Password recovery link 30m, reset revokes sessions; fresh purpose/session proof; password email change new mailbox and old alert; Google-only dual mailbox; explicit connect/unlink | additional factor proof once MFA enabled, live mail |
-| MFA | TOTP/AEAD and pending enrollment SQLC verified; active credential and counter candidate | recovery, universal enforcement, activation/disable, rate limits, actual authenticator/browser, key restore |
+| MFA | TOTP/AEAD and pending enrollment SQLC verified; active credential and counter persistence verified; recovery code candidate | recovery, universal enforcement, activation/disable, rate limits, actual authenticator/browser, key restore |
 | Operations | Loopback SMTP/MIME and disposable DB/HTTP/Chromium gates | external SMTP, durable abuse budget, trusted proxy, cleanup, backup/restore |
 | Authorization | Authenticated actor / self profile only; do not infer resource membership | personal resource ownership, team/workspace roles and invitations, resource-level policy |
 | Account lifecycle | No delete/re-registration policy implemented | deletion, retention, identity reuse/isolation |
 | Phone / visitor | Progressive phone not mandatory at registration; guest distinct from account; earlier research not an accepted V2 implementation | verify use cases, SMS cost/provider, risk and identity rules before committing schema |
 
 Evidence: Postman signup https://learning.postman.com/docs/getting-started/installation/account/sign-up-for-postman/ and settings https://learning.postman.com/docs/getting-started/installation/account/settings/; Google identity https://developers.google.com/identity/gsi/web/guides/verify-google-id-token; RFC 6238 https://www.rfc-editor.org/rfc/rfc6238; NIST https://pages.nist.gov/800-63-4/sp800-63b/authenticators/. No inference of Postman internal DB, key policy or provider-specific MFA. No traffic/cost measurement or production readiness claim.
+
+Current requirement tracker: [RQ-IAM-SEC-TRACKER.md](RQ-IAM-SEC-TRACKER.md), with normalized IDs and scoped acceptance evidence; not a release checklist for production alone.

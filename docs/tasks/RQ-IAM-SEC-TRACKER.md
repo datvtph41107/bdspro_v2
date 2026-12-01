@@ -1,0 +1,63 @@
+# RQ-IAM — Master SEC implementation tracker
+
+2026-12-01. Verified baseline 0aa3b1d16626a3f54fd1c2ce59c523d13058a2e6, run [46642254831](https://github.com/datvtph41107/bdspro_v2/actions/runs/46642254831), job 142624155408: success. This is an explicit normalized 34-item checklist reconstructed from the prior phase-level 18/34 baseline, master flow and historical policy evidence; R identifiers are newly assigned, not a verbatim historical ID mapping. PASS means scoped automated acceptance, not production approval. CODE means implemented candidate but not accepted, counted as pending. The source of business scope is [master flow](RQ-IAM-MASTER-FLOW.md); detailed evidence is [security policy](RQ-IAM-SECURITY-POLICY.md) and [MFA](RQ-IAM-SEC05.md). Main canonical workflow reconciliation remains pending.
+
+| Phase | PASS / total |
+|---|---|
+| SEC-00 | 1/1 |
+| SEC-01 | 3/3 |
+| SEC-02 | 3/5 |
+| SEC-03 | 4/5 |
+| SEC-04 | 6/6 |
+| SEC-05 | 0/5 |
+| SEC-06 | 1/5 |
+| SEC-07 | 0/4 |
+| Total | 18/34 |
+
+| Requirement | State | Scope | Acceptance / evidence |
+|---|---|---|---|
+| SEC-00.R01 | PASS | Verified disposable baseline | Strict SQLC/build/vet/migrations/HTTP gate; 46607714446 and later 46642254831. |
+| SEC-01.R01 | PASS | Server session policy | Short 30m idle/12h absolute; remembered 24h idle/7d absolute; persist choice for password and Google. |
+| SEC-01.R02 | PASS | Session activity and revocation | Renew only valid session, cap absolute, poll does not renew, logout/revoke terminal. |
+| SEC-01.R03 | PASS | Retained session migration | Migration 15 downgrade/upgrade cannot extend/revive credentials; gate 46609667618. |
+| SEC-02.R01 | PASS | Cookie/CSRF transport | HttpOnly, Secure HTTPS, SameSite Strict, explicit session selector, origin/mixed transport checks. |
+| SEC-02.R02 | PASS | React account registry | Metadata only; Continue, Switch, reload, independent tabs and stale cleanup. |
+| SEC-02.R03 | PASS | Browser session regression | Real loopback Chromium: logout, expiry, network failure, cross-origin rejection; 46642254831. |
+| SEC-02.R04 | PENDING | Remembered duration | Review 30d idle/absolute cap; no extension until risk/transport acceptance. |
+| SEC-02.R05 | PENDING | Production ingress | TLS/proxy/cookie deployment, real browser origin; review legacy bearer and local Vite. |
+| SEC-03.R01 | PASS | Verified admission | Email code/link 10m, resend 60s, browser binding, one completion, no automatic session. |
+| SEC-03.R02 | PASS | Username and canonical identity | Distinct username/display name, unique canonical claims, password aliases; stable user ID. |
+| SEC-03.R03 | PASS | Google identity association | Provider subject, narrow eligible Gmail first association, no arbitrary merge; synthetic provider gate. |
+| SEC-03.R04 | PASS | Sign-in method lifecycle | Explicit connect/unlink, Google-first password setup, cross-method same ID; synthetic provider gate. |
+| SEC-03.R05 | PENDING | Live Google provider acceptance | Real OAuth redirect/PKCE/state, code exchange, callback, identity resolution, Continue/login and method changes. |
+| SEC-04.R01 | PASS | Password recovery | 30m single-use reset link, no automatic session, revoke old sessions. |
+| SEC-04.R02 | PASS | Password change | Fresh password proof, purpose/session bound, revoke sessions and stale proofs. |
+| SEC-04.R03 | PASS | Password-account email change | Fresh password/new mailbox verification, old alert, same user ID. |
+| SEC-04.R04 | PASS | Google-only email change | Current and new mailbox proof plus session; not forced Google reauth or MFA. |
+| SEC-04.R05 | PASS | Email-change browser acceptance | Loopback SMTP and actual React verification, mailbox alerts and identity preservation; 46628584834. |
+| SEC-04.R06 | PASS | Retire old recovery OTP | Migration 19 retained-data checks, removed obsolete table/operations, no capability resurrection; 46629880617. |
+| SEC-05.R01 | PENDING | Enrollment and activation | Fresh password, secret/QR, pending 5m, atomic enable+recovery+other-session revoke; persistence only verified. |
+| SEC-05.R02 | PENDING | MFA verification and replay | TOTP/AEAD and atomic DB replay verified; runtime factor verification, shared attempt budget, exact proof binding outstanding. |
+| SEC-05.R03 | CODE | Recovery code lifecycle | Migration 22 and primitives candidate; SQLC parity, DB acceptance, actual one-time issue/regenerate/consume UI pending. |
+| SEC-05.R04 | PENDING | Universal enforcement | Password and Google gate, no partial session/notice, no early Google association mutation; stale proof invalidation. |
+| SEC-05.R05 | PENDING | Disable/recovery/acceptance | Fresh existing factor for sensitive changes, key backup/rotation, lost factors policy, real authenticator and Chromium end-to-end. |
+| SEC-06.R01 | PASS | Loopback SMTP submission | Real SMTP and MIME/old-new alerts on synthetic mailboxes; not external delivery. |
+| SEC-06.R02 | PENDING | External SMTP | Real provider TLS/auth, delivery and bounce/failure, operational setup and sender policy. |
+| SEC-06.R03 | PENDING | Abuse limits | Durable account/IP budgets, alias/factor proof regeneration, resend cooldown; no process restart reset for MFA. |
+| SEC-06.R04 | PENDING | Cleanup/retention | Expired proofs/pending enrollments/session metadata cleanup, backup and restore, safe redacted logs. |
+| SEC-06.R05 | PENDING | Trusted proxy and observability | Verified ingress peer extraction, TLS/health/alerting, bounded logs, operational incident procedure. |
+| SEC-07.R01 | PENDING | Team/workspace membership | Invitation, join/leave, independent team access policy. |
+| SEC-07.R02 | PENDING | Authorization and ownership | Canonical actor, personal/team resource ownership, action/resource-level access; deny across accounts. |
+| SEC-07.R03 | PENDING | Account deletion | Fresh proof, explicit deletion/retention/ownership transfer/revocation policy. |
+| SEC-07.R04 | PENDING | Re-registration isolation | No session/resource/permission inheritance after account removal/recreation. |
+
+## Current SEC-05 implementation increments
+- 05.0 source boundary audit PASS; 05.1a primitives PASS; 05.1b pending enrollment/key parsing PASS (46640667213); 05.2 active credential/counter/downgrade PASS (46642254831).
+- 05.3a/b/c recovery generation/hash, migration 22, consume/replace test candidate CODE; next exact generated SQLC sync and full migration/DB/browser regression.
+- 05.4 login intermediate proof and durable shared MFA failure budget; defer provider mapping mutation until factors pass.
+- 05.5 enrollment/activation/disable, recovery issuance/regeneration, notifications and sensitive change policy, complete key lifecycle.
+- 05.6 actual authenticator and browser end-to-end; rollback compatibility/restore and no bypass. Only after acceptance expose activation.
+- Then SEC-02/03/06 remaining live/operational acceptance; SEC-07 after validating resource/membership and deletion requirements. No production release on aggregate PASS percentage alone.
+
+## Scope not counted in the 34
+Phone OTP, anonymous visitor/progressive identity, SMS provider and cost, business resource authorization details need separate validated requirements. No implied implementation. Postman behavior comparator, no claim of its internal TTL/schema/key policy. No real secrets committed; no production database changes or main promotion.
