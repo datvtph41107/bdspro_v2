@@ -1,0 +1,62 @@
+name: Authentication integration gate
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - '**.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'sqlc.yaml'
+      - 'db/**'
+      - 'frontend/**'
+      - 'scripts/auth-gate.sh'
+      - '.github/workflows/auth-gate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-gate-dev
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Isolated authentication gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact pushed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Go from go.mod
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5 # v5.5.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.16.0'
+
+      - name: Install versioned verification tools
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/auth-gate-bin"
+          mkdir -p "$GOBIN"
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.20.1
+          printf '%s\n' "$GOBIN" >> "$GITHUB_PATH"
+
+      - name: Run existing integration gate
+        shell: bash
+        env:
+          GOTOOLCHAIN: local
+        run: bash scripts/auth-gate.sh full
