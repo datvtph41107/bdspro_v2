@@ -5,6 +5,11 @@ import './style.css';
 
 const TOKEN = 'bdspro.local.session';
 const OAUTH = 'bdspro.local.google';
+
+function clearStoredSession() {
+  sessionStorage.removeItem(TOKEN);
+  localStorage.removeItem(TOKEN);
+}
 const errors = {
   invalid_registration: 'Kiểm tra tên, email và mật khẩu (ít nhất 15 ký tự).',
   invalid_request: 'Dữ liệu không hợp lệ.',
@@ -42,18 +47,20 @@ function readCallback() {
       !['login', 'link'].includes(stored.intent) || Date.now() - stored.startedAt > 600000) {
     return { error: 'Phiên Google không hợp lệ hoặc hết hạn. Hãy bắt đầu lại.' };
   }
-  return { intent: stored.intent, code: params.get('code'), state: stored.state, browserToken: stored.browserToken };
+  return { intent: stored.intent, code: params.get('code'), state: stored.state, browserToken: stored.browserToken, staySignedIn: stored.staySignedIn === true };
 }
 
 const initialCallback = readCallback();
 
 function App() {
   const [page, setPage] = useState(initialCallback?.intent === 'link' ? 'google-link' : 'login');
-  const [session, setSession] = useState(() => sessionStorage.getItem(TOKEN) || '');
+  const [session, setSession] = useState(() => sessionStorage.getItem(TOKEN) || localStorage.getItem(TOKEN) || '');
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [staySignedIn, setStaySignedIn] = useState(false);
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [resetToken, setResetToken] = useState('');
@@ -82,7 +89,7 @@ function App() {
     }).catch(error => {
       if (!active) return;
       if (error.status === 401) {
-        sessionStorage.removeItem(TOKEN);
+        clearStoredSession();
         setSession('');
         setUser(null);
         setPage('login');
@@ -95,7 +102,7 @@ function App() {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { acceptSession(await auth.googleComplete(googleBody(initialCallback))); }
+        try { acceptSession(await auth.googleComplete(googleBody(initialCallback)), initialCallback.staySignedIn); }
         finally { setCallback(null); }
       });
     }
@@ -105,8 +112,10 @@ function App() {
     setNow(Date.now());
     setUntil(Date.now() + value * 1000);
   }
-  function acceptSession(data) {
-    sessionStorage.setItem(TOKEN, data.accessToken);
+  function acceptSession(data, persist = false) {
+    clearStoredSession();
+    (persist ? localStorage : sessionStorage).setItem(TOKEN, data.accessToken);
+    setStaySignedIn(false);
     setSession(data.accessToken);
     setUser(data.user);
     clearProof();
@@ -114,10 +123,11 @@ function App() {
     setNotice('Đăng nhập thành công.');
   }
   function clearProof() {
-    setChallenge(null); setResetToken(''); setPassword(''); setCode(''); setUntil(0);
+    setChallenge(null); setResetToken(''); setPassword(''); setShowPassword(false); setCode(''); setUntil(0);
   }
   function navigate(next) {
     clearProof(); setFailure(''); setNotice(''); setPage(next);
+    setStaySignedIn(next === 'register');
   }
   async function perform(fn) {
     if (busy) return;
@@ -126,7 +136,7 @@ function App() {
     catch (err) {
       if (err.retryAfter) cooldown(err.retryAfter);
       if (err.status === 401 && err.message === 'invalid_session') {
-        sessionStorage.removeItem(TOKEN); setSession(''); setUser(null); setPage('login');
+        clearStoredSession(); setSession(''); setUser(null); setPage('login');
       }
       setFailure((errors[err.message] || err.message || 'Không kết nối được backend.') +
         (err.status ? ' (' + err.status + ')' : ''));
@@ -145,6 +155,7 @@ function App() {
     }
     sessionStorage.setItem(OAUTH, JSON.stringify({
       intent, browserToken: data.browserToken, state: url.searchParams.get('state'), startedAt: Date.now(),
+      staySignedIn: intent === 'login' && staySignedIn,
     }));
     location.assign(url.href);
   }
@@ -170,14 +181,14 @@ function App() {
         }
         break;
       case 'login':
-        acceptSession(await auth.login({ email: address, password }));
+        acceptSession(await auth.login({ email: address, password }), staySignedIn);
         break;
       case 'forgot':
         beginProof('reset', await auth.forgot({ email: address }), address);
         break;
       case 'register-code':
         await auth.verifyRegistration({ ...proof(), code });
-        setEmail(challenge.email); navigate('login'); setNotice('Đăng ký thành công. Hãy đăng nhập.');
+        setEmail(challenge.email); clearProof(); setPage('login'); setNotice('Account created. Sign in to continue.');
         break;
       case 'reset-code': {
         const result = await auth.verifyReset({ ...proof(), code });
@@ -186,7 +197,7 @@ function App() {
       }
       case 'reset-password':
         await auth.reset({ email: challenge.email, resetToken, password });
-        sessionStorage.removeItem(TOKEN); setSession(''); setUser(null);
+        clearStoredSession(); setSession(''); setUser(null);
         setEmail(challenge.email); navigate('login'); setNotice('Mật khẩu đã được cập nhật. Các phiên cũ đã bị thu hồi.');
         break;
       case 'google-link':
@@ -218,7 +229,7 @@ function App() {
   async function logout() {
     await perform(async () => {
       await auth.logout(session);
-      sessionStorage.removeItem(TOKEN); setSession(''); setUser(null); navigate('login');
+      clearStoredSession(); setSession(''); setUser(null); navigate('login');
       setNotice('Đã đăng xuất.');
     });
   }
@@ -226,7 +237,7 @@ function App() {
   const otpPage = page === 'register-code' || page === 'reset-code';
   const titles = {
     login: ['Đăng nhập', 'Truy cập không gian làm việc BDSPro của bạn.'],
-    register: ['Tạo tài khoản', 'Bắt đầu với email và mật khẩu của bạn.'],
+    register: ['Create BDSPro account', ''],
     forgot: ['Khôi phục mật khẩu', 'Dùng email để thiết lập hoặc đặt lại mật khẩu.'],
     'register-code': ['Xác minh email', 'Nhập mã 8 chữ số được gửi qua email.'],
     'reset-code': ['Xác minh khôi phục', 'Nhập mã OTP mới nhất từ hộp thư.'],
@@ -249,9 +260,9 @@ function App() {
         <footer>Go · PostgreSQL · SMTP · React</footer>
       </aside>
       <section className="panel">
-        <div className="auth-card">
-          <p className="eyebrow">BDSPro Identity</p>
-          <h2>{title}</h2><p className="subtitle">{subtitle}</p>
+        <div className={page === 'register' ? 'auth-card signup-card' : 'auth-card'}>
+          {page !== 'register' && <p className="eyebrow">BDSPro Identity</p>}
+          <h2>{title}</h2>{subtitle && <p className="subtitle">{subtitle}</p>}
           {notice && <div className="notice" role="status">{notice}</div>}
           {failure && <div className="error" role="alert">{failure}</div>}
           {page === 'account' ? (
@@ -264,18 +275,24 @@ function App() {
             </div>
           ) : (
             <form onSubmit={submit} className="stack">
-              {page === 'register' && <label>Họ và tên<input required maxLength={100} autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} /></label>}
-              {['register', 'login', 'forgot'].includes(page) && <label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
+              {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : 'Email'}<input name="email" required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>}
+              {page === 'register' && <label>Username<input name="username" required maxLength={100} autoComplete="username" value={displayName} onChange={e => setDisplayName(e.target.value)} /></label>}
               {otpPage && <><p className="identity">{challenge?.email}</p><label>Mã OTP<input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></label></>}
-              {['register','login','reset-password','google-link'].includes(page) && <label>{page === 'reset-password' ? 'Mật khẩu mới' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Mật khẩu'}<input required type="password" minLength={['register','reset-password'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['register','reset-password'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{['register','reset-password'].includes(page) && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
-              <button disabled={busy || (page === 'google-link' && !session)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Gửi mã OTP' : page === 'reset-password' ? 'Lưu mật khẩu' : page === 'google-link' ? 'Xác nhận liên kết' : title}</button>
+              {page === 'register' ? (
+                <div className="signup-password">
+                  <div className="password-heading"><label htmlFor="signup-password">Password</label><button type="button" className="password-toggle" aria-controls="signup-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
+                  <input id="signup-password" name="password" required type={showPassword ? 'text' : 'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
+                </div>
+              ) : ['login','reset-password','google-link'].includes(page) && <label>{page === 'reset-password' ? 'Mật khẩu mới' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Mật khẩu'}<input required type="password" minLength={page === 'reset-password' ? 15 : undefined} maxLength={256} autoComplete={page === 'reset-password' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-password' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
+              {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
+              <button disabled={busy || (page === 'google-link' && !session)} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Xác minh OTP' : page === 'forgot' ? 'Gửi mã OTP' : page === 'reset-password' ? 'Lưu mật khẩu' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <><button className="secondary" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Gửi lại sau ' + seconds + 's' : 'Gửi lại mã OTP'}</button><a href="http://localhost:8025" target="_blank" rel="noreferrer">Đọc mã trong Mailpit ↗</a><button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge.email); navigate(challenge.kind === 'register' ? 'register' : 'forgot'); }}>Bắt đầu lại yêu cầu</button></>}
-              {['login','register'].includes(page) && <><div className="separator">hoặc</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><span>G</span> Tiếp tục với Google</button></>}
+              {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Tiếp tục với Google'}</button></>}
               {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Quên / chưa có mật khẩu?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
-              {page !== 'login' && !otpPage && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
+              {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
             </form>
           )}
-          <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>
+          {page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
         </div>
       </section>
     </main>

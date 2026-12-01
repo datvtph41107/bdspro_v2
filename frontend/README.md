@@ -15,8 +15,7 @@ redirect URI http://localhost:3000/auth/google/callback. Put GOOGLE_CLIENT_ID, G
 GOOGLE_REDIRECT_URI in the backend .env, never frontend. Both Google signup and signin use intent login;
 existing email requires password login and Link Google. On callback, link asks for current password
 without persisting it across redirect. State is matched in sessionStorage; code/state stripped from URL.
-Google-only users can use forgot to set a password via Mailpit. Browser session token stored in sessionStorage
-only for this local demo; not an approved production session storage design.
+Google-only users can use forgot to set a password via Mailpit. Browser session token uses sessionStorage by default or localStorage when Stay signed in is selected. Both are local-demo-only, not an approved production session storage design. Sign-up Username maps to the existing displayName field; no unique username contract. Email registration still requires OTP then explicit sign-in; the checkbox preference carries through that flow. Google signup passes the preference through its callback. Logout and password reset clear both storage locations. Backend session expiry is unchanged.
 
 Email and reset challenges are separated in UI. On public forgot, 202 is deliberately generic; a fresh
 token on cooldown/unknown email may be a decoy, not proof of a persisted challenge. If OTP does not arrive,
