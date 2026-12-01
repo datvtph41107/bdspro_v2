@@ -130,3 +130,7 @@ CI 46638832305, job 142612336544, HEAD 6ca38cda5edcd2f39eeb334e52cc2f9cfae2b064 
 ## SEC-05.1b SQLC synchronization checkpoint
 
 Run 46639634507 failed at strict generated parity only; artifact 15484177350 verified against archive digest, HEAD, version and 13 file checksums. Synchronize exact generated outputs; full CI pending. Postman v12 business workflow and BDSPro technical deviations documented in RQ-IAM-SEC05.md. No activation, schema changes beyond existing migration 20, main change or deployment.
+
+## SEC-05.1b verified / SEC-05.2 candidate
+
+Run 46640667213 at 37ca03473099af24dee218b666d7f615696ce03d SUCCESS; migration 20 and generated pending enrollment boundary verified. HTTP 1.04s, Chromium 6.15s. [Master business flow](RQ-IAM-MASTER-FLOW.md) and [MFA checkpoint](RQ-IAM-SEC05.md) now record migration 21 candidate, replay transaction and guarded downgrade acceptance. SQLC parity and full CI pending. No active MFA exposed; 18/34 PASS.
