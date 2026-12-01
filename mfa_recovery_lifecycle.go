@@ -95,6 +95,7 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 		if _, err := q.RevokeOtherSessions(ctx, db.RevokeOtherSessionsParams{UserID: user.ID, CurrentID: s.ID}); err != nil {
 			return err
 		}
+		if err:=q.RecordRecoveryRegeneration(ctx,user.ID);err!=nil{return err}
 		email = user.Email
 		status, message = http.StatusOK, "recovery_codes_regenerated"
 		return nil

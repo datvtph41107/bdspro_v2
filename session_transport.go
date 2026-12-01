@@ -109,6 +109,17 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 			}
 			hash,valid:=tokenHash(token)
 			if count!=1 || !valid { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
+			// A cookie token belongs to exactly the row named by its selector.
+			// Use the retained row, not active_sessions, so sessionStatus can
+			// still report revocation and expiry to the credential holder.
+			ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
+			session,err:=db.New(a.pool).GetSessionByToken(ctx,hash)
+			cancel()
+			if errors.Is(err,pgx.ErrNoRows) || (err==nil && strconv.FormatInt(session.ID,10)!=id) {
+				http.SetCookie(w,&http.Cookie{Name:prefix+id,Path:"/",HttpOnly:true,Secure:strings.HasPrefix(prefix,"__Host-"),SameSite:http.SameSiteStrictMode,MaxAge:-1,Expires:time.Unix(1,0).UTC()})
+				writeStatus(w,401,"invalid_session");return
+			}
+			if err!=nil {authFailure(w,"resolve session selector",err);return}
 			selected.id=id
 			selected.hash=hash
 		}

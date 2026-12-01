@@ -42,6 +42,9 @@ func ingress(cfg config,next http.Handler) http.Handler {
 			// Log matched route, not raw URL/query/body/headers or tokens.
 			route:=r.Pattern;if route=="" {route="unmatched"}
 			log.Printf("http request_id=%s method=%s route=%q status=%d duration_ms=%d",requestID,r.Method,route,status,time.Since(started).Milliseconds())
+			if status==401||status==403||status==429 {
+				log.Printf("security event=request_rejected request_id=%s route=%q status=%d",requestID,route,status)
+			}
 		}()
 		if cfg.Environment!="local" {
 			host,_,err:=net.SplitHostPort(r.RemoteAddr)

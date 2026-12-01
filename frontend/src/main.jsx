@@ -9,6 +9,7 @@ import MFASettings from './MFASettings.jsx';
 import MFAEnrollment from './MFAEnrollment.jsx';
 import MFAManagement from './MFAManagement.jsx';
 import Workspaces from './Workspaces.jsx';
+import AccountData from './AccountData.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
@@ -95,6 +96,7 @@ const sessionReasons = {
   unknown_or_invalid: 'Your session is no longer valid.',
 };
 const errors = {
+  recent_sign_in_required: 'Sign in again before downloading your account data.',
   password_blocked: 'Choose a different password. This password is too common or easy to guess.',
   invalid_username: 'Username must contain 3–32 ASCII letters, digits or underscores, starting with a letter or digit.',
   username_already_exists: 'This username is already taken. Choose a different username. If verifying a pending registration, start over with a new username.',
@@ -401,7 +403,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account'].includes(pageRef.current)) return;
+          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account','account-data'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -964,6 +966,7 @@ function App() {
     'register-verified': ['Account successfully verified!', 'Sign in to continue using BDSPro.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
     account: ['Account', 'Manage your account and sign-in methods.'],
+    'account-data': ['Account data and security activity','Review and download your account information.'],
     workspaces: ['Teams and workspaces','Manage membership and resource ownership.'],
     'delete-account': ['Delete account','Permanent account deletion. Leave teams or transfer ownership before continuing.'],
     sessions: ['Active sessions', ''],
@@ -1033,6 +1036,8 @@ function App() {
               regenerated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
               disabled={() => afterMFADisabled(selection.id)}
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+          ) : page === 'account-data' && selection ? (
+            <AccountData key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'workspaces' && selection ? (
             <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'sessions' ? (
@@ -1090,6 +1095,7 @@ function App() {
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); setUsername(user?.username || ''); navigate('onboarding'); }}>Edit profile</button>
               <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.id === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
               <button disabled={busy || !session} className="secondary" onClick={()=>navigate('workspaces')}>Teams and workspaces</button>
+              <button disabled={busy || !session} className="secondary" onClick={()=>navigate('account-data')}>Account data and security activity</button>
               <button disabled={busy || !user} className="danger" onClick={()=>navigate('delete-account')}>Delete account</button>
               <button disabled={busy} className="danger" onClick={logout}>Đăng xuất</button>
             </div>

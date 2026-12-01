@@ -192,6 +192,8 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("POST /api/v1/me/workspaces/{id}",auth.changeWorkspace)
 	mux.HandleFunc("POST /api/v1/me/workspace-invitations/{id}",auth.respondWorkspaceInvitation)
 	mux.HandleFunc("POST /api/v1/me/delete",auth.deleteAccount)
+	mux.HandleFunc("GET /api/v1/me/security-history",auth.securityHistory)
+	mux.HandleFunc("POST /api/v1/me/data/export",auth.exportAccountData)
 
 	return auth.sessionTransport(mux)
 }

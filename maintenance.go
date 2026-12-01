@@ -11,6 +11,7 @@ import (
 // Constant SQL only: no request input reaches these maintenance statements.
 // Expiry is enforced by auth queries even if maintenance is stopped.
 var cleanupStatements = []string{
+	"DELETE FROM security_events WHERE ctid IN (SELECT ctid FROM security_events WHERE occurred_at<statement_timestamp()-interval '30 days' ORDER BY occurred_at LIMIT 500 FOR UPDATE SKIP LOCKED)",
 	"DELETE FROM workspace_invitations WHERE ctid IN (SELECT ctid FROM workspace_invitations WHERE expires_at<=statement_timestamp() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED)",
 	"DELETE FROM account_deletion_guards WHERE ctid IN (SELECT ctid FROM account_deletion_guards WHERE expires_at<=statement_timestamp() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED)",
 	"DELETE FROM email_verifications WHERE ctid IN (SELECT ctid FROM email_verifications WHERE expires_at<=statement_timestamp() ORDER BY expires_at LIMIT 500 FOR UPDATE SKIP LOCKED)",
