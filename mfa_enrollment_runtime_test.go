@@ -73,9 +73,72 @@ func testMFAEnrollmentRuntime(t *testing.T,ctx context.Context,pool *pgxpool.Poo
 	gateExpect(t,confirm(first,oldGen,code),400,"invalid_or_expired_enrollment")
 	gateExpect(t,post("me/mfa/enroll/cancel",first,map[string]string{"generation":oldGen}),200,"mfa_enrollment_canceled")
 	gateExpect(t,confirm(first,gen,"abcdef"),401,"invalid_mfa_code")
+	// Exercise a real cancel and an expired pending setup on the other
+	// session. Neither may activate or change the first session's setup.
+	otherSetup:=start(other)
+	gateExpect(t,otherSetup,200,"mfa_enrollment_pending")
+	otherGen:=gateString(t,otherSetup.body,"generation")
+	gateExpect(t,post("me/mfa/enroll/cancel",other,map[string]string{"generation":otherGen}),200,"mfa_enrollment_canceled")
+	gateExpect(t,confirm(other,otherGen,code),400,"invalid_or_expired_enrollment")
+	otherSetup=start(other)
+	gateExpect(t,otherSetup,200,"mfa_enrollment_pending")
+	otherGen=gateString(t,otherSetup.body,"generation")
+	otherHash,_:=tokenHash(other)
+	if _,err:=pool.Exec(ctx,"UPDATE pending_totp_enrollments SET created_at=statement_timestamp()-interval '6 minutes',expires_at=statement_timestamp()-interval '1 minute' WHERE session_id=(SELECT id FROM sessions WHERE token_hash=$1)",otherHash);err!=nil { t.Fatal("expire other fixture setup") }
+	gateExpect(t,confirm(other,otherGen,code),400,"invalid_or_expired_enrollment")
 	gateExpect(t,start(other),200,"mfa_enrollment_pending")
-	res=confirm(first,gen,totpCode(secret,time.Now().Unix()/totpPeriod))
+
+	// Fail the third recovery INSERT in the actual activation transaction.
+	// This disposable-only trigger is not a migration or runtime test hook.
+	// No tests run in parallel against this guarded database.
+	if _,err:=pool.Exec(ctx,`CREATE FUNCTION auth_gate_fail_recovery_insert() RETURNS trigger LANGUAGE plpgsql AS $gate$
+	BEGIN
+	    IF (SELECT count(*) FROM totp_recovery_codes WHERE generation=NEW.generation) >= 2 THEN
+	        RAISE EXCEPTION 'auth gate synthetic recovery insertion failure';
+	    END IF;
+	    RETURN NEW;
+	END;
+	$gate$`);err!=nil { t.Fatal("create recovery failure fixture function") }
+	dropFailure:=func(){
+		t.Helper()
+		if _,err:=pool.Exec(ctx,"DROP TRIGGER IF EXISTS auth_gate_fail_recovery_insert ON totp_recovery_codes");err!=nil { t.Error("drop recovery failure fixture trigger") }
+		if _,err:=pool.Exec(ctx,"DROP FUNCTION IF EXISTS auth_gate_fail_recovery_insert()");err!=nil { t.Error("drop recovery failure fixture function") }
+	}
+	t.Cleanup(dropFailure)
+	if _,err:=pool.Exec(ctx,"CREATE TRIGGER auth_gate_fail_recovery_insert BEFORE INSERT ON totp_recovery_codes FOR EACH ROW EXECUTE FUNCTION auth_gate_fail_recovery_insert()");err!=nil { t.Fatal("create recovery failure fixture trigger") }
+	failed:=confirm(first,gen,totpCode(secret,time.Now().Unix()/totpPeriod))
+	dropFailure()
+	gateExpect(t,failed,500,"internal_error")
+	if failed.body["recoveryCodes"]!=nil { t.Fatal("failed activation exposed recovery codes") }
+	var activeCount,recoveryCount,pendingBefore,proofCount,sessionCount int
+	if err:=pool.QueryRow(ctx,`SELECT
+	    (SELECT count(*) FROM user_totp_credentials WHERE user_id=$1),
+	    (SELECT count(*) FROM totp_recovery_codes r JOIN user_totp_credentials c ON r.generation=c.generation WHERE c.user_id=$1),
+	    (SELECT count(*) FROM pending_totp_enrollments p JOIN sessions s ON p.session_id=s.id WHERE s.user_id=$1),
+	    (SELECT count(*) FROM reauthentication_proofs p JOIN sessions s ON p.session_id=s.id WHERE s.user_id=$1),
+	    (SELECT count(*) FROM active_sessions WHERE user_id=$1)`,uid).Scan(&activeCount,&recoveryCount,&pendingBefore,&proofCount,&sessionCount);err!=nil { t.Fatal("inspect failed activation transaction") }
+	if activeCount!=0||recoveryCount!=0||pendingBefore!=2||proofCount!=1||sessionCount!=2 {
+		t.Fatal("failed activation did not preserve preactivation state")
+	}
+	t.Log("PASS: activation recovery insert failure rolled back credential and preserved proofs, setup and sessions")
+
+	// Two independent HTTP requests race for the same authorized setup.
+	// Only one may return the newly committed recovery set.
+	ready:=make(chan struct{})
+	results:=make(chan gateResponse,2)
+	code=totpCode(secret,time.Now().Unix()/totpPeriod)
+	for i:=0;i<2;i++ {
+		go func(){ <-ready; results<-confirm(first,gen,code) }()
+	}
+	close(ready)
+	aResult,bResult:=<-results,<-results
+	res=aResult
+	loser:=bResult
+	if bResult.code==200 { res,loser=bResult,aResult }
 	gateExpect(t,res,200,"mfa_enabled")
+	gateExpect(t,loser,409,"mfa_already_enabled")
+	if loser.body["recoveryCodes"]!=nil { t.Fatal("second activation exposed recovery codes") }
+	t.Log("PASS: concurrent activation returned exactly one recovery set")
 	codes,ok:=res.body["recoveryCodes"].([]any)
 	if !ok||len(codes)!=recoveryCodeCount { t.Fatal("missing one-time recovery set") }
 	q:=db.New(pool)

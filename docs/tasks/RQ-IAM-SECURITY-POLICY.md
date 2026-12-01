@@ -170,3 +170,7 @@ Private enrollment handlers and two SQLC operations (activate exact pending row;
 ## SEC-05.5b.1
 
 Fresh step-up accepted in run 46648600020. Enrollment candidate run 46649168747 blocked only at SQLC parity; artifact 15488932721 verified (archive, HEAD, version, 17 individual files). Exact two generated outputs synchronized subject to all 17 blob checks before ref update. Full gate pending, no activation route; 18/34 PASS.
+
+## SEC-05.5b.3 candidate
+
+Add guarded HTTP activation fault-injection, concurrent confirmation, cancel and expiry checks. No runtime or generated changes. Full acceptance pending. No public enrollment; 18/34 PASS.

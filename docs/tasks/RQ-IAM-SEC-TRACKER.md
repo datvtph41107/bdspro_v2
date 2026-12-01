@@ -93,3 +93,7 @@ SEC-05.R01 CODE: private enrollment start/confirm/cancel and atomic activation. 
 ## SEC-05.5b.1 checkpoint
 
 Fresh MFA step-up PASS in scoped backend gate 46648600020; SEC-05.R01 remains CODE. Enrollment candidate 46649168747 failed generated parity before runtime, artifact 15488932721 verified. Exact generated synchronization, full gate pending. No top-level PASS change or public enrollment. Next acceptance then recovery regeneration/disable.
+
+## SEC-05.5b.3 candidate
+
+Activation concurrency and rollback tests authored; SEC-05.R01 remains CODE. Full gate before regeneration and disable. No top-level PASS change.
