@@ -81,3 +81,7 @@ Migration 23 verified by run 46646166298. SEC-05.R02/R04 CODE: primary challenge
 ## SEC-05.4 verified / SEC-05.5a candidate
 
 Run 46647115794 verified backend runtime enforcement with synthetic Google, not live provider or MFA UI. SEC-05.R02/R04 remain CODE pending full end-to-end acceptance. Fresh MFA reauth and explicit link callback guard CODE; shared consumer, purpose proof, durable budget. No top-level PASS change. Verify candidate CI before activation.
+
+## SEC-05.5a.1 build blocker
+
+Run 46647989646 failed at unused time import in mfa_login.go, SQLC parity passed. Correct stale import only; SEC-05.5a still CODE, runtime acceptance pending. Enrollment withheld. No new top-level PASS.
