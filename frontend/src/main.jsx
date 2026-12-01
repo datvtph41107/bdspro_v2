@@ -63,6 +63,13 @@ function readEmailChangeLink() {
   return { id: params.get('session') || '', email: params.get('email') || '', token: params.get('token') || '' };
 }
 const initialEmailChangeLink = readEmailChangeLink();
+function readEmailChangeAuthorization() {
+  if (location.pathname !== '/auth/email/change/authorize') return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', '/');
+  return { id: params.get('session') || '', token: params.get('token') || '' };
+}
+const initialEmailChangeAuthorization = readEmailChangeAuthorization();
 
 const legacyDiscarded = discardLegacy();
 
@@ -99,7 +106,8 @@ const errors = {
   invalid_request_origin: 'Open BDSPro at its configured frontend URL and try again.',
   cookie_transport_unavailable: 'Cookie sign-in is unavailable. Check the backend and configured frontend origin.',
   session_identity_mismatch: 'The selected session no longer matches this account. Sign in again.',
-  invalid_or_expired_reauth_proof: 'Verification expired or was already used. Enter your current password again.',
+  invalid_or_expired_reauth_proof: 'Verification expired or was already used. Start again in Account Settings.',
+  mailbox_reauth_unavailable: 'Current-email verification is only available for eligible Google-only accounts.',
   password_not_set: 'No local password is configured. Use email recovery to set one.',
   invalid_or_expired_email_change_link: 'This email change link has expired, was replaced, or does not belong to the issuing session. Start again in Account Settings.',
   email_unchanged: 'Enter an email address different from your current address.',
@@ -138,11 +146,11 @@ function readCallback() {
 const initialCallback = readCallback();
 // A recovery link is independent of the account selected in this tab.
 // Keep other credentials in the registry; do not sign them out.
-if (initialResetLink || initialRegistrationLink || initialEmailChangeLink || initialCallback?.intent === 'login') selectRecord(null);
+if (initialResetLink || initialRegistrationLink || initialEmailChangeLink || initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
 const initialRecord = selectedRecord();
 
 function App() {
-  const [page, setPage] = useState(initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
+  const [page, setPage] = useState(initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
   const session = selection?.id || '';
@@ -163,6 +171,7 @@ function App() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
+  const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [signOutOthers, setSignOutOthers] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
@@ -484,7 +493,7 @@ function App() {
     });
   }
   function clearProof() {
-    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
+    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
   }
   function navigate(next) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next);
@@ -584,6 +593,30 @@ function App() {
       case 'forgot':
         await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
         break;
+      case 'change-email-mailbox': {
+        const record = selectedRef.current;
+        if (!record) throw new Error('invalid_session');
+        await auth.requestEmailChangeReauth(record.id);
+        if (sameRecord(selectedRef.current, record)) setPage('change-email-mailbox-sent');
+        break;
+      }
+      case 'change-email-authorize': {
+        const link = emailChangeAuthorization;
+        const record = records().find(item => item.id === link?.id);
+        if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
+        try {
+          const status = await auth.session(record.id);
+          if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_reauth_proof');
+          const profile = await auth.me(record.id);
+          if (profile.id !== record.user.id || profile.email !== record.user.email || profile.hasPassword) throw new Error('mailbox_reauth_unavailable');
+          const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: link.token }, record.id);
+          setNewEmail(result.newEmail);
+          cooldown(result.retryAfter || 60);
+          setPage('change-email-sent');
+          setNotice('Verification link sent to your new email.');
+        } finally { setEmailChangeAuthorization(null); }
+        break;
+      }
       case 'change-email': {
         const record = selectedRef.current;
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
@@ -753,6 +786,9 @@ function App() {
     'unlink-google': ['Disconnect Google', 'Verify your current BDSPro password. All existing sessions will end.'],
     'google-linked': ['Google is connected!', 'Sign in again with your password or connected Google account.'],
     'google-unlinked': ['Google is disconnected', 'Sign in with your BDSPro email and password.'],
+    'change-email-mailbox': ['Confirm your current email', 'We will send a security link to your verified current mailbox.'],
+    'change-email-mailbox-sent': ['Check your current email', 'Open the latest link in this browser within five minutes.'],
+    'change-email-authorize': ['Enter your new email', 'Your current-mailbox proof authorizes only this email change request.'],
     'change-email': ['Update Email Address', 'Verify your current password and your new email. All existing sessions will end after the change.'],
     'change-email-sent': ['Check your new email', 'Open the verification link in this browser.'],
     'change-email-verify': ['Confirm your new email', 'Confirm this change only if you requested it. All sessions for this account will end.'],
@@ -812,8 +848,10 @@ function App() {
             <div className="stack"><p role="status">✓ Your email has been verified.</p><button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</button></div>
           ) : page === 'email-sent' ? (
             <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p><a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a><button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
+          ) : page === 'change-email-mailbox-sent' ? (
+            <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><button type="button" className="link" onClick={() => navigate('account')}>Return to Account</button></div>
           ) : page === 'change-email-sent' ? (
-            <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; navigate('change-email'); setNewEmail(address); }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</button><button type="button" className="link" onClick={() => navigate('account')}>Return to Account</button></div>
+            <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</button><button type="button" className="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>Return to Account</button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
             <div className="stack"><button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</button></div>
           ) : page === 'account' ? (
@@ -823,7 +861,7 @@ function App() {
               <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
               <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
               <button disabled={busy || !session} className="secondary" onClick={() => { setMethods(null); navigate('sign-in-methods'); void perform(loadMethods); }}>Sign-in methods</button>
-              <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-email'); else { setEmail(user.email); navigate('forgot'); setNotice('Set a BDSPro password through email recovery before changing your email.'); } }}>Update Email Address</button>
+              <button disabled={busy || !user} className="secondary" onClick={() => { navigate(user.hasPassword ? 'change-email' : 'change-email-mailbox'); }}>Update Email Address</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); setUsername(user?.username || ''); navigate('onboarding'); }}>Edit profile</button>
               <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.id === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
@@ -835,6 +873,11 @@ function App() {
                 <p className="identity">{user?.email || selection?.user.email}</p>
                 <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
                 <small>This disconnects Google from this BDSPro account, not from your Google Account. Reconnecting requires verified matching email and current BDSPro password.</small>
+              </>}
+              {page === 'change-email-mailbox' && <><p>Current email: <strong>{user?.email}</strong></p><small>This confirms access to your current mailbox, not a fresh Google password check.</small></>}
+              {page === 'change-email-authorize' && <>
+                <p>Account: <strong>{records().find(item => item.id === emailChangeAuthorization?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
+                <label>New email<input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
               </>}
               {page === 'change-email' && <>
                 <p className="identity">Current email: {user?.email}</p>
@@ -871,7 +914,7 @@ function App() {
                 </div>
               ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
-              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <button disabled={busy || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>

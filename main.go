@@ -143,6 +143,7 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/logout", auth.logout)
 	mux.HandleFunc("GET /api/v1/me", auth.me)
 	mux.HandleFunc("POST /api/v1/auth/reauth", auth.reauthenticate)
+	mux.HandleFunc("POST /api/v1/me/email/change/reauth", auth.requestEmailChangeReauth)
 	mux.HandleFunc("POST /api/v1/me/password/change", auth.changePassword)
 	mux.HandleFunc("POST /api/v1/me/email/change/request", auth.requestEmailChange)
 	mux.HandleFunc("POST /api/v1/me/email/change/verify", auth.verifyEmailChange)

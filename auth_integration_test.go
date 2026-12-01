@@ -438,6 +438,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/register/status","",map[string]string{"email":raceEmails[loser],"browserToken":raceProofs[loser]["browserToken"]}),200,"verification_required")
 	t.Log("PASS: concurrent username claim is atomic across email identities")
 	testGoogleFirstAssociation(t,a,router,pool)
+	testGoogleOnlyEmailChange(t,a,router,pool)
 	t.Log("HTTP lifecycle assertions completed; SMTP and external Google exchange intentionally not exercised")
 }
 

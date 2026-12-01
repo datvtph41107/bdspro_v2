@@ -49,7 +49,9 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
-		if !user.PasswordHash.Valid { status,message=http.StatusConflict,"password_not_set"; return nil }
+		allowed,err:=emailChangeAllowed(ctx,q,user)
+		if err!=nil { return err }
+		if !allowed { status,message=http.StatusConflict,"mailbox_reauth_unavailable"; return nil }
 		if req.NewEmail==user.Email { status,message=http.StatusBadRequest,"email_unchanged"; return nil }
 		// Consume proof even on conflict/cooldown: the next request must
 		// reauthenticate; only a successful verification can change email.
@@ -133,8 +135,10 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err!=nil { return err }
 		if v.OldEmail!=current.Email || v.NewEmail!=req.NewEmail ||
-			!time.Now().Before(v.ExpiresAt.Time) || !current.PasswordHash.Valid ||
+			!time.Now().Before(v.ExpiresAt.Time) ||
 			!hmac.Equal(v.LinkHash,linkHash) { return nil }
+		allowed,err:=emailChangeAllowed(ctx,q,current)
+		if err!=nil || !allowed { return err }
 
 		_,err=q.GetUserByEmail(ctx,v.NewEmail)
 		if err==nil { status,message=http.StatusConflict,"email_already_exists"; return nil }

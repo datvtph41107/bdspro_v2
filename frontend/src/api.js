@@ -42,6 +42,7 @@ export const auth = {
   reauthenticate: (body, sessionId) => post('/reauth', body, sessionId),
   signInMethods: sessionId => api('/api/v1/me/sign-in-methods', { sessionId }),
   unlinkGoogle: (body, sessionId) => api('/api/v1/me/sign-in-methods/google/unlink', { method: 'POST', body, sessionId }),
+  requestEmailChangeReauth: sessionId => api('/api/v1/me/email/change/reauth', { method: 'POST', sessionId }),
   requestEmailChange: (body, sessionId) => api('/api/v1/me/email/change/request', { method: 'POST', body, sessionId }),
   verifyEmailChange: (body, sessionId) => api('/api/v1/me/email/change/verify', { method: 'POST', body, sessionId }),
   changePassword: (body, sessionId) => api('/api/v1/me/password/change', { method: 'POST', body, sessionId }),
