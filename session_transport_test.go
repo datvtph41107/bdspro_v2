@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 	"strings"
+	"strconv"
 )
 
 func testBrowserSessionTransport(t *testing.T,router http.Handler,emailA,passwordA,emailB,passwordB,userA,userB string) {
@@ -84,6 +85,16 @@ func testBrowserSessionTransport(t *testing.T,router http.Handler,emailA,passwor
 	if len(deleted)!=1 || deleted[0].Name!=cb.Name || deleted[0].MaxAge>=0 { t.Fatal("revoke-all did not clear selected cookie") }
 	_,res=request("GET","auth/session",selectorB,"","","",nil,cb)
 	gateExpect(t,res,401,"invalid_session")
+	// Stale cookies must not permanently block fresh login after the cap.
+	stale:=[]*http.Cookie{ca,cb}
+	for i:=0;i<browserSessionLimit-2;i++ {
+		stale=append(stale,&http.Cookie{Name:"__Host-bdspro-session-"+strconv.Itoa(900000+i),Value:"invalid"})
+	}
+	w,res=request("POST","auth/login","","cookie",origin,"",map[string]any{"email":emailA,"password":passwordA},stale...)
+	gateExpect(t,res,200,"")
+	var removed,issued int
+	for _,c:=range w.Result().Cookies() { if c.MaxAge<0 { removed++ } else { issued++ } }
+	if removed!=browserSessionLimit || issued!=1 { t.Fatal("stale cookie admission did not reclaim ended cookies") }
 }
 
 func TestSessionCookiePolicy(t *testing.T) {

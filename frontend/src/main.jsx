@@ -4,7 +4,7 @@ import { api, auth } from './api.js';
 import './style.css';
 import ActiveSessions from './ActiveSessions.jsx';
 import SignInMethods from './SignInMethods.jsx';
-import { records, selectedRecord, selectRecord, saveRecord, removeRecord, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
+import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 const OAUTH = 'bdspro.local.google';
 const REMEMBERED = 'bdspro.local.remembered';
@@ -84,6 +84,10 @@ const errors = {
   reset_already_verified: 'OTP đã được xác minh. Hoàn tất đặt mật khẩu hoặc bắt đầu lại khi proof hết hạn.',
   invalid_or_expired_reset_token: 'Quyền đặt lại mật khẩu không còn hiệu lực.',
   invalid_session: 'Phiên đăng nhập hết hạn. Hãy đăng nhập lại.',
+  browser_session_limit: 'Too many browser sessions. Sign out of unused accounts or revoke expired sessions before signing in again.',
+  invalid_request_origin: 'Open BDSPro at its configured frontend URL and try again.',
+  cookie_transport_unavailable: 'Cookie sign-in is unavailable. Check the backend and configured frontend origin.',
+  session_identity_mismatch: 'The selected session no longer matches this account. Sign in again.',
   invalid_or_expired_reauth_proof: 'Verification expired or was already used. Enter your current password again.',
   password_not_set: 'No local password is configured. Use email recovery to set one.',
   email_unchanged: 'Enter an email address different from your current address.',
@@ -129,7 +133,7 @@ function App() {
   const [page, setPage] = useState(initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
-  const session = selection?.token || '';
+  const session = selection?.id || '';
   const pageRef = useRef(page);
   pageRef.current = page;
   const [available, setAvailable] = useState(records);
@@ -204,9 +208,9 @@ function App() {
 
   function expire(record, reason = 'unknown_or_invalid') {
     forgetInvalid(record, reason);
-    if (selectedRef.current?.token !== record.token) return;
+    if (!sameRecord(selectedRef.current, record)) return;
     const previousPage = pageRef.current;
-    const recovery = ['forgot','email-sent','reset-link','reset-success'].includes(previousPage);
+    const recovery = ['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(previousPage);
     choose(null, recovery ? previousPage : 'continue');
     if (!recovery) {
       clearProof();
@@ -217,15 +221,16 @@ function App() {
 
   async function checkSelected(record, confirmedUnauthorized = false) {
     try {
-      const result = await auth.session(record.token);
-      if (selectedRef.current?.token === record.token) setConnection('online');
+      const result = await auth.session(record.id);
+      if (!matchesSession(record, result.session)) { expire(record); return null; }
+      if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result;
     } catch (err) {
       if (err.status === 401 && err.message === 'invalid_session') {
         expire(record, err.body?.reason);
       } else if (confirmedUnauthorized) {
         expire(record);
-      } else if (selectedRef.current?.token === record.token) setConnection('unavailable');
+      } else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
       return null;
     }
   }
@@ -233,8 +238,8 @@ function App() {
   async function verifyCandidates() {
     const candidates = records();
     await Promise.all(candidates.map(async record => {
-      if (record.token === selectedRef.current?.token) return;
-      try { await auth.session(record.token); }
+      if (sameRecord(selectedRef.current, record)) return;
+      try { const result = await auth.session(record.id); if (!matchesSession(record, result.session)) forgetInvalid(record); }
       catch (err) {
         if (err.status === 401 && err.message === 'invalid_session') forgetInvalid(record, err.body?.reason);
       }
@@ -248,8 +253,10 @@ function App() {
     let active = true;
     async function loadProfile() {
       try {
-        const data = await auth.profile(record.token);
-        if (!active || selectedRef.current?.token !== record.token) return;
+        const status = await checkSelected(record);
+        if (!status || !active || !sameRecord(selectedRef.current, record)) return;
+        const data = await auth.profile(record.id);
+        if (!active || !sameRecord(selectedRef.current, record)) return;
         if (data.user.id !== record.user.id) {
           expire(record); return;
         }
@@ -261,10 +268,10 @@ function App() {
         if (pageRef.current === 'loading') setPage(data.onboardingCompleted ? 'account' : 'onboarding');
         setConnection('online');
       } catch (err) {
-        if (!active || selectedRef.current?.token !== record.token) return;
+        if (!active || !sameRecord(selectedRef.current, record)) return;
         if (err.status === 401 && err.message === 'invalid_session') {
           const status = await checkSelected(record, true);
-          if (status && selectedRef.current?.token === record.token) setFailure('Could not load profile. Retry.');
+          if (status && sameRecord(selectedRef.current, record)) setFailure('Could not load profile. Retry.');
         }
         else { setConnection('unavailable'); setFailure(err.message); }
       }
@@ -286,7 +293,7 @@ function App() {
       try {
         const record = selectedRef.current;
         if (record) await checkSelected(record);
-        if (includeCandidates && pageRef.current === 'continue') await verifyCandidates();
+        if (pageRef.current === 'continue') await verifyCandidates();
       } finally {
         checking = false;
         if (pending && !stopped) { pending = false; void check(true); }
@@ -320,9 +327,9 @@ function App() {
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
-      auth.activity(record.token).catch(err => {
+      auth.activity(record.id).catch(err => {
         if (err.status === 401 && err.message === 'invalid_session') void checkSelected(record, true);
-        else if (selectedRef.current?.token === record.token) setConnection('unavailable');
+        else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
       });
     }
     window.addEventListener('pointerdown', activity);
@@ -349,7 +356,7 @@ function App() {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { await acceptSession(await auth.googleComplete(googleBody(initialCallback)), initialCallback.staySignedIn); }
+        try { await acceptSession(await auth.googleComplete(googleBody(initialCallback))); }
         finally { setCallback(null); }
       });
     }
@@ -359,12 +366,21 @@ function App() {
     setNow(Date.now());
     setUntil(Date.now() + value * 1000);
   }
-  async function acceptSession(data, persist = false) {
-    const status = await auth.session(data.accessToken);
-    const record = { id: status.session.id, token: data.accessToken, user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName } };
-    // Server policy is authoritative; a stale browser flag cannot make a
-    // short session persistent. Existing storage remains local-demo only.
-    saveRecord(record, persist && status.session.mode === 'remembered');
+  async function acceptSession(data) {
+    if (data.transport !== 'cookie' || !data.session || !data.user) throw new Error('cookie_transport_unavailable');
+    const record = { id: data.session.id, createdAt: data.session.createdAt, mode: data.session.mode,
+      user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName } };
+    // Keep a non-secret candidate if a response is committed but verification
+    // is temporarily unavailable. Never treat a stored entry as authorization.
+    saveRecord(record);
+    try {
+      const status = await auth.session(record.id);
+      if (!matchesSession(record, status.session)) throw new Error('session_identity_mismatch');
+    } catch (err) {
+      if (err.status === 401 || err.message === 'session_identity_mismatch') removeRecord(record);
+      choose(null, 'continue');
+      throw err;
+    }
     rememberAccount(record.user, 'active');
     clearProof();
     setStaySignedIn(false);
@@ -376,8 +392,8 @@ function App() {
 
   async function continueSession(record) {
     try {
-      const result = await auth.session(record.token);
-      if (result.session.id !== record.id) { expire(record); return; }
+      const result = await auth.session(record.id);
+      if (!matchesSession(record, result.session)) { expire(record); return; }
       clearProof();
       setExpired(null);
       choose(record);
@@ -409,15 +425,15 @@ function App() {
   async function loadMethods() {
     const record = selectedRef.current;
     if (!record) return;
-    const data = await auth.signInMethods(record.token);
-    if (selectedRef.current?.token === record.token) setMethods(data);
+    const data = await auth.signInMethods(record.id);
+    if (sameRecord(selectedRef.current, record)) setMethods(data);
   }
 
   async function signInMethodChanged(record, reason) {
     forgetInvalid(record, reason);
     publishSessionChange();
     await verifyCandidates();
-    if (selectedRef.current?.token === record.token || !selectedRef.current) {
+    if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
       setExpired(null);
       choose(null, reason === 'google_linked' ? 'google-linked' : 'google-unlinked');
       setEmail(record.user.email);
@@ -428,8 +444,8 @@ function App() {
   async function loadSessions() {
     const record = selectedRef.current;
     if (!record) return;
-    const data = await auth.sessions(record.token);
-    if (selectedRef.current?.token === record.token) setActiveSessions(data.sessions);
+    const data = await auth.sessions(record.id);
+    if (sameRecord(selectedRef.current, record)) setActiveSessions(data.sessions);
   }
 
   async function revokeAction(action, id) {
@@ -438,13 +454,14 @@ function App() {
     if (!window.confirm(action === 'all' ? 'Sign out of every session for this account?' :
         action === 'others' ? 'Revoke all other sessions?' : 'Revoke this session?')) return;
     await perform(async () => {
-      if (action === 'all') await auth.revokeAll(record.token);
-      else if (action === 'others') await auth.revokeOthers(record.token);
-      else await auth.revokeSession(id, record.token);
+      if (action === 'all') await auth.revokeAll(record.id);
+      else if (action === 'others') await auth.revokeOthers(record.id);
+      else await auth.revokeSession(id, record.id);
       publishSessionChange();
+      await verifyCandidates();
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
-        if (selectedRef.current?.token === record.token) choose(null, 'continue');
+        if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
         setNotice('Signed out everywhere.');
       } else {
         await loadSessions();
@@ -469,7 +486,7 @@ function App() {
       if (err.retryAfter) cooldown(err.retryAfter);
       if (err.status === 401 && err.message === 'invalid_session' && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
-        if (status && selectedRef.current?.token === requestSelection.token) setFailure('The request could not be authenticated. Please retry.');
+        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure('The request could not be authenticated. Please retry.');
         return;
       }
       if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
@@ -547,7 +564,7 @@ function App() {
         }
         break;
       case 'login':
-        await acceptSession(await auth.login({ email: address, password, staySignedIn }), staySignedIn);
+        await acceptSession(await auth.login({ email: address, password, staySignedIn }));
         break;
       case 'forgot':
         await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
@@ -556,10 +573,10 @@ function App() {
         const record = selectedRef.current;
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_email', currentPassword }, record.token);
-          if (selectedRef.current?.token !== record.token) break;
-          const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.token);
-          if (selectedRef.current?.token !== record.token) break;
+          const proof = await auth.reauthenticate({ purpose: 'change_email', currentPassword }, record.id);
+          if (!sameRecord(selectedRef.current, record)) break;
+          const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
+          if (!sameRecord(selectedRef.current, record)) break;
           setNewEmail(result.newEmail);
           setOldEmailCode(''); setNewEmailCode('');
           cooldown(result.retryAfter || 60);
@@ -575,7 +592,7 @@ function App() {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
         try {
-          const result = await auth.verifyEmailChange({ newEmail, oldCode: oldEmailCode, newCode: newEmailCode }, record.token);
+          const result = await auth.verifyEmailChange({ newEmail, oldCode: oldEmailCode, newCode: newEmailCode }, record.id);
           forgetInvalid(record, 'email_changed');
           publishSessionChange();
           await verifyCandidates();
@@ -584,7 +601,7 @@ function App() {
           const newSession = records().find(item => item.user.id === record.user.id && item.user.email === result.email);
           rememberAccount({ ...record.user, email: result.email }, newSession ? 'active' : 'expired', true);
           refreshRegistry();
-          if (selectedRef.current?.token === record.token || !selectedRef.current) {
+          if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
             setExpired(null); choose(null, 'email-changed'); setEmail(result.email); clearProof();
           }
         } catch (err) {
@@ -598,14 +615,14 @@ function App() {
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         if (password !== confirmPassword) throw new Error('password_confirmation_mismatch');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_password', currentPassword }, record.token);
+          const proof = await auth.reauthenticate({ purpose: 'change_password', currentPassword }, record.id);
           setCurrentPassword('');
-          if (selectedRef.current?.token !== record.token) break;
-          await auth.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.token);
+          if (!sameRecord(selectedRef.current, record)) break;
+          await auth.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
           forgetInvalid(record, 'password_changed');
           publishSessionChange();
           await verifyCandidates();
-          if (selectedRef.current?.token === record.token || !selectedRef.current) {
+          if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
             setExpired(null);
             choose(null, 'password-changed');
             setEmail(record.user.email);
@@ -618,7 +635,7 @@ function App() {
       }
       case 'onboarding':
         await auth.saveProfile({ displayName: displayName.trim(), occupation }, session);
-        if (selectedRef.current?.token !== session) break;
+        if (selectedRef.current?.id !== session) break;
         setUser({ ...user, displayName: displayName.trim() }); rememberAccount({ ...user, displayName: displayName.trim() }, 'active'); setRemembered(rememberedAccounts()); setPage('account'); setNotice('Profile saved.');
         break;
       case 'register-code':
@@ -645,11 +662,11 @@ function App() {
         const record = selectedRef.current;
         if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
         try {
-          await auth.googleComplete(googleBody(callback, password), record.token);
+          await auth.googleComplete(googleBody(callback, password), record.id);
           await signInMethodChanged(record, 'google_linked');
         } finally {
           setCallback(null); setPassword('');
-          if (selectedRef.current?.token === record.token) setPage('account');
+          if (sameRecord(selectedRef.current, record)) setPage('account');
         }
         break;
       }
@@ -657,9 +674,9 @@ function App() {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword }, record.token);
-          if (selectedRef.current?.token !== record.token) break;
-          await auth.unlinkGoogle({ reauthToken: proof.reauthToken }, record.token);
+          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword }, record.id);
+          if (!sameRecord(selectedRef.current, record)) break;
+          await auth.unlinkGoogle({ reauthToken: proof.reauthToken }, record.id);
           await signInMethodChanged(record, 'google_unlinked');
         } finally { setCurrentPassword(''); }
         break;
@@ -686,10 +703,10 @@ function App() {
     await perform(async () => {
       const record = selectedRef.current;
       if (!record) return;
-      await auth.logout(record.token);
+      await auth.logout(record.id);
       forgetInvalid(record, 'logout');
       publishSessionChange();
-      if (selectedRef.current?.token === record.token) choose(null, 'continue');
+      if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
       clearProof();
       setNotice('Đã đăng xuất.');
     });
@@ -785,7 +802,7 @@ function App() {
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-email'); else { setEmail(user.email); navigate('forgot'); setNotice('Set a BDSPro password through email recovery before changing your email.'); } }}>Update Email Address</button>
               <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
               <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); navigate('onboarding'); }}>Edit profile</button>
-              <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.token === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
+              <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.id === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
               <button disabled={busy} className="danger" onClick={logout}>Đăng xuất</button>
             </div>
           ) : (

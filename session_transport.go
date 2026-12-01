@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"net/http"
 	"net/url"
 	"strconv"
 	"time"
 
 	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
 )
 
 const (
@@ -85,7 +88,11 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 				if len(c.Name)>len(prefix) && c.Name[:len(prefix)]==prefix { count++ }
 			}
 			if count>=browserSessionLimit {
-				writeStatus(w,http.StatusConflict,"browser_session_limit"); return
+				// Cookie metadata may be lost after a tab closes or a response
+				// fails. Reclaim only credentials already invalid at the server.
+				remaining,err:=a.pruneBrowserCookies(w,r,prefix)
+				if err!=nil { authFailure(w,"browser cookie admission",err); return }
+				if remaining>=browserSessionLimit { writeStatus(w,http.StatusConflict,"browser_session_limit"); return }
 			}
 			selected.issue=true
 		} else {
@@ -132,4 +139,35 @@ func (a *authService) clearSelectedSessionCookie(w http.ResponseWriter,r *http.R
 	prefix,secure,ok:=a.sessionCookiePolicy()
 	if !ok { return }
 	http.SetCookie(w,&http.Cookie{Name:prefix+selected.id,Value:"",Path:"/",HttpOnly:true,Secure:secure,SameSite:http.SameSiteStrictMode,MaxAge:-1,Expires:time.Unix(1,0).UTC()})
+}
+
+// Called only at the soft browser-cookie admission limit. Limit work and
+// preserve every active credential, even if its UI metadata is missing.
+func (a *authService) pruneBrowserCookies(w http.ResponseWriter,r *http.Request,prefix string) (int,error) {
+	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
+	defer cancel()
+	q:=db.New(a.pool)
+	_,secure,_:=a.sessionCookiePolicy()
+	remaining:=0
+	checked:=0
+	for _,c:=range r.Cookies() {
+		if !strings.HasPrefix(c.Name,prefix) || c.Name==prefix { continue }
+		// Do not perform unbounded DB work for attacker-controlled headers.
+		if checked>=2*browserSessionLimit { remaining++; continue }
+		checked++
+		id:=strings.TrimPrefix(c.Name,prefix)
+		hash,valid:=tokenHash(c.Value)
+		if valid && validSessionSelector(id) {
+			_,err:=q.GetActiveSession(ctx,hash)
+			if err==nil {
+				// A valid credential under any name is not automatically
+				// discarded; malformed selectors fail separately.
+				remaining++
+				continue
+			}
+			if !errors.Is(err,pgx.ErrNoRows) { return remaining,err }
+		}
+		http.SetCookie(w,&http.Cookie{Name:c.Name,Value:"",Path:"/",HttpOnly:true,Secure:secure,SameSite:http.SameSiteStrictMode,MaxAge:-1,Expires:time.Unix(1,0).UTC()})
+	}
+	return remaining,nil
 }

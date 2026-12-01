@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { auth, api } from './api.js';
+
+test('browser uses explicit cookie issuance and selector; never Authorization', async () => {
+  const original=globalThis.fetch;
+  const calls=[];
+  globalThis.fetch=async (path,options)=>{
+    calls.push({path,...options});
+    return {ok:true,json:async()=>({status:'ok'})};
+  };
+  try {
+    await auth.login({email:'a@example.invalid',password:'fixture'});
+    await auth.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'});
+    await auth.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'},'42');
+    await auth.googleStart('link','42');
+    await auth.session('42');
+    await auth.logout('42');
+    await auth.register({email:'a@example.invalid'});
+    assert.equal(calls.length,7);
+    for(const c of calls){
+      assert.equal(c.credentials,'same-origin');
+      assert.equal(c.redirect,'error');
+      assert.equal(c.headers.Authorization,undefined);
+    }
+    for(const c of calls.slice(0,2)){
+      assert.equal(c.headers['X-BDSPro-Transport'],'cookie');
+      assert.equal(c.headers['X-BDSPro-Session'],undefined);
+    }
+    for(const c of calls.slice(2,6)){
+      assert.equal(c.headers['X-BDSPro-Session'],'42');
+      assert.equal(c.headers['X-BDSPro-Transport'],undefined);
+    }
+    assert.equal(calls[6].headers['X-BDSPro-Session'],undefined);
+    assert.equal(calls[6].headers['X-BDSPro-Transport'],undefined);
+    await assert.rejects(()=>api('/api/v1/me',{sessionId:'secret-bearer'}),/invalid_session_id/);
+    await assert.rejects(()=>api('/api/v1/me',{sessionId:'42',cookieLogin:true}),/invalid_session_id/);
+    assert.equal(calls.length,7);
+  } finally { globalThis.fetch=original; }
+});

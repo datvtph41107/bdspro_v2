@@ -320,6 +320,7 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 	}
 	if status != http.StatusOK { writeStatus(w,status,message); return }
 	a.notifySignInChange(r.Context(),email,"Google sign-in was connected to your BDSPro account.")
+	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true})
 }
 

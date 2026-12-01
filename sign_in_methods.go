@@ -116,6 +116,7 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	if err != nil { authFailure(w,"unlink google",err); return }
 	if status != http.StatusOK { writeStatus(w,status,message); return }
 	a.notifySignInChange(r.Context(),email,"Google sign-in was disconnected from your BDSPro account.")
+	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true,"googleConsentRevoked":false})
 }
 

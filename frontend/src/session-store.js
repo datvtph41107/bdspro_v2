@@ -1,59 +1,78 @@
-// Local development only. Never use this browser-readable bearer registry as
-// a production session-storage policy.
-const PREFIX = 'bdspro.local.session.v2.';
-const SELECTED = 'bdspro.local.selected.v2';
+// Public account metadata only. Session credentials live in HttpOnly cookies.
+// A registry entry is a candidate, never evidence of authentication.
+const PREFIX = 'bdspro.local.session.v3.';
+const SELECTED = 'bdspro.local.selected.v3';
+const OLD_PREFIX = 'bdspro.local.session.v2.';
 const LEGACY = 'bdspro.local.session';
 const EVENT = 'bdspro.local.session-change';
-const CHANNEL = 'bdspro-auth-v2';
+const CHANNEL = 'bdspro-auth-v3';
 
-function valid(record) {
-  return record && typeof record.id === 'string' && /^[1-9][0-9]*$/.test(record.id) &&
-    typeof record.token === 'string' && record.token.length > 0 &&
-    typeof record.user?.id === 'string' && typeof record.user?.email === 'string';
+function metadata(record) {
+  if (!record || typeof record.id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(record.id) ||
+      typeof record.createdAt !== 'string' || !Number.isFinite(Date.parse(record.createdAt)) ||
+      !['short','remembered'].includes(record.mode) ||
+      typeof record.user?.id !== 'string' || !/^[1-9][0-9]*$/.test(record.user.id) ||
+      typeof record.user.email !== 'string') return null;
+  // Whitelist fields rather than spreading an API response or old record.
+  return { id: record.id, createdAt: record.createdAt, mode: record.mode,
+    user: { id: record.user.id, email: record.user.email,
+      displayName: typeof record.user.displayName === 'string' ? record.user.displayName : record.user.email } };
+}
+export function sameRecord(a,b) {
+  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.user.id === b.user.id);
+}
+export function matchesSession(record,session) {
+  return Boolean(record && session && record.id === session.id &&
+    record.createdAt === session.createdAt && record.mode === session.mode);
 }
 function key(id) { return PREFIX + id; }
 function parse(value) {
-  try { const record = JSON.parse(value); return valid(record) ? record : null; }
-  catch { return null; }
+  try { return metadata(JSON.parse(value)); } catch { return null; }
 }
 export function records() {
-  const result = new Map();
-  for (const storage of [localStorage, sessionStorage]) {
-    for (let i = 0; i < storage.length; i++) {
-      const k = storage.key(i);
-      if (!k?.startsWith(PREFIX)) continue;
-      const record = parse(storage.getItem(k));
-      if (record && k === key(record.id)) result.set(record.id, record);
-    }
+  const result = [];
+  // Metadata for short cookies is also shared so an unselected short session
+  // can be found and cleaned up from another tab. This is not persistence of
+  // authentication: short cookies have no Expires/Max-Age.
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k?.startsWith(PREFIX)) continue;
+    const record = parse(localStorage.getItem(k));
+    if (record && k === key(record.id)) result.push(record);
   }
-  return [...result.values()];
+  return result;
 }
 export function selectedRecord() {
-  const id = sessionStorage.getItem(SELECTED);
-  return records().find(record => record.id === id) || null;
+  const selection = parse(sessionStorage.getItem(SELECTED));
+  return records().find(record => sameRecord(record, selection)) || null;
 }
 export function selectRecord(record) {
-  if (record) sessionStorage.setItem(SELECTED, record.id);
-  else sessionStorage.removeItem(SELECTED);
+  if (record) {
+    const value = metadata(record);
+    if (!value) throw new Error('Invalid session response');
+    sessionStorage.setItem(SELECTED, JSON.stringify(value));
+  } else sessionStorage.removeItem(SELECTED);
 }
-export function saveRecord(record, persist) {
-  if (!valid(record)) throw new Error('Invalid session response');
-  const storage = persist ? localStorage : sessionStorage;
-  const other = persist ? sessionStorage : localStorage;
-  storage.setItem(key(record.id), JSON.stringify(record));
-  // Do not erase a different credential even if a database was rebuilt.
-  if (parse(other.getItem(key(record.id)))?.token === record.token) other.removeItem(key(record.id));
-  selectRecord(record);
+export function saveRecord(record) {
+  const value = metadata(record);
+  if (!value) throw new Error('Invalid session response');
+  localStorage.setItem(key(value.id), JSON.stringify(value));
 }
 export function removeRecord(record) {
-  for (const storage of [localStorage, sessionStorage]) {
-    if (parse(storage.getItem(key(record.id)))?.token === record.token) storage.removeItem(key(record.id));
-  }
+  if (sameRecord(parse(localStorage.getItem(key(record.id))),record)) localStorage.removeItem(key(record.id));
+  if (sameRecord(parse(sessionStorage.getItem(SELECTED)),record)) selectRecord(null);
 }
 export function discardLegacy() {
-  const found = Boolean(localStorage.getItem(LEGACY) || sessionStorage.getItem(LEGACY));
-  localStorage.removeItem(LEGACY);
-  sessionStorage.removeItem(LEGACY);
+  let found = false;
+  for (const storage of [localStorage,sessionStorage]) {
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const k = storage.key(i);
+      if (k === LEGACY || k === 'bdspro.local.selected.v2' || k?.startsWith(OLD_PREFIX)) {
+        found = true;
+        storage.removeItem(k);
+      }
+    }
+  }
   return found;
 }
 export function publishSessionChange() {

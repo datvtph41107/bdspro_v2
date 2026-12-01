@@ -157,5 +157,6 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 			Body:"Your BDSPro sign-in email was changed. All previous sessions ended. If this was not you, contact BDSPro support.",
 		});err!=nil { log.Print("email change notification delivery failed") }
 	}
+	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"email_changed","email":req.NewEmail,"signInRequired":true})
 }
