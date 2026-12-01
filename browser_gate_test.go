@@ -52,10 +52,22 @@ func TestBrowserAuthGate(t *testing.T) {
 	for _,email:=range []string{emailA,emailB} {
 		if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$2,$3,statement_timestamp())",email,email,hash); err!=nil { t.Fatal("browser fixture creation failed") }
 	}
-	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail)
+	const mfaEmail = "browser-mfa@example.invalid"
+	var mfaID int64
+	if err:=pool.QueryRow(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at) VALUES ($1,$1,$2,statement_timestamp()) RETURNING id",mfaEmail,hash).Scan(&mfaID);err!=nil { t.Fatal("create browser MFA fixture") }
+	key:=totpKeyConfig{ID:7,Key:bytes.Repeat([]byte{0x43},32)}
+	generation:=bytes.Repeat([]byte{0x91},totpGenerationSize)
+	envelope,err:=sealTOTPSecret(key.Key,key.ID,mfaID,generation,[]byte("12345678901234567890"))
+	if err!=nil { t.Fatal("seal browser MFA fixture") }
+	if _,err:=pool.Exec(ctx,"INSERT INTO user_totp_credentials(user_id,generation,secret_envelope,last_used_step) VALUES ($1,$2,$3,0)",mfaID,generation,envelope);err!=nil { t.Fatal("insert browser MFA fixture") }
+	// Deterministic synthetic code only in disposable integration database.
+	recoveryHash,valid:=recoveryCodeHash("AAAAAAAAAAAAAAAAAAAAAAAAAA")
+	if !valid { t.Fatal("invalid synthetic recovery fixture") }
+	if _,err:=pool.Exec(ctx,"INSERT INTO totp_recovery_codes(generation,code_hash) VALUES ($1,$2)",generation,recoveryHash[:]);err!=nil { t.Fatal("insert browser recovery fixture") }
+	mailbox,smtp:=startBrowserMailbox(t,emailA,emailB,changedEmail,googleEmail,googleChangedEmail,mfaEmail)
 	a,err:=newAuth(pool,config{
 		DBQueryTimeout:10*time.Second,AuthKey:bytes.Repeat([]byte{0x42},32),
-		SMTP:smtp,
+		SMTP:smtp,TOTPKey:key,
 	})
 	if err != nil { t.Fatal("initialize browser lab") }
 	router:=newRouter(a,readyHandler(pool,2*time.Second))

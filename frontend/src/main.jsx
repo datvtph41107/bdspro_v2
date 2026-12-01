@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, auth } from './api.js';
+import { newMFABrowserToken, mfaLoginChallenge } from './mfa-login.js';
 import './style.css';
 import ActiveSessions from './ActiveSessions.jsx';
 import SignInMethods from './SignInMethods.jsx';
@@ -102,6 +103,10 @@ const errors = {
   reset_already_verified: 'OTP đã được xác minh. Hoàn tất đặt mật khẩu hoặc bắt đầu lại khi proof hết hạn.',
   invalid_or_expired_reset_token: 'Quyền đặt lại mật khẩu không còn hiệu lực.',
   invalid_session: 'Phiên đăng nhập hết hạn. Hãy đăng nhập lại.',
+  invalid_mfa_code: 'The verification code is incorrect or has already been used.',
+  invalid_or_expired_mfa_proof: 'Verification expired or was replaced. Sign in again.',
+  mfa_browser_proof_required: 'Restart sign-in in this browser.',
+  mfa_unavailable: 'Two-factor authentication is temporarily unavailable. Contact support if this persists.',
   browser_session_limit: 'Too many browser sessions. Sign out of unused accounts or revoke expired sessions before signing in again.',
   invalid_request_origin: 'Open BDSPro at its configured frontend URL and try again.',
   cookie_transport_unavailable: 'Cookie sign-in is unavailable. Check the backend and configured frontend origin.',
@@ -178,6 +183,9 @@ function App() {
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
+  const [mfaLogin, setMFALogin] = useState(null);
+  const [mfaFactor, setMFAFactor] = useState('totp');
+  const [mfaCode, setMFACode] = useState('');
   const [registrationLinkToken, setRegistrationLinkToken] = useState(initialRegistrationLink?.token || '');
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
@@ -205,6 +213,7 @@ function App() {
   }
 
   function choose(record, nextPage = 'loading') {
+    setMFALogin(null); setMFACode(''); setMFAFactor('totp');
     selectedRef.current = record;
     selectRecord(record);
     setSelection(record);
@@ -379,7 +388,7 @@ function App() {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { await acceptSession(await auth.googleComplete(googleBody(initialCallback))); }
+        try { await acceptPrimaryLogin(await auth.googleComplete(googleBody(initialCallback)), initialCallback.browserToken); }
         finally { setCallback(null); }
       });
     }
@@ -389,6 +398,25 @@ function App() {
     setNow(Date.now());
     setUntil(Date.now() + value * 1000);
   }
+  async function acceptPrimaryLogin(data, browserToken) {
+    const pending = mfaLoginChallenge(data, browserToken);
+    if (!pending) {
+      await acceptSession(data);
+      return;
+    }
+    // Do not persist proof/browser token, and never enter the session registry.
+    // Other registered accounts are untouched.
+    clearProof();
+    choose(null, 'mfa-login');
+    setMFALogin(pending);
+  }
+
+  useEffect(() => {
+    if (page !== 'mfa-login' || busy || !mfaLogin || now < mfaLogin.deadline) return;
+    navigate('login');
+    setFailure(errors.invalid_or_expired_mfa_proof);
+  }, [page, busy, mfaLogin, now]);
+
   async function acceptSession(data) {
     if (data.transport !== 'cookie' || !data.session || !data.user) throw new Error('cookie_transport_unavailable');
     const record = { id: data.session.id, createdAt: data.session.createdAt, mode: data.session.mode,
@@ -493,6 +521,7 @@ function App() {
     });
   }
   function clearProof() {
+    setMFALogin(null); setMFACode(''); setMFAFactor('totp');
     setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
   }
   function navigate(next) {
@@ -587,9 +616,30 @@ function App() {
           throw err;
         }
         break;
-      case 'login':
-        await acceptSession(await auth.login({ identifier: email.trim(), password, staySignedIn }));
+      case 'login': {
+        const browserToken = newMFABrowserToken();
+        await acceptPrimaryLogin(await auth.login({ identifier: email.trim(), password, staySignedIn, browserToken }), browserToken);
         break;
+      }
+      case 'mfa-login': {
+        if (!mfaLogin || Date.now() >= mfaLogin.deadline) {
+          navigate('login');
+          throw new Error('invalid_or_expired_mfa_proof');
+        }
+        try {
+          const data = await auth.completeMFA({
+            loginProof: mfaLogin.loginProof, browserToken: mfaLogin.browserToken,
+            factor: mfaFactor, code: mfaCode,
+          });
+          // Completion must be an authenticated response, never a new challenge.
+          clearProof();
+          await acceptSession(data);
+        } catch (err) {
+          if (err.message === 'invalid_or_expired_mfa_proof') navigate('login');
+          throw err;
+        } finally { setMFACode(''); }
+        break;
+      }
       case 'forgot':
         await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
         break;
@@ -769,6 +819,7 @@ function App() {
   const otpPage = page === 'register-code';
   const titles = {
     login: ['Sign in to BDSPro', ''],
+    'mfa-login': ['Two-factor authentication', 'Verify your authenticator or use an unused recovery code.'],
     continue: ['Continue using BDSPro', ''],
     onboarding: ['Welcome to BDSPro! Tell us a bit about yourself.', ''],
     'email-sent': ['Email sent', ''],
@@ -799,7 +850,7 @@ function App() {
   };
   const [title, subtitle] = titles[page];
   const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
-  const simplePage = ['register','login','forgot','reset-link','reset-success','email-sent','continue'].includes(page);
+  const simplePage = ['register','login','mfa-login','forgot','reset-link','reset-success','email-sent','continue'].includes(page);
   return (
     <main className="shell">
       <aside className="intro" inert={Boolean(expired)}>
@@ -842,6 +893,21 @@ function App() {
               </div>)}
               <button type="button" className="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</button>
             </div>
+          ) : page === 'mfa-login' ? (
+            <form onSubmit={submit} className="stack">
+              <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
+                <input required type="text" name="mfaCode" autoComplete="one-time-code"
+                  inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
+                  pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined}
+                  maxLength={mfaFactor === 'totp' ? 6 : 32}
+                  value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g, '') : e.target.value)} />
+              </label>
+              <small>{mfaFactor === 'totp' ? 'Enter the six-digit code from your authenticator app.' : 'Use one of the recovery codes you saved when setting up MFA.'}</small>
+              <button type="submit" disabled={busy || !mfaLogin || now >= mfaLogin.deadline || (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))}>{busy ? 'Verifying…' : 'Verify and sign in'}</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); setFailure(''); }}>{mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}</button>
+              <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Cancel and sign in again</button>
+              <small>Refreshing or leaving this page ends this local verification attempt. Start sign-in again if the proof expires.</small>
+            </form>
           ) : page === 'register-link' ? (
             <div className="stack"><p>{email}</p><button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
           ) : page === 'register-verified' ? (

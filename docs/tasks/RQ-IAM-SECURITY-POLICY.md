@@ -186,3 +186,7 @@ Private MFA disable handler uses exact generation retirement and atomic all-sess
 ## SEC-05.5d.1 checkpoint
 
 Regeneration accepted by run 46650885068 (private lab; HTTP 2.08s, Chromium regression 4.45s). Disable candidate run 46651507820 stopped at SQLC parity. Verified artifact 15489919028 archive, HEAD, version and 17 per-file checksums; synchronize exact retirement binding subject to 17 Git blob matches. Full CI pending. No public route, schema or deployment change. 18/34 PASS.
+
+## SEC-05.5e.1 candidate
+
+Disable accepted by run 46652017589. Frontend transient login challenge, authenticator/recovery form and cookie completion candidate, strict session acceptance retained. Node and Chromium recovery-flow tests authored; gate pending. No public lifecycle route. Overall 18/34 PASS.

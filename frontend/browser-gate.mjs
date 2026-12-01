@@ -355,6 +355,68 @@ try {
   assert.equal((await status(nextMailbox,googleFresh.session.id)).code,200);
   pass(stage);
   await context.close();
+
+  stage='MFA login challenge and recovery completion';
+  const mfaContext=await browser.newContext({ignoreHTTPSErrors:true});
+  try {
+    await mfaContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+    const m=await mfaContext.newPage();
+    const mfaEmail='browser-mfa@example.invalid';
+    const primary=async()=>{
+      await heading(m,'Sign in to BDSPro').waitFor();
+      await m.locator('input[name=email]').fill(mfaEmail);
+      await m.locator('input[type=password]').fill(password);
+      await m.getByLabel('Stay signed in').setChecked(true);
+      const response=m.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
+      await button(m,'Sign In').click();
+      const res=await response;
+      assert.equal(res.status(),202);
+      const data=await res.json();
+      const body=res.request().postDataJSON();
+      assert.equal(data.status,'mfa_required');
+      assert.ok(!data.session&&!data.user&&!data.accessToken);
+      await heading(m,'Two-factor authentication').waitFor();
+      assert.ok(!(await mfaContext.cookies(origin)).some(c=>c.name.startsWith(prefix)));
+      assert.ok(await m.evaluate(secrets=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>secrets.some(v=>(s.getItem(k)||'').includes(v)))),[data.loginProof,body.browserToken,password]));
+      return { proof:data.loginProof, browser:body.browserToken };
+    };
+    await m.goto(origin);
+    const canceled=await primary();
+    await button(m,'Cancel and sign in again').click();
+    const refreshed=await primary();
+    assert.notEqual(canceled.browser,refreshed.browser);
+    await m.reload();
+    await heading(m,'Sign in to BDSPro').waitFor();
+    const pending=await primary();
+    await button(m,'Use a recovery code').click();
+    await m.getByLabel('Recovery code',{exact:true}).fill('BBBBBBBBBBBBBBBBBBBBBBBBBA');
+    let response=m.waitForResponse(r=>r.url()===origin+'/api/v1/auth/mfa/complete');
+    await button(m,'Verify and sign in').click();
+    assert.equal((await response).status(),401);
+    await m.getByRole('alert').waitFor();
+    assert.ok(!(await mfaContext.cookies(origin)).some(c=>c.name.startsWith(prefix)));
+    await m.getByLabel('Recovery code',{exact:true}).fill('AAAAAAAAAAAAAAAAAAAAAAAAAA');
+    response=m.waitForResponse(r=>r.url()===origin+'/api/v1/auth/mfa/complete');
+    await button(m,'Verify and sign in').click();
+    const success=await response;
+    assert.equal(success.status(),200);
+    const data=await success.json();
+    assert.equal(data.session.mode,'remembered');
+    assert.equal(data.transport,'cookie');
+    assert.ok(!('accessToken' in data));
+    assert.deepEqual(success.request().postDataJSON(),{loginProof:pending.proof,browserToken:pending.browser,factor:'recovery',code:'AAAAAAAAAAAAAAAAAAAAAAAAAA'});
+    await m.getByLabel('What is your name?').fill(mfaEmail);
+    await m.locator('input[name=profile-username]').fill('browser_mfa');
+    await m.getByRole('radio',{name:'Real estate broker'}).check();
+    await button(m,'Continue').click();
+    await account(m,mfaEmail);
+    const cookie=(await mfaContext.cookies(origin)).find(c=>c.name===prefix+data.session.id);
+    assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==='Strict');
+    assert.ok(await m.evaluate(secrets=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>secrets.some(v=>(s.getItem(k)||'').includes(v)))),[pending.proof,pending.browser,'AAAAAAAAAAAAAAAAAAAAAAAAAA',cookie.value]));
+    await m.reload();
+    await account(m,mfaEmail);
+    pass(stage);
+  } finally { await mfaContext.close(); }
 } catch {
   // Avoid printing Playwright call logs, response bodies, cookie values or passwords.
   console.error('FAIL: browser '+stage);

@@ -109,3 +109,7 @@ SEC-05.R05 CODE: private disable/retirement and rollback acceptance candidate. N
 ## SEC-05.5d.1 checkpoint
 
 Regeneration backend accepted by run 46650885068; SEC-05.R03 remains CODE pending lifecycle/UI acceptance. Disable candidate run 46651507820 stopped at generated parity before build. Verified artifact 15489919028; exact generated retirement binding synchronization; SEC-05.R05 remains CODE pending full gate. No top-level PASS change. Next disable acceptance then frontend login and settings.
+
+## SEC-05.5e.1 checkpoint
+
+Disable private backend gate PASS in run 46652017589. Frontend MFA login CODE: password and Google callback challenge handling, memory-only proof, completion and browser test. SEC-05.R02/R04 remain CODE pending full UI/browser and provider acceptance. Next full gate and Account Settings/step-up. 18/34 PASS unchanged.

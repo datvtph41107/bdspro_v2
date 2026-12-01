@@ -37,6 +37,7 @@ export const auth = {
   verifyRegistrationLink: body => post('/register/verify/link', body),
   registrationStatus: body => post('/register/status', body),
   login: body => loginPost('/login', body),
+  completeMFA: body => loginPost('/mfa/complete', body),
   reset: body => post('/password/reset', body),
   me: sessionId => api('/api/v1/me', { sessionId }),
   reauthenticate: (body, sessionId) => post('/reauth', body, sessionId),

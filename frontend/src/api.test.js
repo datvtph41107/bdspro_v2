@@ -38,3 +38,20 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
     assert.equal(calls.length,7);
   } finally { globalThis.fetch=original; }
 });
+
+test('MFA completion uses cookie issuance without a selected session or bearer', async () => {
+  const original = globalThis.fetch;
+  const body = { loginProof: 'fixture-proof', browserToken: 'fixture-browser', factor: 'recovery', code: 'fixture-code' };
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, '/api/v1/auth/mfa/complete');
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers['X-BDSPro-Transport'], 'cookie');
+    assert.equal(options.headers['X-BDSPro-Session'], undefined);
+    assert.equal(options.headers.Authorization, undefined);
+    assert.equal(options.credentials, 'same-origin');
+    assert.equal(options.cache, 'no-store');
+    assert.deepEqual(JSON.parse(options.body), body);
+    return { ok: true, json: async () => ({ transport: 'cookie', session: {}, user: {} }) };
+  };
+  try { await auth.completeMFA(body); } finally { globalThis.fetch = original; }
+});
