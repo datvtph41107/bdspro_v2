@@ -90,14 +90,15 @@ type Session struct {
 }
 
 type User struct {
-	ID              int64
-	DisplayName     string
-	Email           string
-	PasswordHash    pgtype.Text
-	EmailVerifiedAt pgtype.Timestamptz
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	Username        pgtype.Text
+	ID                    int64
+	DisplayName           string
+	Email                 string
+	PasswordHash          pgtype.Text
+	EmailVerifiedAt       pgtype.Timestamptz
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	Username              pgtype.Text
+	GoogleAutoLinkAllowed bool
 }
 
 type UserOauthAccount struct {

@@ -144,5 +144,19 @@ func testGoogleFirstAssociation(t *testing.T,a *authService,router http.Handler,
 		res=googleLogin(fixture)
 		if fixture.HostedDomain=="" && fixture.Email=="gate-third-party@example.invalid" {gateExpect(t,res,403,"email_verification_required")}else{gateExpect(t,res,409,"account_link_required")}
 	}
+	// Exercise the actual generated email-update query, not a manually
+	// disabled flag. Gmail-to-Gmail changes must also consume eligibility.
+	const oldAddress="bdspro-auth-gate-before-change@gmail.com"
+	const newAddress="bdspro-auth-gate-after-change@gmail.com"
+	if _,err:=pool.Exec(ctx,"INSERT INTO users(display_name,email,password_hash,email_verified_at,google_auto_link_allowed) VALUES ('Change fixture',$1,$2,statement_timestamp(),TRUE)",oldAddress,hash);err!=nil {t.Fatal("email change fixture creation")}
+	q:=db.New(pool)
+	before,err:=q.GetUserByEmail(ctx,oldAddress)
+	if err!=nil || !before.GoogleAutoLinkAllowed {t.Fatal("email change fixture not eligible")}
+	n,err:=q.UpdateUserEmail(ctx,db.UpdateUserEmailParams{ID:before.ID,OldEmail:oldAddress,NewEmail:newAddress})
+	if err!=nil || n!=1 {t.Fatal("update email query failed")}
+	after,err:=q.GetUserByEmail(ctx,newAddress)
+	if err!=nil || after.ID!=before.ID || after.GoogleAutoLinkAllowed {t.Fatal("email mutation preserved obsolete Google eligibility")}
+	gateExpect(t,googleLogin(googleProfile{Email:newAddress,EmailVerified:true,Sub:"changed-gmail-subject"}),409,"account_link_required")
+	t.Log("PASS: Gmail-to-Gmail email update disables automatic association")
 	t.Log("PASS: Gmail first association preserves user identity and explicit disconnect")
 }

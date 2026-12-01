@@ -51,6 +51,7 @@ func (q *Queries) IncrementEmailChangeAttempts(ctx context.Context, sessionID in
 
 const updateUserEmail = `-- name: UpdateUserEmail :execrows
 UPDATE users SET email = $1, email_verified_at = statement_timestamp(),
+    google_auto_link_allowed = FALSE,
     updated_at = statement_timestamp()
 WHERE id = $2 AND email = $3
 `

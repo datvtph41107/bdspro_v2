@@ -30,16 +30,17 @@ func (q *Queries) AssignUsername(ctx context.Context, arg AssignUsernameParams) 
 }
 
 const createVerifiedUser = `-- name: CreateVerifiedUser :one
-INSERT INTO users (display_name, email, password_hash, email_verified_at, username)
-VALUES ($1, $2, $3, NOW(), $4)
-RETURNING id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username
+INSERT INTO users (display_name, email, password_hash, email_verified_at, username, google_auto_link_allowed)
+VALUES ($1, $2, $3, NOW(), $4, $5)
+RETURNING id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username, google_auto_link_allowed
 `
 
 type CreateVerifiedUserParams struct {
-	DisplayName  string
-	Email        string
-	PasswordHash pgtype.Text
-	Username     pgtype.Text
+	DisplayName           string
+	Email                 string
+	PasswordHash          pgtype.Text
+	Username              pgtype.Text
+	GoogleAutoLinkAllowed bool
 }
 
 func (q *Queries) CreateVerifiedUser(ctx context.Context, arg CreateVerifiedUserParams) (User, error) {
@@ -48,6 +49,7 @@ func (q *Queries) CreateVerifiedUser(ctx context.Context, arg CreateVerifiedUser
 		arg.Email,
 		arg.PasswordHash,
 		arg.Username,
+		arg.GoogleAutoLinkAllowed,
 	)
 	var i User
 	err := row.Scan(
@@ -59,12 +61,22 @@ func (q *Queries) CreateVerifiedUser(ctx context.Context, arg CreateVerifiedUser
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.GoogleAutoLinkAllowed,
 	)
 	return i, err
 }
 
+const disableGoogleAutoLink = `-- name: DisableGoogleAutoLink :exec
+UPDATE users SET google_auto_link_allowed = FALSE WHERE id = $1
+`
+
+func (q *Queries) DisableGoogleAutoLink(ctx context.Context, id int64) error {
+	_, err := q.db.Exec(ctx, disableGoogleAutoLink, id)
+	return err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE email = $1
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username, google_auto_link_allowed FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -79,12 +91,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.GoogleAutoLinkAllowed,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE id = $1
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username, google_auto_link_allowed FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
@@ -99,12 +112,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id int64) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.GoogleAutoLinkAllowed,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username FROM users WHERE username = $1
+SELECT id, display_name, email, password_hash, email_verified_at, created_at, updated_at, username, google_auto_link_allowed FROM users WHERE username = $1
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username pgtype.Text) (User, error) {
@@ -119,6 +133,7 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username pgtype.Text) (
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Username,
+		&i.GoogleAutoLinkAllowed,
 	)
 	return i, err
 }
