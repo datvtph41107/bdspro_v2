@@ -24,3 +24,10 @@ From a clean tracked checkout of this commit: `bash scripts/auth-gate.sh`. Requi
 | G7 | reconcile main canonical requirements and decisions; confirm cookie/CSRF, rate limiting, retention, readiness and deployment before public release |
 
 M05 remains blocked until G1–G5 and relevant G6 evidence are available and reviewed. Public exposure remains a separate release decision. Do not mark a skipped test as PASS. No main mutation.
+
+## Follow-up — partial evidence and retained-data rollback
+Base 8d2496fe6b0a46dad5c27c074ba20aeb57543f2e. Runtime blockers rechecked: Go 1.23.2, Node 22.16.0; docker, psql/postgres, sqlc and migrate not installed, terminal GitHub DNS unresolved. No change to toolchain or production code.
+- Ran existing session-store unit tests under Node 22.16.0 from exact blob content (session-store.js c8767079327f06ad90113cc122f34a070c480329; session-store.test.js 35f7429a79ac38aff5e464b3b83d55565b1958cd). Result: 4 pass, 0 fail, 0 skipped, duration_ms 85.869323. This is simulated storage only.
+- New opt-in `bash scripts/auth-gate.sh --frontend-unit` runs that subset from archived HEAD without Docker/npm install; explicitly reports remaining gates NOT RUN. Default full mode retains all mandatory checks.
+- Added three retained-data rollback checks at schema 13 -> 9 -> 13. Four synthetic sessions: active control, revoked, idle-expired and absolute-expired. Check exact active control and row count using legacy expires_at at v9 and active_sessions after v13 restoration. Full rollback afterwards removes committed fixtures before HTTP test. The v10 down migration discards IDs/metadata/revocation reasons; test asserts credential validity, not restoration of those values. SQL checks are NOT RUN. The prior full rollback only exercised an empty application dataset; it did not prove invalid credentials cannot revive.
+- No new schema, API or product policy. M05 remains blocked pending real runtime and provider/browser evidence.

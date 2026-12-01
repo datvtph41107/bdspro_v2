@@ -5,10 +5,17 @@ umask 077
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 git diff --quiet && git diff --cached --quiet || { echo "Commit or preserve tracked changes before testing HEAD." >&2; exit 1; }
-for tool in docker git tar go sqlc migrate node npm openssl; do
+mode=${1:-full}
+if [[ $# -gt 1 || ( "$mode" != full && "$mode" != --frontend-unit ) ]]; then
+    echo "Usage: bash scripts/auth-gate.sh [full|--frontend-unit]" >&2
+    exit 2
+fi
+tools=(git tar node)
+if [[ "$mode" == full ]]; then tools+=(docker go sqlc migrate npm openssl); fi
+for tool in "${tools[@]}"; do
     command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool" >&2; exit 1; }
 done
-docker info >/dev/null
+if [[ "$mode" == full ]]; then docker info >/dev/null; fi
 sha=$(git rev-parse HEAD)
 lab=$(mktemp -d)
 cid=
@@ -23,6 +30,13 @@ printf 'AUTH GATE HEAD %s\n' "$sha"
 git archive "$sha" | tar -x -C "$lab"
 cd "$lab"
 unset MAIL_TEST_TO BDS_AUTH_GATE_URL BDS_AUTH_GATE
+if [[ "$mode" == --frontend-unit ]]; then
+    node --version
+    (cd frontend && node --test src/session-store.test.js)
+    echo "PASS: frontend storage unit tests for $sha"
+    echo "NOT RUN: SQLC, Go, database, React build, browser and external integrations."
+    exit 0
+fi
 go version
 sqlc version
 migrate -version
@@ -71,7 +85,14 @@ migration up 1
 check email_change_constraints
 migration up 1
 check sign_in_methods
-echo "== Rehearse full rollback and fresh upgrade on empty lab =="
+echo "== Rehearse session rollback with retained data (13 -> 9 -> 13) =="
+check session_rollback_seed
+migration down 4
+check session_rollback_legacy
+migration up 4
+check session_rollback_restored
+# Remove all lab data via a full schema rollback before HTTP tests.
+echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
 migration down 13
 migration up 13
 check identity_constraints
