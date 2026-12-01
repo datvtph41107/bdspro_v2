@@ -85,6 +85,11 @@ type Session struct {
 	SessionMode     string
 }
 
+type TotpRecoveryCode struct {
+	Generation []byte
+	CodeHash   []byte
+}
+
 type User struct {
 	ID                    int64
 	DisplayName           string

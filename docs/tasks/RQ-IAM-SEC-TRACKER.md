@@ -61,3 +61,7 @@
 
 ## Scope not counted in the 34
 Phone OTP, anonymous visitor/progressive identity, SMS provider and cost, business resource authorization details need separate validated requirements. No implied implementation. Postman behavior comparator, no claim of its internal TTL/schema/key policy. No real secrets committed; no production database changes or main promotion.
+
+## SEC-05.3d checkpoint
+
+Run 46643219649 at dece8e82d302fe432dec0e75b6ebbc892e39570a stopped at generated parity; artifact 15484664968 verified. Generated recovery bindings synchronized with exact candidate bytes (15 blob checks required before ref update). SEC-05.R03 remains CODE; no top-level PASS change. Next: migration 22 full acceptance then SEC-05.4 login proof and shared MFA attempt budget.

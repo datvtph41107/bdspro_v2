@@ -142,3 +142,7 @@ Run 46641714323 failed at strict SQLC parity before build/DB. Artifact 154859379
 ## SEC-05.2 verified / SEC-05.3 candidate
 
 Run 46642254831 at 0aa3b1d16626a3f54fd1c2ce59c523d13058a2e6 SUCCESS: migration 21/replay/guarded downgrade; HTTP 1.31s, Chromium 4.80s. Migration 22 and recovery-code candidate (no activation). [Master SEC tracker](RQ-IAM-SEC-TRACKER.md) normalizes 34 requirement items, 18 PASS, CODE counted pending. SQLC and full CI pending. See RQ-IAM-SEC05.md.
+
+## SEC-05.3d generated synchronization
+
+Run 46643219649 failed at strict generated parity before build or DB. Artifact 15484664968 verified (archive digest, HEAD, SQLC v1.31.1, 15 individual checksums). Exact generated recovery bindings synchronized, subject to all 15 blob checks before ref update. Full migration 22 and integration acceptance pending. Overall 18/34 PASS; no activation, deployment or main change.
