@@ -137,6 +137,8 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	browser:=gateString(t,reg.body,"browserToken")
 	browserHash,ok:=tokenHash(browser)
 	if !ok { t.Fatal("bad registration browser token") }
+	var deadlineOK bool
+	if err:=pool.QueryRow(ctx,"SELECT expires_at > statement_timestamp()+interval '9 minutes' AND expires_at <= statement_timestamp()+interval '10 minutes' FROM email_verifications WHERE email=$1",email).Scan(&deadlineOK);err!=nil || !deadlineOK { t.Fatal("registration proof must have a ten-minute deadline") }
 	// Replace the unknown undelivered OTP MAC with a synthetic fixture;
 	// do not claim the mail delivery or OTP generation path was verified.
 	exec("UPDATE email_verifications SET code_mac=$1 WHERE email=$2",a.codeMAC("register",email,code,browserHash),email)
@@ -149,6 +151,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	resendBody:=map[string]string{"email":email,"browserToken":browser}
 	gateExpect(t,post("auth/register/resend","",resendBody),429,"resend_cooldown")
 	exec("UPDATE email_verifications SET sent_at=statement_timestamp()-interval '61 seconds',expires_at=statement_timestamp()-interval '1 second' WHERE email=$1",email)
+	gateExpect(t,post("auth/register/status","",resendBody),200,"verification_expired")
 	gateExpect(t,post("auth/register/verify","",map[string]string{"email":email,"browserToken":browser,"code":code}),400,"invalid_or_expired_code")
 	// SMTP intentionally fails, but resend must commit a new proof and reset attempts.
 	gateExpect(t,post("auth/register/resend","",resendBody),503,"delivery_failed")
@@ -245,6 +248,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	gateExpect(t,post("auth/password/reset","",map[string]string{"email":googleProfileFixture.Email,"resetToken":legacyToken,"password":gateResetPassword}),400,"invalid_or_expired_reset_token")
 	if me(googleToken)!=googleID { t.Fatal("legacy OTP proof changed session") }
 	gateExpect(t,post("auth/password/forgot","",map[string]string{"email":googleProfileFixture.Email}),202,"recovery_requested")
+	if err:=pool.QueryRow(ctx,"SELECT expires_at > statement_timestamp()+interval '29 minutes' AND expires_at <= statement_timestamp()+interval '30 minutes' FROM password_reset_links WHERE user_id=(SELECT id FROM users WHERE email=$1)",googleProfileFixture.Email).Scan(&deadlineOK);err!=nil || !deadlineOK { t.Fatal("new reset link must have a thirty-minute deadline") }
 	// Seed a reset capability for Google-only account; this exercises the
 	// actual reset handler, not the external delivery or provider consent.
 	resetToken,err:=newToken()
@@ -252,6 +256,10 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	resetHash,_:=tokenHash(resetToken)
 	exec("UPDATE password_reset_links SET token_hash=$1,expires_at=statement_timestamp()+interval '10 minutes' WHERE user_id=(SELECT id FROM users WHERE email=$2)",resetHash,googleProfileFixture.Email)
 	resetBody:=map[string]string{"email":googleProfileFixture.Email,"resetToken":resetToken,"password":gateResetPassword}
+	exec("UPDATE password_reset_links SET expires_at=statement_timestamp()-interval '1 second' WHERE user_id=(SELECT id FROM users WHERE email=$1)",googleProfileFixture.Email)
+	gateExpect(t,post("auth/password/reset","",resetBody),400,"invalid_or_expired_reset_token")
+	if me(googleToken)!=googleID { t.Fatal("expired reset proof changed session") }
+	exec("UPDATE password_reset_links SET expires_at=statement_timestamp()+interval '10 minutes' WHERE user_id=(SELECT id FROM users WHERE email=$1)",googleProfileFixture.Email)
 	gateExpect(t,post("auth/password/reset","",resetBody),200,"password_reset")
 	invalid(googleToken,"password_reset")
 	gateExpect(t,post("auth/password/reset","",resetBody),400,"invalid_or_expired_reset_token")

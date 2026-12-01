@@ -11,9 +11,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const completeEmailVerification = `-- name: CompleteEmailVerification :execrows
+UPDATE email_verifications
+SET verified_user_id = $1, password_hash = '', display_name = '',
+    code_mac = ''::bytea, link_hash = NULL, attempts = 0, expires_at = $2
+WHERE email = $3 AND verified_user_id IS NULL
+`
+
+type CompleteEmailVerificationParams struct {
+	VerifiedUserID pgtype.Int8
+	ExpiresAt      pgtype.Timestamptz
+	Email          string
+}
+
+func (q *Queries) CompleteEmailVerification(ctx context.Context, arg CompleteEmailVerificationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeEmailVerification, arg.VerifiedUserID, arg.ExpiresAt, arg.Email)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createEmailVerification = `-- name: CreateEmailVerification :exec
-INSERT INTO email_verifications (email, display_name, password_hash, browser_hash, code_mac, expires_at, sent_at)
-VALUES ($1, $2, $3, $4, $5, $6, NOW())
+INSERT INTO email_verifications (email, display_name, password_hash, browser_hash, code_mac, expires_at, sent_at, link_hash)
+VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
 `
 
 type CreateEmailVerificationParams struct {
@@ -23,6 +44,7 @@ type CreateEmailVerificationParams struct {
 	BrowserHash  []byte
 	CodeMac      []byte
 	ExpiresAt    pgtype.Timestamptz
+	LinkHash     []byte
 }
 
 func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error {
@@ -33,6 +55,7 @@ func (q *Queries) CreateEmailVerification(ctx context.Context, arg CreateEmailVe
 		arg.BrowserHash,
 		arg.CodeMac,
 		arg.ExpiresAt,
+		arg.LinkHash,
 	)
 	return err
 }
@@ -47,7 +70,7 @@ func (q *Queries) DeleteEmailVerification(ctx context.Context, email string) err
 }
 
 const getEmailVerification = `-- name: GetEmailVerification :one
-SELECT email, display_name, password_hash, browser_hash, code_mac, attempts, expires_at, sent_at FROM email_verifications WHERE email = $1
+SELECT email, display_name, password_hash, browser_hash, code_mac, attempts, expires_at, sent_at, link_hash, verified_user_id FROM email_verifications WHERE email = $1
 `
 
 func (q *Queries) GetEmailVerification(ctx context.Context, email string) (EmailVerification, error) {
@@ -62,6 +85,8 @@ func (q *Queries) GetEmailVerification(ctx context.Context, email string) (Email
 		&i.Attempts,
 		&i.ExpiresAt,
 		&i.SentAt,
+		&i.LinkHash,
+		&i.VerifiedUserID,
 	)
 	return i, err
 }
@@ -76,17 +101,23 @@ func (q *Queries) IncrementEmailVerificationAttempts(ctx context.Context, email 
 }
 
 const renewEmailVerification = `-- name: RenewEmailVerification :exec
-UPDATE email_verifications SET code_mac = $1, attempts = 0, expires_at = $2, sent_at = NOW()
-WHERE email = $3
+UPDATE email_verifications SET code_mac = $1, link_hash = $2, attempts = 0, expires_at = $3, sent_at = NOW()
+WHERE email = $4 AND verified_user_id IS NULL
 `
 
 type RenewEmailVerificationParams struct {
 	CodeMac   []byte
+	LinkHash  []byte
 	ExpiresAt pgtype.Timestamptz
 	Email     string
 }
 
 func (q *Queries) RenewEmailVerification(ctx context.Context, arg RenewEmailVerificationParams) error {
-	_, err := q.db.Exec(ctx, renewEmailVerification, arg.CodeMac, arg.ExpiresAt, arg.Email)
+	_, err := q.db.Exec(ctx, renewEmailVerification,
+		arg.CodeMac,
+		arg.LinkHash,
+		arg.ExpiresAt,
+		arg.Email,
+	)
 	return err
 }

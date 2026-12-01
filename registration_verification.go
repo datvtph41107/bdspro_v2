@@ -100,7 +100,11 @@ func (a *authService) registrationStatus(w http.ResponseWriter,r *http.Request) 
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err!=nil { return err }
 		if !hmac.Equal(v.BrowserHash,browser) { return nil }
-		if !v.VerifiedUserID.Valid { status="verification_required"; return nil }
+		if !v.VerifiedUserID.Valid {
+			status="verification_required"
+			if !time.Now().Before(v.ExpiresAt.Time) { status="verification_expired" }
+			return nil
+		}
 		if !time.Now().Before(v.ExpiresAt.Time) { return nil }
 		user,err:=q.GetUserByID(ctx,v.VerifiedUserID.Int64)
 		if errors.Is(err,pgx.ErrNoRows) { return nil }

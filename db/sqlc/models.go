@@ -26,14 +26,16 @@ type EmailChangeRequest struct {
 }
 
 type EmailVerification struct {
-	Email        string
-	DisplayName  string
-	PasswordHash string
-	BrowserHash  []byte
-	CodeMac      []byte
-	Attempts     int32
-	ExpiresAt    pgtype.Timestamptz
-	SentAt       pgtype.Timestamptz
+	Email          string
+	DisplayName    string
+	PasswordHash   string
+	BrowserHash    []byte
+	CodeMac        []byte
+	Attempts       int32
+	ExpiresAt      pgtype.Timestamptz
+	SentAt         pgtype.Timestamptz
+	LinkHash       []byte
+	VerifiedUserID pgtype.Int8
 }
 
 type GoogleOauthRequest struct {

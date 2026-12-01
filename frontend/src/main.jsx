@@ -512,6 +512,7 @@ function App() {
       if (!challenge) throw new Error('invalid_challenge');
       const result = await auth.registrationStatus(proof());
       if (result.status === 'account_verified') finishRegistration(challenge.email);
+      else if (result.status === 'verification_expired') setNotice('The verification code and link have expired. Request a new verification email.');
       else setNotice('Your account is not verified yet. Enter the latest code or open the verification link.');
     });
   }
