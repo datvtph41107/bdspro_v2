@@ -1,8 +1,9 @@
-import { teamAccessCopy as copy } from '../../../content/teams/TeamAccess.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button,SettingGroup,SettingRow } from '../../../components/ui/index.jsx';
 import styles from '../Teams.module.css';
 export default function TeamAccess({detail,busy,revoke,signInAgain,leave}){
+  const copy=useCopy('teams.TeamAccess');
   return <section><h2>{copy.team_access}</h2><p>{copy.manage_your_access_and_sessions}</p><SettingGroup>
     <SettingRow title={copy.your_role} description={detail.role}/>
     <SettingRow title={copy.team_access_expires} description={detail.teamAccessExpiresAt?new Date(detail.teamAccessExpiresAt).toLocaleString():'Unavailable'} action={<Button variant="secondary" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button>}/>

@@ -1,7 +1,8 @@
-import { teamReauthenticationCopy as copy } from '../../../../content/teams/TeamReauthentication.js';
+import { useCopy } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button,Input } from '../../../../components/ui/index.jsx';
 export default function TeamReauthentication({security,password,setPassword,factor,setFactor,code,setCode,busy}){
+  const copy=useCopy('teams.TeamReauthentication');
   if(!security)return <p role="status">{copy.checking_account_security}</p>;
   if(!security.passwordConfigured)return <p>{copy.set_a_bdspro_password_in}</p>;
   return <>

@@ -1,10 +1,11 @@
-import { workspacesCopy as copy } from '../../../content/workspaces/Workspaces.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React, {useEffect,useRef,useState} from 'react';
 import {Button, Input, Select} from '../../../components/ui/index.jsx';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
 export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
+  const copy=useCopy('workspaces.Workspaces');
   const [list,setList]=useState(null);
   const [detail,setDetail]=useState(null);
   const [name,setName]=useState('');

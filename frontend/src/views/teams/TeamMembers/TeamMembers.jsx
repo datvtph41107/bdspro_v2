@@ -1,10 +1,11 @@
-import { teamMembersCopy as copy } from '../../../content/teams/TeamMembers.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React,{useState,useEffect} from 'react';
 import { Button,Input,Select } from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from '../Teams.module.css';
 export default function TeamMembers({detail,sessionId,busy,perform,change}){
+  const copy=useCopy('teams.TeamMembers');
   const owner=detail.role==='owner';
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
   const [security,setSecurity]=useState(null),[password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');

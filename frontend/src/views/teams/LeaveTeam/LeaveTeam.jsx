@@ -1,11 +1,12 @@
 import { formatCopy } from '../../../content/format.js';
-import { leaveTeamCopy as copy } from '../../../content/teams/LeaveTeam.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
 import { Button,Input,Breadcrumb } from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from '../Teams.module.css';
 export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back,manageMembers}){
+  const copy=useCopy('teams.LeaveTeam');
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
   const [confirmation,setConfirmation]=useState(''),[choice,setChoice]=useState('');
   const [security,setSecurity]=useState(null),[password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState(''),[securityError,setSecurityError]=useState(false);

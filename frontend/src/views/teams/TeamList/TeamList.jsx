@@ -1,9 +1,10 @@
-import { teamListCopy as copy } from '../../../content/teams/TeamList.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/index.jsx';
 import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';
 import styles from '../Teams.module.css';
 export default function TeamList({list,currentTeam,busy,loading,create,settings,switchTeam,leave,respond,refresh,personal,signInAgain}){
+  const copy=useCopy('teams.TeamList');
   const teams=(list?.workspaces||[]).filter(item=>item.kind==='team');
   const sorted=[...teams].sort((a,b)=>Number(b.id===currentTeam?.id)-Number(a.id===currentTeam?.id));
   return <div className={styles.list}>
