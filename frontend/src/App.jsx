@@ -20,7 +20,8 @@ import { localMailbox } from './config/runtime.js';
 import { errors, sessionReasons } from './config/messages.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
-import { pageTitles, simplePages, canRenderWorkspace, isActivityPage } from './routes/pages.js';
+import { useSession } from './hooks/useSession.js';
+import { pageTitles, simplePages, canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
@@ -28,7 +29,7 @@ import AccountSettings from './views/account/AccountSettings.jsx';
 import SignIn from './views/auth/SignIn.jsx';
 import SignUp from './views/auth/SignUp.jsx';
 import AccountEmailField from './views/auth/components/AccountEmailField.jsx';
-import { records, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
+import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
@@ -36,18 +37,12 @@ export default function App({ runtime }) {
   const initialPage = initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : requestedPage && !protectedPages.includes(requestedPage) ? requestedPage : rememberedAccounts().length || records().length ? 'continue' : 'login';
   const { page, pageRef, setPage, onBack } = usePage(initialPage);
   const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
-  const [selection, setSelection] = useState(initialRecord);
-  const selectedRef = useRef(initialRecord);
-  const session = selection?.id || '';
-  const [available, setAvailable] = useState(records);
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
   const [mfaStatus, setMFAStatus] = useState(null);
   const [stepUp, setStepUp] = useState(null);
   const [expired, setExpired] = useState(null);
-  const [connection, setConnection] = useState('online');
   const inFlight = useRef(false);
-  const [user, setUser] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
   const [deleteEmail,setDeleteEmail]=useState('');
@@ -71,7 +66,6 @@ export default function App({ runtime }) {
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
   const [occupation, setOccupation] = useState('');
-  const [remembered, setRemembered] = useState(rememberedAccounts);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
@@ -81,144 +75,44 @@ export default function App({ runtime }) {
   const [now, setNow] = useState(Date.now());
   const [health, setHealth] = useState('checking');
   const seconds = Math.max(0, Math.ceil((until - now) / 1000));
+  const { selection, selectedRef, session, user, available, remembered, connection,
+    choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
+    initialRecord, sessionRuntime, page, pageRef,
+    onProfile: data => {
+      setDisplayName(data.user.displayName || '');
+      setUsername(data.user.username || '');
+      setOccupation(data.occupation || '');
+    },
+    onSelect: nextPage => {
+      setMFALogin(null); setMFACode(''); setMFAFactor('totp');
+      setDisplayName(''); setUsername(''); setOccupation('');
+      setActiveSessions(null); setMethods(null); setMFAStatus(null); setStepUp(null);
+      setPage(nextPage);
+    },
+    onExpire: (record, reason) => {
+      const previousPage = pageRef.current;
+      const recovery = ['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(previousPage);
+      choose(null, recovery ? previousPage : 'continue');
+      if (!recovery) {
+        clearProof(); setCallback(null); setExpired({ user: record.user, reason });
+      }
+    },
+    onRestore: data => {
+      if (pageRef.current === 'loading') {
+        const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
+        restorePage.current = 'account';
+        setPage(next, true);
+      }
+    },
+    onFailure: setFailure,
+  });
+
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     api.ready().then(() => setHealth('ready')).catch(() => setHealth('unavailable'));
     return () => clearInterval(timer);
   }, []);
-
-  function refreshRegistry() {
-    setAvailable(records());
-    setRemembered(rememberedAccounts());
-  }
-
-  // Profile data is authoritative only after a server read for the selected
-  // session. Update presentation metadata, never credential or session identity.
-  function applyProfile(record, data) {
-    if (!sameRecord(selectedRef.current, record)) return false;
-    if (data.user.id !== record.user.id || data.user.email !== record.user.email) {
-      expire(record);
-      return false;
-    }
-    const current = selectedRef.current;
-    if (current.user.displayName !== data.user.displayName) {
-      const updated = { ...current, user: { ...current.user, displayName: data.user.displayName } };
-      saveRecord(updated);
-      selectRecord(updated);
-      selectedRef.current = updated;
-    }
-    setUser(data.user);
-    setDisplayName(data.user.displayName || '');
-    setUsername(data.user.username || '');
-    setOccupation(data.occupation || '');
-    rememberAccount(data.user, 'active');
-    refreshRegistry();
-    return true;
-  }
-
-  function choose(record, nextPage = 'loading') {
-    setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    selectedRef.current = record;
-    selectRecord(record);
-    setSelection(record);
-    setUser(null);
-    setDisplayName('');
-    setUsername('');
-    setOccupation('');
-    setActiveSessions(null);
-    setMethods(null);
-    setMFAStatus(null);
-    setStepUp(null);
-    setConnection('online');
-    setPage(nextPage);
-    refreshRegistry();
-  }
-
-  function forgetInvalid(record, reason) {
-    sessionRuntime.forget(record, reason);
-    refreshRegistry();
-  }
-
-  function expire(record, reason = 'unknown_or_invalid') {
-    forgetInvalid(record, reason);
-    if (!sameRecord(selectedRef.current, record)) return;
-    const previousPage = pageRef.current;
-    const recovery = ['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(previousPage);
-    choose(null, recovery ? previousPage : 'continue');
-    if (!recovery) {
-      clearProof();
-      setCallback(null);
-      setExpired({ user: record.user, reason });
-    }
-  }
-
-  async function checkSelected(record, confirmedUnauthorized = false) {
-    const result = await sessionRuntime.inspect(record);
-    if (result.kind === 'valid') {
-      if (sameRecord(selectedRef.current, record)) setConnection('online');
-      return result.result;
-    }
-    if (result.kind === 'invalid' || confirmedUnauthorized) expire(record, result.reason);
-    else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
-    return null;
-  }
-
-  async function verifyCandidates() {
-    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: forgetInvalid });
-    refreshRegistry();
-  }
-
-  useEffect(() => {
-    if (!selection) return;
-    const record = selection;
-    let active = true;
-    async function loadProfile() {
-      try {
-        const status = await checkSelected(record);
-        if (!status || !active || !sameRecord(selectedRef.current, record)) return;
-        const data = await accountService.profile(record.id);
-        if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (!applyProfile(record, data)) return;
-        if (pageRef.current === 'loading') {
-          const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
-          restorePage.current = 'account';
-          setPage(next, true);
-        }
-        setConnection('online');
-      } catch (err) {
-        if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (isSessionInvalid(err)) {
-          const status = await checkSelected(record, true);
-          if (status && sameRecord(selectedRef.current, record)) setFailure('Could not load profile. Retry.');
-        }
-        else { setConnection('unavailable'); setFailure(err.message); }
-      }
-    }
-    loadProfile();
-    return () => { active = false; };
-  }, [selection]);
-
-  useEffect(() => sessionRuntime.monitor({
-    current: () => selectedRef.current,
-    checkSelected,
-    checkCandidates: verifyCandidates,
-    shouldCheckCandidates: () => pageRef.current === 'continue',
-    onRegistryChange: refreshRegistry,
-  }), []);
-
-  useEffect(() => {
-    if (page === 'continue') void verifyCandidates();
-  }, [page]);
-
-  useEffect(() => sessionRuntime.trackActivity({
-    current: () => selectedRef.current,
-    enabled: () => isActivityPage(pageRef.current),
-    onError: (record, error) => {
-      if (isSessionInvalid(error)) void checkSelected(record, true);
-      else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
-    },
-  }), []);
 
   useEffect(() => {
     if (!initialResetLink) return;
@@ -805,7 +699,7 @@ export default function App({ runtime }) {
               password={password} onPasswordChange={e=>setPassword(e.target.value)} showPassword={showPassword} togglePassword={()=>setShowPassword(value=>!value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
-            <div className="stack"><p>Checking account information…</p><Button variant="secondary" disabled={busy} onClick={() => { if (selection) setSelection({ ...selection }); }}>Retry</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>Switch account</Button></div>
+            <div className="stack"><p>Checking account information…</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>Retry</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>Switch account</Button></div>
           ) : page === 'sign-in-methods' ? (
             <SignInMethods methods={methods} busy={busy} refresh={() => perform(loadMethods)}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}

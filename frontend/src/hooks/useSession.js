@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { accountService } from '../services/accountService.js';
+import { isSessionInvalid } from '../core/http/error.js';
+import { records, selectRecord, saveRecord, sameRecord } from '../core/session/session-store.js';
+import { rememberedAccounts, rememberAccount } from '../core/session/remembered-accounts.js';
+import { isActivityPage } from '../routes/pages.js';
+
+// React owns presentation state; the injected runtime owns transport and browser lifecycle.
+// A stable ref ensures long-lived listeners call the latest presentation callbacks.
+export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...handlers }) {
+  const callbacks = useRef(handlers);
+  callbacks.current = handlers;
+  const [selection, setSelection] = useState(initialRecord);
+  const selectedRef = useRef(initialRecord);
+  const [available, setAvailable] = useState(records);
+  const [remembered, setRemembered] = useState(rememberedAccounts);
+  const [user, setUser] = useState(null);
+  const [connection, setConnection] = useState('online');
+
+  function refreshRegistry() {
+    setAvailable(records());
+    setRemembered(rememberedAccounts());
+  }
+
+  // Profile data is authoritative only after a server read for the selected
+  // session. Update presentation metadata, never credential or session identity.
+  function applyProfile(record, data) {
+    if (!sameRecord(selectedRef.current, record)) return false;
+    if (data.user.id !== record.user.id || data.user.email !== record.user.email) {
+      expire(record);
+      return false;
+    }
+    const current = selectedRef.current;
+    if (current.user.displayName !== data.user.displayName) {
+      const updated = { ...current, user: { ...current.user, displayName: data.user.displayName } };
+      saveRecord(updated);
+      selectRecord(updated);
+      selectedRef.current = updated;
+    }
+    setUser(data.user);
+    callbacks.current.onProfile(data);
+    rememberAccount(data.user, 'active');
+    refreshRegistry();
+    return true;
+  }
+
+  function choose(record, nextPage = 'loading') {
+    selectRecord(record);
+    selectedRef.current = record;
+    setSelection(record);
+    setUser(null);
+    setConnection('online');
+    callbacks.current.onSelect(nextPage);
+    refreshRegistry();
+  }
+
+  function forgetInvalid(record, reason) {
+    sessionRuntime.forget(record, reason);
+    refreshRegistry();
+  }
+
+  function expire(record, reason = 'unknown_or_invalid') {
+    forgetInvalid(record, reason);
+    if (!sameRecord(selectedRef.current, record)) return;
+    callbacks.current.onExpire(record, reason);
+  }
+
+  async function checkSelected(record, confirmedUnauthorized = false) {
+    const result = await sessionRuntime.inspect(record);
+    if (result.kind === 'valid') {
+      if (sameRecord(selectedRef.current, record)) setConnection('online');
+      return result.result;
+    }
+    if (result.kind === 'invalid' || confirmedUnauthorized) expire(record, result.reason);
+    else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+    return null;
+  }
+
+  async function verifyCandidates() {
+    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: forgetInvalid });
+    refreshRegistry();
+  }
+
+  useEffect(() => {
+    if (!selection) return;
+    const record = selection;
+    let active = true;
+    async function loadProfile() {
+      try {
+        const status = await checkSelected(record);
+        if (!status || !active || !sameRecord(selectedRef.current, record)) return;
+        const data = await accountService.profile(record.id);
+        if (!active || !sameRecord(selectedRef.current, record)) return;
+        if (!applyProfile(record, data)) return;
+        callbacks.current.onRestore(data);
+        setConnection('online');
+      } catch (err) {
+        if (!active || !sameRecord(selectedRef.current, record)) return;
+        if (isSessionInvalid(err)) {
+          const status = await checkSelected(record, true);
+          if (status && sameRecord(selectedRef.current, record)) callbacks.current.onFailure('Could not load profile. Retry.');
+        }
+        else { setConnection('unavailable'); callbacks.current.onFailure(err.message); }
+      }
+    }
+    loadProfile();
+    return () => { active = false; };
+  }, [selection]);
+
+  useEffect(() => sessionRuntime.monitor({
+    current: () => selectedRef.current,
+    checkSelected,
+    checkCandidates: verifyCandidates,
+    shouldCheckCandidates: () => pageRef.current === 'continue',
+    onRegistryChange: refreshRegistry,
+  }), []);
+
+  useEffect(() => {
+    if (page === 'continue') void verifyCandidates();
+  }, [page]);
+
+  useEffect(() => sessionRuntime.trackActivity({
+    current: () => selectedRef.current,
+    enabled: () => isActivityPage(pageRef.current),
+    onError: (record, error) => {
+      if (isSessionInvalid(error)) void checkSelected(record, true);
+      else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+    },
+  }), []);
+
+
+  return { selection, selectedRef, session: selection?.id || '', user, available, remembered, connection,
+    choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
+    retrySelection: () => { if (selectedRef.current) setSelection({ ...selectedRef.current }); } };
+}
