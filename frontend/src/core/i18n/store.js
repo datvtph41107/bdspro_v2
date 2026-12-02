@@ -5,21 +5,12 @@ import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from
 
 const loaders={vi:()=>import('../../../resources/lang/vi.json',{with:{type:'json'}}).then(module=>module.default)};
 const listeners=new Set(),cache=new Map(),pending=new Map();
-const own=(obj,key)=>Object.hasOwn(obj,key);
+import { flattenResource,compileResource } from './resource.js';
+const base=flattenResource(english),aliasEntries=flattenResource(aliases);
 function build(locale,overlay){
-  const messages=Object.create(null),groups=Object.create(null);
-  for(const [key,value] of Object.entries(english)){
-    messages[key]=own(overlay,key)&&typeof overlay[key]==='string'?overlay[key]:value;
-  }
-  for(const [key,ref] of Object.entries(aliases))messages[key]=messages[ref];
-  for(const [key,value] of Object.entries(messages)){
-    const split=key.lastIndexOf('.'),ns=key.slice(0,split),name=key.slice(split+1);
-    (groups[ns]??=Object.create(null))[name]=value;
-  }
-  for(const group of Object.values(groups))Object.freeze(group);
-  return Object.freeze({locale,messages:Object.freeze(messages),groups:Object.freeze(groups)});
+  return Object.freeze({locale,...compileResource(base,overlay,aliasEntries)});
 }
-let current=build(defaultLocale,english);
+let current=build(defaultLocale,base);
 cache.set(defaultLocale,current);
 let generation=0,initialization,preference='system';
 export function getLanguagePreference(){return preference}
@@ -29,7 +20,7 @@ export function subscribe(listener){listeners.add(listener);return()=>listeners.
 function load(locale){
   if(cache.has(locale))return Promise.resolve(cache.get(locale));
   if(!pending.has(locale)){
-    const promise=loaders[locale]().then(data=>{const value=build(locale,data);cache.set(locale,value);return value}).finally(()=>pending.delete(locale));
+    const promise=loaders[locale]().then(data=>{const value=build(locale,flattenResource(data));cache.set(locale,value);return value}).finally(()=>pending.delete(locale));
     pending.set(locale,promise);
   }
   return pending.get(locale);
@@ -57,7 +48,8 @@ export function initializeLanguage(){
     return current;
   })();
 }
-export function getCopy(ns,snapshot=current){return snapshot.groups[ns]??Object.freeze({})}
+const emptyCopy=Object.freeze({});
+export function getCopy(ns,snapshot=current){return snapshot.groups[ns]??emptyCopy}
 export function translate(key,values,snapshot=current){
   const template=snapshot.messages[key];
   if(template===undefined)return key;
@@ -68,7 +60,7 @@ export function namespace(ns){
   const result={};for(const key of Object.keys(getCopy(ns)))Object.defineProperty(result,key,{enumerable:true,get:()=>getCopy(ns)[key]});
   return Object.freeze(result);
 }
-export const routeHeadings=Object.freeze(Object.fromEntries(Object.keys(english).filter(key=>key.startsWith('routes.')&&key.endsWith('.title')).map(key=>{
+export const routeHeadings=Object.freeze(Object.fromEntries(Object.keys(base).filter(key=>key.startsWith('routes.')&&key.endsWith('.title')).map(key=>{
   const id=key.slice(7,-6);
   const pair=[];for(const [i,field] of ['title','subtitle'].entries())Object.defineProperty(pair,i,{enumerable:true,get:()=>translate('routes.'+id+'.'+field)});
   return [id,Object.freeze(pair)];

@@ -8,7 +8,8 @@ import { detectLocale } from './core/i18n/locale.js';
 import { pages } from './routes/pages.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../resources/lang/'+name+'.json',import.meta.url),'utf8'));
-const en=read('en'),vi=read('vi'),aliases=read('aliases');
+import { flattenResource,compileResource } from './core/i18n/resource.js';
+const en=flattenResource(read('en')),vi=flattenResource(read('vi')),aliases=flattenResource(read('aliases'));
 const params=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
 test('language resources have identical keys and placeholders',()=>{
   assert.deepEqual(Object.keys(en).sort(),Object.keys(vi).sort());
@@ -37,6 +38,8 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   await initializeLanguage();
   await changeLanguage('en',{persist:false});
   const english=getSnapshot();let events=0;
+  assert.equal(english.resources.account.AccountSettings,getCopy('account.AccountSettings'));
+  assert.ok(Object.isFrozen(english.resources.account.AccountSettings));
   const stop=subscribe(()=>events++);
   await changeLanguage('vi',{persist:false});
   const vietnamese=getSnapshot();
@@ -54,4 +57,11 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   assert.equal(getSnapshot(),vietnamese);stop();
   await assert.rejects(changeLanguage('unsupported',{persist:false}),/unsupported_locale/);
   await changeLanguage('en',{persist:false});
+});
+
+test('nested resources preserve fallback and canonical aliases',()=>{
+  const result=compileResource(en,Object.create(null),aliases);
+  assert.equal(result.resources.account.AccountSettings.passwordTitle,en['common.password']);
+  assert.equal(result.groups['account.AccountSettings'],result.resources.account.AccountSettings);
+  assert.throws(()=>flattenResource({'bad.key':'x'}),/invalid_resource_key/);
 });
