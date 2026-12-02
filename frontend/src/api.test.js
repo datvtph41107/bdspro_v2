@@ -119,3 +119,15 @@ test('MFA management mutations use authenticated session transport', async () =>
     }
   } finally {globalThis.fetch=original;}
 });
+
+test('HTTP transport rejects non-API and cross-origin paths before fetch', async () => {
+  const original = globalThis.fetch;
+  let sent = 0;
+  globalThis.fetch = async () => { sent++; throw new Error('unexpected fetch'); };
+  try {
+    for (const path of ['https://example.invalid/api/v1/me','//example.invalid/api/v1/me','/api/v1/../../outside','/auth/google/callback','/api/v1/me#proof','/api/v1/\\\\example.invalid']) {
+      await assert.rejects(() => api(path,{sessionId:'42'}), /invalid_api_path/);
+    }
+    assert.equal(sent,0);
+  } finally { globalThis.fetch = original; }
+});

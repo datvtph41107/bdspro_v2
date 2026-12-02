@@ -17,7 +17,7 @@ import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import { localMailbox } from './config/runtime.js';
 import { errors, sessionReasons } from './config/messages.js';
-import { pageTitles, simplePages, canRenderWorkspace } from './routes/pages.js';
+import { pageTitles, simplePages, canRenderWorkspace, isActivityPage } from './routes/pages.js';
 import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback, saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
@@ -27,8 +27,7 @@ import SignUp from './views/auth/SignUp.jsx';
 import AccountEmailField from './views/auth/components/AccountEmailField.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './core/session/session-store.js';
 
-// Local-only convenience links. Deployed HTTPS builds do not advertise
-// Mailpit or a localhost mailbox; users check their actual mailbox.
+// Consume callback URLs before rendering or restoring a selected session.
 const initialResetLink = readResetLink();
 
 const initialRegistrationLink = readRegistrationLink();
@@ -268,7 +267,7 @@ export default function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','profile','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account','account-data'].includes(pageRef.current)) return;
+          !isActivityPage(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -1012,7 +1011,7 @@ export default function App() {
         </div>
   );
   return (
-    <main className={signedInWorkspace?'signed-in-app':'shell'}>
+    <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">

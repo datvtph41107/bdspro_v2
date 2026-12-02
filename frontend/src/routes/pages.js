@@ -43,3 +43,7 @@ export const workspacePages = ['account','profile','sessions','sign-in-methods',
 export function canRenderWorkspace(page, selection, user) {
   return Boolean(selection && user && workspacePages.includes(page));
 }
+
+// Route metadata is a UI policy, not server authorization.
+export const activityPages = ['account','onboarding','profile','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account','account-data'];
+export function isActivityPage(page) { return activityPages.includes(page); }

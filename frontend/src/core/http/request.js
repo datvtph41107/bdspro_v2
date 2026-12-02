@@ -8,6 +8,11 @@ export class ApiError extends Error {
 }
 
 export async function request(path, { method = 'GET', body, sessionId, cookieLogin = false } = {}) {
+  // Only same-origin BDSPro API and health endpoints may receive transport headers.
+  if (typeof path !== 'string' || !path.startsWith('/') || path.includes('\\') || /[\u0000-\u001f\u007f]/.test(path)) throw new Error('invalid_api_path');
+  const target = new URL(path, 'https://bdspro.invalid');
+  if (target.origin !== 'https://bdspro.invalid' || target.hash ||
+      !(target.pathname.startsWith('/api/v1/') || target.pathname === '/ready' || target.pathname === '/health')) throw new Error('invalid_api_path');
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (sessionId !== undefined && sessionId !== '') {

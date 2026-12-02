@@ -18,9 +18,7 @@
 .workspace-content .workspace-page{max-width:1000px;margin:0 auto;width:100%;min-width:0}
 .workspace-page h2{font-size:18px;line-height:1.3;letter-spacing:-.25px;color:var(--text);font-weight:650;margin:0 0 12px}.workspace-page .subtitle{color:var(--ws-muted);font-size:var(--font-small);margin:0 0 16px;max-width:720px}
 .workspace-page .notice,.workspace-page .error{max-width:100%;padding:7px 10px}
-.account-settings{width:100%}
 .workspace-shell button:focus-visible,.workspace-shell summary:focus-visible,.workspace-shell input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.account-info{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;width:fit-content;max-width:100%;margin-top:9px;padding:7px 9px;background:var(--accent-soft);color:#743719;border-radius:var(--radius);font-size:var(--font-small)}
 .workspace-page .stack{gap:10px;max-width:680px}.workspace-page .stack label{font-size:var(--font-body);font-weight:500;color:#444}
 .workspace-page .stack small,.workspace-page .sessions-description{color:var(--ws-muted)}.workspace-page .stack p{margin:0;line-height:1.55}.workspace-page .stack h3{font-size:14px;margin:5px 0 0}
 .workspace-page .session-row{border-color:var(--ws-border)}.workspace-page .workspace-row{border-color:var(--ws-border)}.workspace-page .identity{background:var(--surface-subtle);color:var(--ws-muted)}
@@ -28,8 +26,6 @@
 @media(max-width:560px){.workspace-header{grid-template-columns:1fr auto}.workspace-wordmark{display:none}.workspace-body{grid-template-columns:1fr;min-height:0}.workspace-sidebar{border-right:0;border-bottom:1px solid var(--ws-border);padding:5px}.workspace-sidebar-identity{display:none}.workspace-sidebar nav{display:flex;overflow-x:auto;gap:3px}.workspace-nav{width:auto;white-space:nowrap;flex:none;padding:6px 8px}.workspace-content{padding:18px 14px 32px}.workspace-page h2{font-size:18px}.workspace-user-label{display:none}}
 
 /* Page layout uses shared UI controls and fixed action columns. */
-.account-settings{display:grid;gap:22px;max-width:920px}
-.account-email-form{margin:8px 0 0;max-width:460px}
 .workspace-page .stack > .ui-button{justify-self:start;max-width:100%}
 .workspace-page .stack > .ui-button[data-block=true]{justify-self:stretch}
 .workspace-page .session-row{min-width:0}

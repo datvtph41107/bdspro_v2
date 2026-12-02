@@ -1,0 +1,4 @@
+.account-settings{width:100%}
+.account-info{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;width:fit-content;max-width:100%;margin-top:9px;padding:7px 9px;background:var(--accent-soft);color:#743719;border-radius:var(--radius);font-size:var(--font-small)}
+.account-settings{display:grid;gap:22px;max-width:920px}
+.account-email-form{margin:8px 0 0;max-width:460px}

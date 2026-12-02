@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import styles from './AccountSettings.module.css';
 import { workspaceService } from '../../services/workspaceService.js';
 import { mfaService } from '../../services/mfaService.js';
 import {Button, Input, SettingGroup, SettingRow} from '../../components/ui/index.jsx';
@@ -34,11 +35,11 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :security.passwordConfigured===false?'Set a BDSPro password before enabling two-factor authentication.'
     :canEnroll?'Add an extra layer of security to your account.'
     :'Two-factor authentication is not enabled. Authenticator setup is currently unavailable.';
-  return <div className="account-settings">
+  return <div className={styles['account-settings']}>
     <SettingGroup title="Account security">
       <SettingRow title="Email address" description={!user.hasPassword?'Confirm your current mailbox before choosing a new email address.':undefined}
         action={<Button type="submit" form="account-email-form" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>Update Email</Button>}>
-        <form id="account-email-form" className="account-email-form" onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
+        <form id="account-email-form" className={styles['account-email-form']} onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
           <Input id="account-email" aria-label="Email address" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
         </form>
       </SettingRow>
@@ -54,9 +55,9 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     <SettingGroup title="Danger zone" tone="danger">
       <SettingRow title="Delete your account" description="Permanently delete your BDSPro account and personal account data."
         action={<Button type="button" variant="danger" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>Delete Account</Button>}>
-        {teamCount>0&&<div className="account-info" role="status">You can only delete your account after you leave all your teams. <Button variant="link" type="button" disabled={busy} onClick={viewTeams}>View Teams</Button></div>}
+        {teamCount>0&&<div className={styles['account-info']} role="status">You can only delete your account after you leave all your teams. <Button variant="link" type="button" disabled={busy} onClick={viewTeams}>View Teams</Button></div>}
         {teams===null&&!loadError&&<p role="status">Checking team membership…</p>}
-        {loadError&&<div className="account-info" role="status">Could not check team membership. <Button variant="link" type="button" disabled={busy} onClick={()=>setRevision(v=>v+1)}>Retry</Button></div>}
+        {loadError&&<div className={styles['account-info']} role="status">Could not check team membership. <Button variant="link" type="button" disabled={busy} onClick={()=>setRevision(v=>v+1)}>Retry</Button></div>}
       </SettingRow>
     </SettingGroup>
   </div>;
