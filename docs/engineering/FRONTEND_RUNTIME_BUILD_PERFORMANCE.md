@@ -53,7 +53,7 @@ Status: **S** = source implemented, acceptance outstanding; **P** = partly imple
 | FE-05.02.04 | P1 | Review broad barrel imports on hot paths; retain meaningful narrow owner entrypoints | P |
 | FE-05.02.05 | P0 | Accessible loading/error boundary for delayed modules, explicit reload and no raw error disclosure | S |
 | FE-05.02.06 | P1 | Nested dialogs/heavy features load on use; report AccountData, QR and future map bundle cost | P |
-| FE-05.02.07 | P2 | Team route sub-splitting only after measured list/profile/member costs; compare request waterfalls | O |
+| FE-05.02.07 | P2 | Team route sub-splitting and concurrent route preparation; compare request waterfalls | S |
 | FE-05.02.08 | P2 | Intent prefetch only with measured navigation benefit and bandwidth constraints; no blanket prefetch | O |
 | FE-05.03.01 | P0 | HTML revalidation and content-hashed asset immutable caching; verify actual GET/304 headers | S |
 | FE-05.03.02 | P0 | Missing JS/CSS returns 404, API cannot fall into HTML; verify deep links and non-document requests | S |
@@ -89,6 +89,19 @@ Status: **S** = source implemented, acceptance outstanding; **P** = partly imple
 | FE-05.08.01 | P0 | Record surface -> root -> mechanism -> impact -> solution -> operation for every material change | S |
 | FE-05.08.02 | P1 | Developer code review: ownership, unused symbols, dependencies, costs and rollback evidence | P |
 | FE-05.08.03 | P1 | Define when adding libraries, caches, CDN, SSR, or new rendering model is justified by evidence | S |
+
+## Follow-up — committed navigation, runtime churn and isolated artifact reports
+
+Source checkpoint: 5f26e46808eda12dd878685c46dbc3ac86452003. No new runtime dependencies, tests or CI changes. The baseline numbers in this document remain development observations, not production measurements.
+
+- 940f318: `routes/pages.js` declares view and step-up metadata, `routes/components.js` owns 28 lazy loaders with shared per-feature promises, 30 route entries carry view metadata. `usePage` begins preparation only for a changed, normalized route; shell, wrapper, destination and known auxiliary code are initiated together. No speculative hover or API prefetch. TeamRoutes no longer statically imports six child views. Main begins module loading while language initializes, after synchronous proof consumption. Shell and expiry dialog have separate failure/loading boundaries. Code loading is not authorization.
+- 002b120: avoid identical registry/candidate presentation state updates; deterministic session registry order; remove monitor's initial read because useSession owns initial restore/chooser reads; coalesce same-burst invalidation signals, preserving a follow-up fresh check for events arriving during an in-flight check. Pause UI countdown ticks when document hidden; recompute from wall clock on return. Session polling, activity policy and server expiry unchanged. Route effect handles same-page selection changes.
+- 5f26e46: `routeFeatureNames` shared by loader and build inventory. `npm run build:report` uses Vite API in disposable temp directory; no overwrite of existing dist or public manifest; summarizes each route's static closure, raw JS/CSS and estimated gzip sizes. Explicit route selection prints file-level inventory. No runtime timing implied. The report is not a deployment artifact.
+- Actual source checks: 13 changed JS/JSX/MJS files have resolved static/dynamic relative imports in nontruncated exact tree; 30 declared route views match the 28 registered loaders (views can be shared). Node 22.16.0/npm 10.9.2 available locally, GitHub DNS checkout unavailable and Caddy unavailable. No production build or browser timing run; report's manifest mapping still needs a real build. No tests/CI added or run.
+
+Research: React lazy caches load promises (https://react.dev/reference/react/lazy); Vite 7 build options compute preload dependencies and load async CSS with chunks (https://v7.vite.dev/config/build-options). Resource timing distinguishes transferred, encoded and decoded sizes (https://developer.mozilla.org/en-US/docs/Web/API/Performance_API/Resource_timing). Use those measurements rather than a request-count target. The source changes are structural hypotheses until measured.
+
+Requirement status refinements: FE-05.02.07 has source-level implementation (targeted Team view split, concurrent route preparation), but acceptance requires actual waterfall/byte comparison. FE-05.05.03/05.05 and FE-05.06.02 have further source improvements, remain partial for whole-app audit. FE-05.01.06/05.07.02 have route-level inventory capability, production build/measurement outstanding. FE-05.01.03 still open: no frontend lockfile at this checkpoint; do not fabricate npm resolution or claim npm ci reproducibility. FE-05.02.08 remains deferred; speculative intent prefetch requires measured benefit. Security/production deployment and property/map workload requirements remain open or partial as recorded.
 
 ## Operational sequence and acceptance (not executed)
 
