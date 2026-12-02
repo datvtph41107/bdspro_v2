@@ -1,3 +1,4 @@
+import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { useEffect, useState } from 'react';
 import { mfaService } from '../services/mfaService.js';
 import { sameRecord } from '../core/session/session-store.js';
@@ -12,7 +13,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, factor, code,
   const sensitivePage = sensitivePages.has(page);
   const stepUpReady = sensitivePage && stepUp?.page === page && sameRecord(stepUp.record, selection);
   const stepUpDisabled = sensitivePage && (!stepUpReady ||
-    (stepUp.enabled && (factor === 'totp' ? code.length !== 6 : ![26,32].includes(code.length))));
+    (stepUp.enabled && (!isValidFactorCode(factor, code))));
 
   useEffect(() => {
     setStepUp(null);
@@ -23,7 +24,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, factor, code,
     const isCurrent = () => !controller.signal.aborted &&
       pageRef.current === page && sameRecord(selectedRef.current, record);
     mfaService.mfaStatus(record.id, { signal: controller.signal }).then(data => {
-      if (isCurrent()) setStepUp({ page, record, sessionId: record.id, enabled: data.enabled });
+      if (isCurrent()) setStepUp({ page, record, enabled: data.enabled });
     }).catch(() => {
       if (isCurrent()) onFailure(message('feedback.stepUp.statusUnavailable'));
     });
