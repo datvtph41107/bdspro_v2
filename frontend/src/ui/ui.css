@@ -1,8 +1,8 @@
 /* UI primitives: one owner for interactive control styling. */
 :root {
-  --ui-primary:#ce481b;
-  --ui-primary-hover:#af3913;
-  --ui-soft:#fff0e7;
+  --ui-primary:var(--accent);
+  --ui-primary-hover:var(--accent-hover);
+  --ui-soft:var(--accent-soft);
   --ui-soft-hover:#ffe2d0;
   --ui-danger:#b42332;
   --ui-danger-soft:#fff0f1;
@@ -16,7 +16,7 @@
   min-height:var(--ui-control-height);max-width:100%;padding:6px 14px;
   border:1px solid transparent;border-radius:var(--ui-control-radius);
   font:inherit;font-size:13px;font-weight:550;line-height:1.4;
-  text-align:center;white-space:nowrap;cursor:pointer;flex-shrink:0;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;flex-shrink:0;
   transition:background .15s,border-color .15s,box-shadow .15s;
 }
 .ui-button svg{flex-shrink:0}
@@ -50,16 +50,15 @@
 .ui-button.google .google-icon{width:18px;height:18px;position:absolute;left:11px;top:50%;transform:translateY(-50%)}
 .ui-button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .ui-button[data-layout=multiline] small{display:block;margin-top:3px}
-.ui-setting-group{border:1px solid #eee4de;border-radius:10px;background:#fff;overflow:hidden}
+.ui-setting-group{border:1px solid #eee4de;border-radius:10px;background:#fff;}
 .ui-setting-row{display:grid;grid-template-columns:minmax(0,1fr) 172px;align-items:center;gap:20px;padding:17px 20px;min-height:76px}
 .ui-setting-row+.ui-setting-row{border-top:1px solid #f0e9e4}
 .ui-setting-copy{min-width:0}
 .ui-setting-copy h3{margin:0 0 4px;font-size:13px;font-weight:650;color:var(--text)}
 .ui-setting-copy p{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
 .ui-setting-action{display:flex;justify-content:flex-end;min-width:0}
-.ui-setting-action>.ui-button{width:100%;min-height:34px}
+.ui-setting-action>.ui-button{width:100%;min-height:34px;white-space:nowrap}
 .ui-setting-heading{margin:0 0 9px;font-size:12px;font-weight:650;color:#62564e}
-.ui-setting-group+.ui-setting-heading{margin-top:22px}
 .ui-setting-group[data-tone=danger]{border-color:#f3d6d9}
 @media(max-width:700px){.ui-setting-row{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}.ui-setting-action{justify-content:flex-start}.ui-setting-action>.ui-button{width:auto;max-width:100%;white-space:normal}}
 @media(max-width:480px){.ui-input{font-size:16px}.ui-button{white-space:normal}}
