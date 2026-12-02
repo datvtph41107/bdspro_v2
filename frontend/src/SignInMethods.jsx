@@ -1,21 +1,19 @@
 import React from 'react';
-import {Button} from './ui/index.jsx';
+import {Button, SettingGroup, SettingRow} from './ui/index.jsx';
 
 export default function SignInMethods({ methods, busy, refresh, link, unlink, password, back }) {
   return <div className="stack">
     {methods === null ? <p>Sign-in methods not loaded. Select Refresh to retry.</p> : <>
-      <div className="session-row">
-        <div><strong>Password</strong><small>{methods.password.configured ? 'Configured' : 'Not set'}</small></div>
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => password(methods.password.configured)}>{methods.password.configured ? 'Change' : 'Set a password'}</Button>
-      </div>
-      <div className="session-row">
-        <div><strong>Google</strong><small>{methods.google.connected ? 'Connected' : 'Not connected'}</small>
+      <SettingGroup title="Available sign-in methods">
+        <SettingRow title="Password" description={methods.password.configured ? 'Configured' : 'Not set'}
+          action={<Button type="button" variant="secondary" disabled={busy} onClick={() => password(methods.password.configured)}>{methods.password.configured ? 'Change' : 'Set a password'}</Button>}/>
+        <SettingRow title="Google" description={methods.google.connected ? 'Connected' : 'Not connected'}
+          action={methods.google.connected
+            ? <Button type="button" variant="secondary" disabled={busy || !methods.canUnlinkGoogle} onClick={unlink}>Disconnect</Button>
+            : <Button type="button" variant="secondary" disabled={busy || !methods.google.available || !methods.password.configured} onClick={link}>Connect</Button>}>
           {!methods.google.available && <small>Google sign-in is currently unavailable.</small>}
-        </div>
-        {methods.google.connected
-          ? <Button type="button" variant="secondary" disabled={busy || !methods.canUnlinkGoogle} onClick={unlink}>Disconnect</Button>
-          : <Button type="button" variant="secondary" disabled={busy || !methods.google.available || !methods.password.configured} onClick={link}>Connect</Button>}
-      </div>
+        </SettingRow>
+      </SettingGroup>
       {methods.google.connected && !methods.canUnlinkGoogle && <p>Google is your only configured sign-in method. Set a BDSPro password before disconnecting Google.</p>}
       <small>Connecting or disconnecting Google ends all existing BDSPro sessions. Disconnecting here does not revoke access at Google. After disconnecting, use your BDSPro email and password. A subsequent Google signup may create a separate account if its email is not registered.</small>
       <small>To reconnect, the verified Google email must match your current BDSPro email.</small>
