@@ -1,6 +1,6 @@
 # Frontend artifact workflow (source only)
 
-From frontend: npm ci; npm run build; npm run build:report -- login continue account profile; npm run build:report -- --locale=vi login profile. The report estimates static closures and excludes interaction chunks, real cache/network, API timings, execution and rendering. Check output, then use npm run preview for local browser review. Record cold/warm Network and Performance samples, not Vite development module counts.
+From frontend: npm install --no-audit --no-fund; npm run build; npm run build:report -- login continue account profile; npm run build:report -- --locale=vi login profile. The report estimates static closures and excludes interaction chunks, real cache/network, API timings, execution and rendering. Check output, then use npm run preview for local browser review. Record cold/warm Network and Performance samples, not Vite development module counts.
 
 The build now verifies only index.html and hashed assets are delivered; this is not an exhaustive secret scan. Never put secrets into client code or VITE_* variables.
 
