@@ -4,6 +4,7 @@ import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { consumeAuthProofs } from './core/security/auth-links.js';
 import { lazyFeature, prepareRoute } from './routes/components.js';
+import { pages } from './routes/pages.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
@@ -24,7 +25,7 @@ async function start() {
   if (!publicRoute) {
     const { bootstrap } = await import('./app/bootstrap.js');
     runtime = bootstrap(proofs);
-    prepareRoute(runtime.initialPage);
+    prepareRoute(pages[runtime.initialPage]?.layout === 'workspace' ? 'loading' : runtime.initialPage);
   }
   await language;
   root.render(<RuntimeBoundary>{publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>}</RuntimeBoundary>);

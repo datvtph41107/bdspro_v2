@@ -55,7 +55,7 @@ export async function submitProfile(record, input, isCurrent) {
   await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim(), ...(details ? { details } : {}) }, record.id);
   if (!isCurrent()) return null;
   // Read canonical server normalization rather than applying speculative metadata.
-  return accountService.profile(record.id);
+  return accountService.restoreProfile(record.id);
 }
 
 export async function submitAccountDeletion(record, input, stepUp) {

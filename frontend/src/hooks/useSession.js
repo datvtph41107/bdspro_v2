@@ -17,6 +17,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   const [candidateCheck,setCandidateCheck]=useState(null);
   const candidateRevision=useRef(0);
   const [profile, setProfile] = useState(null);
+  const verifiedProfile = useRef(null);
   const user=profile?.user??null;
   const [connection, setConnection] = useState('online');
 
@@ -32,7 +33,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   // session. Update presentation metadata, never credential or session identity.
   function applyProfile(record, data) {
     if (!sameRecord(selectedRef.current, record)) return false;
-    if (data.user.id !== record.user.id || data.user.email !== record.user.email) {
+    if (!matchesSession(record, data.session) ||
+        data.user.id !== record.user.id || data.user.email !== record.user.email) {
       expire(record);
       return false;
     }
@@ -44,6 +46,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       selectedRef.current = updated;
       setSelection(updated);
     }
+    verifiedProfile.current = record;
     setProfile(data);
     rememberAccount(data.user, 'active');
     refreshRegistry();
@@ -58,6 +61,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     selectedRef.current = record;
     setSelection(record);
     setRestoreAttempt(attempt => attempt + 1);
+    verifiedProfile.current = null;
     setProfile(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
@@ -111,7 +115,6 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
         if (!active || !sameRecord(selectedRef.current, record)) return;
         const data = await accountService.restoreProfile(record.id, { signal: controller.signal });
         if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (!matchesSession(record, data.session)) { expire(record); return; }
         if (!applyProfile(record, data)) return;
         callbacks.current.onRestore(data);
         setConnection('online');
@@ -130,7 +133,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }, [selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, restoreAttempt]);
 
   useEffect(() => sessionRuntime.monitor({
-    current: () => selectedRef.current,
+    // Restore owns the first verification. Polling starts only once it succeeds.
+    current: () => sameRecord(verifiedProfile.current, selectedRef.current) ? selectedRef.current : null,
     checkSelected,
     checkCandidates: verifyCandidates,
     shouldCheckCandidates: () => ['continue','login'].includes(pageRef.current)&&!selectedRef.current,
@@ -143,7 +147,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
-    enabled: () => isActivityPage(pageRef.current),
+    enabled: () => sameRecord(verifiedProfile.current, selectedRef.current) && isActivityPage(pageRef.current),
     onError: (record, error) => {
       if (isSessionInvalid(error)) void checkSelected(record, true);
       else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');

@@ -15,8 +15,16 @@ const { WorkspaceLayout, AuthorizedApps, MFASettings, MFAEnrollment, MFAManageme
 
 // Protected presentation is mounted only with a validated profile and selection.
 function WorkspacePage({ scope, copy }) {
-  const { page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired, navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates, now, seconds, saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail,
-    teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled } = scope;
+  const {
+    page, selectionKey, selection, user, profile, busy, navigate, perform, startGoogle,
+    setEmail, addAccount, verifyCandidates, now, seconds, saveProfile, backToAccount,
+    available, newEmail, changeEmail, teamId, accountRead, methods, mfaStatus,
+    afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam,
+    setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose,
+    clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection,
+    sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor,
+    setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled,
+  } = scope;
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp}
     mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor}
     setMFACode={setStepUpCode} busy={busy} failed={stepUpFailed} retry={retryStepUp}/> : null;
@@ -94,7 +102,7 @@ function WorkspacePage({ scope, copy }) {
                workspaces={()=>navigate('workspaces')} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
   );
   if (['change-email','change-email-mailbox'].includes(page)) return (
-    <ChangeEmail key={page+':'+selectionKey} page={page} user={user} initialEmail={newEmail} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+    <ChangeEmail key={page+':'+selectionKey} page={page} user={user} initialEmail={newEmail} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
   );
   if (['google-link','unlink-google'].includes(page)) return (
     <GoogleConnection key={page+':'+selectionKey} page={page} user={user} selection={selection} busy={busy} session={session} changeConnection={changeGoogleConnection} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>

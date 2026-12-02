@@ -12,8 +12,15 @@ const { AuthLayout, SignIn, SignUp, ContinueAccount, MFALogin, Profile,
 
 // Authentication and transient proof screens own their render tree.
 function AuthPage({ scope, copy }) {
-  const { page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired, navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates, now, seconds, saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail,
-    displayPage, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail, requestReset, resetPassword, resetValidation, setResetValidationAttempt } = scope;
+  const {
+    page, selectionKey, selection, user, profile, busy, failure, navigate, perform,
+    startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates, now, seconds,
+    saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail,
+    email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register,
+    retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates,
+    continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail,
+    requestReset, resetPassword, resetValidation, setResetValidationAttempt,
+  } = scope;
   if (page === 'login') return (
     <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}

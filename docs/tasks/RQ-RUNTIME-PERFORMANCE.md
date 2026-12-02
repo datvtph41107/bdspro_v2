@@ -49,3 +49,10 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: App is a session/navigation and mutation coordinator; auth and workspace render trees are separate lazy runtime modules. Workspace presentation mounts only with validated selection/profile. Auth layout is not an App static import.
 - [x] Source: canonical registry prepares runtime, layout and route chunks concurrently. Compact frame policy centralized in route metadata.
 - [ ] Browser and artifact comparison after local build; hook/state ownership further changes require evidence rather than speculative splitting.
+
+## Restore and route activation â€” code-only follow-up
+- [x] Workspace route preparation waits for a server-confirmed profile, including the initial Google link callback. Initial loading remains in the auth shell.
+- [x] MFA step-up reads wait for a verified profile. Session polling and activity no longer compete with the first selected-profile restore.
+- [x] Profile mutation reload uses the same session-validated snapshot contract as startup. A mismatched session is never applied to account UI.
+- [x] Auth-only email proof state is no longer passed to the workspace render tree; remove unused scope destructuring.
+- [ ] Generate SQLC and run frontend/backend builds on the development workstation. Inspect cold/warm waterfall and verify the Google-link, reload and 500/401 recovery paths. No performance measurements or runtime acceptance claimed.

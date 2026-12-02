@@ -24,7 +24,11 @@ const { AuthRuntime, WorkspaceRuntime, SessionExpiredDialog } = routeComponents;
 export default function App({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, requestedTeamId, initialPage, sessionRuntime } = runtime;
-  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage,prepareRoute);
+  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage, next => {
+    // A committed workspace navigation may preload code only after restore.
+    const ready = user && sameRecord(selection, selectedRef.current);
+    prepareRoute(pages[next]?.layout === 'workspace' && !ready ? 'loading' : next);
+  });
   const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
   const restoreTeamId=useRef(initialRecord ? requestedTeamId : null);
   const [currentTeam,setCurrentTeam]=useState(null);
@@ -66,7 +70,12 @@ export default function App({ runtime }) {
         const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
         restorePage.current = 'account';
         const id=restoreTeamId.current;restoreTeamId.current=null;
+        // The server snapshot is already valid, even before React commits user state.
+        prepareRoute(next);
         setPage(next, true,id);
+      } else if (pages[pageRef.current]?.layout === 'workspace') {
+        setFailure('');
+        prepareRoute(pageRef.current);
       }
     },
     onFailure: setFailure,
@@ -207,7 +216,7 @@ export default function App({ runtime }) {
 
   const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp,
     factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode, failed:stepUpFailed, retry:retryStepUp } = useStepUp({
-    page, pageRef, selection, selectedRef,
+    page, pageRef, selection, selectedRef, enabled: Boolean(user),
     onInvalidSession: record=>checkSelected(record,true),
   });
 
@@ -550,7 +559,11 @@ export default function App({ runtime }) {
   const chooserWaiting = page === 'continue' && !verifiedCandidates.length;
   const workspacePending = pages[page]?.layout === 'workspace' && !signedInWorkspace;
   const displayPage = chooserWaiting || workspacePending ? 'loading' : page;
-  const common = { page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired, navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates, now, seconds, saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail };
+  const common = {
+    page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired,
+    navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates,
+    now, seconds, saveProfile, backToAccount, available, newEmail, changeEmail,
+  };
 
   return (
     <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
@@ -558,7 +571,7 @@ export default function App({ runtime }) {
         {signedInWorkspace
           ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
           : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
-              displayPage, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail, requestReset, resetPassword, resetValidation, setResetValidationAttempt }}/>}
+              displayPage, emailChangeAuthorization, emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail, requestReset, resetPassword, resetValidation, setResetValidationAttempt }}/>}
       </RuntimeBoundary>
       {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>

@@ -7,7 +7,7 @@ import { pages } from '../routes/pages.js';
 
 // Presentation gate for sensitive forms, not server authorization.
 // The request belongs to this page + selected session and is cancelled on change.
-export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSession }) {
+export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onInvalidSession }) {
   const [stepUp, setStepUp] = useState(null);
   const [factor, setFactor] = useState('totp');
   const [code, setCode] = useState('');
@@ -21,13 +21,13 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
     setCode('');
   }
   const sensitivePage = pages[page]?.stepUp===true;
-  const stepUpReady = sensitivePage && stepUp?.page === page && stepUp.revision === revision && sameRecord(stepUp.record, selection);
+  const stepUpReady = enabled && sensitivePage && stepUp?.page === page && stepUp.revision === revision && sameRecord(stepUp.record, selection);
   const stepUpDisabled = sensitivePage && (!stepUpReady ||
     (stepUp.enabled && (!isValidFactorCode(factor, code))));
 
   useEffect(() => {
     resetStepUp();
-    if (!sensitivePage || !selection) return;
+    if (!enabled || !sensitivePage || !selection) return;
     const record = selection;
     const controller = new AbortController();
     const isCurrent = () => !controller.signal.aborted &&
@@ -40,7 +40,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
       if (isSessionInvalid(error)) void onInvalidSession(record);
     });
     return () => controller.abort();
-  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode,revision]);
+  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, enabled, revision]);
 
   function stepUpBody() {
     if (!stepUpReady || pageRef.current !== page || !sameRecord(selectedRef.current, stepUp.record)) {
