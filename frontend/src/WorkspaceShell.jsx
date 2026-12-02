@@ -12,12 +12,14 @@ const paths={
   link:<><path d="m10 13 4-4m-6 7-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1" transform="translate(2 0) scale(.85)"/></>,
   data:<><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></>,
   settings:<><circle cx="12" cy="12" r="3"/><path d="m12 2 2 3 4-1 2 4-2 3 2 3-2 4-4-1-2 3-2-3-4 1-2-4 2-3-2-3 2-4 4 1z"/></>,
+  shield:<><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></>,
   down:<path d="m6 9 6 6 6-6"/>,
 };
 function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
 const sections=[
   ['profile','Profile','profile'],
   ['account','Account','account'],
+  ['mfa-settings','Two-factor authentication','shield'],
   ['sessions','Active sessions','clock'],
   ['workspaces','Teams','teams'],
   ['sign-in-methods','Sign-in methods','link'],
@@ -25,6 +27,7 @@ const sections=[
 ];
 function activeSection(page){
   if(page==='profile')return 'profile';
+  if(['mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable'].includes(page))return 'mfa-settings';
   if(page==='sessions'||page==='workspaces'||page==='account-data')return page;
   if(['sign-in-methods','google-link','unlink-google'].includes(page))return 'sign-in-methods';
   return 'account';
