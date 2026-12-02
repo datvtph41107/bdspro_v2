@@ -40,7 +40,7 @@ test('shared UI, core and API service dependencies point inward',()=>{
 
 test('React module files match their owner and expose an index',()=>{
   for(const {file,path} of entries){
-    if(!/^(views|layouts|components\/(?:team|preferences))\//.test(path)||!path.endsWith('.jsx'))continue;
+    if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!path.endsWith('.jsx'))continue;
     const name=path.split('/').at(-1).slice(0,-4);
     assert.equal(path.split('/').at(-2),name,path);
     assert.ok(existsSync(join(dirname(file),'index.js')),path);
@@ -49,7 +49,7 @@ test('React module files match their owner and expose an index',()=>{
 test('external React feature imports use the module public entry',()=>{
   for(const {file,path,source} of entries)for(const spec of imports(source)){
     const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
-    if(/^(views|layouts|components\/(?:team|preferences))\//.test(target)&&target.endsWith('.jsx'))
+    if(/^(views|layouts|components\/(?:team|preferences|security))\//.test(target)&&target.endsWith('.jsx'))
       assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+target);
   }
 });

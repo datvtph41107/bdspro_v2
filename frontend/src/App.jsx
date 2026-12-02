@@ -551,7 +551,7 @@ export default function App({ runtime }) {
             <AuthorizedApps methods={methods} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
               password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
-              back={() => navigate('account')} />
+              />
           ) : page === 'mfa-settings' ? (
             <MFASettings status={mfaStatus} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               enroll={() => { if (mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled && selection) navigate('mfa-enrollment'); }}
@@ -584,7 +584,7 @@ export default function App({ runtime }) {
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
-              back={() => navigate('account')} />
+              />
           ) : page === 'continue' ? (
             <ContinueAccount available={available} remembered={remembered} busy={busy} select={record=>perform(()=>continueSession(record))} signIn={address=>{setEmail(address);navigate('login')}} forget={address=>{removeRememberedAccounts(a=>a.email===address);refreshRegistry()}} addAccount={addAccount}/>
           ) : page === 'mfa-login' ? (

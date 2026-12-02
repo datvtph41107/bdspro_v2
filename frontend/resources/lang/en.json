@@ -263,6 +263,7 @@
     }
   },
   "common": {
+    "loading": "Loading…",
     "retry": "Retry",
     "cancel": "Cancel",
     "close": "Close",
