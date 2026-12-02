@@ -14,7 +14,7 @@
   --ui-control-border:#d8d3cf;
 }
 :root {
-  --auth-background: linear-gradient(145deg,#fff8f3 0%,#fdfcfb 48%,#fff0e7 100%);
+  --auth-background: linear-gradient(180deg,#f9f9f9 0%,#f9f9f9 48%,#fae8bf 100%);
   --status-pending:#aa782f;
   --status-ready:#34845c;
   --status-error:#b83b36;
