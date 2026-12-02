@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.js';
-import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodePrimaryLogin, decodeGoogleStart } from './contracts/auth.contract.js';
+import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodePrimaryLogin, decodeGoogleStart, decodeRegistrationStatus, decodeVerifiedRegistration } from './contracts/auth.contract.js';
 
 import { decodeSignInRequired } from './contracts/account.contract.js';
 
@@ -7,9 +7,9 @@ export const authService = {
   /** @param {import('./contracts/auth.contract.js').RegisterRequest} body */
   register: body => api.public.post('/auth/register', body),
   resendRegistration: body => api.public.post('/auth/register/resend', body),
-  verifyRegistration: body => api.public.post('/auth/register/verify', body),
-  verifyRegistrationLink: body => api.public.post('/auth/register/verify/link', body),
-  registrationStatus: body => api.public.post('/auth/register/status', body),
+  verifyRegistration: body => api.public.post('/auth/register/verify', body).then(data=>decodeVerifiedRegistration(data,body.email)),
+  verifyRegistrationLink: body => api.public.post('/auth/register/verify/link', body).then(data=>decodeVerifiedRegistration(data,body.email)),
+  registrationStatus: body => api.public.post('/auth/register/status', body).then(decodeRegistrationStatus),
   /** @param {import('./contracts/auth.contract.js').LoginRequest} body @returns {Promise<import('./contracts/auth.contract.js').LoginResponse>} */
   login: body => api.issuance.post('/auth/login', body).then(decodePrimaryLogin),
   /** @param {import('./contracts/auth.contract.js').ResetPasswordRequest} body */

@@ -218,6 +218,7 @@
       "verifying": "Verifying…"
     },
     "RegistrationCode": {
+      "resendWindowExpired": "The resend window has ended. Start over to request a new verification email.",
       "verificationCode": "Verification code",
       "resendCountdown": "Resend in {seconds}s",
       "expirationCountdown": "Code and link expire in {seconds}s.",

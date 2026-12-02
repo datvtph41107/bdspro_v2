@@ -218,6 +218,7 @@
       "verifying": "Đang xác minh…"
     },
     "RegistrationCode": {
+      "resendWindowExpired": "Đã hết thời hạn gửi lại. Hãy bắt đầu lại để yêu cầu email xác minh mới.",
       "verificationCode": "Mã xác minh",
       "resendCountdown": "Gửi lại sau {seconds} giây",
       "expirationCountdown": "Mã và liên kết hết hạn sau {seconds} giây.",

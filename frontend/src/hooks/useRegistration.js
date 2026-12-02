@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { authService } from '../services/authService.js';
-import { decodeRegistrationTiming } from '../services/contracts/auth.contract.js';
+import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
 import { message } from '../core/i18n/index.js';
 
@@ -17,12 +17,12 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
     setLinkToken('');
   }
 
-  function applyTiming(data, pending) {
-    const timing = decodeRegistrationTiming(data);
+  function applyTiming(data, pending, allowedStatuses) {
+    const timing = decodeRegistrationDelivery(data,allowedStatuses);
     const next = { email: pending.email, browserToken: pending.browserToken, ...timing };
     savePendingRegistration(next);
     setChallenge(next);
-    cooldown(Number.isFinite(data.retryAfter) ? Math.max(0, data.retryAfter) : 60);
+    cooldown(data.retryAfter);
   }
 
   function proof() {
@@ -32,13 +32,14 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
 
   function begin(data, address) {
     if (typeof data?.browserToken !== 'string' || !data.browserToken) throw new Error('unexpected_response');
-    applyTiming(data, { email: address, browserToken: data.browserToken });
+    applyTiming(data, { email: address, browserToken: data.browserToken },['verification_required','delivery_failed']);
     setCode('');
     onBegin();
-    onNotice(message('feedback.registration.deliveryRequested'));
+    if(data.status==='verification_required')onNotice(message('feedback.registration.deliveryRequested'));
   }
 
   function finish(address) {
+    setChallenge(null);
     setCode('');
     setLinkToken('');
     onVerified(address);
@@ -56,7 +57,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
       const result = await authService.registrationStatus(proof());
       if (result.status === 'account_verified') finish(challenge.email);
       else {
-        applyTiming(result, challenge);
+        applyTiming(result, challenge,['verification_required','verification_expired']);
         onNotice(message(result.status === 'verification_expired'
           ? 'feedback.registration.verificationExpired'
           : 'feedback.registration.notVerified'));
@@ -80,17 +81,17 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
 
   function resend() {
     return perform(async () => {
-      if (seconds > 0 || !challenge) return;
+      if (seconds > 0 || !challenge || Date.now()>=challenge.until) return;
       try {
         const result = await authService.resendRegistration(proof());
-        applyTiming(result, challenge);
+        applyTiming(result, challenge,['verification_required']);
         setCode('');
         onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
         if (error.status === 429 || error.status === 503) cooldown(error.retryAfter || 60);
         if (error.status === 503) {
           setCode('');
-          if (error.body?.expiresAt && error.body?.resendUntil) applyTiming(error.body, challenge);
+          if (error.body?.expiresAt && error.body?.resendUntil) applyTiming(error.body, challenge,['delivery_failed']);
         }
         throw error;
       }

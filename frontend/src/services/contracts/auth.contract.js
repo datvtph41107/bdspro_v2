@@ -59,3 +59,19 @@ export function decodeGoogleStart(data) {
   }
   return data;
 }
+
+export function decodeRegistrationStatus(data) {
+  return decode(data,value=>['account_verified','verification_required','verification_expired'].includes(value?.status));
+}
+
+export function decodeVerifiedRegistration(data,email) {
+  decodeUser(data);
+  return decode(data,value=>value.email===email && value.emailVerified===true &&
+    value.hasPassword===true && !['session','accessToken','tokenType'].some(key=>Object.hasOwn(value,key)));
+}
+
+export function decodeRegistrationDelivery(data,allowedStatuses) {
+  decode(data,value=>allowedStatuses.includes(value?.status) &&
+    Number.isInteger(value.retryAfter) && value.retryAfter>=0);
+  return decodeRegistrationTiming(data);
+}
