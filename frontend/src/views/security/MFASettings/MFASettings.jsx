@@ -1,9 +1,10 @@
-import { mFASettingsCopy as copy } from '../../../content/security/MFASettings.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import {Button} from '../../../components/ui/index.jsx';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, refresh, back, enroll, regenerate, disable }) {
+  const copy=useCopy('security.MFASettings');
   return <div className="stack">
     {status === null ? <p>{copy.could_not_determine_your_two}</p> : <>
       <div className="session-row">

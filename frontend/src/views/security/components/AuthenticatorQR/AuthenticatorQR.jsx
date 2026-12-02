@@ -1,10 +1,11 @@
-import { authenticatorQRCopy as copy } from '../../../../content/security/AuthenticatorQR.js';
+import { useCopy } from '../../../../core/i18n/index.js';
 import React, { useMemo } from 'react';
 import qrcode from '../../../../vendor/qrcode.mjs';
 
 // Generate the QR matrix in the browser, no network, HTML injection or
 // external service. The URI contains a confidential enrollment secret.
 export default function AuthenticatorQR({ uri }) {
+  const copy=useCopy('security.AuthenticatorQR');
   const matrix = useMemo(() => {
     try {
       const qr = qrcode(0,'M');

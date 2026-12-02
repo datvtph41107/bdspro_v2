@@ -1,8 +1,9 @@
-import { sessionExpiredDialogCopy as copy } from '../../../../content/security/SessionExpiredDialog.js';
+import { useCopy } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../../components/ui/index.jsx';
-import { sessionReasons } from '../../../../config/messages.js';
 export default function SessionExpiredDialog({expired,signOut,signIn}) {
+  const copy=useCopy('security.SessionExpiredDialog');
+  const sessionReasons=useCopy('sessionReasons');
   return <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
     <h3 id="expired-title">{copy.session_expired}</h3>
     <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>

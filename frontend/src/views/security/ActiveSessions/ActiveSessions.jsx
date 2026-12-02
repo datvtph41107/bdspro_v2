@@ -1,9 +1,9 @@
-import { activeSessionsCopy as copy } from '../../../content/security/ActiveSessions.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './ActiveSessions.module.css';
 
-function deviceName(agent = '') {
+function deviceName(agent = '',copy) {
   const os = /Windows/i.test(agent) ? 'Windows' : /iPhone|iPad/i.test(agent) ? 'iOS' :
     /Android/i.test(agent) ? 'Android' : /Macintosh|Mac OS/i.test(agent) ? 'macOS' :
     /Linux/i.test(agent) ? 'Linux' : '';
@@ -15,10 +15,11 @@ function deviceName(agent = '') {
 const date=value=>value?new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).replace(/ (\d{4})$/,', $1'):'Unknown';
 const time=value=>value?new Date(value).toLocaleString():'Unknown';
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
+  const copy=useCopy('security.ActiveSessions');
   return <div className={styles.sessions}>
     {sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
-      <SettingRow key={item.id} title={deviceName(item.userAgent)} description={item.current?'Current':'Last accessed on '+date(item.lastSeenAt)}
+      <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?'Current':'Last accessed on '+date(item.lastSeenAt)}
         action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>revoke(item.id)}>{copy.revoke}</Button>}>
         <details className={styles.details}><summary>{copy.session_details}</summary>
           <small>{copy.sign_in}{item.authMethod} · Session #{item.id}</small>

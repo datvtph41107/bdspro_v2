@@ -1,8 +1,9 @@
-import { authorizedAppsCopy as copy } from '../../../content/security/AuthorizedApps.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 
 export default function AuthorizedApps({methods,busy,refresh,link,unlink,password,back}){
+  const copy=useCopy('security.AuthorizedApps');
   return <div>
     {methods===null?<p>{copy.connected_provider_information_is_not}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
       <SettingGroup>

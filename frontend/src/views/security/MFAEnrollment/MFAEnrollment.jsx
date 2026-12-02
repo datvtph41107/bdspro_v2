@@ -1,4 +1,4 @@
-import { mFAEnrollmentCopy as copy } from '../../../content/security/MFAEnrollment.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
@@ -7,6 +7,7 @@ import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
 export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
+  const copy=useCopy('security.MFAEnrollment');
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(null);
