@@ -1,3 +1,5 @@
+> **Superseded source organization:** [FRONTEND_STYLE_RESOURCE_OWNERSHIP.md](FRONTEND_STYLE_RESOURCE_OWNERSHIP.md) defines current CSS/resource authoring. Earlier flat JSON, alias and patterns examples below are historical.
+
 # Regional preferences, appearance and transactional mail
 
 ## Decision / requirements

@@ -39,3 +39,10 @@
 }
 :root{--ui-destructive:#db4437;--ui-destructive-hover:#c4362a}
 :root{color-scheme:light;--control-hover-border:#b7a89e;--placeholder:#847e79;--control-disabled:#f7f5f3;--outline-hover:#fff8f4;--outline-hover-border:#dfac91;--notice-bg:#eff8f3;--notice-text:#226047;--notice-border:#d4e8dc;--error-bg:#fff4f2;--error-text:#a43830;--error-border:#f1d6d0;--link-action:var(--accent)}
+
+:root {
+  --ui-on-primary:#fff;
+  --ui-secondary-text:#9e3511;
+  --ui-focus-ring:0 0 0 3px #ce481b20;
+  --ui-error-ring:0 0 0 3px #b4233218;
+}

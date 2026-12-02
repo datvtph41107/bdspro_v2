@@ -1,3 +1,5 @@
+> **Superseded source organization:** [FRONTEND_STYLE_RESOURCE_OWNERSHIP.md](FRONTEND_STYLE_RESOURCE_OWNERSHIP.md) defines current CSS/resource authoring. Earlier flat JSON, alias and patterns examples below are historical.
+
 > Regional settings, live system mode and localized backend mail are now described in [REGIONAL_APPEARANCE_MAIL.md](REGIONAL_APPEARANCE_MAIL.md). The following describes the preceding i18n checkpoint.
 
 # Frontend language foundation

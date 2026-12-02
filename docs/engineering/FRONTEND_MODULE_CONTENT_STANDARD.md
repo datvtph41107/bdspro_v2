@@ -1,3 +1,5 @@
+> **Superseded source organization:** [FRONTEND_STYLE_RESOURCE_OWNERSHIP.md](FRONTEND_STYLE_RESOURCE_OWNERSHIP.md) defines current CSS/resource authoring. Earlier flat JSON, alias and patterns examples below are historical.
+
 > Content section superseded by [FRONTEND_LANGUAGE_FOUNDATION.md](FRONTEND_LANGUAGE_FOUNDATION.md). The module packaging rules below remain valid; historical content/ JavaScript examples describe the previous checkpoint only.
 
 # Frontend module and presentation content standard

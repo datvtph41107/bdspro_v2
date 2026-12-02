@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { usePreferences } from '../preferences/react.js';
 import { formatDate } from './date.js';
 import { getSnapshot,subscribe,getCopy,translate,getLanguagePreference } from './store.js';
-export function useLocale(){return useSyncExternalStore(subscribe,getSnapshot,getSnapshot)}
+/** @returns {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */
+export function useLocale(){return /** @type {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */ (useSyncExternalStore(subscribe,getSnapshot,getSnapshot))}
 /** @typedef {import('./resource-types.js').Resources} Resources */
 /** @typedef {import('./resource-types.js').Namespace} Namespace */
 /**
