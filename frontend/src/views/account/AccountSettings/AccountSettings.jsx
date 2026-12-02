@@ -1,4 +1,4 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React, {useEffect,useState} from 'react';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -10,7 +10,7 @@ import RegionalSettings from '../../../components/preferences/RegionalSettings/i
 import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';
 
 export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
-  const copy=useCopy('account.AccountSettings');
+  const resources=useResources(),common=resources.common,copy=resources.account.AccountSettings;
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const [teams,setTeams]=useState(null);
@@ -40,7 +40,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
     <form className={styles.email} onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
-      <label htmlFor="account-email">{copy.emailLabel}</label>
+      <label htmlFor="account-email">{common.email}</label>
       <Input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
@@ -48,7 +48,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     <SettingGroup>
       <LanguageSetting busy={busy}/>
       <RegionalSettings busy={busy}/>
-      <SettingRow title={copy.passwordTitle} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
+      <SettingRow title={common.password} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
       <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}</span>}
         action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?copy.manageMFAAction:canEnroll?copy.enableMFAAction:copy.viewMFAAction}</Button>}/>
@@ -58,7 +58,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
         action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.deleteAction}</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.viewTeamsAction}</Button></div>}
         {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
-        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>{copy.retryAction}</Button></div>}
+        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>
     {exportOpen&&<AccountDataDialog sessionId={sessionId} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}

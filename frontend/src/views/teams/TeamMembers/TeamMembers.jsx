@@ -1,11 +1,11 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React,{useState,useEffect} from 'react';
 import { Button,Input,Select } from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './TeamMembers.module.css';
 export default function TeamMembers({detail,sessionId,busy,perform,change}){
-  const copy=useCopy('teams.TeamMembers'),roles=useCopy('roles');
+  const resources=useResources(),common=resources.common,copy=resources.teams.TeamMembers,roles=resources.roles;
   const owner=detail.role==='owner';
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
   const [security,setSecurity]=useState(null),[password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
@@ -22,7 +22,7 @@ export default function TeamMembers({detail,sessionId,busy,perform,change}){
       <Button variant="secondary" disabled={busy} onClick={()=>{close();setTarget(member)}}>{copy.transfer_ownership}</Button></div>}</div>)}
     {owner&&<section className={styles.extra}><h3>{copy.pending_invitations}</h3>{detail.invitations.length===0?<p>{copy.no_pending_invitations}</p>:detail.invitations.map(i=><div className={styles.member} key={i.id}><span>{i.displayName||i.username} · {roles[i.role]||i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>mutate({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}</section>}
     {target&&owner&&<form className={styles.sensitive} onSubmit={e=>{e.preventDefault();if(!canReauthenticate(security,password,factor,code))return;void perform(async()=>{try{await change({action:'transfer',targetID:target.userID,currentPassword:password,...(security.enabled?{factor,code}:{})});close()}finally{setPassword('');setCode('')}})}}>
-      <h3>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy}}/><div className={styles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{copy.cancel}</Button></div>
+      <h3>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy}}/><div className={styles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{common.cancel}</Button></div>
     </form>}
   </section>;
 }

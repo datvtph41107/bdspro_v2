@@ -1,11 +1,11 @@
 import styles from './MFASettings.module.css';
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import {Button} from '../../../components/ui/index.jsx';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, refresh, back, enroll, regenerate, disable }) {
-  const copy=useCopy('security.MFASettings');
+  const resources=useResources(),common=resources.common,copy=resources.security.MFASettings;
   return <div className="stack">
     {status === null ? <p>{copy.could_not_determine_your_two}</p> : <>
       <div className={styles.sessionRow}>
@@ -26,7 +26,7 @@ export default function MFASettings({ status, busy, refresh, back, enroll, regen
         <Button type="button" variant="danger" disabled={busy} onClick={disable}>{copy.disable_two_factor_authentication}</Button>
       </> : status.enabled && <small>{copy.recovery_code_regeneration_and_disabling}</small>}
     </>}
-    <Button type="button" variant="secondary" disabled={busy} onClick={refresh}>{copy.refresh}</Button>
+    <Button type="button" variant="secondary" disabled={busy} onClick={refresh}>{common.refresh}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.back_to_account}</Button>
   </div>;
 }

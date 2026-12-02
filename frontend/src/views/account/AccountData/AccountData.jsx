@@ -1,9 +1,9 @@
-import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
+import { useResources,useDateFormatter } from '../../../core/i18n/index.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Button} from '../../../components/ui/index.jsx';
 import { accountService } from '../../../services/accountService.js';
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
-  const copy=useCopy('account.AccountData');
+  const resources=useResources(),common=resources.common,copy=resources.account.AccountData;
   const formatDate=useDateFormatter();
   const [events,setEvents]=useState(null);
   const mounted=useRef(false);
@@ -27,11 +27,11 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
     <p>{copy.account_export_contains_your_iam}</p>
     <Button disabled={busy} onClick={download}>{copy.download_account_data}</Button>
     <small>{copy.export_requires_a_new_sign}</small>
-    <Button variant="secondary" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button>
+    <Button variant="secondary" disabled={busy} onClick={signInAgain}>{common.signInAgain}</Button>
     <h3>{copy.recent_security_activity}</h3>
-    {events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="workspace-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
+    {events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="surface-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
     <small>{copy.recent_committed_security_changes_only}</small>
     <Button variant="secondary" disabled={busy} onClick={()=>perform(load)}>{copy.refresh_activity}</Button>
-    <Button variant="link" disabled={busy} onClick={back}>{copy.close}</Button>
+    <Button variant="link" disabled={busy} onClick={back}>{common.close}</Button>
   </div>;
 }
