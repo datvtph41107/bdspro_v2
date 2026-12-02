@@ -66,8 +66,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     callbacks.current.onExpire(record, reason);
   }
 
-  async function checkSelected(record, confirmedUnauthorized = false) {
-    const result = await sessionRuntime.inspect(record);
+  async function checkSelected(record, confirmedUnauthorized = false, fresh = false) {
+    const result = await sessionRuntime.inspect(record, { fresh: fresh || confirmedUnauthorized });
     if (result.kind === 'valid') {
       if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result.result;
@@ -77,8 +77,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     return null;
   }
 
-  async function verifyCandidates() {
-    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget });
+  async function verifyCandidates(fresh = true) {
+    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
   }
 
@@ -118,7 +118,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
   useEffect(() => {
-    if (page === 'continue') void verifyCandidates();
+    if (page === 'continue') void verifyCandidates(false);
   }, [page]);
 
   useEffect(() => sessionRuntime.trackActivity({
