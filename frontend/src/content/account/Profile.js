@@ -1,27 +1,3 @@
-// User-facing copy for Profile; preserve source wording.
-export const profileCopy = Object.freeze({
-  "continue": "Continue",
-  "https": "https://",
-  "what_is_your_name": "What is your name?",
-  "username": "Username",
-  "what_best_describes_your_role": "What best describes your role?",
-  "view_your_profile": "View your profile",
-  "profile_picture_and_cover": "Profile picture and cover",
-  "profile_details": "Profile details",
-  "name": "Name",
-  "your_name_as_you_d": "Your name as you'd like it to be displayed on BDSPro.",
-  "your_username_can_be_used": "Your username can be used to sign in and to identify you.",
-  "public_profile": "Public profile",
-  "make_my_profile_public": "Make my profile public",
-  "this_will_allow_others_to": "This will allow others to discover your name, username, bio and links on BDSPro. Email and account information remain private.",
-  "save_your_public_profile_to": "Save your public profile to enable View your profile.",
-  "tell_people_more_about_you": "Tell people more about you",
-  "let_people_know_who_you": "Let people know who you are and where to find you on other corners of the internet.",
-  "bio": "Bio",
-  "website": "Website",
-  "twitter_username": "Twitter username",
-  "github_username": "GitHub username",
-  "occupation": "Occupation",
-  "select_your_role": "Select your role",
-  "update_profile": "Update Profile"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const profileCopy = namespace('account.Profile');

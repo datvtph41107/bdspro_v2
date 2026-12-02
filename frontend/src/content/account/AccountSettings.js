@@ -1,33 +1,3 @@
-import { commonCopy } from '../common.js';
-// User-facing copy for AccountSettings; preserve source wording.
-export const accountSettingsCopy = Object.freeze({
-  "passwordTitle": commonCopy.password,
-  "mfaTitle": "Two-factor authentication",
-  "exportTitle": "Export your data",
-  "exportDescription": "Take offline backups of your account data.",
-  "deleteTitle": "Delete your account",
-  "deleteDescription": "Permanently delete your BDSPro data.",
-  "emailLabel": commonCopy.email,
-  "updateEmailAction": "Update Email Address",
-  "mailboxVerificationHint": "Confirm your current mailbox before choosing a new email address.",
-  "exportAction": "Export Data",
-  "deleteAction": "Delete Account",
-  "teamMembershipWarning": " You can only delete your account after you leave all your teams. ",
-  "viewTeamsAction": "View Teams",
-  "teamMembershipLoading": "Checking team membership…",
-  "teamMembershipError": "Could not check team membership. ",
-  "retryAction": commonCopy.retry,
-  "mfaStatusError": "Could not load two-factor authentication status.",
-  "mfaStatusLoading": "Checking two-factor authentication status…",
-  "mfaEnabled": "Two-factor authentication is enabled.",
-  "mfaPasswordRequired": "Set a BDSPro password before enabling two-factor authentication.",
-  "mfaDescription": "Add an extra layer of security to your account by enabling two-factor authentication.",
-  "mfaUnavailable": "Authenticator setup is currently unavailable.",
-  "passwordDescription": "Change your password.",
-  "passwordMissingDescription": "Set a password to sign in with your email or username.",
-  "changePasswordAction": "Change Password",
-  "setPasswordAction": "Set Password",
-  "manageMFAAction": "Manage 2FA",
-  "enableMFAAction": "Enable 2FA",
-  "viewMFAAction": "View 2FA Settings"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const accountSettingsCopy = namespace('account.AccountSettings');

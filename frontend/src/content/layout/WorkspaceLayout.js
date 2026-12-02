@@ -1,29 +1,3 @@
-// User-facing copy for WorkspaceLayout.
-export const workspaceLayoutCopy = Object.freeze({
-  "account_home": "Account home",
-  "search_settings": "Search settings",
-  "search": "⌕  Search",
-  "notification_preferences": "Notification preferences",
-  "account_settings": "Account settings",
-  "team_management": "Team management",
-  "account_settings_content": "Account settings content",
-  "workspaces": "Workspaces ",
-  "no_matching_settings": "No matching settings",
-  "team_management_2": "Team Management",
-  "back_to_teams": "Back to teams",
-  "profile": "Profile",
-  "account": "Account",
-  "notifications": "Notifications",
-  "active_sessions": "Active sessions",
-  "teams": "Teams",
-  "authorized_apps": "Authorized apps",
-  "api_keys": "API keys",
-  "members": "Members",
-  "team_profile": "Team profile",
-  "team_access": "Team access",
-  "team_settings": "Team settings",
-  "switch_account": "Switch account",
-  "add_account": "Add account",
-  "sign_out": "Sign out",
-  "api_keys_are_not_available": "API keys are not available yet"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const workspaceLayoutCopy = namespace('layout.WorkspaceLayout');

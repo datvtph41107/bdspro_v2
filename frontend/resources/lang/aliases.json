@@ -1,0 +1,21 @@
+{
+  "account.AccountData.sign_in_again": "common.signInAgain",
+  "account.AccountData.close": "common.close",
+  "account.AccountSettings.passwordTitle": "common.password",
+  "account.AccountSettings.emailLabel": "common.email",
+  "account.AccountSettings.retryAction": "common.retry",
+  "account.Notifications.refresh": "common.refresh",
+  "auth.SignIn.password": "common.password",
+  "auth.SignIn.ang_xu_ly": "common.busy",
+  "auth.SignUp.password": "common.password",
+  "auth.SignUp.sign_in": "common.signIn",
+  "auth.SignUp.ang_xu_ly": "common.busy",
+  "components.Form.quay_lai": "common.back",
+  "components.Form.ang_xu_ly": "common.busy",
+  "security.MFASettings.refresh": "common.refresh",
+  "teams.LeaveTeam.cancel": "common.cancel",
+  "teams.TeamList.refresh": "common.refresh",
+  "teams.TeamMembers.cancel": "common.cancel",
+  "workspaces.Workspaces.cancel": "common.cancel",
+  "workspaces.Workspaces.refresh": "common.refresh"
+}

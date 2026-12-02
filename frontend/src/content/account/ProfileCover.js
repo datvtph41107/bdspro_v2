@@ -1,4 +1,3 @@
-// User-facing copy for ProfileCover; preserve source wording.
-export const profileCoverCopy = Object.freeze({
-  "default_profile_cover": "Default profile cover"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const profileCoverCopy = namespace('account.ProfileCover');

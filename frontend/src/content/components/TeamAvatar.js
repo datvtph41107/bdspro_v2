@@ -1,4 +1,3 @@
-// User-facing copy for TeamAvatar.
-export const teamAvatarCopy = Object.freeze({
-  "change_logo": "Change logo"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const teamAvatarCopy = namespace('components.TeamAvatar');

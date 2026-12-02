@@ -1,5 +1,3 @@
-export const copy = Object.freeze({
-  "verification_link_sent_to_your": "Verification link sent to your new email.",
-  "profile_saved": "Profile saved.",
-  "your_account_was_permanently_deleted": "Your account was permanently deleted."
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const copy = namespace('feedback.account-actions');

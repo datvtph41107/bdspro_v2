@@ -1,14 +1,3 @@
-// Shared actions and labels with the same meaning across domains.
-export const commonCopy = Object.freeze({
-  retry: 'Retry',
-  cancel: 'Cancel',
-  close: 'Close',
-  refresh: 'Refresh',
-  signIn: 'Sign in',
-  signInAgain: 'Sign in again',
-  signOut: 'Sign out',
-  email: 'Email',
-  password: 'Password',
-  busy: 'Đang xử lý…',
-  back: 'Quay lại',
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../core/i18n/index.js';
+export const commonCopy = namespace('common');

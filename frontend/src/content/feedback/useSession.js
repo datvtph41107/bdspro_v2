@@ -1,3 +1,3 @@
-export const copy = Object.freeze({
-  "could_not_load_profile_retry": "Could not load profile. Retry."
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const copy = namespace('feedback.useSession');

@@ -1,6 +1,3 @@
-// User-facing copy for SessionExpiredDialog.
-export const sessionExpiredDialogCopy = Object.freeze({
-  "session_expired": "Session Expired",
-  "sign_out": "Sign Out",
-  "sign_in": "Sign In"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const sessionExpiredDialogCopy = namespace('security.SessionExpiredDialog');

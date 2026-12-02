@@ -1,4 +1,3 @@
-// User-facing copy for Breadcrumb.
-export const breadcrumbCopy = Object.freeze({
-  "breadcrumb": "Breadcrumb"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const breadcrumbCopy = namespace('components.Breadcrumb');

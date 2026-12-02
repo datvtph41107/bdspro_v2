@@ -1,5 +1,3 @@
-// User-facing copy for ForgotPassword.
-export const forgotPasswordCopy = Object.freeze({
-  "submit": "Submit",
-  "email": "Email"
-});
+// Compatibility bridge; no translatable strings live here.
+import { namespace } from '../../core/i18n/index.js';
+export const forgotPasswordCopy = namespace('auth.ForgotPassword');
