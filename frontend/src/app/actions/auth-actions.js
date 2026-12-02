@@ -1,3 +1,4 @@
+import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
 import { mfaService } from '../../services/mfaService.js';
 import { records, publishSessionChange } from '../../core/session/session-store.js';
@@ -5,6 +6,7 @@ import { rememberedAccounts, rememberAccount } from '../../core/session/remember
 import { newMFABrowserToken } from '../../core/security/mfa-login.js';
 
 export async function submitRegistration({ username,address,password,beginRegistration }) {
+  if (newPasswordIssue(password)) throw new Error('invalid_new_password');
   try { beginRegistration(await authService.register({ username: username.trim(), email: address, password }), address); }
   catch (err) {
     if (err.status === 503 && err.body?.browserToken) {
@@ -47,6 +49,7 @@ export async function submitForgotPassword({ address,setEmail,cooldown,setPage }
 }
 
 export async function submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate }) {
+  if (newPasswordIssue(password)) throw new Error('invalid_new_password');
   const resetEmail = email;
   await authService.reset({ email: resetEmail, resetToken, password });
   // The server invalidates this account's old sessions. Do not clear

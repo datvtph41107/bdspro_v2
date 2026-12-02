@@ -1,3 +1,4 @@
+import { newPasswordIssue } from '../../core/security/password.js';
 import { message } from '../../core/i18n/index.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
@@ -78,6 +79,7 @@ export async function submitEmailVerification({ emailChangeLink,forgetInvalid,ve
 
 export async function submitPasswordChange(record, input, stepUp, isCurrent) {
   if (!record) throw new Error('invalid_session');
+  if (newPasswordIssue(input.password)) throw new Error('invalid_new_password');
   if (input.password !== input.confirmPassword) throw new Error('password_confirmation_mismatch');
   const proof = await authService.reauthenticate({ purpose: 'change_password', currentPassword: input.currentPassword, ...stepUp }, record.id);
   if (!isCurrent(record)) return false;

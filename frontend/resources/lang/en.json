@@ -371,6 +371,7 @@
     "unknown_or_invalid": "Your session is no longer valid."
   },
   "errors": {
+    "invalid_new_password": "Use at least 15 characters and at most 256 UTF-8 bytes.",
     "invalid_team_profile": "Check team name, tagline and logo color.",
     "team_name_or_membership_changed": "The team name or membership changed. Return to the team list and try again.",
     "invalid_notification_preference": "Invalid notification preference.",
@@ -617,6 +618,12 @@
     }
   },
   "security": {
+    "NewPasswordField": {
+      "hint": "At least 15 characters and at most 256 UTF-8 bytes.",
+      "tooShort": "Use at least 15 characters.",
+      "tooLong": "Use at most 256 UTF-8 bytes.",
+      "invalidUnicode": "Enter a valid password."
+    },
     "ActiveSessions": {
       "session_list_not_loaded": "Session list not loaded. ",
       "refresh": "Refresh",
