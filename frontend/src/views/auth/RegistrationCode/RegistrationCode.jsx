@@ -1,0 +1,18 @@
+import { registrationCodeCopy as copy } from '../../../content/auth/RegistrationCode.js';
+import React from 'react';
+import { Button, Input, Form } from '../../../components/ui/index.jsx';
+import { localMailbox } from '../../../config/runtime.js';
+export default function RegistrationCode({challenge,now,code,setCode,busy,seconds,submit,checkRegistration,resend,startOver}) {
+  return <Form submit={submit} busy={busy} action={copy.verify_account} after={<>
+    <Button variant="secondary" type="button" disabled={busy} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
+    <p className="verification-resend">{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : copy.resend_verification_code}</Button></p>
+    {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</a>}
+    <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={startOver}>{copy.start_over}</Button>
+  </>}>
+    <label>Verification code
+                <span className="verification-recipient">{copy.we_have_sent_a_verification}<strong>{challenge?.email}</strong></span>
+                {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?copy.code_and_link_expired_request:'Code and link expire in '+Math.ceil((challenge.expiresAt-now)/1000)+'s.'}{copy.server_verifies_the_actual_deadline}</small>}
+                <Input required inputMode="numeric" autoComplete="one-time-code" placeholder={copy.enter_6_digit_code} pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
+              </label>
+  </Form>;
+}
