@@ -1,6 +1,5 @@
 // User-facing copy for ActiveSessions.
 export const activeSessionsCopy = Object.freeze({
-  "value_new_date_value_tolocaledatestring": "value?new Date(value).toLocaleDateString('en-GB',",
   "session_list_not_loaded": "Session list not loaded. ",
   "refresh": "Refresh",
   "no_active_sessions_returned": "No active sessions returned.",

@@ -5,7 +5,6 @@ export const teamRoutesCopy = Object.freeze({
   "leave_team": "Leave team",
   "retry": "Retry",
   "sign_in_again": "Sign in again",
-  "sessionid_if_active_current": ",sessionId);if(active.current)",
   "your_team": "Your team",
   "team_settings": "Team settings",
   "loading_team": "Loading team…",

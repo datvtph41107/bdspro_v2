@@ -12,7 +12,7 @@ function deviceName(agent = '') {
     /Chrome|CriOS/i.test(agent) ? 'Chrome' : /Safari/i.test(agent) ? 'Safari' : copy.unknown_client;
   return os ? browser+' for '+os : browser;
 }
-const date=value=>{copy.value_new_date_value_tolocaledatestring}{day:'numeric',month:'short',year:'numeric'}).replace(/ (\d{4})$/,', $1'):'Unknown';
+const date=value=>value?new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).replace(/ (\d{4})$/,', $1'):'Unknown';
 const time=value=>value?new Date(value).toLocaleString():'Unknown';
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
   return <div className={styles.sessions}>

@@ -1,6 +1,5 @@
 // User-facing copy for MFAManagement.
 export const mFAManagementCopy = Object.freeze({
-  "object_hasown_data_key": " Object.hasOwn(data,key))) ",
   "the_outcome_could_not_be": "The outcome could not be confirmed. Check your account security status before trying again. If recovery codes were replaced, the lost response cannot be displayed again.",
   "review_mfa_settings": "Review MFA settings",
   "current_password": "Current password",

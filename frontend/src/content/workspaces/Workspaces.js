@@ -2,7 +2,6 @@
 export const workspacesCopy = Object.freeze({
   "username_or_email": "Username or email",
   "account_security_status_unavailable_or": "Account security status unavailable or loading. Cancel and retry if it does not load.",
-  "security_passwordconfigured": ":!security.passwordConfigured?",
   "set_a_bdspro_password_in": "Set a BDSPro password in Account Settings before continuing.",
   "current_password": "Current password",
   "i_understand_the_consequences": " I understand the consequences",

@@ -31,7 +31,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
           const data = await mfaService.disableMFA(request, sessionId);
           if (!mounted.current) return;
           if (data?.status !== 'mfa_disabled' || data.signInRequired !== true ||
-              ['session','user','accessToken'].some(key =>{copy.object_hasown_data_key}{
+              ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
             throw new Error('unexpected_response');
           }
           disabled();

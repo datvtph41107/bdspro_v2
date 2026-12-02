@@ -79,7 +79,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   if(pendingAction&&detail) return <form className="stack" onSubmit={submitSensitive}>
     <h3>{pendingAction.action==='transfer'?copy.transfer_workspace_ownership:copy.delete_workspace}</h3>
     <p>{pendingAction.action==='transfer'?copy.you_will_become_an_editor:copy.this_permanently_deletes_the_empty}</p>
-    {!security?<p>{copy.account_security_status_unavailable_or}</p>{copy.security_passwordconfigured}<p>{copy.set_a_bdspro_password_in}</p>:<>
+    {!security?<p>{copy.account_security_status_unavailable_or}</p>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
       <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label>
       {security.enabled&&<>
         <label>{factor==='totp'?copy.authenticator_code:copy.recovery_code}<Input required type="text" autoComplete="one-time-code" inputMode={factor==='totp'?'numeric':'text'} maxLength={factor==='totp'?6:32} pattern={factor==='totp'?'[0-9]{6}':undefined} value={code} onChange={e=>setCode(factor==='totp'?e.target.value.replace(/[^0-9]/g,''):e.target.value)}/></label>
