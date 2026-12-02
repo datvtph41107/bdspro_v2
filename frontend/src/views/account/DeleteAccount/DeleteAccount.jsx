@@ -1,8 +1,9 @@
-import { deleteAccountCopy as copy } from '../../../content/account/DeleteAccount.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Form } from '../../../components/ui/index.jsx';
 
 export default function DeleteAccount({user,currentPassword,setCurrentPassword,deleteEmail,setDeleteEmail,deleteConfirmed,setDeleteConfirmed,busy,submit,back,navigate,setEmail,stepUp,stepUpDisabled}) {
+  const copy=useCopy('account.DeleteAccount');
   return <Form submit={submit} busy={busy} disabled={stepUpDisabled || !user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email} action={copy.permanently_delete_account} variant="danger" back={back}><>
                 <p>{copy.account}{user?.email}{copy.this_permanently_deletes_your_profile}</p>
                 {!user?.hasPassword ? <><p>{copy.set_a_bdspro_password_before}</p><Button type="button" variant="secondary" onClick={()=>{navigate('forgot');setEmail(user?.email||'')}}>{copy.set_password}</Button></> : <>

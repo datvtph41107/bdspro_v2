@@ -1,4 +1,4 @@
-import { notificationsCopy as copy } from '../../../content/account/Notifications.js';
+import { useCopy, useTranslation } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
 import { notificationService } from '../../../services/notificationService.js';
@@ -9,12 +9,17 @@ function IntegrationLogo({kind}){
   return <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="30" cy="11" r="8" fill="#7775df"/><circle cx="41" cy="15" r="5" fill="#514db4"/><rect x="24" y="21" width="17" height="21" rx="7" fill="#7775df"/><rect x="5" y="16" width="26" height="26" rx="4" fill="#4b4aaf"/><path d="M11 23h14M18 23v12" stroke="white" strokeWidth="3" fill="none"/></svg>;
 }
 function IntegrationCard({kind,title,description}){
+  const copy=useCopy('account.Notifications');
   return <article className={styles.card}><div className={styles.cardHeader}><span className={styles.logo}><IntegrationLogo kind={kind}/></span><span className={styles.status}>{copy.not_set_up}</span></div>
     <h4>{title}</h4><p>{description}</p>
     <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
   </article>;
 }
 export default function Notifications({sessionId,busy,perform}){
+  const copy=useCopy('account.Notifications');
+  const {t}=useTranslation();
+  const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
+  const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(true);
   const mounted=useRef(false);
@@ -39,8 +44,8 @@ export default function Notifications({sessionId,busy,perform}){
     <section><h3>{copy.settings}</h3>
       {data?<div className={styles.tableWrap}><table className={styles.table}>
         <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
-        {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{group}</th><th scope="col">{index===0?'Email':''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
-          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{item.label}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={item.label+' — '+(channel==='email'?'Email':copy.in_app)} checked={item[channel]} disabled={busy} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
+        {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
+          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
       </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences} <Button variant="link" disabled={busy} onClick={()=>perform(load)}>{copy.refresh}</Button></p>}
       {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
     </section>

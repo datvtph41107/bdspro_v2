@@ -1,8 +1,9 @@
-import { changeEmailCopy as copy } from '../../../content/account/ChangeEmail.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Form } from '../../../components/ui/index.jsx';
 
 export default function ChangeEmail({page,user,newEmail,setNewEmail,currentPassword,setCurrentPassword,emailChangeAuthorization,emailChangeLink,available,busy,submit,back,stepUp,stepUpDisabled}) {
+  const copy=useCopy('account.ChangeEmail');
   return <Form submit={submit} busy={busy} disabled={stepUpDisabled || (page==='change-email-verify' && (!emailChangeLink?.token || !available.some(item=>item.id===emailChangeLink.id))) || (page==='change-email-authorize' && (!emailChangeAuthorization?.token || !available.some(item=>item.id===emailChangeAuthorization.id)))}
     action={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} back={back}>
     {page==='change-email-mailbox' && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}

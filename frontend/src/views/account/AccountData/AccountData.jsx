@@ -1,8 +1,9 @@
-import { accountDataCopy as copy } from '../../../content/account/AccountData.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Button} from '../../../components/ui/index.jsx';
 import { accountService } from '../../../services/accountService.js';
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
+  const copy=useCopy('account.AccountData');
   const [events,setEvents]=useState(null);
   const mounted=useRef(false);
   async function load(){
