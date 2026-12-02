@@ -1,8 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/tokens.css';
-import './styles/global.css';
-import './styles/patterns.css';
+import './styles/index.css';
 import App from './App.jsx';
 import PublicProfile from './views/account/PublicProfile/index.js';
 import { bootstrap } from './app/bootstrap.js';

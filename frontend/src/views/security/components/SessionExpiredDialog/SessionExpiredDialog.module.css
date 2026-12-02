@@ -1,0 +1,6 @@
+.overlay{position:fixed;inset:0;z-index:20;background:#0007;display:grid;place-items:center;padding:16px;overflow:auto}
+.dialog{width:min(100%,440px);background:var(--surface);color:var(--text);border-radius:8px;padding:20px;box-shadow:var(--shadow-dialog)}
+.dialog h3{margin:0 0 12px;font-size:16px}
+.dialog p{font-size:var(--font-body);line-height:1.5;overflow-wrap:anywhere}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.actions :global(.ui-button){min-width:82px}

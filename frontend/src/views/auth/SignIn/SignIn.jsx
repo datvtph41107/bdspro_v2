@@ -1,3 +1,4 @@
+import styles from './SignIn.module.css';
 import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
@@ -7,14 +8,14 @@ import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 export default function SignIn({busy, failure, fieldError, email, onEmailChange, password, onPasswordChange, staySignedIn, onStaySignedInChange, submit, signIn, signUp, forgot, chooseAccount, google}) {
   const copy=useCopy('auth.SignIn');
   return <form onSubmit={submit} className="stack">
-    {failure && <div className="reset-hint">{copy.if_you_signed_up_with}<Button type="button" variant="link" onClick={forgot}>{copy.reset_your_password}</Button>{copy.first}</div>}
+    {failure && <div className={styles.resetHint}>{copy.if_you_signed_up_with}<Button type="button" variant="link" onClick={forgot}>{copy.reset_your_password}</Button>{copy.first}</div>}
     <AccountEmailField label={copy.username_or_email} type="text" autoComplete="username" email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>
     <label>{copy.password}<Input required type="password" maxLength={256} autoComplete="current-password" value={password} onChange={onPasswordChange}/></label>
-    <label className="stay-signed-in"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
+    <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
     <Button disabled={busy} type="submit">{busy?copy.ang_xu_ly:copy.sign_in}</Button>
     <GoogleSignInButton busy={busy} onClick={google}>{copy.sign_in_with_google}</GoogleSignInButton>
     <Button type="button" variant="link" disabled={busy} onClick={chooseAccount}>{copy.continue_using_bdspro}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_password}</Button>
-    <p className="switch">{copy.don_t_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={signUp}>{copy.create_account}</Button></p>
+    <p className={styles.switch}>{copy.don_t_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={signUp}>{copy.create_account}</Button></p>
   </form>;
 }

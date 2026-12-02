@@ -1,3 +1,4 @@
+import styles from './RegistrationCode.module.css';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
@@ -7,12 +8,12 @@ export default function RegistrationCode({challenge,now,code,setCode,busy,second
   const copy=useCopy('auth.RegistrationCode');
   return <Form submit={submit} busy={busy} action={copy.verify_account} after={<>
     <Button variant="secondary" type="button" disabled={busy} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
-    <p className="verification-resend">{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>
+    <p className={styles.resend}>{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>
     {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</a>}
     <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={startOver}>{copy.start_over}</Button>
   </>}>
     <label>{copy.verificationCode}
-                <span className="verification-recipient">{copy.we_have_sent_a_verification}<strong>{challenge?.email}</strong></span>
+                <span className={styles.recipient}>{copy.we_have_sent_a_verification}<strong>{challenge?.email}</strong></span>
                 {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?copy.code_and_link_expired_request:formatCopy(copy.expirationCountdown,{seconds:Math.ceil((challenge.expiresAt-now)/1000)})}{copy.server_verifies_the_actual_deadline}</small>}
                 <Input required inputMode="numeric" autoComplete="one-time-code" placeholder={copy.enter_6_digit_code} pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
               </label>

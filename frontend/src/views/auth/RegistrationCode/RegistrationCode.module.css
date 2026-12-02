@@ -1,0 +1,3 @@
+.recipient{font-weight:400;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+.recipient strong{display:block;color:var(--text);font-weight:550}
+.resend{margin:4px 0 0;text-align:center;font-size:var(--font-small);color:var(--muted)}

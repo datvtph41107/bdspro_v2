@@ -1,3 +1,4 @@
+import styles from './MFASettings.module.css';
 import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import {Button} from '../../../components/ui/index.jsx';
@@ -7,7 +8,7 @@ export default function MFASettings({ status, busy, refresh, back, enroll, regen
   const copy=useCopy('security.MFASettings');
   return <div className="stack">
     {status === null ? <p>{copy.could_not_determine_your_two}</p> : <>
-      <div className="session-row">
+      <div className={styles.sessionRow}>
         <div><strong>{copy.authenticator_app}</strong>
           <small role="status">{status.enabled ? copy.two_factor_authentication_is_enabled : copy.two_factor_authentication_is_not}</small>
         </div>
