@@ -13,7 +13,7 @@ SELECT * FROM users WHERE id = $1;
 WITH prior AS (
     SELECT id, password_hash FROM users WHERE id = sqlc.arg(id)::bigint FOR UPDATE
 ), changed AS (
-    UPDATE users SET password_hash = sqlc.narg(password_hash), updated_at = NOW()
+    UPDATE users SET password_hash = sqlc.narg(password_hash)::text, updated_at = NOW()
     WHERE id IN (SELECT id FROM prior)
     RETURNING id, password_hash
 )

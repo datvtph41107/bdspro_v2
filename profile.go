@@ -45,9 +45,6 @@ func validProfileDetails(p *profileDetails) bool {
 	}
 	return (p.TwitterUsername==""||twitterProfilePattern.MatchString(p.TwitterUsername))&&(p.GithubUsername==""||githubProfilePattern.MatchString(p.GithubUsername))
 }
-func detailsFromProfile(p db.UserProfile)profileDetails{
-	return profileDetails{IsPublic:p.IsPublic,Bio:p.Bio,Website:p.Website,TwitterUsername:p.TwitterUsername,GithubUsername:p.GithubUsername}
-}
 
 func (a *authService) publicProfile(w http.ResponseWriter,r *http.Request) {
 	username:=normalizeUsername(r.PathValue("username"))
@@ -59,22 +56,42 @@ func (a *authService) publicProfile(w http.ResponseWriter,r *http.Request) {
 	authJSON(w,200,map[string]string{"username":p.Username,"displayName":p.DisplayName,"bio":p.Bio,"website":p.Website,"twitterUsername":p.TwitterUsername,"githubUsername":p.GithubUsername})
 }
 
-func (a *authService) getProfile(w http.ResponseWriter,r *http.Request) {
-	hash,ok := bearerHash(r)
-	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
-	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
+func (a *authService) getProfile(w http.ResponseWriter, r *http.Request) {
+	hash, ok := bearerHash(r)
+	if !ok {
+		writeStatus(w, http.StatusUnauthorized, "invalid_session")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
 	defer cancel()
-	q := db.New(a.pool)
-	s, err := q.GetActiveSession(ctx, hash)
-	if errors.Is(err, pgx.ErrNoRows) { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
-	if err != nil { authFailure(w, "profile session identity", err); return }
-	user,err := q.GetSessionUser(ctx,hash)
-	if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
-	if err != nil { authFailure(w,"profile session",err); return }
-	if user.ID != s.UserID { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
-	p,err := q.GetUserProfile(ctx,user.ID)
-	if err != nil && !errors.Is(err,pgx.ErrNoRows) { authFailure(w,"get profile",err); return }
-	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"occupation":p.Occupation,"onboardingCompleted":err==nil,"details":detailsFromProfile(p),"session":sessionView(s,true)})
+	p, err := db.New(a.pool).GetProfileSnapshot(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeStatus(w, http.StatusUnauthorized, "invalid_session")
+		return
+	}
+	if err != nil {
+		authFailure(w, "get profile", err)
+		return
+	}
+	user := userResponse{
+		ID: p.UserID, Username: p.Username, DisplayName: p.DisplayName,
+		Email: p.Email, EmailVerified: p.EmailVerified, HasPassword: p.HasPassword,
+	}
+	session := sessionView(db.Session{
+		ID: p.SessionID, UserID: p.UserID, AuthMethod: p.AuthMethod,
+		SecondFactor: p.SecondFactor, IdleTimeoutSeconds: p.IdleTimeoutSeconds,
+		SessionMode: p.SessionMode, UserAgent: p.UserAgent, CreatedAt: p.CreatedAt,
+		AuthenticatedAt: p.AuthenticatedAt, LastSeenAt: p.LastSeenAt,
+		IdleExpiresAt: p.IdleExpiresAt, ExpiresAt: p.ExpiresAt,
+	}, true)
+	details := profileDetails{
+		IsPublic: p.IsPublic, Bio: p.Bio, Website: p.Website,
+		TwitterUsername: p.TwitterUsername, GithubUsername: p.GithubUsername,
+	}
+	authJSON(w, http.StatusOK, map[string]any{
+		"user": user, "occupation": p.Occupation, "onboardingCompleted": p.OnboardingCompleted,
+		"details": details, "session": session,
+	})
 }
 
 func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {

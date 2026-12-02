@@ -67,7 +67,7 @@ WITH active_sessions AS (
       AND s.idle_expires_at > statement_timestamp()
       AND u.email_verified_at IS NOT NULL
 ), changed AS (
-    UPDATE sessions AS s SET revoked_at = statement_timestamp(), revoke_reason = sqlc.arg(reason)
+    UPDATE sessions AS s SET revoked_at = statement_timestamp(), revoke_reason = sqlc.arg(reason)::text
 WHERE s.id = sqlc.arg(id) AND s.user_id = sqlc.arg(user_id)
 AND s.id IN (SELECT a.id FROM active_sessions AS a)
     RETURNING user_id
@@ -101,7 +101,7 @@ WITH active_sessions AS (
       AND s.idle_expires_at > statement_timestamp()
       AND u.email_verified_at IS NOT NULL
 ), changed AS (
-    UPDATE sessions AS s SET revoked_at = statement_timestamp(), revoke_reason = sqlc.arg(reason)
+    UPDATE sessions AS s SET revoked_at = statement_timestamp(), revoke_reason = sqlc.arg(reason)::text
 WHERE s.user_id = sqlc.arg(user_id) AND s.id IN (SELECT a.id FROM active_sessions AS a)
     RETURNING user_id
 )

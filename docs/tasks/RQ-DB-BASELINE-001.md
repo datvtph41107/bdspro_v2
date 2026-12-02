@@ -20,3 +20,7 @@ One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE
 - Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make schema-check, make migrateup, make migratev (expect 200022), make sqlc, make build, make server. Do not force or drop an old DB.
 - Existing CI/test scripts reference historical migrations and are outside this code-only phase; do not use them as evidence of acceptance.
 - Not executed: SQLC, Go build, migration, database/browser runtime, performance measurement. Review all changes and run locally before relying on behavior. The absence of secondary constraints/indexes is a deliberate development trade-off, not a production recommendation.
+
+## Backend query ownership
+- Retention uses named SQLC operations with bounded primary-key selection and explicit session cleanup; the MFA offline rotation reads/writes use SQLC, leaving only the operational table lock in Go.
+- Profile restore reads session, user and optional profile together in one SQL statement; does not select passwords or bearer tokens.

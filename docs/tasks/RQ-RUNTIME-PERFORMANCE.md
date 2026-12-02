@@ -42,3 +42,5 @@ Source changes are not runtime verification. This work does not alter migrations
 
 ## Database finalization dependency
 The transitional runtime layer has been removed in source. Fresh schema 200001–200022 and SQLC regeneration are prerequisites to backend/frontend review. No tests or production deployment executed.
+
+- [x] Source: GET /me/profile now uses one statement snapshot, not three sequential SQL reads. Public response shape unchanged. No benchmark measured.

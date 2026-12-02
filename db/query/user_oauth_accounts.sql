@@ -13,7 +13,7 @@ SELECT * FROM user_oauth_accounts WHERE id = (
 -- name: CreateOAuthAccount :exec
 WITH changed AS (
     INSERT INTO user_oauth_accounts (user_id, provider, provider_user_id)
-VALUES (sqlc.arg(user_id), sqlc.arg(provider), sqlc.arg(provider_user_id))
+VALUES (sqlc.arg(user_id)::bigint, sqlc.arg(provider)::text, sqlc.arg(provider_user_id)::text)
     RETURNING user_id, provider
 )
 INSERT INTO security_events (user_id, event)
@@ -31,7 +31,7 @@ WITH active_sessions AS (
 SELECT (u.password_hash IS NOT NULL)::boolean AS has_password,
     EXISTS (SELECT 1 FROM user_oauth_accounts o WHERE o.user_id = u.id AND o.provider = 'google') AS google_connected
 FROM users u JOIN active_sessions s ON s.user_id = u.id
-WHERE s.token_hash = $1;
+WHERE s.id = (SELECT id FROM active_sessions WHERE token_hash = sqlc.arg(token_hash)::bytea);
 
 -- name: DeleteGoogleAccountWithPassword :execrows
 WITH changed AS (
