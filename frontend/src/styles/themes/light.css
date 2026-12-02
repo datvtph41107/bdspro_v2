@@ -1,5 +1,4 @@
 :root{
-  
   --text:#242424;--muted:#626262;--border:#dedbd8;--surface:#fff;--surface-subtle:#f8f7f6;
   --accent:#ce481b;--accent-hover:#af3913;--accent-brand:#ff6c37;--accent-soft:#fff0e7;
   --focus:var(--accent);
@@ -13,10 +12,7 @@
   --ui-danger-soft:#fff0f1;
   --ui-danger-hover:#ffdee2;
   --ui-control-border:#d8d3cf;
-  
-  
 }
-
 :root {
   --auth-background: linear-gradient(145deg,#fff8f3 0%,#fdfcfb 48%,#fff0e7 100%);
   --status-pending:#aa782f;
@@ -24,7 +20,6 @@
   --status-error:#b83b36;
   --sidebar-surface:#fffaf7;
 }
-
 /* Account workspace tokens, calibrated to the Postman reference screenshots. */
 :root {
   --workspace-chrome: #f9f9f9;
@@ -33,9 +28,6 @@
   --workspace-line: #ebebeb;
   --workspace-text: #212121;
   --workspace-muted: #6b6b6b;
-  
-  
-  
   --workspace-primary: #ff6c37;
   --workspace-primary-hover: #e65b28;
   --workspace-secondary: #f2f2f2;
@@ -45,7 +37,5 @@
   --workspace-checkbox: #3269c8;
   --workspace-cover: #d1f9fe;
 }
-
 :root{--ui-destructive:#db4437;--ui-destructive-hover:#c4362a}
-
 :root{color-scheme:light;--control-hover-border:#b7a89e;--placeholder:#847e79;--control-disabled:#f7f5f3;--outline-hover:#fff8f4;--outline-hover-border:#dfac91;--notice-bg:#eff8f3;--notice-text:#226047;--notice-border:#d4e8dc;--error-bg:#fff4f2;--error-text:#a43830;--error-border:#f1d6d0;--link-action:var(--accent)}

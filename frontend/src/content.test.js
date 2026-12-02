@@ -44,7 +44,7 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   const vietnamese=getSnapshot();
   assert.equal(vietnamese.locale,'vi');
   assert.equal(getCopy('common').password,'Mật khẩu');
-  assert.equal(getCopy('common').password,'Mật khẩu');
+  assert.equal(vietnamese.resources.common.password,'Mật khẩu');
   assert.equal(translate('teams.LeaveTeam.deleteTitle',{teamName:'Alpha'}),'Rời và xóa nhóm Alpha?');
   assert.equal(renderMessage(message('feedback.account-actions.profile_saved')),'Đã lưu hồ sơ.');
   assert.equal(renderMessage(errorMessage('invalid_session')),vi['errors.invalid_session']);

@@ -259,12 +259,12 @@
     "SignUp": {
       "work_email": "Email công việc",
       "username": "Tên người dùng",
-      "3_32_letters_digits_or": "3–32 chữ cái, chữ số hoặc dấu gạch dưới. Bắt đầu bằng chữ cái hoặc chữ số.",
       "stay_signed_in": "Duy trì đăng nhập",
       "stay_signed_in_applies_to": "Tùy chọn duy trì đăng nhập áp dụng cho đăng ký Google tại đây. Sau khi xác minh email, hãy chọn tùy chọn phiên khi đăng nhập.",
       "sign_up_with_google": "Đăng ký bằng Google",
       "already_have_an_account": "Đã có tài khoản? ",
-      "create_free_account": "Tạo tài khoản miễn phí"
+      "create_free_account": "Tạo tài khoản miễn phí",
+      "usernameHint": "3–32 chữ cái, chữ số hoặc dấu gạch dưới. Bắt đầu bằng chữ cái hoặc chữ số."
     }
   },
   "common": {

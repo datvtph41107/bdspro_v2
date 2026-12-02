@@ -9,9 +9,9 @@ export default function SignUp({busy, fieldError, email, onEmailChange, username
   const resources=useResources(),common=resources.common,copy=resources.auth.SignUp;
   return <form onSubmit={submit} className="stack">
     <AccountEmailField label={copy.work_email} email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>
-    <label>{copy.username}<Input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={onUsernameChange}/><small>{copy["3_32_letters_digits_or"]}</small></label>
+    <label>{copy.username}<Input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={onUsernameChange}/><small>{copy.usernameHint}</small></label>
     <div >
-      <div className={styles.passwordHeading}><label htmlFor="signup-password">{common.password}</label><Button type="button" variant="link"  aria-controls="signup-password" aria-pressed={showPassword} onClick={togglePassword}>{showPassword?common.hide:common.show}</Button></div>
+      <div className={styles.passwordHeading}><label htmlFor="signup-password">{common.password}</label><Button type="button" variant="link" aria-controls="signup-password" aria-pressed={showPassword} onClick={togglePassword}>{showPassword?common.hide:common.show}</Button></div>
       <Input id="signup-password" name="password" required type={showPassword?'text':'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={onPasswordChange}/>
     </div>
     <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>

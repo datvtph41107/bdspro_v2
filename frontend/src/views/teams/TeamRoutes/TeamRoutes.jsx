@@ -1,4 +1,4 @@
-import { useCopy,useLocale,message,errorMessage,renderMessage } from '../../../core/i18n/index.js';
+import { useResources,useLocale,message,errorMessage,renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { Button,Breadcrumb } from '../../../components/ui/index.jsx';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -22,7 +22,7 @@ async function openTeam(id,sessionId,signal){
 }
 
 export default function TeamRoutes({page,teamId,sessionId,busy,perform,navigate,currentTeam,setCurrentTeam,setRouteTeam,onInvalidSession,signInAgain}){
-  const copy=useCopy('teams.TeamRoutes');
+  const copy=useResources().teams.TeamRoutes;
   const snapshot=useLocale();
   const [list,setList]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[failure,setFailure]=useState(''),[revision,setRevision]=useState(0);
   const active=useRef(false);

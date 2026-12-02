@@ -6,9 +6,6 @@
   --font-title:20px;
   --ui-control-radius:7px;
   --ui-control-height:34px;
-  --workspace-header-height: 44px;
-  --workspace-sidebar-width: clamp(220px, 16vw, 312px);
-  --workspace-content-width: 1140px;
   --space-1:4px;--space-1-5:5px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
   --radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;
   --font-xs:11px;--font-label:14px;--font-heading:15px;

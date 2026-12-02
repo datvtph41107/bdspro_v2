@@ -1,5 +1,8 @@
 /* Workspace-only theme, dimensions and layout. Auth keeps its own visual style. */
 .workspace-shell {
+  --workspace-header-height: 44px;
+  --workspace-sidebar-width: clamp(220px, 16vw, 312px);
+  --workspace-content-width: 1140px;
   --text: var(--workspace-text);
   --muted: var(--workspace-muted);
   --border: var(--workspace-line);

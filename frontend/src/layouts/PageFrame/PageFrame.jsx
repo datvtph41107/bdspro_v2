@@ -1,12 +1,12 @@
-import { useCopy,useResources, useLocale, renderMessage } from '../../core/i18n/index.js';
+import { useLocale, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect } from 'react';
 import { localMailbox } from '../../config/runtime.js';
 import { simplePages, pages } from '../../routes/pages.js';
 export default function PageFrame({page,signedInWorkspace,notice,failure,connection,selection,children}) {
-  const copy=useResources().layout.PageFrame;
-  const {title,subtitle}=useCopy('routes.'+page);
   const snapshot=useLocale();
+  const copy=snapshot.resources.layout.PageFrame;
+  const {title,subtitle}=snapshot.resources.routes[page]??{};
   const simplePage = simplePages.includes(page);
   useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
   return (
