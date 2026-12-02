@@ -50,7 +50,7 @@ import ForgotPassword from './views/auth/ForgotPassword/index.js';
 import ResetPassword from './views/auth/ResetPassword/index.js';
 import RegistrationCode from './views/auth/RegistrationCode/index.js';
 import StepUpFields from './views/security/components/StepUpFields/index.js';
-import { records, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
+import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
   const copy=useResources().app.App;
@@ -124,14 +124,14 @@ export default function App({ runtime }) {
     capture: () => selectedRef.current,
     onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
     onError: async (err, requestSelection) => {
-      if (err.retryAfter) cooldown(err.retryAfter);
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
         if (status && sameRecord(selectedRef.current, requestSelection)) setFailure(message('app.App.the_request_could_not_be'));
         return;
       }
       // A late error from a different account must not mutate this account's UI.
-      if (requestSelection && selectedRef.current && !sameRecord(selectedRef.current, requestSelection)) return;
+      if ((requestSelection || selectedRef.current) && !sameRecord(selectedRef.current, requestSelection)) return;
+      if (err.retryAfter) cooldown(err.retryAfter);
       if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
       setFailure(errorMessage(err.code||err.message,err.status));
     },
@@ -356,7 +356,7 @@ export default function App({ runtime }) {
       try {
         await submitAccountDeletion(record, input, stepUpBody());
         for (const candidate of records()) {
-          if (candidate.user.id === record.user.id) forgetInvalid(candidate, 'account_deleted');
+          if (candidate.user.id === record.user.id) removeRecord(candidate);
         }
         removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
         publishSessionChange();
@@ -481,7 +481,8 @@ export default function App({ runtime }) {
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}}
               signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
           ) : page === 'personal-workspace' && selection ? (
-            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')} />
+            <Workspaces key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
+               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy||accountRead.loading} refresh={accountRead.refresh}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
