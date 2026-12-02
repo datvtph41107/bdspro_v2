@@ -1,8 +1,8 @@
 // Canonical route registry: display metadata, layout, path and activity policy.
 export const pages = Object.freeze({
-  'login': { layout: 'auth', compact: true, path: '/sign-in', },
+  'login': { view: 'SignIn', layout: 'auth', compact: true, path: '/sign-in', },
   'mfa-login': { view: 'MFALogin', layout: 'auth', compact: true, },
-  'continue': { layout: 'auth', compact: true, path: '/continue', },
+  'continue': { view: 'ContinueAccount', layout: 'auth', compact: true, path: '/continue', },
   'onboarding': { view: 'Profile', layout: 'auth', activity: true, },
   'email-sent': { layout: 'auth', compact: true, },
   'reset-link': { view: 'ResetPassword', layout: 'auth', compact: true, },

@@ -1,11 +1,10 @@
 import english from '../../../resources/lang/en.json' with {type:'json'};
-import vietnamese from '../../../resources/lang/vi.json' with {type:'json'};
 import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
 
-// Vite transforms both static JSON imports into JavaScript modules.
-const overlays={en:english,vi:vietnamese};
+// English is the synchronous fallback. Load the optional overlay only on demand.
+let pendingVietnamese;
 const listeners=new Set(),cache=new Map();
 
 function build(locale,overlay){
@@ -19,8 +18,12 @@ const browserLocale=()=>detectLocale(globalThis.navigator?.languages||[]);
 export function getSnapshot(){return current}
 export function subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener)}
 function load(locale){
-  if(!cache.has(locale))cache.set(locale,build(locale,overlays[locale]));
-  return cache.get(locale);
+  if(cache.has(locale))return cache.get(locale);
+  if(locale!=='vi')throw new Error('unsupported_locale');
+  return pendingVietnamese??=import('../../../resources/lang/vi.json',{with:{type:'json'}})
+    .then(({default:overlay})=>{
+      const snapshot=build(locale,overlay);cache.set(locale,snapshot);return snapshot;
+    }).catch(error=>{pendingVietnamese=undefined;throw error;});
 }
 function publish(snapshot,mode=preference){
   if(globalThis.document)document.documentElement.lang=snapshot.locale;

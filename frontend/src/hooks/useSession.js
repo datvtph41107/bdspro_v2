@@ -2,7 +2,7 @@ import { message,errorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { accountService } from '../services/accountService.js';
 import { isSessionInvalid } from '../core/http/error.js';
-import { records, selectRecord, saveRecord, sameRecord } from '../core/session/session-store.js';
+import { records, selectRecord, saveRecord, sameRecord, matchesSession } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage } from '../routes/pages.js';
 
@@ -106,10 +106,11 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     let active = true;
     async function loadProfile() {
       try {
-        const status = await checkSelected(record);
-        if (!status || !active || !sameRecord(selectedRef.current, record)) return;
-        const data = await accountService.profile(record.id, { signal: controller.signal });
+        // One authenticated read supplies both the selected session identity and profile.
+        // A separate session inspection remains for 401 reasons and lifecycle monitoring.
+        const data = await accountService.restoreProfile(record.id, { signal: controller.signal });
         if (!active || !sameRecord(selectedRef.current, record)) return;
+        if (!matchesSession(record, data.session)) { expire(record); return; }
         if (!applyProfile(record, data)) return;
         callbacks.current.onRestore(data);
         setConnection('online');
@@ -117,7 +118,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (isSessionInvalid(err)) {
           const status = await checkSelected(record, true);
-          if (status && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
+          if (status && active && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
         }
         else { callbacks.current.onFailure(errorMessage(err.code||err.message,err.status)); }
       }

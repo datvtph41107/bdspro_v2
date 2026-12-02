@@ -8,7 +8,9 @@ import { build } from 'vite';
 import { pages, routeFeatureNames } from '../src/routes/pages.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const selected=process.argv.slice(2);
+const args=process.argv.slice(2);
+const locale=args.includes('--locale=vi')?'vi':'en';
+const selected=args.filter(arg=>arg!=='--locale=vi'&&arg!=='--locale=en');
 if(selected.some(page=>!Object.hasOwn(pages,page)&&!['bootstrap','public-profile'].includes(page))){
   throw new Error('Unknown route; choose '+['bootstrap','public-profile',...Object.keys(pages)].join(', '));
 }
@@ -50,6 +52,8 @@ function summarize(files){
 try {
   await build({root,build:{outDir:dist,manifest:true,emptyOutDir:true}});
   const manifest=JSON.parse(readFileSync(join(dist,'.vite','manifest.json'),'utf8'));
+  const localeRoots=locale==='vi'?Object.keys(manifest).filter(key=>key.endsWith('/lang/vi.json')):[];
+  if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
   const groups=[
     ['bootstrap',['index.html']],
     ['public-profile',['index.html',featureEntry(manifest,'PublicProfile')]],
@@ -59,11 +63,11 @@ try {
   const summary=[];
   for(const [route,roots] of groups){
     if(selected.length&&!selected.includes(route))continue;
-    const files=collect(manifest,roots);
+    const files=collect(manifest,route==='bootstrap'?roots:[...roots,...localeRoots]);
     summary.push({route,...summarize(files)});
     if(selected.length){console.log('\n'+route);console.table(files.map(size));}
   }
-  console.log('\nRoute static artifact closures (bytes, gzip estimates)');
+  console.log('\nRoute static artifact closures (locale '+locale+', bytes, gzip estimates)');
   console.table(summary);
   console.log('Excludes HTTP headers, runtime data, deferred interactions, actual browser request timing. Shared files counted once per route.');
 } finally {

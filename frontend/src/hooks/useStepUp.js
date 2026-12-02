@@ -1,6 +1,5 @@
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { useEffect, useState } from 'react';
-import { mfaService } from '../services/mfaService.js';
 import { sameRecord } from '../core/session/session-store.js';
 import { isSessionInvalid } from '../core/http/error.js';
 
@@ -33,7 +32,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
     const controller = new AbortController();
     const isCurrent = () => !controller.signal.aborted &&
       pageRef.current === page && sameRecord(selectedRef.current, record);
-    mfaService.mfaStatus(record.id, { signal: controller.signal }).then(data => {
+    import('../services/mfaService.js').then(({mfaService})=>isCurrent()?mfaService.mfaStatus(record.id,{signal:controller.signal}):null).then(data => {
       if (isCurrent()) setStepUp({ page, record, revision, enabled: data.enabled });
     }).catch(error => {
       if (!isCurrent()) return;

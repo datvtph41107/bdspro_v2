@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { sameRecord, sessionKey } from '../core/session/session-store.js';
-import { accountService } from '../services/accountService.js';
-import { sessionService } from '../services/sessionService.js';
-import { mfaService } from '../services/mfaService.js';
 
 const readers = {
-  'authorized-apps': accountService.signInMethods,
-  'sessions': sessionService.sessions,
-  'mfa-settings': mfaService.mfaStatus,
+  'authorized-apps': async()=> (await import('../services/accountService.js')).accountService.signInMethods,
+  'sessions': async()=> (await import('../services/sessionService.js')).sessionService.sessions,
+  'mfa-settings': async()=> (await import('../services/mfaService.js')).mfaService.mfaStatus,
 };
 
 // These account pages have one active read at a time. No cached authorization.
@@ -29,7 +26,7 @@ export function useAccountRead({ page, pageRef, selection, selectedRef, enabled,
     const controller = new AbortController();
     const current = () => !controller.signal.aborted &&
       pageRef.current === page && sameRecord(selectedRef.current, record);
-    reader(record.id, { signal: controller.signal }).then(data => {
+    reader().then(read=>current()?read(record.id,{signal:controller.signal}):null).then(data => {
       if (current()) setResult({ scope, data, failure: null });
     }).catch(error => {
       if (!current()) return;

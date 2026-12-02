@@ -29,3 +29,13 @@ Incident: GET /api/v1/me/profile returned 500 with SQLSTATE 42703; request log r
 - [ ] Verify live Google/SMTP and staging headers separately; no claim of production readiness.
 
 Source changes are not runtime verification. This work does not alter migrations, session expiry, cookie transport, or public API response contracts.
+
+## Code-only follow-up
+- [x] Source: profile restore includes server-confirmed session identity (GET /me/profile); normal restore uses one HTTP request instead of sequential status + profile. Identity, mode and issuance timestamp are checked before applying profile; 401 recheck and monitor remain.
+- [x] Source: SignIn and ContinueAccount are canonical lazy route features; existing initial preparation starts their chunks alongside App.
+- [x] Source: account/security/auth action modules load only on explicit interaction. Recheck route and selected account after import and before mutation. No automatic retry or replay.
+- [x] Source: account page reads and step-up service load on the owning page, recheck scope before dispatch.
+- [x] Source: Vietnamese locale overlay loads on demand; English fallback synchronous, concurrent load shared and latest selection wins.
+- [x] Source: dist artifact layout verification on build; locale-aware route report; backend latency report; local atomic frontend publisher with retained hashed assets.
+- [ ] Browser/Go/SQLC runtime validation, cold/warm measurements, dependency graph comparison, CSS and global App ownership audit; no measured speedup claimed.
+- [ ] Production integrity after development schema reset, deployment header verification, retention sizing, external auth acceptance. Do not deploy this dev baseline to production.

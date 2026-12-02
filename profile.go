@@ -65,12 +65,16 @@ func (a *authService) getProfile(w http.ResponseWriter,r *http.Request) {
 	ctx,cancel := context.WithTimeout(r.Context(),a.timeout)
 	defer cancel()
 	q := db.New(a.pool)
+	s, err := q.GetActiveSession(ctx, hash)
+	if errors.Is(err, pgx.ErrNoRows) { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
+	if err != nil { authFailure(w, "profile session identity", err); return }
 	user,err := q.GetSessionUser(ctx,hash)
 	if errors.Is(err,pgx.ErrNoRows) { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if err != nil { authFailure(w,"profile session",err); return }
+	if user.ID != s.UserID { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
 	p,err := q.GetUserProfile(ctx,user.ID)
 	if err != nil && !errors.Is(err,pgx.ErrNoRows) { authFailure(w,"get profile",err); return }
-	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"occupation":p.Occupation,"onboardingCompleted":err==nil,"details":detailsFromProfile(p)})
+	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"occupation":p.Occupation,"onboardingCompleted":err==nil,"details":detailsFromProfile(p),"session":sessionView(s,true)})
 }
 
 func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {

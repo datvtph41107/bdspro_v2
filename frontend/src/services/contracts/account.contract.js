@@ -1,4 +1,5 @@
 import { decode, isID, isString, isBoolean, isObject, isDate } from '../../core/http/contract.js';
+import { isSession } from './session.contract.js';
 
 /** @typedef {{id:string, email:string, displayName:string, username?:string, emailVerified:boolean, hasPassword:boolean}} User */
 /** @typedef {{user:User, occupation:string, onboardingCompleted:boolean, details:ProfileDetails}} ProfileResponse */
@@ -22,6 +23,12 @@ export function decodeProfile(data) {
   decode(data, value => value?.user && isString(value.occupation) && isBoolean(value.onboardingCompleted) && (value.details===undefined||isProfileDetails(value.details)));
   decodeUser(data.user);
   return {...data,details:data.details??emptyProfileDetails()};
+}
+// Restore needs server-confirmed session identity as well as profile fields.
+export function decodeRestoreProfile(data) {
+  const profile=decodeProfile(data);
+  decode(profile,value=>isSession(value.session)&&value.session.current);
+  return profile;
 }
 export function decodeSignInMethods(data) {
   return decode(data, value => isBoolean(value?.password?.configured) && isBoolean(value?.google?.connected) &&

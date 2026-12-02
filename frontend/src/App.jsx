@@ -4,9 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { routeComponents, prepareRoute } from './routes/components.js';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { Button } from './components/ui/Button/index.js';
-import { submitRegistration, submitLogin, submitMFA, submitPasswordReset } from './app/actions/auth-actions.js';
-import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
-import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
 import { useRegistration } from './hooks/useRegistration.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
@@ -20,17 +17,15 @@ import { pages, canRenderWorkspace } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
 import AuthLayout from './layouts/AuthLayout/index.js';
 import PageFrame from './layouts/PageFrame/index.js';
-import ContinueAccount from './views/auth/ContinueAccount/index.js';
 import { localMailbox } from './config/runtime.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
-import SignIn from './views/auth/SignIn/index.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
-const { ActiveSessions, AuthorizedApps, Notifications, MFASettings, MFAEnrollment, MFAManagement, PersonalWorkspace, TeamRoutes, WorkspaceLayout, MFALogin, SessionExpiredDialog, AccountSettings, SignUp, Profile, ChangePassword, DeleteAccount, ChangeEmail, GoogleConnection, ForgotPassword, ResetPassword, RegistrationCode, StepUpFields }=routeComponents;
+const { SignIn, ContinueAccount, ActiveSessions, AuthorizedApps, Notifications, MFASettings, MFAEnrollment, MFAManagement, PersonalWorkspace, TeamRoutes, WorkspaceLayout, MFALogin, SessionExpiredDialog, AccountSettings, SignUp, Profile, ChangePassword, DeleteAccount, ChangeEmail, GoogleConnection, ForgotPassword, ResetPassword, RegistrationCode, StepUpFields }=routeComponents;
 
 export default function App({ runtime }) {
   const resources=useResources(),copy=resources.app.App;
@@ -308,6 +303,8 @@ export default function App({ runtime }) {
       const record = selectedRef.current;
       if (!record || !user?.hasPassword) throw new Error('password_not_set');
       try {
+        const {submitPasswordChange}=await import('./app/actions/account-actions.js');
+        if (pageRef.current !== 'change-password' || !sameRecord(selectedRef.current,record)) return;
         if (!await submitPasswordChange(record, input, stepUpBody(), candidate => pageRef.current === 'change-password' && sameRecord(selectedRef.current, candidate))) return;
         forgetInvalid(record, 'password_changed');
         publishSessionChange();
@@ -329,6 +326,8 @@ export default function App({ runtime }) {
       const record = selectedRef.current;
       if (!record || !user?.hasPassword) throw new Error('password_not_set');
       try {
+        const {submitAccountDeletion}=await import('./app/actions/account-actions.js');
+        if (pageRef.current !== 'delete-account' || !sameRecord(selectedRef.current,record)) return;
         await submitAccountDeletion(record, input, stepUpBody());
         for (const candidate of records()) {
           if (candidate.user.id === record.user.id) removeRecord(candidate);
@@ -355,6 +354,8 @@ export default function App({ runtime }) {
       const current = () => pageRef.current === origin &&
         (record ? sameRecord(selectedRef.current, record) : !selectedRef.current);
       try {
+        const {submitMailboxProof,submitEmailVerification,submitEmailAuthorization,submitEmailChange}=await import('./app/actions/account-actions.js');
+        if (!current()) return;
         if (origin === 'change-email-mailbox') {
           await submitMailboxProof(record);
           if (current()) setPage('change-email-mailbox-sent');
@@ -402,6 +403,8 @@ export default function App({ runtime }) {
       const origin = page;
       const current = () => pageRef.current === origin && sameRecord(selectedRef.current, record);
       try {
+        const {submitGoogleLink,submitGoogleUnlink}=await import('./app/actions/security-actions.js');
+        if (!current()) return;
         if (origin === 'google-link') {
           if (!callback || !record) throw new Error('invalid_google_link_session');
           await submitGoogleLink(record, googleBody(callback, currentPassword), stepUpBody());
@@ -424,6 +427,8 @@ export default function App({ runtime }) {
     return perform(async () => {
       const address=email.trim().toLowerCase();
       try {
+        const {submitRegistration}=await import('./app/actions/auth-actions.js');
+        if(pageRef.current!=='register')return;
         const data=await submitRegistration({...input,address});
         if(pageRef.current==='register')registration.begin(data,address);
       } catch(error) {
@@ -435,6 +440,8 @@ export default function App({ runtime }) {
 
   function signInWithPassword(password) {
     return perform(async()=>{
+      const {submitLogin}=await import('./app/actions/auth-actions.js');
+      if(pageRef.current!=='login')return;
       const {data,browserToken}=await submitLogin({email,password,staySignedIn});
       await acceptPrimaryLogin(data,browserToken);
     });
@@ -443,6 +450,8 @@ export default function App({ runtime }) {
   function verifyFactor(input) {
     return perform(async()=>{
       try {
+        const {submitMFA}=await import('./app/actions/auth-actions.js');
+        if(pageRef.current!=='mfa-login')return;
         const data=await submitMFA(mfaLogin,input);
         await acceptSession(data);
       }catch(error){
@@ -464,6 +473,8 @@ export default function App({ runtime }) {
   function resetPassword(password) {
     return perform(async()=>{
       const resetEmail=email;
+      const {submitPasswordReset}=await import('./app/actions/auth-actions.js');
+      if(pageRef.current!=='reset-link')return;
       await submitPasswordReset({email:resetEmail,resetToken,password});
       const record=selectedRef.current;
       if(record?.user.email===resetEmail)await checkSelected(record,false,true);
@@ -481,6 +492,9 @@ export default function App({ runtime }) {
     return perform(async()=>{
       const record=selectedRef.current;
       const current=()=>pageRef.current===page&&sameRecord(selectedRef.current,record);
+      const {submitProfile}=await import('./app/actions/account-actions.js');
+      if(!record)throw new Error('invalid_session');
+      if(!current())return;
       const data=await submitProfile(record,input,current);
       if(data&&current()&&applyProfile(record,data)){
         setPage(page==='profile'?'profile':'account');
