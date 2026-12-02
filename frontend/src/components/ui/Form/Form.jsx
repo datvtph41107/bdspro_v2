@@ -1,3 +1,4 @@
+import { formCopy as copy } from '../../../content/components/Form.js';
 import React from 'react';
 import { Button } from '../Button/Button.jsx';
 
@@ -5,8 +6,8 @@ import { Button } from '../Button/Button.jsx';
 export function Form({ submit, children, busy=false, disabled=false, action, variant='primary', back, after, ...props }) {
   return <form {...props} className="stack" onSubmit={submit}>
     {children}
-    {action && <Button type="submit" variant={variant} disabled={busy || disabled}>{busy ? 'Đang xử lý…' : action}</Button>}
+    {action && <Button type="submit" variant={variant} disabled={busy || disabled}>{busy ? copy.ang_xu_ly : action}</Button>}
     {after}
-    {back && <Button type="button" variant="link" disabled={busy} onClick={back}>Quay lại</Button>}
+    {back && <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.quay_lai}</Button>}
   </form>;
 }

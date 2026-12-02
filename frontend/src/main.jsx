@@ -4,7 +4,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/patterns.css';
 import App from './App.jsx';
-import PublicProfile from './views/account/PublicProfile.jsx';
+import PublicProfile from './views/account/PublicProfile/index.js';
 import { bootstrap } from './app/bootstrap.js';
 
 const root=createRoot(document.getElementById('root'));

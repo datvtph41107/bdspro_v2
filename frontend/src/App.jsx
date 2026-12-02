@@ -1,3 +1,4 @@
+import { appCopy as copy } from './content/app/App.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
@@ -13,23 +14,23 @@ import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
 import { mfaService } from './services/mfaService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
-import ActiveSessions from './views/security/ActiveSessions.jsx';
-import AuthorizedApps from './views/security/AuthorizedApps.jsx';
-import Notifications from './views/account/Notifications.jsx';
-import MFASettings from './views/security/MFASettings.jsx';
-import MFAEnrollment from './views/security/MFAEnrollment.jsx';
-import MFAManagement from './views/security/MFAManagement.jsx';
-import Workspaces from './views/workspaces/Workspaces.jsx';
-import TeamRoutes from './views/teams/TeamRoutes.jsx';
+import ActiveSessions from './views/security/ActiveSessions/index.js';
+import AuthorizedApps from './views/security/AuthorizedApps/index.js';
+import Notifications from './views/account/Notifications/index.js';
+import MFASettings from './views/security/MFASettings/index.js';
+import MFAEnrollment from './views/security/MFAEnrollment/index.js';
+import MFAManagement from './views/security/MFAManagement/index.js';
+import Workspaces from './views/workspaces/Workspaces/index.js';
+import TeamRoutes from './views/teams/TeamRoutes/index.js';
 import { readRoute } from './routes/history.js';
 import { pages } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
-import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
-import AuthLayout from './layouts/AuthLayout.jsx';
-import PageFrame from './layouts/PageFrame.jsx';
-import ContinueAccount from './views/auth/ContinueAccount.jsx';
-import MFALogin from './views/auth/MFALogin.jsx';
-import SessionExpiredDialog from './views/security/components/SessionExpiredDialog.jsx';
+import WorkspaceLayout from './layouts/WorkspaceLayout/index.js';
+import AuthLayout from './layouts/AuthLayout/index.js';
+import PageFrame from './layouts/PageFrame/index.js';
+import ContinueAccount from './views/auth/ContinueAccount/index.js';
+import MFALogin from './views/auth/MFALogin/index.js';
+import SessionExpiredDialog from './views/security/components/SessionExpiredDialog/index.js';
 import { localMailbox } from './config/runtime.js';
 import { errors } from './config/messages.js';
 import { protectedPages } from './routes/history.js';
@@ -39,18 +40,18 @@ import { canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { rememberedAccounts, removeRememberedAccounts } from './core/session/remembered-accounts.js';
-import AccountSettings from './views/account/AccountSettings.jsx';
-import SignIn from './views/auth/SignIn.jsx';
-import SignUp from './views/auth/SignUp.jsx';
-import Profile from './views/account/Profile.jsx';
-import ChangePassword from './views/account/ChangePassword.jsx';
-import DeleteAccount from './views/account/DeleteAccount.jsx';
-import ChangeEmail from './views/account/ChangeEmail.jsx';
-import GoogleConnection from './views/security/GoogleConnection.jsx';
-import ForgotPassword from './views/auth/ForgotPassword.jsx';
-import ResetPassword from './views/auth/ResetPassword.jsx';
-import RegistrationCode from './views/auth/RegistrationCode.jsx';
-import StepUpFields from './views/security/components/StepUpFields.jsx';
+import AccountSettings from './views/account/AccountSettings/index.js';
+import SignIn from './views/auth/SignIn/index.js';
+import SignUp from './views/auth/SignUp/index.js';
+import Profile from './views/account/Profile/index.js';
+import ChangePassword from './views/account/ChangePassword/index.js';
+import DeleteAccount from './views/account/DeleteAccount/index.js';
+import ChangeEmail from './views/account/ChangeEmail/index.js';
+import GoogleConnection from './views/security/GoogleConnection/index.js';
+import ForgotPassword from './views/auth/ForgotPassword/index.js';
+import ResetPassword from './views/auth/ResetPassword/index.js';
+import RegistrationCode from './views/auth/RegistrationCode/index.js';
+import StepUpFields from './views/security/components/StepUpFields/index.js';
 import { records, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
@@ -140,7 +141,7 @@ export default function App({ runtime }) {
       if (err.retryAfter) cooldown(err.retryAfter);
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
-        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure('The request could not be authenticated. Please retry.');
+        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure(copy.the_request_could_not_be);
         return;
       }
       // A late error from a different account must not mutate this account's UI.
@@ -216,7 +217,7 @@ export default function App({ runtime }) {
         forgetInvalid(record, err.body?.reason);
         setEmail(record.user.email);
         navigate('login');
-        setNotice('Session expired. Sign in again.');
+        setNotice(copy.session_expired_sign_in_again);
         return;
       }
       throw err;
@@ -258,7 +259,7 @@ export default function App({ runtime }) {
       if (!active || !sameRecord(selectedRef.current,record)) return;
       setStepUp({page,sessionId:record.id,enabled:data.enabled});
     }).catch(err => {
-      if (active && sameRecord(selectedRef.current,record)) setFailure('Cannot determine MFA status. Return to Account and retry.');
+      if (active && sameRecord(selectedRef.current,record)) setFailure(copy.cannot_determine_mfa_status_return);
     });
     return () => { active = false; };
   }, [page, selection?.id]);
@@ -289,7 +290,7 @@ export default function App({ runtime }) {
     clearProof();
     setEmail(record.user.email);
     setExpired(null);
-    setNotice('Two-factor authentication was disabled. Sign in again.');
+    setNotice(copy.two_factor_authentication_was_disabled);
     publishSessionChange();
   }
 
@@ -333,10 +334,10 @@ export default function App({ runtime }) {
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
         if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
-        setNotice('Signed out everywhere.');
+        setNotice(copy.signed_out_everywhere);
       } else {
         await loadSessions();
-        setNotice('Session revoked.');
+        setNotice(copy.session_revoked);
       }
     });
   }
@@ -380,14 +381,14 @@ export default function App({ runtime }) {
     updateRegistrationTiming(data,{email:address,browserToken:data.browserToken});
     setCode(''); setPassword('');
     setPage('register-code');
-    setNotice('Check your inbox for the verification code.');
+    setNotice(copy.check_your_inbox_for_the);
   }
   function finishRegistration(address) {
     setEmail(address);
     setCode('');
     setRegistrationLinkToken('');
     setPage('register-verified');
-    setNotice('Your account has been successfully verified.');
+    setNotice(copy.your_account_has_been_successfully);
   }
   async function checkRegistration() {
     await perform(async () => {
@@ -396,8 +397,8 @@ export default function App({ runtime }) {
       if (result.status === 'account_verified') finishRegistration(challenge.email);
       else {
         updateRegistrationTiming(result,challenge);
-        if (result.status === 'verification_expired') setNotice('The verification code and link have expired. Request a new verification email.');
-        else setNotice('Your account is not verified yet. Enter the latest code or open the verification link.');
+        if (result.status === 'verification_expired') setNotice(copy.the_verification_code_and_link);
+        else setNotice(copy.your_account_is_not_verified);
       }
     });
   }
@@ -446,7 +447,7 @@ export default function App({ runtime }) {
       try {
         const result = await authService.resendRegistration(proof());
         updateRegistrationTiming(result,challenge);
-        setCode(''); setNotice('A new verification code has been sent. Use the latest email.');
+        setCode(''); setNotice(copy.a_new_verification_code_has);
       } catch (err) {
         if (err.status === 429 || err.status === 503) cooldown(err.retryAfter || 60);
         if (err.status === 503) {
@@ -466,7 +467,7 @@ export default function App({ runtime }) {
       publishSessionChange();
       if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
       clearProof();
-      setNotice('Đã đăng xuất.');
+      setNotice(copy.a_ang_xuat);
     });
   }
 
@@ -510,7 +511,7 @@ export default function App({ runtime }) {
               password={password} onPasswordChange={e=>setPassword(e.target.value)} showPassword={showPassword} togglePassword={()=>setShowPassword(value=>!value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
-            <div className="stack"><p>Checking account information…</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>Retry</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>Switch account</Button></div>
+            <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
           ) : page === 'authorized-apps' ? (
             <AuthorizedApps methods={methods} busy={busy} refresh={() => perform(loadMethods)}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
@@ -552,17 +553,17 @@ export default function App({ runtime }) {
           ) : page === 'mfa-login' ? (
             <MFALogin submit={submit} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFACode={setMFACode} setMFAFactor={setMFAFactor} setFailure={setFailure} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
           ) : page === 'register-link' ? (
-            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</Button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
+            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={verifyRegistrationLink}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'register-verified' ? (
-            <div className="stack"><p role="status">✓ Your email has been verified.</p><Button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</Button></div>
+            <div className="stack"><p role="status">✓ Your email has been verified.</p><Button type="button" onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
+            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice(copy.if_the_account_exists_a); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'change-email-mailbox-sent' ? (
-            <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><Button type="button" variant="link" onClick={() => navigate('account')}>Return to Account</Button></div>
+            <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" onClick={() => navigate('account')}>{copy.return_to_account}</Button></div>
           ) : page === 'change-email-sent' ? (
-            <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><Button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</Button><Button type="button" variant="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>Return to Account</Button></div>
+            <div className="stack"><p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p><p>{copy.your_current_email_remains_unchanged}</p><Button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</Button><Button type="button" variant="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>{copy.return_to_account}</Button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
-            <div className="stack"><Button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</Button></div>
+            <div className="stack"><Button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'account' && user && selection ? (
             <AccountSettings key={selection.id+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
@@ -587,7 +588,7 @@ export default function App({ runtime }) {
           ) : ['google-link','unlink-google'].includes(page) ? (
             <GoogleConnection page={page} user={user} selection={selection} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} busy={busy} session={session} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : (
-            <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>Return to BDSPro</Button></div>
+            <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>{copy.return_to_bdspro}</Button></div>
           )}
     </PageFrame>
   );

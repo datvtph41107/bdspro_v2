@@ -1,3 +1,4 @@
+import { teamAvatarCopy as copy } from '../../../content/components/TeamAvatar.js';
 import React from 'react';
 import styles from './TeamAvatar.module.css';
 
@@ -8,7 +9,7 @@ export function TeamAvatar({name,color='pink',large=false}){
 }
 export function LogoPicker({name,color,onChange,busy}){
   return <div className={'team-logo-picker '+styles.logoPicker}><TeamAvatar name={name} color={color} large/>
-    <details><summary>Change logo</summary><div className={styles.palette}>
+    <details><summary>{copy.change_logo}</summary><div className={styles.palette}>
       {teamLogoColors.map(value=><button key={value} type="button" disabled={busy} aria-label={value+' logo'} aria-pressed={value===color} onClick={e=>{onChange(value);e.currentTarget.closest('details').open=false}}><TeamAvatar name={name} color={value}/></button>)}
     </div></details>
   </div>;
