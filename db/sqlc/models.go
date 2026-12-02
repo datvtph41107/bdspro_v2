@@ -8,10 +8,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountDeletionGuard struct {
+	IdentityHash []byte
+	ExpiresAt    pgtype.Timestamptz
+}
+
 type ActiveSession struct {
 	ID        int64
 	UserID    int64
 	TokenHash []byte
+}
+
+type AuthRateLimit struct {
+	BucketHash   []byte
+	Attempts     int32
+	WindowEndsAt pgtype.Timestamptz
 }
 
 type EmailChangeRequest struct {
@@ -65,6 +76,13 @@ type MfaVerificationBudget struct {
 	WindowEndsAt pgtype.Timestamptz
 }
 
+type NotificationPreference struct {
+	UserID  int64
+	Topic   string
+	Channel string
+	Enabled bool
+}
+
 type PasswordResetLink struct {
 	UserID    int64
 	TokenHash []byte
@@ -87,21 +105,28 @@ type ReauthenticationProof struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
+type SecurityEvent struct {
+	ID         int64
+	UserID     int64
+	Event      string
+	OccurredAt pgtype.Timestamptz
+}
+
 type Session struct {
-	UserID          int64
-	TokenHash       []byte
-	CreatedAt       pgtype.Timestamptz
-	ExpiresAt       pgtype.Timestamptz
-	ID              int64
-	AuthMethod      string
-	UserAgent       string
-	AuthenticatedAt pgtype.Timestamptz
-	LastSeenAt      pgtype.Timestamptz
-	IdleExpiresAt   pgtype.Timestamptz
-	RevokedAt       pgtype.Timestamptz
-	RevokeReason    string
-	SessionMode     string
-	SecondFactor string
+	UserID             int64
+	TokenHash          []byte
+	CreatedAt          pgtype.Timestamptz
+	ExpiresAt          pgtype.Timestamptz
+	ID                 int64
+	AuthMethod         string
+	UserAgent          string
+	AuthenticatedAt    pgtype.Timestamptz
+	LastSeenAt         pgtype.Timestamptz
+	IdleExpiresAt      pgtype.Timestamptz
+	RevokedAt          pgtype.Timestamptz
+	RevokeReason       string
+	SessionMode        string
+	SecondFactor       string
 	IdleTimeoutSeconds int32
 }
 
@@ -131,14 +156,14 @@ type UserOauthAccount struct {
 }
 
 type UserProfile struct {
-	UserID int64
-	Occupation string
-	CompletedAt pgtype.Timestamptz
-	IsPublic bool
-	Bio string
-	Website string
+	UserID          int64
+	Occupation      string
+	CompletedAt     pgtype.Timestamptz
+	IsPublic        bool
+	Bio             string
+	Website         string
 	TwitterUsername string
-	GithubUsername string
+	GithubUsername  string
 }
 
 type UserTotpCredential struct {
@@ -149,9 +174,33 @@ type UserTotpCredential struct {
 	EnabledAt      pgtype.Timestamptz
 }
 
-type NotificationPreference struct {
-	UserID int64
-	Topic string
-	Channel string
-	Enabled bool
+type Workspace struct {
+	ID          int64
+	OwnerUserID int64
+	Kind        string
+	Name        string
+	CreatedAt   pgtype.Timestamptz
+	Tagline     string
+	LogoColor   string
+}
+
+type WorkspaceInvitation struct {
+	ID          int64
+	WorkspaceID int64
+	UserID      int64
+	Role        string
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type WorkspaceMembership struct {
+	WorkspaceID int64
+	UserID      int64
+	Role        string
+}
+
+type WorkspaceSessionGrant struct {
+	WorkspaceID int64
+	SessionID   int64
+	ExpiresAt   pgtype.Timestamptz
+	RevokedAt   pgtype.Timestamptz
 }

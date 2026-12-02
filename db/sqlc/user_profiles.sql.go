@@ -9,6 +9,35 @@ import (
 	"context"
 )
 
+const getPublicProfile = `-- name: GetPublicProfile :one
+SELECT u.username::text AS username, u.display_name, p.bio, p.website, p.twitter_username, p.github_username
+FROM user_profiles p JOIN users u ON u.id=p.user_id
+WHERE p.is_public AND u.username = $1::text AND u.email_verified_at IS NOT NULL
+`
+
+type GetPublicProfileRow struct {
+	Username        string
+	DisplayName     string
+	Bio             string
+	Website         string
+	TwitterUsername string
+	GithubUsername  string
+}
+
+func (q *Queries) GetPublicProfile(ctx context.Context, username string) (GetPublicProfileRow, error) {
+	row := q.db.QueryRow(ctx, getPublicProfile, username)
+	var i GetPublicProfileRow
+	err := row.Scan(
+		&i.Username,
+		&i.DisplayName,
+		&i.Bio,
+		&i.Website,
+		&i.TwitterUsername,
+		&i.GithubUsername,
+	)
+	return i, err
+}
+
 const getUserProfile = `-- name: GetUserProfile :one
 SELECT user_id, occupation, completed_at, is_public, bio, website, twitter_username, github_username FROM user_profiles WHERE user_id = $1
 `
@@ -16,8 +45,45 @@ SELECT user_id, occupation, completed_at, is_public, bio, website, twitter_usern
 func (q *Queries) GetUserProfile(ctx context.Context, userID int64) (UserProfile, error) {
 	row := q.db.QueryRow(ctx, getUserProfile, userID)
 	var i UserProfile
-	err := row.Scan(&i.UserID, &i.Occupation, &i.CompletedAt, &i.IsPublic, &i.Bio, &i.Website, &i.TwitterUsername, &i.GithubUsername)
+	err := row.Scan(
+		&i.UserID,
+		&i.Occupation,
+		&i.CompletedAt,
+		&i.IsPublic,
+		&i.Bio,
+		&i.Website,
+		&i.TwitterUsername,
+		&i.GithubUsername,
+	)
 	return i, err
+}
+
+const updateProfileDetails = `-- name: UpdateProfileDetails :exec
+UPDATE user_profiles SET is_public = $1, bio = $2,
+    website = $3, twitter_username = $4,
+    github_username = $5
+WHERE user_id = $6
+`
+
+type UpdateProfileDetailsParams struct {
+	IsPublic        bool
+	Bio             string
+	Website         string
+	TwitterUsername string
+	GithubUsername  string
+	UserID          int64
+}
+
+func (q *Queries) UpdateProfileDetails(ctx context.Context, arg UpdateProfileDetailsParams) error {
+	_, err := q.db.Exec(ctx, updateProfileDetails,
+		arg.IsPublic,
+		arg.Bio,
+		arg.Website,
+		arg.TwitterUsername,
+		arg.GithubUsername,
+		arg.UserID,
+	)
+	return err
 }
 
 const updateUserDisplayName = `-- name: UpdateUserDisplayName :exec
@@ -49,40 +115,4 @@ type UpsertUserProfileParams struct {
 func (q *Queries) UpsertUserProfile(ctx context.Context, arg UpsertUserProfileParams) error {
 	_, err := q.db.Exec(ctx, upsertUserProfile, arg.UserID, arg.Occupation)
 	return err
-}
-
-const updateProfileDetails = `-- name: UpdateProfileDetails :exec
-UPDATE user_profiles SET is_public = $1, bio = $2,
-    website = $3, twitter_username = $4, github_username = $5
-WHERE user_id = $6
-`
-type UpdateProfileDetailsParams struct {
-	IsPublic bool
-	Bio string
-	Website string
-	TwitterUsername string
-	GithubUsername string
-	UserID int64
-}
-func (q *Queries) UpdateProfileDetails(ctx context.Context, arg UpdateProfileDetailsParams) error {
-	_,err:=q.db.Exec(ctx,updateProfileDetails,arg.IsPublic,arg.Bio,arg.Website,arg.TwitterUsername,arg.GithubUsername,arg.UserID)
-	return err
-}
-const getPublicProfile = `-- name: GetPublicProfile :one
-SELECT u.username::text AS username, u.display_name, p.bio, p.website, p.twitter_username, p.github_username
-FROM user_profiles p JOIN users u ON u.id=p.user_id
-WHERE p.is_public AND u.username = $1::text AND u.email_verified_at IS NOT NULL
-`
-type GetPublicProfileRow struct {
-	Username string
-	DisplayName string
-	Bio string
-	Website string
-	TwitterUsername string
-	GithubUsername string
-}
-func(q *Queries) GetPublicProfile(ctx context.Context,username string)(GetPublicProfileRow,error){
-	var i GetPublicProfileRow
-	err:=q.db.QueryRow(ctx,getPublicProfile,username).Scan(&i.Username,&i.DisplayName,&i.Bio,&i.Website,&i.TwitterUsername,&i.GithubUsername)
-	return i,err
 }
