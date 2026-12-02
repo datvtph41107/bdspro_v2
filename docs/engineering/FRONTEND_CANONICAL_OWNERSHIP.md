@@ -1,7 +1,7 @@
 # FE-03 — Code minimality, canonical ownership and authentication UI
 
 Baseline: FE-02 checkpoint 1de309ff5f80c2506f54fdce4c0e7cd7186bc58a.
-Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 4ac04c0fa2bc39e4301b48cca839aa23d2274854.
+Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 68c58cecc92b731d8b6276d8021aa869d105a056.
 Scope: frontend only. No changes to backend, dependencies, database, OAuth, session lifetime, cookie transport or MFA verification algorithms.
 
 ## Requirement and acceptance tracker
@@ -171,6 +171,27 @@ Four source commits from 8e2c342 to 4ac04c0, 20 changed frontend files. No new r
 ### Remaining gate
 
 FE-03.02.3 has additional evidence for issuance, registration and workspace mutations; do not close the entire contract review before checking remaining MFA management, notification and session mutation responses and their consumers. FE-03.03.3 has isolated deduplication assertions, but 03.4 still requires real browser request counts. FE-04 registration states have source-level implementation, not visual acceptance. Full unused-symbol and lifecycle review and integrated gates remain open. Dev remains unchanged; do not merge until acceptance.
+
+## Follow-up: MFA, notification and session mutation boundaries
+
+Three source/test commits from c397565 to 68c58ce; 16 changed frontend paths. No backend/schema/runtime dependency changes.
+
+| Commit | Mechanism |
+|---|---|
+| b6fb69d | MFA service uses the existing enrollment and recovery parsers exactly once; mutation services validate logout, activity, revoke and MFA cancellation/disable acknowledgements. Notification update validates the requested topic/channel value against the returned snapshot. |
+| b80996c | Focused tests cover zero-count revocation, malformed acknowledgements, wrong/duplicate preferences and credential exclusion on sign-in-required responses. |
+| 68c58ce | Notification read failure, saved and empty feedback; uncertain write triggers read reconciliation, never an automatic repeated write. Remove duplicated i18n subscriptions in integration cards and duplicate Active Sessions refresh action. |
+
+### Actual verification
+
+- Node 22.16.0: 36 isolated tests passed, zero failed. All 26 source/test files in the isolated suite were compared by Git blob SHA against this exact tree. This is not the complete frontend npm test suite; api.test.js additions and architecture/content tests have not been executed at this checkpoint.
+- TypeScript parser already available in the execution environment (no dependency added): MFAEnrollment.jsx and Notifications.jsx both had zero syntax diagnostics; the two input blobs were verified against GitHub. This is syntax checking, not type checking, bundling or browser execution.
+- All 13 changed JS/JSX relative static import paths resolve against the full, non-truncated Git tree; both changed JSON resources parse. EN/VI each contain 750 keys, with no missing keys or placeholder mismatch.
+- Reattempted git ls-remote: DNS cannot resolve github.com. Docker unavailable. GitHub connector supports source reads/writes, not an integrated shell/build. No GitHub Actions workflow exists at this checkpoint; the actions permissions endpoint was not accessible through the connector. No new CI configuration was introduced.
+
+### Acceptance status
+
+The previously listed MFA, session and notification mutation contract gaps have source implementation and focused decoder tests. Do not mark the entire contract/technical policy requirement or UI/UX as accepted: integrated transport tests, remaining source/consumer audit, complete static checks, production build, browser and network evidence are still required. Notification delivery and external integrations remain explicitly unavailable. Dev must stay unchanged until the mandatory acceptance gates pass.
 
 ## Local gate
 
