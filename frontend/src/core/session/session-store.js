@@ -44,7 +44,9 @@ export function records() {
 }
 export function selectedRecord() {
   const selection = parse(sessionStorage.getItem(SELECTED));
-  return records().find(record => sameRecord(record, selection)) || null;
+  if (!selection) return null;
+  const record = parse(localStorage.getItem(key(selection.id)));
+  return sameRecord(record, selection) ? record : null;
 }
 export function selectRecord(record) {
   if (record) {
