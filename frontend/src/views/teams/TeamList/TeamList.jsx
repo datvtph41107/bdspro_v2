@@ -3,7 +3,7 @@ import { formatCopy } from '../../../core/i18n/format.js';
 import React from 'react';
 import { Button } from '../../../components/ui/index.jsx';
 import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';
-import styles from '../Teams.module.css';
+import styles from './TeamList.module.css';
 export default function TeamList({list,currentTeam,busy,loading,create,settings,switchTeam,leave,respond,refresh,personal,signInAgain}){
   const copy=useCopy('teams.TeamList');
   const formatDate=useDateFormatter(),roles=useCopy('roles');

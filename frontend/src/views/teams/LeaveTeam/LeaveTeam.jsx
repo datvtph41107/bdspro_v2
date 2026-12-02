@@ -4,7 +4,7 @@ import React,{useEffect,useState} from 'react';
 import { Button,Input,Breadcrumb } from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
-import styles from '../Teams.module.css';
+import styles from './LeaveTeam.module.css';
 export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back,manageMembers}){
   const copy=useCopy('teams.LeaveTeam');
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;

@@ -2,7 +2,7 @@ import { useCopy } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { Button,Input,Breadcrumb } from '../../../components/ui/index.jsx';
 import { LogoPicker } from '../../../components/team/TeamAvatar/index.js';
-import styles from '../Teams.module.css';
+import styles from './CreateTeam.module.css';
 export default function CreateTeam({busy,create,back}){
   const copy=useCopy('teams.CreateTeam');
   const [name,setName]=useState(''),[color,setColor]=useState('orange');

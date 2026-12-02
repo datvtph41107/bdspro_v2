@@ -23,8 +23,6 @@
 .button[data-size=icon]{min-height:30px;width:30px;padding:5px}
 .button[data-block=true]{width:100%}
 .button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
-.button:global(.google){position:relative;padding-inline:32px}
-.button:global(.google) :global(.google-icon){width:18px;height:18px;position:absolute;left:11px;top:50%;transform:translateY(-50%)}
 .button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .button[data-layout=multiline] small{display:block;margin-top:3px}
 .button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}

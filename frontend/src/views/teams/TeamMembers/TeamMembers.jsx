@@ -3,7 +3,7 @@ import React,{useState,useEffect} from 'react';
 import { Button,Input,Select } from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
-import styles from '../Teams.module.css';
+import styles from './TeamMembers.module.css';
 export default function TeamMembers({detail,sessionId,busy,perform,change}){
   const copy=useCopy('teams.TeamMembers'),roles=useCopy('roles');
   const owner=detail.role==='owner';

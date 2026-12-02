@@ -1,7 +1,6 @@
 import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button,SettingGroup,SettingRow } from '../../../components/ui/index.jsx';
-import styles from '../Teams.module.css';
 export default function TeamAccess({detail,busy,revoke,signInAgain,leave}){
   const copy=useCopy('teams.TeamAccess');
   const formatDate=useDateFormatter(),roles=useCopy('roles'),common=useCopy('common');

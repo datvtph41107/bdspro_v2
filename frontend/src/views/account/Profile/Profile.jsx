@@ -11,7 +11,7 @@ export default function Profile({page,user,displayName,setDisplayName,username,s
   if(page==='onboarding')return <Form submit={submit} busy={busy} disabled={!occupation} action={copy.continue}>
     <label>{copy.what_is_your_name}<Input required maxLength={100} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label>
     <label>{copy.username}<Input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e=>setUsername(e.target.value)}/></label>
-    <fieldset className="occupation"><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?'selected':''}><Input type="radio" name="occupation" value={value} checked={occupation===value} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div></fieldset>
+    <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Input type="radio" name="occupation" value={value} checked={occupation===value} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div></fieldset>
   </Form>;
   const field=(key,value)=>setDetails(previous=>({...previous,[key]:value}));
   const changed=displayName.trim()!==user?.displayName || username.trim()!==user?.username || JSON.stringify(details)!==JSON.stringify(savedDetails);

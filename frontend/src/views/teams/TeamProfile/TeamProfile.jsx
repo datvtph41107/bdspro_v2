@@ -2,7 +2,7 @@ import { useCopy } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { Button,Input,Textarea } from '../../../components/ui/index.jsx';
 import { LogoPicker } from '../../../components/team/TeamAvatar/index.js';
-import styles from '../Teams.module.css';
+import styles from './TeamProfile.module.css';
 export default function TeamProfile({detail,busy,save,back}){
   const copy=useCopy('teams.TeamProfile');
   const team=detail.workspace;

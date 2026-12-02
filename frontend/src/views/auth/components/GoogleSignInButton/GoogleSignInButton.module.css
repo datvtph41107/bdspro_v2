@@ -1,0 +1,4 @@
+.separator{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:var(--font-small)}
+.separator:before,.separator:after{content:"";height:1px;background:var(--border);flex:1}
+.button:global(.ui-button){position:relative;padding-inline:32px}
+.icon{width:18px;height:18px;position:absolute;left:11px;top:50%;transform:translateY(-50%)}
