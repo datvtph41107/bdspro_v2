@@ -1,0 +1,30 @@
+import { mFASettingsCopy as copy } from '../../../content/security/MFASettings.js';
+import React from 'react';
+import {Button} from '../../../components/ui/index.jsx';
+
+// Only the server-advertised enrollment capability exposes setup controls.
+export default function MFASettings({ status, busy, refresh, back, enroll, regenerate, disable }) {
+  return <div className="stack">
+    {status === null ? <p>{copy.could_not_determine_your_two}</p> : <>
+      <div className="session-row">
+        <div><strong>{copy.authenticator_app}</strong>
+          <small role="status">{status.enabled ? copy.two_factor_authentication_is_enabled : copy.two_factor_authentication_is_not}</small>
+        </div>
+      </div>
+      {status.enabled && <>
+        <dl><dt>{copy.unused_recovery_codes}</dt><dd>{status.recoveryCodesRemaining}</dd></dl>
+        {status.recoveryCodesRemaining === 0 && <p className="notice">{copy.no_unused_recovery_codes_remain}</p>}
+      </>}
+      {!status.passwordConfigured && <p>{copy.set_a_bdspro_password_before}</p>}
+      {status.enrollmentAvailable === true && !status.enabled && status.passwordConfigured
+        ? <Button type="button" disabled={busy} onClick={enroll}>{copy.enable_2fa}</Button>
+        : !status.enabled && status.passwordConfigured && <small>{copy.new_authenticator_setup_is_currently}</small>}
+      {status.managementAvailable === true && status.enabled && status.passwordConfigured ? <>
+        <Button type="button" variant="secondary" disabled={busy} onClick={regenerate}>{copy.regenerate_recovery_codes}</Button>
+        <Button type="button" variant="danger" disabled={busy} onClick={disable}>{copy.disable_two_factor_authentication}</Button>
+      </> : status.enabled && <small>{copy.recovery_code_regeneration_and_disabling}</small>}
+    </>}
+    <Button type="button" variant="secondary" disabled={busy} onClick={refresh}>{copy.refresh}</Button>
+    <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.back_to_account}</Button>
+  </div>;
+}

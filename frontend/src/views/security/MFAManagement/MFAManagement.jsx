@@ -1,8 +1,9 @@
+import { mFAManagementCopy as copy } from '../../../content/security/MFAManagement.js';
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from '../../components/ui/index.jsx';
-import { mfaService } from '../../services/mfaService.js';
-import { readRecoverySet } from '../../core/security/mfa-enrollment.js';
-import RecoveryCodes from './components/RecoveryCodes.jsx';
+import {Button, Input} from '../../../components/ui/index.jsx';
+import { mfaService } from '../../../services/mfaService.js';
+import { readRecoverySet } from '../../../core/security/mfa-enrollment.js';
+import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
 // Both actions require a fresh password and existing factor. The backend
 // decides validity and consumes the factor in the protected transaction.
@@ -30,7 +31,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
           const data = await mfaService.disableMFA(request, sessionId);
           if (!mounted.current) return;
           if (data?.status !== 'mfa_disabled' || data.signInRequired !== true ||
-              ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
+              ['session','user','accessToken'].some(key =>{copy.object_hasown_data_key}{
             throw new Error('unexpected_response');
           }
           disabled();
@@ -57,30 +58,30 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     message="Recovery codes were replaced. Previous codes are invalid and other sessions have ended."
     done={() => { setCodes(null); back(); }} />;
   if (review) return <div className="stack">
-    <p>The outcome could not be confirmed. Check your account security status before trying again. If recovery codes were replaced, the lost response cannot be displayed again.</p>
-    <Button type="button" disabled={busy} onClick={back}>Review MFA settings</Button>
+    <p>{copy.the_outcome_could_not_be}</p>
+    <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 
   return <form className="stack" onSubmit={submit}>
     <p className="identity">{email}</p>
     <p>{retiring
-      ? 'Disabling two-factor authentication removes your authenticator and recovery codes and signs you out of every session.'
-      : 'Generating a new recovery set invalidates all previous recovery codes and signs out your other sessions.'}</p>
-    <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256}
+      ? copy.disabling_two_factor_authentication_removes
+      : copy.generating_a_new_recovery_set}</p>
+    <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256}
       disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
-    <label>{factor === 'totp' ? 'Authenticator code' : 'Recovery code'}
+    <label>{factor === 'totp' ? copy.authenticator_code : copy.recovery_code}
       <Input required type="text" autoComplete="one-time-code" inputMode={factor === 'totp' ? 'numeric' : 'text'}
         pattern={factor === 'totp' ? '[0-9]{6}' : undefined} maxLength={factor === 'totp' ? 6 : 32}
         disabled={busy} value={code} onChange={e => setCode(factor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
     </label>
     <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
-      {factor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}
+      {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>
-    <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /> I understand the consequences</label>
+    <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
     <Button type="submit" variant={retiring ? 'danger' : 'primary'}
       disabled={busy || !confirmed || !password || (factor === 'totp' ? code.length !== 6 : ![26,32].includes(code.length))}>
-      {retiring ? 'Disable and sign out' : 'Generate new recovery codes'}
+      {retiring ? copy.disable_and_sign_out : copy.generate_new_recovery_codes}
     </Button>
-    <Button type="button" variant="link" disabled={busy} onClick={back}>Cancel</Button>
+    <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel}</Button>
   </form>;
 }

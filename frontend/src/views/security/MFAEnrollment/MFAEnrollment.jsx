@@ -1,9 +1,10 @@
+import { mFAEnrollmentCopy as copy } from '../../../content/security/MFAEnrollment.js';
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from '../../components/ui/index.jsx';
-import { mfaService } from '../../services/mfaService.js';
-import { parseEnrollment, readRecoverySet } from '../../core/security/mfa-enrollment.js';
-import RecoveryCodes from './components/RecoveryCodes.jsx';
-import AuthenticatorQR from './components/AuthenticatorQR.jsx';
+import {Button, Input} from '../../../components/ui/index.jsx';
+import { mfaService } from '../../../services/mfaService.js';
+import { parseEnrollment, readRecoverySet } from '../../../core/security/mfa-enrollment.js';
+import RecoveryCodes from '../components/RecoveryCodes/index.js';
+import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
 export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
   const [step, setStep] = useState('password');
@@ -64,23 +65,23 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
 
   if (step === 'password') return <form className="stack" onSubmit={start}>
     <p className="identity">{email}</p>
-    <p>Verify your BDSPro password before creating a new authenticator setup.</p>
-    <label>Current password<Input type="password" required autoComplete="current-password" value={password}
+    <p>{copy.verify_your_bdspro_password_before}</p>
+    <label>{copy.current_password}<Input type="password" required autoComplete="current-password" value={password}
       disabled={busy} onChange={e => setPassword(e.target.value)} /></label>
-    <Button type="submit" disabled={busy || !password}>Continue to setup</Button>
-    <Button type="button" variant="link" disabled={busy} onClick={back}>Cancel setup</Button>
+    <Button type="submit" disabled={busy || !password}>{copy.continue_to_setup}</Button>
+    <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
   </form>;
 
   if (step === 'setup' && pending) return <form className="stack" onSubmit={confirm}>
-    <p>In your authenticator app, add a time-based account named BDSPro ({email}). Scan the QR or enter the setup key below manually.</p>
+    <p>{copy.in_your_authenticator_app_add}{email}{copy.scan_the_qr_or_enter}</p>
     <AuthenticatorQR uri={pending.uri} />
-    <label>Setup key<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
-    <small>Time based, SHA-1, 6 digits, 30 seconds. This key is confidential.</small>
-    <small>Setup expires in {Math.max(0,Math.ceil((pending.deadline-now)/1000))} seconds.</small>
-    <label>Authenticator code<Input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
+    <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
+    <small>{copy.time_based_sha_1_6}</small>
+    <small>{copy.setup_expires_in}{Math.max(0,Math.ceil((pending.deadline-now)/1000))}{copy.seconds}</small>
+    <label>{copy.authenticator_code}<Input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
       disabled={busy} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g,''))} /></label>
-    <Button type="submit" disabled={busy || code.length !== 6 || now >= pending.deadline}>Enable two-factor authentication</Button>
-    <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>Cancel setup</Button>
+    <Button type="submit" disabled={busy || code.length !== 6 || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
+    <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>
   </form>;
 
   if (step === 'recovery' && codes) return <RecoveryCodes codes={codes} busy={busy}
@@ -88,8 +89,8 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     done={() => { setCodes(null); back(); }} />;
 
   return <div className="stack">
-    <p>{step === 'expired' ? 'Setup expired. Start a new setup from settings.' :
-      'Confirmation could not be verified. Review the current MFA status before trying again. If activation committed but the response was lost, the original recovery codes cannot be displayed again.'}</p>
-    <Button type="button" disabled={busy} onClick={back}>Review MFA settings</Button>
+    <p>{step === 'expired' ? copy.setup_expired_start_a_new :
+      copy.confirmation_could_not_be_verified}</p>
+    <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 }

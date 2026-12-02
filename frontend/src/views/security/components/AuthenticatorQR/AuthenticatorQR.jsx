@@ -1,5 +1,6 @@
+import { authenticatorQRCopy as copy } from '../../../../content/security/AuthenticatorQR.js';
 import React, { useMemo } from 'react';
-import qrcode from '../../../vendor/qrcode.mjs';
+import qrcode from '../../../../vendor/qrcode.mjs';
 
 // Generate the QR matrix in the browser, no network, HTML injection or
 // external service. The URI contains a confidential enrollment secret.
@@ -17,8 +18,8 @@ export default function AuthenticatorQR({ uri }) {
       return {size:size+8,path};
     } catch { return null; }
   },[uri]);
-  if(!matrix) return <p>QR unavailable. Use the manual setup key.</p>;
-  return <svg role="img" aria-label="Authenticator setup QR code" viewBox={'0 0 '+matrix.size+' '+matrix.size} width="240" height="240" shapeRendering="crispEdges">
+  if(!matrix) return <p>{copy.qr_unavailable_use_the_manual}</p>;
+  return <svg role="img" aria-label={copy.authenticator_setup_qr_code} viewBox={'0 0 '+matrix.size+' '+matrix.size} width="240" height="240" shapeRendering="crispEdges">
     <rect width={matrix.size} height={matrix.size} fill="white"/><path d={matrix.path} fill="black"/>
   </svg>;
 }
