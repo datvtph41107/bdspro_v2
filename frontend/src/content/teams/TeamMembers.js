@@ -1,3 +1,4 @@
+import { commonCopy } from '../common.js';
 // User-facing copy for TeamMembers.
 export const teamMembersCopy = Object.freeze({
   "username_or_email": "Username or email",
@@ -16,6 +17,6 @@ export const teamMembersCopy = Object.freeze({
   "cancel_invitation": "Cancel invitation",
   "transfer_ownership_to": "Transfer ownership to ",
   "you_will_become_an_editor": "You will become an editor.",
-  "cancel": "Cancel",
+  "cancel": commonCopy.cancel,
   "remove_this_member": "Remove this member?"
 });

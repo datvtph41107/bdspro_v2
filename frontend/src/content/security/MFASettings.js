@@ -1,3 +1,4 @@
+import { commonCopy } from '../common.js';
 // User-facing copy for MFASettings.
 export const mFASettingsCopy = Object.freeze({
   "could_not_determine_your_two": "Could not determine your two-factor authentication status yet. Select Refresh to check again.",
@@ -10,7 +11,7 @@ export const mFASettingsCopy = Object.freeze({
   "regenerate_recovery_codes": "Regenerate recovery codes",
   "disable_two_factor_authentication": "Disable two-factor authentication",
   "recovery_code_regeneration_and_disabling": "Recovery code regeneration and disabling MFA are currently unavailable for this account or deployment. Contact your administrator.",
-  "refresh": "Refresh",
+  "refresh": commonCopy.refresh,
   "back_to_account": "Back to account",
   "two_factor_authentication_is_enabled": "Two-factor authentication is enabled",
   "two_factor_authentication_is_not": "Two-factor authentication is not enabled"

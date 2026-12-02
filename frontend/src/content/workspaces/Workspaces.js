@@ -1,3 +1,4 @@
+import { commonCopy } from '../common.js';
 // User-facing copy for Workspaces.
 export const workspacesCopy = Object.freeze({
   "username_or_email": "Username or email",
@@ -6,7 +7,7 @@ export const workspacesCopy = Object.freeze({
   "current_password": "Current password",
   "i_understand_the_consequences": " I understand the consequences",
   "confirm": "Confirm ",
-  "cancel": "Cancel",
+  "cancel": commonCopy.cancel,
   "team_access_expires": "Team access expires ",
   "revoke_my_team_sessions": "Revoke my team sessions",
   "workspace_name": "Workspace name",
@@ -30,7 +31,7 @@ export const workspacesCopy = Object.freeze({
   "no_workspaces_yet": "No workspaces yet.",
   "leave_team": "Leave team",
   "create_workspace": "Create workspace",
-  "refresh": "Refresh",
+  "refresh": commonCopy.refresh,
   "back_to_teams": "Back to teams",
   "transfer_workspace_ownership": "Transfer workspace ownership",
   "you_will_become_an_editor": "You will become an editor and the selected member will become owner.",

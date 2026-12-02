@@ -1,3 +1,4 @@
+import { commonCopy } from '../common.js';
 // User-facing copy for Notifications; preserve source wording.
 export const notificationsCopy = Object.freeze({
   "integration_is_not_implemented_yet": "Integration is not implemented yet",
@@ -11,7 +12,7 @@ export const notificationsCopy = Object.freeze({
   "notification_chat_integrations": "Notification chat integrations",
   "apps_you_can_connect_bdspro": "Apps you can connect BDSPro to receive notifications",
   "settings": "Settings",
-  "refresh": "Refresh",
+  "refresh": commonCopy.refresh,
   "preferences_are_saved_to_your": "Preferences are saved to your account. Email and in-app event delivery are not available yet. Required security and verification emails are not affected.",
   "in_app": "In app",
   "loading_preferences": "Loading preferences…",

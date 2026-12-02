@@ -1,3 +1,4 @@
+import { commonCopy } from '../common.js';
 // User-facing copy for LeaveTeam.
 export const leaveTeamCopy = Object.freeze({
   "leaveTitle": "Leave {teamName} team?",
@@ -6,7 +7,7 @@ export const leaveTeamCopy = Object.freeze({
   "multiple_teams": "multiple teams",
   "with_the_same_account": " with the same account.",
   "manage_members": "Manage members",
-  "cancel": "Cancel",
+  "cancel": commonCopy.cancel,
   "when_you_leave_the_team": "When you leave, the team will also be deleted as you are the only member.",
   "what_would_you_like_to": "What would you like to do with the team's workspace? (required)",
   "keep_the_team_s_workspaces": "Keep the team's workspaces",
