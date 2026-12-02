@@ -8,16 +8,23 @@ const sensitivePages = new Set(['change-email', 'change-password', 'google-link'
 
 // Presentation gate for sensitive forms, not server authorization.
 // The request belongs to this page + selected session and is cancelled on change.
-export function useStepUp({ page, pageRef, selection, selectedRef, factor, code, resetFactor, onFailure }) {
+export function useStepUp({ page, pageRef, selection, selectedRef, onFailure }) {
   const [stepUp, setStepUp] = useState(null);
+  const [factor, setFactor] = useState('totp');
+  const [code, setCode] = useState('');
+
+  function resetStepUp() {
+    setStepUp(null);
+    setFactor('totp');
+    setCode('');
+  }
   const sensitivePage = sensitivePages.has(page);
   const stepUpReady = sensitivePage && stepUp?.page === page && sameRecord(stepUp.record, selection);
   const stepUpDisabled = sensitivePage && (!stepUpReady ||
     (stepUp.enabled && (!isValidFactorCode(factor, code))));
 
   useEffect(() => {
-    setStepUp(null);
-    resetFactor();
+    resetStepUp();
     if (!sensitivePage || !selection) return;
     const record = selection;
     const controller = new AbortController();
@@ -35,8 +42,9 @@ export function useStepUp({ page, pageRef, selection, selectedRef, factor, code,
     if (!stepUpReady || pageRef.current !== page || !sameRecord(selectedRef.current, stepUp.record)) {
       throw new Error('mfa_status_unavailable');
     }
+    if (stepUp.enabled && !isValidFactorCode(factor, code)) throw new Error('invalid_mfa_code');
     return stepUp.enabled ? { factor, code } : {};
   }
 
-  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp: () => setStepUp(null) };
+  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, resetStepUp };
 }

@@ -254,9 +254,9 @@ export default function App({ runtime }) {
     if (page === 'authorized-apps') { setMethods(null); void perform(loadMethods); }
   }, [page, selection?.id, user?.id]);
 
-  const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp } = useStepUp({
-    page, pageRef, selection, selectedRef, factor: mfaFactor, code: mfaCode,
-    resetFactor: () => { setMFACode(''); setMFAFactor('totp'); },
+  const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp,
+    factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode } = useStepUp({
+    page, pageRef, selection, selectedRef,
     onFailure: setFailure,
   });
 
@@ -335,7 +335,7 @@ export default function App({ runtime }) {
   function clearProof() {
     setDeleteEmail(''); setDeleteConfirmed(false);
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); clearCountdown();
+    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -369,16 +369,16 @@ export default function App({ runtime }) {
       case 'forgot': return submitForgotPassword({ address,setEmail,cooldown,setPage });
       case 'change-email-mailbox': return submitMailboxProof({ selectedRef,setPage });
       case 'change-email-authorize': return submitEmailAuthorization({ emailChangeAuthorization,newEmail,setNewEmail,cooldown,setPage,setNotice,setEmailChangeAuthorization });
-      case 'change-email': return submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode });
+      case 'change-email': return submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode: setStepUpCode });
       case 'change-email-verify': return submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink });
-      case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode });
+      case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode: setStepUpCode });
       case 'profile':
       case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice });
       case 'register-code': return registration.submitCode();
       case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
-      case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode,setPage });
-      case 'delete-account': return submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode });
-      case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode });
+      case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode: setStepUpCode,setPage });
+      case 'delete-account': return submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode: setStepUpCode });
+      case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode: setStepUpCode });
       default: break;
       }
     });
@@ -423,7 +423,7 @@ export default function App({ runtime }) {
     }
   };
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
-  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFAFactor={setMFAFactor} setMFACode={setMFACode} busy={busy}/> : null;
+  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy}/> : null;
   const pageContent = (
     <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure} connection={connection} selection={selection}>
           {page === 'login' ? (
@@ -467,7 +467,7 @@ export default function App({ runtime }) {
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}}
               signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
           ) : page === 'personal-workspace' && selection ? (
-            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
+            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
