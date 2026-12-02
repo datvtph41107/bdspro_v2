@@ -5,9 +5,12 @@ import { api } from './core/http/api.js';
 import { authService } from './services/authService.js';
 import { sessionService } from './services/sessionService.js';
 import { mfaService } from './services/mfaService.js';
+import { notificationService } from './services/notificationService.js';
 const date='2026-01-01T00:00:00Z';
 const fixtureSession={id:'42',createdAt:date,mode:'short',authMethod:'password',secondFactor:'',userAgent:'fixture',current:true,idleTimeoutSeconds:1800,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:'2026-01-01T00:30:00Z',expiresAt:'2026-01-01T12:00:00Z'};
 const fixtureLogin={transport:'cookie',session:fixtureSession,expiresAt:fixtureSession.expiresAt,user:{id:'7',email:'a@example.invalid',displayName:'Fixture',emailVerified:true,hasPassword:true}};
+const fixtureCodes=Array.from({length:10},(_,i)=>'AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-'+'ABCDEFGHIJ'[i]+'A');
+const fixtureEnrollment={status:'mfa_enrollment_pending',generation:'AAAAAAAAAAAAAAAAAAAAAA',provisioningURI:'otpauth://totp/BDSPro:fixture%40example.invalid?algorithm=SHA1&digits=6&issuer=BDSPro&period=30&secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',expiresAt:date};
 test('browser uses explicit cookie issuance and selector; never Authorization', async () => {
   const original=globalThis.fetch;
   const calls=[];
@@ -17,6 +20,7 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
       :path==='/api/v1/auth/google/start'?{authorizationUrl:'https://accounts.google.com/o/oauth2/v2/auth?state=fixture',browserToken:'fixture',expiresIn:'600'}
       :path==='/api/v1/auth/login'?fixtureLogin
       :path==='/api/v1/auth/google/complete'?(options.headers['X-BDSPro-Session']?{status:'google_linked',signInRequired:true}:fixtureLogin)
+      :path==='/api/v1/auth/logout'?{status:'logged_out'}
       :{status:'ok'};
     return {ok:true,headers:new Headers(),json:async()=>payload};
   };
@@ -89,7 +93,8 @@ test('enrollment mutations use only the selected authenticated session', async (
   const calls = [];
   globalThis.fetch = async (path, options) => {
     calls.push({path, options});
-    return {ok:true,headers:new Headers(),json:async()=>({status:'fixture'})};
+    const data=path.endsWith('/start')?fixtureEnrollment:path.endsWith('/confirm')?{status:'mfa_enabled',recoveryCodes:fixtureCodes}:{status:'mfa_enrollment_canceled'};
+    return {ok:true,headers:new Headers(),json:async()=>data};
   };
   try {
     const body = {generation:'fixture',code:'123456'};
@@ -111,7 +116,8 @@ test('MFA management mutations use authenticated session transport', async () =>
   const calls = [];
   globalThis.fetch = async (path, options) => {
     calls.push({path, options});
-    return {ok:true,headers:new Headers(),json:async()=>({status:'fixture'})};
+    const data=path.endsWith('/regenerate')?{status:'recovery_codes_regenerated',recoveryCodes:fixtureCodes}:{status:'mfa_disabled',signInRequired:true};
+    return {ok:true,headers:new Headers(),json:async()=>data};
   };
   try {
     const body = {currentPassword:'fixture',factor:'recovery',code:'fixture'};
@@ -158,5 +164,25 @@ test('request preserves cancellation before fetch and during response body read'
     await assert.rejects(()=>api.public.get('/me',{signal:bodyController.signal}),{name:'AbortError'});
     globalThis.fetch=async()=>({ok:false,status:401,headers:new Headers({'X-Request-ID':'fixture-id'}),json:async()=>{throw new SyntaxError('invalid JSON')}});
     await assert.rejects(()=>api.public.get('/me'),err=>err.code==='unexpected_response'&&err.status===401&&err.requestId==='fixture-id'&&!err.isSessionInvalid());
+  }finally{globalThis.fetch=original}
+});
+
+test('session and preference mutations reject ambiguous success responses',async()=>{
+  const original=globalThis.fetch;
+  let data={status:'ok'};
+  globalThis.fetch=async()=>({ok:true,headers:new Headers(),json:async()=>data});
+  try{
+    for(const operation of [()=>sessionService.logout('42'),()=>sessionService.activity('42'),()=>sessionService.revokeSession('43','42'),()=>sessionService.revokeAll('42'),()=>sessionService.revokeOthers('42'),()=>mfaService.disableMFA({},'42')]){
+      await assert.rejects(operation,/unexpected_response/);
+    }
+    data={status:'sessions_revoked',count:0};
+    assert.deepEqual(await sessionService.revokeOthers('42'),data);
+    data={...data,count:-1};
+    await assert.rejects(()=>sessionService.revokeAll('42'),/unexpected_response/);
+    data={deliveryAvailable:false,preferences:[{topic:'team_invitation',group:'Team',label:'Invitation',email:false,inApp:true}]};
+    const body={topic:'team_invitation',channel:'email',enabled:true};
+    await assert.rejects(()=>notificationService.update(body,'42'),/unexpected_response/);
+    data.preferences[0].email=true;
+    assert.deepEqual(await notificationService.update(body,'42'),data);
   }finally{globalThis.fetch=original}
 });

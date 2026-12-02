@@ -51,7 +51,8 @@ export function decodeEmailChangeVerification(data) {
     isString(value.email) && value.email.length>0);
 }
 export function decodeSignInRequired(data,status) {
-  return decode(data, value => value?.status===status && value.signInRequired===true);
+  return decode(data, value => value?.status===status && value.signInRequired===true &&
+    !['session','user','accessToken','tokenType'].some(key=>Object.hasOwn(value,key)));
 }
 export function decodeDeletion(data) {
   return decode(data, value => value?.status === 'account_deleted' && value.signInRequired === true);

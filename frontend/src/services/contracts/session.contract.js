@@ -20,3 +20,7 @@ export function decodeSessions(data) {
     new Set(value.sessions.map(item=>item.id)).size === value.sessions.length &&
     value.sessions.filter(item=>item.current).length <= 1);
 }
+
+export function decodeRevocation(data) {
+  return decode(data,value=>value?.status==='sessions_revoked' && Number.isSafeInteger(value.count) && value.count>=0);
+}

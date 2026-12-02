@@ -3,7 +3,6 @@ import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
-import { parseEnrollment, readRecoverySet } from '../../../core/security/mfa-enrollment.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
@@ -27,22 +26,21 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
 
   function start(event) {
     event.preventDefault();
+    if(busy||!password)return;
     void perform(async () => {
       try {
-        const data = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
-        const next = { ...parseEnrollment(data), uri: data.provisioningURI };
+        const next = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
         if (mounted.current) { setPending(next); setStep('setup'); }
       } finally { if (mounted.current) setPassword(''); }
     });
   }
   function confirm(event) {
     event.preventDefault();
-    if (!pending || Date.now() >= pending.deadline) return;
+    if (busy || !pending || Date.now() >= pending.deadline || !isValidFactorCode('totp',code)) return;
     void perform(async () => {
       try {
-        const data = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
+        const issued = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
         if (!mounted.current) return;
-        const issued = readRecoverySet(data, 'mfa_enabled');
         setPending(null);
         setCodes(issued);
         setStep('recovery');
@@ -58,6 +56,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
   function cancel() {
+    if(busy)return;
     if (!pending) { back(); return; }
     void perform(async () => {
       await mfaService.cancelMFAEnrollment({ generation: pending.generation }, sessionId);
@@ -65,7 +64,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
 
-  if (step === 'password') return <form className="stack" onSubmit={start}>
+  if (step === 'password') return <form className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
     <label>{copy.current_password}<Input type="password" required autoComplete="current-password" value={password}
@@ -74,7 +73,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
   </form>;
 
-  if (step === 'setup' && pending) return <form className="stack" onSubmit={confirm}>
+  if (step === 'setup' && pending) return <form className="stack" aria-busy={busy} onSubmit={confirm}>
     <p>{copy.in_your_authenticator_app_add}{email}{copy.scan_the_qr_or_enter}</p>
     <AuthenticatorQR uri={pending.uri} />
     <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>

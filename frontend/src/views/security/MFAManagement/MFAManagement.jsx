@@ -3,7 +3,6 @@ import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
-import { readRecoverySet } from '../../../core/security/mfa-enrollment.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
 // Both actions require a fresh password and existing factor. The backend
@@ -30,17 +29,13 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       try {
         const request = { currentPassword: password, factor, code };
         if (retiring) {
-          const data = await mfaService.disableMFA(request, sessionId);
+          await mfaService.disableMFA(request, sessionId);
           if (!mounted.current) return;
-          if (data?.status !== 'mfa_disabled' || data.signInRequired !== true ||
-              ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
-            throw new Error('unexpected_response');
-          }
           await disabled();
         } else {
-          const data = await mfaService.regenerateRecoveryCodes(request, sessionId);
+          const issued = await mfaService.regenerateRecoveryCodes(request, sessionId);
           if (!mounted.current) return;
-          setCodes(readRecoverySet(data, 'recovery_codes_regenerated'));
+          setCodes(issued);
           regenerated();
         }
       } catch (err) {
@@ -64,7 +59,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 
-  return <form className="stack" onSubmit={submit}>
+  return <form className="stack" aria-busy={busy} onSubmit={submit}>
     <p className="identity">{email}</p>
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
