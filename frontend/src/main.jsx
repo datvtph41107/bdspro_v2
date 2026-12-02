@@ -488,7 +488,7 @@ function App() {
     setExpired(null);
     choose(record);
     publishSessionChange();
-    setNotice('Đăng nhập thành công.');
+    setNotice('');
   }
 
   async function continueSession(record) {
@@ -869,7 +869,7 @@ function App() {
         // fails. Do not guess server normalization or update another account.
         const data = await auth.profile(record.id);
         if (!applyProfile(record, data)) break;
-        setPage('account');
+        setPage(page==='profile'?'profile':'account');
         setNotice('Profile saved.');
         break;
       }

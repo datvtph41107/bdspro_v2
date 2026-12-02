@@ -26,10 +26,11 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const nextEmail=email.trim().toLowerCase();
   const teamCount=teams?.length;
   return <div className="account-settings">
-    <form className="account-email-section" onSubmit={e=>{e.preventDefault();if(nextEmail&&nextEmail!==user.email)changeEmail(nextEmail)}}>
+    <form className="account-email-section" onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
       <label htmlFor="account-email">Email</label>
-      <input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} disabled={busy}/>
-      <button className="workspace-primary" type="submit" disabled={busy||!nextEmail||nextEmail===user.email}>Update Email Address</button>
+      <input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
+      <button className="workspace-primary" type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>Update Email Address</button>
+    {!user.hasPassword&&<small>Confirm your current mailbox before choosing a new email address.</small>}
     </form>
     <section className="account-setting-row">
       <div><h3>Password</h3><p>{user.hasPassword?'Change your password.':'Set a password to sign in with your email or username.'}</p></div>

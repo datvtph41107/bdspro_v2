@@ -21,8 +21,8 @@
 .account-settings{width:100%}.account-email-section{display:grid;justify-items:start;gap:10px;border-bottom:1px solid var(--ws-border);padding:0 0 19px}.account-email-section label{font-size:14px;color:#4c4c4c;margin-bottom:-7px}
 .account-email-section input{width:min(100%,725px);min-height:30px;padding:5px 9px;border:1px solid #c6c6c6;border-radius:5px;background:#fff;color:#242424;font:inherit;outline:none}
 .workspace-shell button:focus-visible,.workspace-shell summary:focus-visible,.workspace-shell input:focus-visible{outline:2px solid #2874c7;outline-offset:2px}
-.account-settings button:not(.account-info button){padding:6px 10px;border:0;border-radius:5px;background:#f1f1f1;color:#333;font:inherit;cursor:pointer;white-space:nowrap}
-.account-settings button:not(.account-info button):hover:not(:disabled){background:#e6e6e6}
+.account-settings button:where(:not(.account-info button)){padding:6px 10px;border:0;border-radius:5px;background:#f1f1f1;color:#333;font:inherit;cursor:pointer;white-space:nowrap}
+.account-settings button:where(:not(.account-info button)):hover:not(:disabled){background:#e6e6e6}
 .account-settings button.workspace-primary{background:var(--ws-orange);color:#fff;font-weight:600}.account-settings button.workspace-primary:hover:not(:disabled){background:#e85c28}
 .account-settings button:disabled{opacity:.48;cursor:not-allowed}
 .account-setting-row{display:flex;justify-content:space-between;align-items:center;gap:22px;min-height:83px;padding:17px 0;border-bottom:1px solid var(--ws-border)}
