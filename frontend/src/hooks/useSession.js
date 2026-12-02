@@ -13,6 +13,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   callbacks.current = handlers;
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
   const [remembered, setRemembered] = useState(rememberedAccounts);
   const [user, setUser] = useState(null);
@@ -37,6 +38,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       saveRecord(updated);
       selectRecord(updated);
       selectedRef.current = updated;
+      setSelection(updated);
     }
     setUser(data.user);
     callbacks.current.onProfile(data);
@@ -49,6 +51,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     selectRecord(record);
     selectedRef.current = record;
     setSelection(record);
+    setRestoreAttempt(attempt => attempt + 1);
     setUser(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
@@ -107,7 +110,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     }
     loadProfile();
     return () => { active = false; controller.abort(); };
-  }, [selection]);
+  // A metadata update is not a new selection or a restore request.
+  }, [selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, restoreAttempt]);
 
   useEffect(() => sessionRuntime.monitor({
     current: () => selectedRef.current,
@@ -133,5 +137,5 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
 
   return { selection, selectedRef, session: selection?.id || '', user, available, remembered, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
-    retrySelection: () => { if (selectedRef.current) setSelection({ ...selectedRef.current }); } };
+    retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
 }

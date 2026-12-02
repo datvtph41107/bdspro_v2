@@ -246,7 +246,7 @@ export default function App({ runtime }) {
 
   useEffect(() => {
     if (page === 'mfa-settings' && selection) void perform(loadMFAStatus);
-  }, [page, selection]);
+  }, [page, selection?.id, selection?.createdAt]);
 
   useEffect(() => {
     if (!selection || !user) return;
