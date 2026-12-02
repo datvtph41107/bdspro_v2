@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export LC_ALL=C
 shopt -s nullglob
 dir=${1:-db/migrations}
 files=("$dir"/*.up.sql)
@@ -13,8 +14,9 @@ for file in "${files[@]}"; do
     [[ -z ${tables[$table]+x} && -z ${versions[$version]+x} ]] || { echo "Duplicate table/version: $file" >&2; exit 1; }
     tables[$table]=1; versions[$version]=1
     [[ $(grep -Eic '^CREATE TABLE ' "$file") == 1 ]] && grep -Fxq "CREATE TABLE $table (" "$file" || { echo "Invalid table owner: $file" >&2; exit 1; }
+    [[ $(grep -o ";" "$file" | wc -l) == 1 && $(tail -n 1 "$file") == ");" ]] || { echo "Expected exactly one CREATE TABLE statement: $file" >&2; exit 1; }
     # Baseline files contain only column declarations, PK, defaults and types.
-    if grep -Eiq '\b(ALTER|REFERENCES|FOREIGN|CHECK|UNIQUE|INDEX|TRIGGER|FUNCTION|VIEW|INSERT|UPDATE|DELETE|CASCADE|DROP)\b' "$file"; then
+    if grep -Eiq '\b(ALTER|REFERENCES|FOREIGN|CHECK|UNIQUE|INDEX|TRIGGER|FUNCTION|VIEW|INSERT|UPDATE|DELETE|CASCADE|DROP|CONSTRAINT|EXCLUDE)\b' "$file"; then
         echo "Non-baseline SQL: $file" >&2; exit 1
     fi
     down=${file%.up.sql}.down.sql

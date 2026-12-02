@@ -24,3 +24,10 @@ One PostgreSQL database/public schema; one complete CREATE TABLE and one DROP TA
 3. Install psql client if missing; make schema-check; make migrateup; make migratev (expect 100022).
 4. make sqlc; make build; make server. The existing session cookies belong to the old database; use a fresh browser session.
 5. To destroy the new disposable schema explicitly: make migratedown ALLOW_SCHEMA_DOWN=yes. Never run this against retained data.
+
+## Baseline fingerprint and table-only review
+- `make migrateup-tables` creates only table pairs in a fresh database; it deliberately does not attach the runtime compatibility adapter. The backend refuses that incomplete runtime.
+- `make migrateup` attaches the adapter. Both commands fingerprint applied up files (name + exact SQL bytes) into a comment on the tool-owned schema_migrations table; no application metadata table is added.
+- Existing applied file changes are refused by both Makefile workflow and backend even when the version number is unchanged. Appending a new pair is allowed when the previous prefix matches. To edit existing CREATE files, create a fresh disposable database and point DATABASE_URL at it; never silently adopt or drop an existing database.
+- The fingerprint is evidence of the migration wrapper's source version, not a complete physical schema drift detector. Out-of-band DDL remains an operator responsibility.
+- The HTTP binary explicitly refuses APP_ENV=production until production integrity is reinstated. Local/development only.

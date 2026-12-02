@@ -29,6 +29,10 @@ func run() error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	if cfg.Environment == "production" {
+		return errors.New("canonical development schema is not approved for production; restore production integrity requirements first")
+	}
+
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
