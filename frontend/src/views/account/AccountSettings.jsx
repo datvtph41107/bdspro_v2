@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {auth} from './api.js';
-import {Button, Input, SettingGroup, SettingRow} from './ui/index.jsx';
+import {auth} from '../../api.js';
+import {Button, Input, SettingGroup, SettingRow} from '../../ui/index.jsx';
 
 // This screen renders real account capabilities only. The backend remains
 // authoritative for the deletion check and all sensitive mutations.

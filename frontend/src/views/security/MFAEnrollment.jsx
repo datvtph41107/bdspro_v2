@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from './ui/index.jsx';
-import { auth } from './api.js';
-import { parseEnrollment, readRecoverySet } from './mfa-enrollment.js';
-import RecoveryCodes from './RecoveryCodes.jsx';
-import AuthenticatorQR from './AuthenticatorQR.jsx';
+import {Button, Input} from '../../ui/index.jsx';
+import { auth } from '../../api.js';
+import { parseEnrollment, readRecoverySet } from '../../mfa-enrollment.js';
+import RecoveryCodes from './components/RecoveryCodes.jsx';
+import AuthenticatorQR from './components/AuthenticatorQR.jsx';
 
 export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
   const [step, setStep] = useState('password');

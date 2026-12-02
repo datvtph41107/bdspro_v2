@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button} from './ui/index.jsx';
+import {Button} from '../../ui/index.jsx';
 
 function deviceName(agent = '') {
   const os = /Windows/i.test(agent) ? 'Windows' : /iPhone|iPad/i.test(agent) ? 'iOS' :

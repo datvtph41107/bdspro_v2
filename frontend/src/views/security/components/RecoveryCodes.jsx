@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import {Button, Input} from './ui/index.jsx';
+import {Button, Input} from '../../../ui/index.jsx';
 
 // Raw recovery codes are an ephemeral response. Never fetch them again,
 // serialize them into session metadata, or send them to a download service.

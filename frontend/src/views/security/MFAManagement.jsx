@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from './ui/index.jsx';
-import { auth } from './api.js';
-import { readRecoverySet } from './mfa-enrollment.js';
-import RecoveryCodes from './RecoveryCodes.jsx';
+import {Button, Input} from '../../ui/index.jsx';
+import { auth } from '../../api.js';
+import { readRecoverySet } from '../../mfa-enrollment.js';
+import RecoveryCodes from './components/RecoveryCodes.jsx';
 
 // Both actions require a fresh password and existing factor. The backend
 // decides validity and consumes the factor in the protected transaction.

@@ -1,6 +1,6 @@
 import React, {useEffect,useRef,useState} from 'react';
-import {Button, Input, Select} from './ui/index.jsx';
-import {auth} from './api.js';
+import {Button, Input, Select} from '../../ui/index.jsx';
+import {auth} from '../../api.js';
 
 // API determines all access; role-based UI is only an affordance.
 export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {

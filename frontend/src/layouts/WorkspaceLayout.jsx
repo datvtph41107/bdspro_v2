@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button} from './ui/index.jsx';
+import {Button} from '../ui/index.jsx';
 import './workspace.css';
 
 // Layout only. Authentication, selected-session state and API operations
@@ -33,7 +33,7 @@ function activeSection(page){
   if(['sign-in-methods','google-link','unlink-google'].includes(page))return 'sign-in-methods';
   return 'account';
 }
-export default function WorkspaceShell({page,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
+export default function WorkspaceLayout({page,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
   const name=user.displayName||user.username||user.email;
   const avatar=(name.trim()[0]||'B').toUpperCase();
   const selected=activeSection(page);

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Button} from './ui/index.jsx';
-import {auth} from './api.js';
+import {Button} from '../../ui/index.jsx';
+import {auth} from '../../api.js';
 
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
   const [events,setEvents]=useState(null);

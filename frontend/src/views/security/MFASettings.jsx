@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button} from './ui/index.jsx';
+import {Button} from '../../ui/index.jsx';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, refresh, back, enroll, regenerate, disable }) {
