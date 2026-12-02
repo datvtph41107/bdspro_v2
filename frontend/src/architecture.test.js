@@ -84,3 +84,11 @@ test('transport internals and application bootstrap have a single caller boundar
     }
   }
 });
+
+test('legacy i18n aliases do not return through production imports',()=>{
+  assert.equal(existsSync(join(root,'config/messages.js')),false);
+  for(const {path,source} of entries){
+    assert.doesNotMatch(source,/\\b(?:routeHeadings|pageTitles|useCopy|getCopy)\\b/,path);
+    assert.doesNotMatch(source,/config\\/messages/,path);
+  }
+});

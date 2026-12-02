@@ -1,5 +1,5 @@
 // Canonical nested JSON is compiled once per loaded locale.
-// The indexes reference the same frozen branches/strings, not cloned dictionaries.
+// The message index references the same strings as the frozen tree.
 function validKey(name){
   if(!name||name.includes('.')||['__proto__','constructor','prototype'].includes(name))throw new Error('invalid_resource_key');
 }
@@ -15,7 +15,7 @@ export function flattenResource(resource,prefix='',result=Object.create(null)){
   return result;
 }
 export function compileResource(base,overlay){
-  const messages=Object.create(null),groups=Object.create(null);
+  const messages=Object.create(null);
   function visit(source,translation,prefix){
     const branch=Object.create(null);
     for(const [name,fallback] of Object.entries(source)){
@@ -26,9 +26,8 @@ export function compileResource(base,overlay){
       else if(isBranch(fallback))branch[name]=visit(fallback,value,key);
       else throw new Error('invalid_resource_value');
     }
-    if(prefix)groups[prefix]=branch;
     return Object.freeze(branch);
   }
   const resources=visit(base,overlay,'');
-  return {resources,messages:Object.freeze(messages),groups:Object.freeze(groups)};
+  return {resources,messages:Object.freeze(messages)};
 }
