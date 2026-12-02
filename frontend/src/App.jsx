@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from './components/ui/index.jsx';
-import { api } from './core/http/api.js';
+import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
+import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
+import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
+import { useAction } from './hooks/useAction.js';
+import { useCountdown } from './hooks/useCountdown.js';
+import { useHealth } from './hooks/useHealth.js';
 import { isSessionInvalid } from './core/http/error.js';
 import { sessionService } from './services/sessionService.js';
 import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
 import { mfaService } from './services/mfaService.js';
-import { newMFABrowserToken, mfaLoginChallenge } from './core/security/mfa-login.js';
+import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import ActiveSessions from './views/security/ActiveSessions.jsx';
 import SignInMethods from './views/security/SignInMethods.jsx';
 import MFASettings from './views/security/MFASettings.jsx';
@@ -24,7 +29,7 @@ import { useSession } from './hooks/useSession.js';
 import { pageTitles, simplePages, canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
-import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
+import { rememberedAccounts, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings.jsx';
 import SignIn from './views/auth/SignIn.jsx';
 import SignUp from './views/auth/SignUp.jsx';
@@ -37,7 +42,7 @@ import ForgotPassword from './views/auth/ForgotPassword.jsx';
 import ResetPassword from './views/auth/ResetPassword.jsx';
 import RegistrationCode from './views/auth/RegistrationCode.jsx';
 import StepUpFields from './views/security/components/StepUpFields.jsx';
-import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
+import { records, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
@@ -50,7 +55,6 @@ export default function App({ runtime }) {
   const [mfaStatus, setMFAStatus] = useState(null);
   const [stepUp, setStepUp] = useState(null);
   const [expired, setExpired] = useState(null);
-  const inFlight = useRef(false);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
   const [deleteEmail,setDeleteEmail]=useState('');
@@ -78,11 +82,8 @@ export default function App({ runtime }) {
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
   const [failure, setFailure] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [until, setUntil] = useState(0);
-  const [now, setNow] = useState(Date.now());
-  const [health, setHealth] = useState('checking');
-  const seconds = Math.max(0, Math.ceil((until - now) / 1000));
+  const { now, seconds, cooldown, clearCountdown } = useCountdown();
+  const health = useHealth();
   const { selection, selectedRef, session, user, available, remembered, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
@@ -116,11 +117,23 @@ export default function App({ runtime }) {
   });
 
 
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    api.ready().then(() => setHealth('ready')).catch(() => setHealth('unavailable'));
-    return () => clearInterval(timer);
-  }, []);
+  const { busy, inFlight, perform } = useAction({
+    capture: () => selectedRef.current,
+    onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
+    onError: async (err, requestSelection) => {
+      if (err.retryAfter) cooldown(err.retryAfter);
+      if (isSessionInvalid(err) && requestSelection) {
+        const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
+        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure('The request could not be authenticated. Please retry.');
+        return;
+      }
+      // A late error from a different account must not mutate this account's UI.
+      if (requestSelection && selectedRef.current && !sameRecord(selectedRef.current, requestSelection)) return;
+      if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
+      setFailure((errors[err.message] || err.message || 'Không kết nối được backend.') +
+        (err.status ? ' (' + err.status + ')' : ''));
+    },
+  });
 
   useEffect(() => {
     if (!initialResetLink) return;
@@ -144,10 +157,6 @@ export default function App({ runtime }) {
     }
   }, []);
 
-  function cooldown(value = 60) {
-    setNow(Date.now());
-    setUntil(Date.now() + value * 1000);
-  }
   async function acceptPrimaryLogin(data, browserToken) {
     const pending = mfaLoginChallenge(data, browserToken);
     if (!pending) {
@@ -318,30 +327,12 @@ export default function App({ runtime }) {
   function clearProof() {
     setDeleteEmail(''); setDeleteConfirmed(false);
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); setUntil(0);
+    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); clearCountdown();
   }
   function navigate(next) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
-  }
-  async function perform(fn) {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    const requestSelection = selectedRef.current;
-    setBusy(true); setFailure(''); setFieldError(''); setNotice('');
-    try { await fn(); }
-    catch (err) {
-      if (err.retryAfter) cooldown(err.retryAfter);
-      if (isSessionInvalid(err) && requestSelection) {
-        const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
-        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure('The request could not be authenticated. Please retry.');
-        return;
-      }
-      if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
-      setFailure((errors[err.message] || err.message || 'Không kết nối được backend.') +
-        (err.status ? ' (' + err.status + ')' : ''));
-    } finally { inFlight.current = false; setBusy(false); }
   }
   const proof = () => ({ email: challenge.email, browserToken: challenge.browserToken });
   function googleBody(c, currentPassword) {
@@ -413,208 +404,22 @@ export default function App({ runtime }) {
     await perform(async () => {
       const address = email.trim().toLowerCase();
       switch (page) {
-      case 'register':
-        try { beginRegistration(await authService.register({ username: username.trim(), email: address, password }), address); }
-        catch (err) {
-          if (err.status === 503 && err.body?.browserToken) {
-            beginRegistration(err.body, address);
-          }
-          throw err;
-        }
-        break;
-      case 'login': {
-        const browserToken = newMFABrowserToken();
-        await acceptPrimaryLogin(await authService.login({ identifier: email.trim(), password, staySignedIn, browserToken }), browserToken);
-        break;
-      }
-      case 'mfa-login': {
-        if (!mfaLogin || Date.now() >= mfaLogin.deadline) {
-          navigate('login');
-          throw new Error('invalid_or_expired_mfa_proof');
-        }
-        try {
-          const data = await mfaService.completeMFA({
-            loginProof: mfaLogin.loginProof, browserToken: mfaLogin.browserToken,
-            factor: mfaFactor, code: mfaCode,
-          });
-          // Completion must be an authenticated response, never a new challenge.
-          clearProof();
-          await acceptSession(data);
-        } catch (err) {
-          if (err.message === 'invalid_or_expired_mfa_proof') navigate('login');
-          throw err;
-        } finally { setMFACode(''); }
-        break;
-      }
-      case 'forgot':
-        await authService.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
-        break;
-      case 'change-email-mailbox': {
-        const record = selectedRef.current;
-        if (!record) throw new Error('invalid_session');
-        await accountService.requestEmailChangeReauth(record.id);
-        if (sameRecord(selectedRef.current, record)) setPage('change-email-mailbox-sent');
-        break;
-      }
-      case 'change-email-authorize': {
-        const link = emailChangeAuthorization;
-        const record = records().find(item => item.id === link?.id);
-        if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
-        try {
-          const status = await sessionService.session(record.id);
-          if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_reauth_proof');
-          const profile = await accountService.me(record.id);
-          if (profile.id !== record.user.id || profile.email !== record.user.email || profile.hasPassword) throw new Error('mailbox_reauth_unavailable');
-          const result = await accountService.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: link.token }, record.id);
-          setNewEmail(result.newEmail);
-          cooldown(result.retryAfter || 60);
-          setPage('change-email-sent');
-          setNotice('Verification link sent to your new email.');
-        } finally { setEmailChangeAuthorization(null); }
-        break;
-      }
-      case 'change-email': {
-        const record = selectedRef.current;
-        if (!record || !user?.hasPassword) throw new Error('password_not_set');
-        try {
-          const proof = await authService.reauthenticate({ purpose: 'change_email', currentPassword, ...stepUpBody() }, record.id);
-          if (!sameRecord(selectedRef.current, record)) break;
-          const result = await accountService.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
-          if (!sameRecord(selectedRef.current, record)) break;
-          setNewEmail(result.newEmail);
-          cooldown(result.retryAfter || 60);
-          setPage('change-email-sent');
-          setNotice('Verification link sent to your new email.');
-        } catch (err) {
-          if (err.message === 'email_already_exists') throw new Error('This email address already belongs to another account.');
-          throw err;
-        } finally { setCurrentPassword(''); setMFACode(''); }
-        break;
-      }
-      case 'change-email-verify': {
-        // The fragment selects only public metadata. The HttpOnly cookie
-        // and the server's session-bound link proof authorize the mutation.
-        const link = emailChangeLink;
-        const record = records().find(item => item.id === link?.id);
-        if (!record || !link.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
-        try {
-          const status = await sessionService.session(record.id);
-          if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_email_change_link');
-          const profile = await accountService.me(record.id);
-          if (profile.id !== record.user.id || profile.email !== record.user.email) throw new Error('invalid_or_expired_email_change_link');
-          const result = await accountService.verifyEmailChange({ newEmail: link.email, linkToken: link.token }, record.id);
-          forgetInvalid(record, 'email_changed');
-          publishSessionChange();
-          await verifyCandidates();
-          // This response is from the successful authenticated mutation;
-          // other tabs do not learn the new address from an expired token.
-          const newSession = records().find(item => item.user.id === record.user.id && item.user.email === result.email);
-          rememberAccount({ ...record.user, email: result.email }, newSession ? 'active' : 'expired', true);
-          refreshRegistry();
-          if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
-            setExpired(null); choose(null, 'email-changed'); setEmail(result.email); clearProof();
-          }
-        } catch (err) {
-          if (err.message === 'email_already_exists') throw new Error('This email address already belongs to another account.');
-          throw err;
-        } finally { setEmailChangeLink(null); }
-        break;
-      }
-      case 'change-password': {
-        const record = selectedRef.current;
-        if (!record || !user?.hasPassword) throw new Error('password_not_set');
-        if (password !== confirmPassword) throw new Error('password_confirmation_mismatch');
-        try {
-          const proof = await authService.reauthenticate({ purpose: 'change_password', currentPassword, ...stepUpBody() }, record.id);
-          setCurrentPassword('');
-          if (!sameRecord(selectedRef.current, record)) break;
-          await accountService.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
-          forgetInvalid(record, 'password_changed');
-          publishSessionChange();
-          await verifyCandidates();
-          if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
-            setExpired(null);
-            choose(null, 'password-changed');
-            setEmail(record.user.email);
-            clearProof();
-          }
-        } finally {
-          setCurrentPassword(''); setPassword(''); setConfirmPassword(''); setMFACode('');
-        }
-        break;
-      }
+      case 'register': return submitRegistration({ username,address,password,beginRegistration });
+      case 'login': return submitLogin({ email,password,staySignedIn,acceptPrimaryLogin });
+      case 'mfa-login': return submitMFA({ mfaLogin,navigate,mfaFactor,mfaCode,clearProof,acceptSession,setMFACode });
+      case 'forgot': return submitForgotPassword({ address,setEmail,cooldown,setPage });
+      case 'change-email-mailbox': return submitMailboxProof({ selectedRef,setPage });
+      case 'change-email-authorize': return submitEmailAuthorization({ emailChangeAuthorization,newEmail,setNewEmail,cooldown,setPage,setNotice,setEmailChangeAuthorization });
+      case 'change-email': return submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode });
+      case 'change-email-verify': return submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink });
+      case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode });
       case 'profile':
-      case 'onboarding': {
-        const record = selectedRef.current;
-        if (!record) throw new Error('invalid_session');
-        await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, record.id);
-        if (!sameRecord(selectedRef.current, record)) break;
-        // A committed profile change is safe to repeat if the following read
-        // fails. Do not guess server normalization or update another account.
-        const data = await accountService.profile(record.id);
-        if (!applyProfile(record, data)) break;
-        setPage(page==='profile'?'profile':'account');
-        setNotice('Profile saved.');
-        break;
-      }
-      case 'register-code':
-        await authService.verifyRegistration({ ...proof(), code });
-        finishRegistration(challenge.email);
-        break;
-      case 'reset-link': {
-        const resetEmail = email;
-        await authService.reset({ email: resetEmail, resetToken, password });
-        // The server invalidates this account's old sessions. Do not clear
-        // another account or a new session issued concurrently after reset.
-        const record = selectedRef.current;
-        if (record?.user.email === resetEmail) await checkSelected(record);
-        await verifyCandidates();
-        const saved = rememberedAccounts().find(a => a.email === resetEmail);
-        if (saved && !records().some(item => item.user.email === resetEmail)) rememberAccount(saved, 'expired');
-        refreshRegistry();
-        publishSessionChange();
-        choose(null, 'reset-success');
-        setEmail(resetEmail); navigate('reset-success');
-        break;
-      }
-      case 'google-link': {
-        const record = selectedRef.current;
-        if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
-        try {
-          const factor = stepUpBody();
-          await authService.googleComplete({ ...googleBody(callback, password), ...(factor.factor ? {factor:factor.factor,mfaCode:factor.code} : {}) }, record.id);
-          await signInMethodChanged(record, 'google_linked');
-        } finally {
-          setCallback(null); setPassword(''); setMFACode('');
-          if (sameRecord(selectedRef.current, record)) setPage('account');
-        }
-        break;
-      }
-      case 'delete-account': {
-        const record=selectedRef.current;
-        if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
-        try {
-          const result=await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
-          for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
-          removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
-          publishSessionChange();
-          if(sameRecord(selectedRef.current,record)||!selectedRef.current){
-            choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice('Your account was permanently deleted.');
-          }else refreshRegistry();
-        } finally {setCurrentPassword('');setMFACode('')}
-        break;
-      }
-      case 'unlink-google': {
-        const record = selectedRef.current;
-        if (!record) throw new Error('invalid_session');
-        try {
-          const proof = await authService.reauthenticate({ purpose: 'unlink_google', currentPassword, ...stepUpBody() }, record.id);
-          if (!sameRecord(selectedRef.current, record)) break;
-          await accountService.unlinkGoogle({ reauthToken: proof.reauthToken }, record.id);
-          await signInMethodChanged(record, 'google_unlinked');
-        } finally { setCurrentPassword(''); setMFACode(''); }
-        break;
-      }
+      case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,applyProfile,setPage,page,setNotice });
+      case 'register-code': return submitRegistrationCode({ proof,code,finishRegistration,challenge });
+      case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
+      case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode,setPage });
+      case 'delete-account': return submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode });
+      case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode });
       default: break;
       }
     });
