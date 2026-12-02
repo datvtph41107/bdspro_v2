@@ -728,5 +728,6 @@
   "preferences.dark": "Tối",
   "preferences.device": "Thiết bị",
   "preferences.saved": "Đã lưu tùy chọn.",
-  "preferences.storageUnavailable": "Đã áp dụng trên trang này; không thể lưu vào trình duyệt."
+  "preferences.storageUnavailable": "Đã áp dụng trên trang này; không thể lưu vào trình duyệt.",
+  "language.system": "Theo hệ thống"
 }

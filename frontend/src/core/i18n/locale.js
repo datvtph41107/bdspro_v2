@@ -6,5 +6,5 @@ export function detectLocale(languages=[]){
   return defaultLocale;
 }
 const storageKey='bdspro.language';
-export function readLocale(){try{const value=globalThis.localStorage?.getItem(storageKey);return supportedLocale(value)?value:null}catch{return null}}
-export function saveLocale(locale){try{if(!globalThis.localStorage)return false;globalThis.localStorage.setItem(storageKey,locale);return true}catch{return false}}
+export function readLocale(){try{const value=globalThis.localStorage?.getItem(storageKey);return value==='system'||supportedLocale(value)?value:null}catch{return null}}
+export function saveLocale(locale){if(locale!=='system'&&!supportedLocale(locale))return false;try{if(!globalThis.localStorage)return false;globalThis.localStorage.setItem(storageKey,locale);return true}catch{return false}}

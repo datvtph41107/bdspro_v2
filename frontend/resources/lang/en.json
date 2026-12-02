@@ -728,5 +728,6 @@
   "preferences.dark": "Dark",
   "preferences.device": "Device",
   "preferences.saved": "Preference saved.",
-  "preferences.storageUnavailable": "Applied for this page; browser storage is unavailable."
+  "preferences.storageUnavailable": "Applied for this page; browser storage is unavailable.",
+  "language.system": "System"
 }

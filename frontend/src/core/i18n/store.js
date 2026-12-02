@@ -21,7 +21,9 @@ function build(locale,overlay){
 }
 let current=build(defaultLocale,english);
 cache.set(defaultLocale,current);
-let generation=0,initialization;
+let generation=0,initialization,preference='system';
+export function getLanguagePreference(){return preference}
+const browserLocale=()=>detectLocale(globalThis.navigator?.languages||[]);
 export function getSnapshot(){return current}
 export function subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener)}
 function load(locale){
@@ -32,24 +34,26 @@ function load(locale){
   }
   return pending.get(locale);
 }
-function publish(snapshot){
+function publish(snapshot,mode=preference){
   if(globalThis.document)document.documentElement.lang=snapshot.locale;
-  if(current===snapshot)return;
-  current=snapshot;for(const listener of listeners)listener();
+  if(current===snapshot&&preference===mode)return;
+  current=snapshot;preference=mode;for(const listener of listeners)listener();
 }
 export async function changeLanguage(locale,{persist=true}={}){
-  if(!supportedLocale(locale))throw new Error('unsupported_locale');
+  if(locale!=='system'&&!supportedLocale(locale))throw new Error('unsupported_locale');
   const ticket=++generation;
-  const next=await load(locale);
+  const next=await load(locale==='system'?browserLocale():locale);
   if(ticket!==generation)return {applied:false,persisted:false};
-  publish(next);
+  publish(next,locale);
   return {applied:true,persisted:persist?saveLocale(locale):true};
 }
 export function initializeLanguage(){
   return initialization??=(async()=>{
-    const locale=readLocale()||detectLocale(globalThis.navigator?.languages||[]);
+    const locale=readLocale()||'system';
     try{await changeLanguage(locale,{persist:false})}
-    catch{publish(cache.get(defaultLocale))}
+    catch{publish(cache.get(defaultLocale),locale)}
+    globalThis.addEventListener?.('languagechange',()=>{if(preference==='system')void changeLanguage('system',{persist:false}).catch(()=>{})});
+    globalThis.addEventListener?.('storage',event=>{if(event.key==='bdspro.language'||event.key===null)void changeLanguage(readLocale()||'system',{persist:false}).catch(()=>{})});
     return current;
   })();
 }

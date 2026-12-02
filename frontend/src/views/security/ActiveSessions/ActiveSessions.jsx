@@ -1,6 +1,5 @@
-import { useCopy,useLocale } from '../../../core/i18n/index.js';
+import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
 import React from 'react';
-import { formatDate } from '../../../core/i18n/date.js';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './ActiveSessions.module.css';
@@ -16,9 +15,9 @@ function deviceName(agent = '',copy) {
 }
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
   const copy=useCopy('security.ActiveSessions'),common=useCopy('common');
-  const {locale}=useLocale();
-  const date=value=>formatDate(value,locale,'date')||common.unknown;
-  const time=value=>formatDate(value,locale)||common.unknown;
+  const formatDate=useDateFormatter();
+  const date=value=>formatDate(value,'date')||common.unknown;
+  const time=value=>formatDate(value)||common.unknown;
   return <div className={styles.sessions}>
     {sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>

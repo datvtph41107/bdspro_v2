@@ -45,7 +45,8 @@ export function changeTimeZone(zone) {
   if(!validTimeZone(zone))throw new Error('invalid_timezone');
   publish(current.theme,zone); return persist(zoneKey,zone);
 }
+let supportedZones;
 export function timeZones() {
-  const zones=Intl.supportedValuesOf?.('timeZone')||[];
-  return [...new Set(['UTC','Asia/Ho_Chi_Minh',systemZone(),current.resolvedTimeZone,...zones])].filter(validTimeZone).sort();
+  supportedZones??=Intl.supportedValuesOf?.('timeZone')||[];
+  return [...new Set(['UTC','Asia/Ho_Chi_Minh',systemZone(),current.resolvedTimeZone,...supportedZones])].sort();
 }

@@ -1,11 +1,10 @@
-import { useCopy,useLocale } from '../../../core/i18n/index.js';
-import { formatDate } from '../../../core/i18n/date.js';
+import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {Button} from '../../../components/ui/index.jsx';
 import { accountService } from '../../../services/accountService.js';
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
   const copy=useCopy('account.AccountData');
-  const {locale}=useLocale();
+  const formatDate=useDateFormatter();
   const [events,setEvents]=useState(null);
   const mounted=useRef(false);
   async function load(){
@@ -30,7 +29,7 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
     <small>{copy.export_requires_a_new_sign}</small>
     <Button variant="secondary" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button>
     <h3>{copy.recent_security_activity}</h3>
-    {events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="workspace-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt,locale)}</small></div>)}
+    {events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="workspace-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
     <small>{copy.recent_committed_security_changes_only}</small>
     <Button variant="secondary" disabled={busy} onClick={()=>perform(load)}>{copy.refresh_activity}</Button>
     <Button variant="link" disabled={busy} onClick={back}>{copy.close}</Button>

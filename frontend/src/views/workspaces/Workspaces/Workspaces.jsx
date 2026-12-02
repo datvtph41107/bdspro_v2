@@ -1,5 +1,4 @@
-import { useCopy,useLocale } from '../../../core/i18n/index.js';
-import { formatDate } from '../../../core/i18n/date.js';
+import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
 import React, {useEffect,useRef,useState} from 'react';
 import {Button, Input, Select} from '../../../components/ui/index.jsx';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -7,7 +6,7 @@ import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
 export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const copy=useCopy('workspaces.Workspaces');
-  const {locale}=useLocale(),roles=useCopy('roles'),kinds=useCopy('workspaceKind');
+  const formatDate=useDateFormatter(),roles=useCopy('roles'),kinds=useCopy('workspaceKind');
   const [list,setList]=useState(null);
   const [detail,setDetail]=useState(null);
   const [name,setName]=useState('');
@@ -98,7 +97,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     const owner=access==='owner';
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
-      {detail.teamAccessExpiresAt&&<small>{copy.team_access_expires}{formatDate(detail.teamAccessExpiresAt,locale)}</small>}
+      {detail.teamAccessExpiresAt&&<small>{copy.team_access_expires}{formatDate(detail.teamAccessExpiresAt)}</small>}
       {workspace.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.end_all_your_sessions_for))revokeTeam(workspace)}}>{copy.revoke_my_team_sessions}</Button>}
       {(owner||access==='editor')&&<form className="stack" onSubmit={e=>{e.preventDefault();change({action:'rename',name:rename})}}>
         <label>{copy.workspace_name}<Input required maxLength={100} value={rename} onChange={e=>setRename(e.target.value)}/></label>
