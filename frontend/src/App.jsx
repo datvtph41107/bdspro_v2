@@ -1,7 +1,7 @@
 import { formatCopy } from './core/i18n/format.js';
 import { useResources, message, errorMessage } from './core/i18n/index.js';
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import RuntimeBoundary from './app/RuntimeBoundary.jsx';
+import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { Button } from './components/ui/Button/index.js';
 import { submitRegistration, submitLogin, submitMFA, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';

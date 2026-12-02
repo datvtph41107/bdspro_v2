@@ -9,16 +9,57 @@
         Strict-Transport-Security "max-age=31536000"
         Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     }
-    @backend path /api/* /health /ready
-    handle @backend {
-        reverse_proxy 127.0.0.1:8080 {
-            header_up X-Forwarded-For {remote_host}
-            header_up X-Forwarded-Proto https
+    # The deployment root must point only to a completed frontend/dist.
+    root * {$BDS_FRONTEND_DIR}
+    @backend path /api /api/* /health /ready
+    @private path /src /src/* /resources /resources/* /node_modules /node_modules/* /@vite /@vite/* /@fs /@fs/* /@id /@id/* /.git /.git/* /.env* /.vite /.vite/* *.map
+    @assets path /assets /assets/*
+    @hashed path_regexp hashed ^/assets/[^/]+-[A-Za-z0-9_-]{8,}[.](js|css|woff2?|svg|png|jpe?g|webp|avif|gif|ico)$
+    @entry {
+        method GET HEAD
+        path / /index.html
+    }
+    @document {
+        method GET HEAD
+        header Accept *text/html*
+    }
+    # Explicit order: API and asset misses cannot fall through to SPA HTML.
+    route {
+        handle @backend {
+            header >Cache-Control "no-store"
+            reverse_proxy 127.0.0.1:8080 {
+                header_up X-Forwarded-For {remote_host}
+                header_up X-Forwarded-Proto https
+            }
+        }
+        handle @private {
+            header Cache-Control "no-store"
+            respond 404
+        }
+        handle @assets {
+            header Cache-Control "no-cache"
+            header @hashed Cache-Control "public, max-age=31536000, immutable" {
+                match status 2xx 304
+            }
+            file_server
+        }
+        handle @entry {
+            header Cache-Control "no-cache"
+            rewrite * /index.html
+            file_server
+        }
+        handle @document {
+            header Cache-Control "no-cache"
+            rewrite * /index.html
+            file_server
+        }
+        handle {
+            header Cache-Control "no-store"
+            respond 404
         }
     }
-    handle {
-        root * {$BDS_FRONTEND_DIR}
-        try_files {path} /index.html
-        file_server
+    handle_errors {
+        header Cache-Control "no-store"
+        respond "{err.status_code}" {err.status_code}
     }
 }

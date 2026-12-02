@@ -1,7 +1,7 @@
 import React, { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
-import RuntimeBoundary from './app/RuntimeBoundary.jsx';
+import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { bootstrap } from './app/bootstrap.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';

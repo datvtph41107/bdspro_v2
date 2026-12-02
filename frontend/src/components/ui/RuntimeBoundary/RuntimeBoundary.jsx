@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
-import { useResources } from '../core/i18n/index.js';
-import { Button } from '../components/ui/Button/index.js';
+import { useResources } from '../../../core/i18n/index.js';
+import { Button } from '../Button/index.js';
 import styles from './RuntimeBoundary.module.css';
 
 function RuntimeFeedback({failed=false}) {
