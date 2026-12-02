@@ -78,3 +78,11 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] One-time handoff from confirmation to choose() applies the snapshot to the selected record. The restore effect skips this already-confirmed selection; reload/retry still performs a fresh read. No completed authentication result cache or persistent profile storage.
 - [x] A profile 401 obtains fresh session-status evidence to classify invalidity; other failures retain candidates and never authorize workspace. Existing default sessionRuntime.accept confirmation contract remains available.
 - [ ] SQLC/build/browser validation and measured request counts remain pending.
+
+## Public profile transport and route CSS edges
+- [x] Source: public profile has a dedicated read-only service and response decoder, with no account-service/session-contract dependency. Common HTTP policy remains unchanged.
+- [x] Source: PublicProfile, Profile, TeamRoutes and WorkspaceLayout import only their UI modules rather than the broad UI barrel; shared control styling stays with each component. Existing PageFrame styles remain shared (small, common ownership); do not split styles without measured benefit.
+- [x] Source: login no longer broadcasts a redundant local invalidation after the candidate registry write; other tab notifications via storage remain. Security mutations retain existing broadcast and recheck behavior.
+- [x] Source: build report --from=ROUTE compares static artifact closure sets and reports new JS/CSS/gzip estimate, not browser latency. Vietnamese overlay included in all reported startup closures.
+- [ ] Registry access is unavailable in editing environment; generate a real frontend/package-lock.json locally before claiming reproducible installs. No invented dependency resolution.
+- [ ] Full CSS/static graph comparison, React execution measurements, build and runtime acceptance remain pending.

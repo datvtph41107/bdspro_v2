@@ -9,3 +9,8 @@ Local release publisher (Linux/WSL, GNU mv, flock, Node): bash deploy/publish-fr
 Backend logs: python3 scripts/report-http-latency.py < backend.log. Quantiles are nearest rank, per matched route and method; 5xx counted separately. No raw URL, token or request body is included in report.
 
 No build, SQLC generation, browser timing, Caddy validation, CI or production release executed in this change.
+
+## Incremental route artifact inventory
+Use `npm run build:report -- --from=login continue account profile` to compare new artifact bytes relative to the login closure, or `--from=account profile sessions` for workspace navigation. The difference is a set of files, assuming baseline files already loaded; it excludes actual cache/network and React work. Locale can be selected using `--locale=vi`.
+
+The repository has no lockfile at this checkpoint. Generate it with `npm install --package-lock-only --ignore-scripts` in frontend when the npm registry is reachable, review and commit it, then use `npm ci`. Do not fabricate a lockfile or claim reproducibility before that step.

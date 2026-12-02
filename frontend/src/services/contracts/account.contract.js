@@ -16,9 +16,6 @@ export const emptyProfileDetails = () => ({isPublic:false,bio:'',website:'',twit
 function isProfileDetails(value){
   return value && isBoolean(value.isPublic) && ['bio','website','twitterUsername','githubUsername'].every(key=>isString(value[key]));
 }
-export function decodePublicProfile(data){
-  return decode(data,value=>value&&['username','displayName','bio','website','twitterUsername','githubUsername'].every(key=>isString(value[key])));
-}
 export function decodeProfile(data) {
   decode(data, value => value?.user && isString(value.occupation) && isBoolean(value.onboardingCompleted) && (value.details===undefined||isProfileDetails(value.details)));
   decodeUser(data.user);

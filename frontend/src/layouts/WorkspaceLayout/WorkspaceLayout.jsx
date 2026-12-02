@@ -2,7 +2,8 @@ import { useResources } from '../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { pages } from '../../routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
-import {Button, Input} from '../../components/ui/index.jsx';
+import { Button } from '../../components/ui/Button/index.js';
+import { Input } from '../../components/ui/Input/index.js';
 import styles from './WorkspaceLayout.module.css';
 
 // Layout only. Authentication, selected-session state and API operations

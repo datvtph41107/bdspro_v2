@@ -10,9 +10,16 @@ import { pages, routeFeatureNames } from '../src/routes/pages.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
 const locale=args.includes('--locale=vi')?'vi':'en';
-const selected=args.filter(arg=>arg!=='--locale=vi'&&arg!=='--locale=en');
-if(selected.some(page=>!Object.hasOwn(pages,page)&&!['bootstrap','public-profile'].includes(page))){
-  throw new Error('Unknown route; choose '+['bootstrap','public-profile',...Object.keys(pages)].join(', '));
+const fromArgs = args.filter(arg => arg.startsWith('--from='));
+if (fromArgs.length > 1) throw new Error('Use at most one --from=ROUTE');
+const from = fromArgs.length ? fromArgs[0].slice('--from='.length) : null;
+const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from='));
+const known = ['bootstrap', 'public-profile', ...Object.keys(pages)];
+if ([...selected, ...(from === null ? [] : [from])].some(page => !known.includes(page))) {
+  throw new Error('Unknown route; choose ' + known.join(', '));
+}
+if (args.some(arg => arg.startsWith('--locale=') && !['--locale=en','--locale=vi'].includes(arg))) {
+  throw new Error('Locale must be en or vi');
 }
 const dist=mkdtempSync(join(tmpdir(),'bdspro-build-report-'));
 const sizes=new Map();
@@ -60,14 +67,25 @@ try {
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       ...routeFeatureNames(page).map(name=>featureEntry(manifest,name))]]),
   ];
+  const closure = roots => collect(manifest, [...roots, ...localeRoots]);
+  const baseline = from === null ? null : new Set(closure(groups.find(([route]) => route === from)[1]));
   const summary=[];
   for(const [route,roots] of groups){
     if(selected.length&&!selected.includes(route))continue;
-    const files=collect(manifest,route==='bootstrap'?roots:[...roots,...localeRoots]);
-    summary.push({route,...summarize(files)});
-    if(selected.length){console.log('\n'+route);console.table(files.map(size));}
+    const files=closure(roots);
+    const total=summarize(files);
+    const added=baseline ? summarize(files.filter(file => !baseline.has(file))) : null;
+    summary.push({route,...total,...(added ? {
+      newFiles: added.files, newJSBytes: added.jsBytes, newCSSBytes: added.cssBytes,
+      newGzipEstimateBytes: added.gzipEstimateBytes,
+    } : {})});
+    if(selected.length){
+      console.log('\n'+route);
+      console.table(files.map(file=>({...size(file),...(baseline?{alreadyInBaseline:baseline.has(file)}:{})})));
+    }
   }
   console.log('\nRoute static artifact closures (locale '+locale+', bytes, gzip estimates)');
+  if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
   console.log('Excludes HTTP headers, runtime data, deferred interactions, actual browser request timing. Shared files counted once per route.');
 } finally {

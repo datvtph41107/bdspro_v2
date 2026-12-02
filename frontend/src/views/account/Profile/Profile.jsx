@@ -1,6 +1,9 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { Button, Input, Select, Textarea, Form } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input, Textarea } from '../../../components/ui/Input/index.js';
+import { Select } from '../../../components/ui/Select/index.js';
+import { Form } from '../../../components/ui/Form/index.js';
 import styles from './Profile.module.css';
 import ProfileCover from '../components/ProfileCover/index.js';
 

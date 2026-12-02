@@ -1,6 +1,7 @@
 import { useLocale,message,errorMessage,renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
-import { Button,Breadcrumb } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { readTeamSelection } from '../../../core/session/team-selection.js';
 import { isSessionInvalid } from '../../../core/http/error.js';

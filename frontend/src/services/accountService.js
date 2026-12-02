@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.js';
-import { decodeUser, decodeProfile, decodeRestoreProfile, decodePublicProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './contracts/account.contract.js';
+import { decodeUser, decodeProfile, decodeRestoreProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './contracts/account.contract.js';
 
 
 export const accountService = {
@@ -15,6 +15,5 @@ export const accountService = {
   changePassword: (body, sessionId) => api.session(sessionId).post('/me/password/change', body).then(data=>decodeSignInRequired(data,'password_changed')),
   profile: (sessionId, options) => api.session(sessionId).get('/me/profile', options).then(decodeProfile),
   restoreProfile: (sessionId, options) => api.session(sessionId).get('/me/profile', options).then(decodeRestoreProfile),
-  publicProfile: (username,options) => api.public.get('/profiles/'+encodeURIComponent(username),options).then(decodePublicProfile),
   saveProfile: (body, sessionId) => api.session(sessionId).put('/me/profile', body),
 };

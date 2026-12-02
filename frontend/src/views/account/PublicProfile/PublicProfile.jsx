@@ -1,7 +1,7 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
-import { accountService } from '../../../services/accountService.js';
-import { Button } from '../../../components/ui/index.jsx';
+import { readPublicProfile } from '../../../services/publicProfileService.js';
+import { Button } from '../../../components/ui/Button/index.js';
 import ProfileCover from '../components/ProfileCover/index.js';
 import styles from './PublicProfile.module.css';
 function safeWebsite(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:''}catch{return ''}}
@@ -12,7 +12,7 @@ export default function PublicProfile({username}){
   useEffect(()=>{
     const controller=new AbortController();
     setProfile(null);setError('');
-    accountService.publicProfile(username,{signal:controller.signal}).then(data=>{if(!controller.signal.aborted)setProfile(data)}).catch(err=>{if(!controller.signal.aborted)setError(err.status===404?'profile_not_found_or_private':'could_not_load_profile')});
+    readPublicProfile(username,{signal:controller.signal}).then(data=>{if(!controller.signal.aborted)setProfile(data)}).catch(err=>{if(!controller.signal.aborted)setError(err.status===404?'profile_not_found_or_private':'could_not_load_profile')});
     return()=>controller.abort();
   },[username,revision]);
   useEffect(()=>{document.title=copy.title+' | BDSPro'},[copy.title]);

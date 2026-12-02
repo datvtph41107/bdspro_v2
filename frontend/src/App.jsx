@@ -182,14 +182,21 @@ export default function App({ runtime }) {
     clearProof();
     setStaySignedIn(false);
     setExpired(null);
+    // accept() saved the candidate to localStorage, notifying other tabs.
+    // Do not broadcast a second invalidation to this just-confirmed selection.
     choose(record, 'loading', snapshot);
-    publishSessionChange();
     setNotice('');
   }
 
   async function continueSession(record) {
     const result = await sessionRuntime.inspectProfile(record);
-    if (result.kind === 'unavailable') throw result.error;
+    if (result.kind === 'unavailable') {
+      if (result.profileInconsistent) {
+        setFailure(message('feedback.useSession.could_not_load_profile_retry'));
+        return;
+      }
+      throw result.error;
+    }
     if (result.kind === 'invalid') {
       forgetInvalid(record, result.reason);
       if (pageRef.current !== 'continue' || selectedRef.current) return;
