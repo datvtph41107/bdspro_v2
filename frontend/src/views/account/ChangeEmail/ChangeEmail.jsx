@@ -1,0 +1,26 @@
+import { changeEmailCopy as copy } from '../../../content/account/ChangeEmail.js';
+import React from 'react';
+import { Button, Input, Form } from '../../../components/ui/index.jsx';
+
+export default function ChangeEmail({page,user,newEmail,setNewEmail,currentPassword,setCurrentPassword,emailChangeAuthorization,emailChangeLink,available,busy,submit,back,stepUp,stepUpDisabled}) {
+  return <Form submit={submit} busy={busy} disabled={stepUpDisabled || (page==='change-email-verify' && (!emailChangeLink?.token || !available.some(item=>item.id===emailChangeLink.id))) || (page==='change-email-authorize' && (!emailChangeAuthorization?.token || !available.some(item=>item.id===emailChangeAuthorization.id)))}
+    action={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} back={back}>
+    {page==='change-email-mailbox' && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
+    {page==='change-email-authorize' && <>
+                <p>{copy.account}<strong>{available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
+                <label>{copy.new_email}<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
+              </>}
+    {page==='change-email' && <>
+                <p className="identity">{copy.current_email}{user?.email}</p>
+                <label>{copy.new_email}<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
+                <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <small>{copy.your_linked_google_identity_stays}</small>
+              </>}
+    {page==='change-email-verify' && <>
+                <p>{copy.account}<strong>{available.find(item => item.id === emailChangeLink?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
+                <p>{copy.new_email_2}<strong>{emailChangeLink?.email || 'Link unavailable'}</strong></p>
+                <small>{copy.use_the_latest_link_in}</small>
+              </>}
+    {stepUp}
+  </Form>;
+}

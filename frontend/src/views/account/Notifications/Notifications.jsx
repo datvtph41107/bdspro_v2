@@ -1,6 +1,7 @@
+import { notificationsCopy as copy } from '../../../content/account/Notifications.js';
 import React,{useEffect,useState,useRef} from 'react';
-import { Button, Input } from '../../components/ui/index.jsx';
-import { notificationService } from '../../services/notificationService.js';
+import { Button, Input } from '../../../components/ui/index.jsx';
+import { notificationService } from '../../../services/notificationService.js';
 import styles from './Notifications.module.css';
 
 function IntegrationLogo({kind}){
@@ -8,9 +9,9 @@ function IntegrationLogo({kind}){
   return <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="30" cy="11" r="8" fill="#7775df"/><circle cx="41" cy="15" r="5" fill="#514db4"/><rect x="24" y="21" width="17" height="21" rx="7" fill="#7775df"/><rect x="5" y="16" width="26" height="26" rx="4" fill="#4b4aaf"/><path d="M11 23h14M18 23v12" stroke="white" strokeWidth="3" fill="none"/></svg>;
 }
 function IntegrationCard({kind,title,description}){
-  return <article className={styles.card}><div className={styles.cardHeader}><span className={styles.logo}><IntegrationLogo kind={kind}/></span><span className={styles.status}>NOT SET UP</span></div>
+  return <article className={styles.card}><div className={styles.cardHeader}><span className={styles.logo}><IntegrationLogo kind={kind}/></span><span className={styles.status}>{copy.not_set_up}</span></div>
     <h4>{title}</h4><p>{description}</p>
-    <Button variant="link" disabled title="Integration is not implemented yet">Install →</Button><small>Not available yet</small>
+    <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
   </article>;
 }
 export default function Notifications({sessionId,busy,perform}){
@@ -32,16 +33,16 @@ export default function Notifications({sessionId,busy,perform}){
   }
   const groups=data?Array.from(new Set(data.preferences.map(item=>item.group))):[];
   return <div className={styles.page}>
-    <section><h3>Notification chat integrations</h3><p>Apps you can connect BDSPro to receive notifications</p>
-      <div className={styles.cards}><IntegrationCard kind="slack" title="Slack Notifications" description="Be informed about what's happening in BDSPro directly in Slack."/><IntegrationCard kind="teams" title="Microsoft Teams Notifications" description="Be informed about what's happening in BDSPro directly in Microsoft Teams."/></div>
+    <section><h3>{copy.notification_chat_integrations}</h3><p>{copy.apps_you_can_connect_bdspro}</p>
+      <div className={styles.cards}><IntegrationCard kind="slack" title={copy.slack_notifications} description={copy.be_informed_about_what_s}/><IntegrationCard kind="teams" title={copy.microsoft_teams_notifications} description={copy.be_informed_about_what_s_2}/></div>
     </section>
-    <section><h3>Settings</h3>
+    <section><h3>{copy.settings}</h3>
       {data?<div className={styles.tableWrap}><table className={styles.table}>
         <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
-        {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{group}</th><th scope="col">{index===0?'Email':''}</th><th scope="col">{index===0?'In app':''}</th></tr>
-          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{item.label}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={item.label+' — '+(channel==='email'?'Email':'In app')} checked={item[channel]} disabled={busy} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
-      </table></div>:<p role="status">{loading?'Loading preferences…':'Could not load preferences.'} <Button variant="link" disabled={busy} onClick={()=>perform(load)}>Refresh</Button></p>}
-      {data&&!data.deliveryAvailable&&<p className={styles.note}>Preferences are saved to your account. Email and in-app event delivery are not available yet. Required security and verification emails are not affected.</p>}
+        {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{group}</th><th scope="col">{index===0?'Email':''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
+          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{item.label}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={item.label+' — '+(channel==='email'?'Email':copy.in_app)} checked={item[channel]} disabled={busy} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
+      </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences} <Button variant="link" disabled={busy} onClick={()=>perform(load)}>{copy.refresh}</Button></p>}
+      {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
     </section>
   </div>;
 }
