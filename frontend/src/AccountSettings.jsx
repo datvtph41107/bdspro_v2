@@ -18,7 +18,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       if(active)setTeams(data.workspaces.filter(w=>w.kind==='team'));
     }).catch(err=>{if(active){setLoadError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});
     auth.mfaStatus(sessionId).then(data=>{
-      if(typeof data?.enabled!=='boolean')throw new Error('unexpected_response');
+      if(typeof data?.enabled!=='boolean'||typeof data.passwordConfigured!=='boolean'||(data.enrollmentAvailable!==undefined&&typeof data.enrollmentAvailable!=='boolean'))throw new Error('unexpected_response');
       if(active)setSecurity(data);
     }).catch(err=>{if(active){setSecurityError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});
     return()=>{active=false};
@@ -36,10 +36,17 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       <div><h3>Password</h3><p>{user.hasPassword?'Change your password.':'Set a password to sign in with your email or username.'}</p></div>
       <button type="button" disabled={busy} onClick={changePassword}>{user.hasPassword?'Change Password':'Set Password'}</button>
     </section>
-    {(security?.enabled||security?.enrollmentAvailable||securityError)&&<section className="account-setting-row">
-      <div><h3>Two-factor authentication</h3><p>{securityError?'Review your account security settings.':security.enabled?'Two-factor authentication is enabled.':'Add an extra layer of security to your account.'}</p></div>
-      <button type="button" disabled={busy} onClick={securitySettings}>{security?.enabled||securityError?'Manage 2FA':'Enable 2FA'}</button>
-    </section>}
+    <section className="account-setting-row">
+      <div><h3>Two-factor authentication</h3>
+        <p role="status">{securityError?'Could not load two-factor authentication status.'
+          :security===null?'Checking two-factor authentication status…'
+          :security.enabled?'Two-factor authentication is enabled.'
+          :security.passwordConfigured===false?'Set a BDSPro password before enabling two-factor authentication.'
+          :security.enrollmentAvailable===true?'Add an extra layer of security to your account.'
+          :'Two-factor authentication is not enabled. Authenticator setup is currently unavailable.'}</p>
+      </div>
+      <button type="button" disabled={busy} onClick={securitySettings}>{security?.enabled?'Manage 2FA':security?.enrollmentAvailable===true&&security?.passwordConfigured===true?'Enable 2FA':'View 2FA Settings'}</button>
+    </section>
     <section className="account-setting-row">
       <div><h3>Export your data</h3><p>Download your BDSPro account information and review recent security activity.</p></div>
       <button type="button" disabled={busy} onClick={exportData}>Export Data</button>
