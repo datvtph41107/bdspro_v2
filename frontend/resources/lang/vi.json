@@ -189,6 +189,7 @@
       "with_this_address": " bằng địa chỉ này."
     },
     "ContinueAccount": {
+      "emptyAccounts": "Trình duyệt này chưa ghi nhớ tài khoản nào. Hãy đăng nhập để tiếp tục.",
       "continue_session": "Tiếp tục phiên #",
       "verified_on_selection": " — xác minh khi chọn",
       "remove": "Xóa",
@@ -309,6 +310,7 @@
       "chi_dung_moi_truong_local": "Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên."
     },
     "WorkspaceLayout": {
+      "accountMenu": "Menu tài khoản",
       "account_home": "Trang tài khoản",
       "search_settings": "Tìm kiếm cài đặt",
       "search": "⌕  Tìm kiếm",

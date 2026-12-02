@@ -189,6 +189,7 @@
       "with_this_address": " with this address."
     },
     "ContinueAccount": {
+      "emptyAccounts": "No accounts remembered in this browser. Sign in to continue.",
       "continue_session": "Continue session #",
       "verified_on_selection": " — verified on selection",
       "remove": "Remove",
@@ -329,6 +330,7 @@
       "chi_dung_moi_truong_local": "Local development only. Do not enter production passwords or share session tokens."
     },
     "WorkspaceLayout": {
+      "accountMenu": "Account menu",
       "account_home": "Account home",
       "search_settings": "Search settings",
       "search": "⌕  Search",

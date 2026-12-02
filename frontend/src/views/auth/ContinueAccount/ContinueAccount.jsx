@@ -13,7 +13,8 @@ export default function ContinueAccount({ available, remembered, busy, select, s
   }
 
   return <div className={styles.accounts}>
-    {Array.from(groups, ([email, records]) => <section className={styles.group} key={email}>
+    {!available.length && !remembered.length && <p role="status">{copy.emptyAccounts}</p>}
+    {Array.from(groups, ([email, records]) => <section className={styles.group} role="group" aria-label={email} key={email}>
       <p className={styles.email}>{email}</p>
       {records.map(record => {
         const name = record.user.displayName || email;
@@ -27,7 +28,7 @@ export default function ContinueAccount({ available, remembered, busy, select, s
         </div>;
       })}
     </section>)}
-    {remembered.filter(account => !groups.has(account.email)).map(account => <section className={styles.group} key={account.email}>
+    {remembered.filter(account => !groups.has(account.email)).map(account => <section className={styles.group} role="group" aria-label={account.email} key={account.email}>
       <p className={styles.email}>{account.email}</p>
       <div className={styles.rememberedRow}>
         <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => signIn(account.email)}>

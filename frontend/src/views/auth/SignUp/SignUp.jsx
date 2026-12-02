@@ -8,11 +8,12 @@ import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 
 export default function SignUp({busy, fieldError, email, onEmailChange, username, onUsernameChange, password, onPasswordChange, staySignedIn, onStaySignedInChange, submit, signIn, google}) {
   const resources=useResources(),common=resources.common,copy=resources.auth.SignUp;
-  return <form onSubmit={submit} className="stack">
-    <AccountEmailField label={copy.work_email} email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>
-    <label>{copy.username}<Input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={onUsernameChange}/><small>{copy.usernameHint}</small></label>
-    <NewPasswordField label={common.password} name="signup-password" value={password} onChange={onPasswordChange} busy={busy} reveal/>
-    <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
+  const usernameError=['invalid_username','username_already_exists'].includes(fieldError) ? resources.errors[fieldError] : '';
+  return <form onSubmit={submit} className="stack" aria-busy={busy}>
+    <AccountEmailField label={copy.work_email} email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn} busy={busy}/>
+    <div className={styles.usernameField}><label htmlFor="signup-username">{copy.username}</label><Input id="signup-username" name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={onUsernameChange} disabled={busy} aria-invalid={Boolean(usernameError)} aria-describedby={usernameError?'signup-username-hint signup-username-error':'signup-username-hint'}/><small id="signup-username-hint">{copy.usernameHint}</small>{usernameError&&<span className={styles.error} id="signup-username-error" role="alert">{usernameError}</span>}</div>
+    <NewPasswordField label={common.password} name="password" value={password} onChange={onPasswordChange} busy={busy} reveal/>
+    <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
     <Button disabled={busy} type="submit">{busy?common.busy:copy.create_free_account}</Button>
     <GoogleSignInButton busy={busy} onClick={google}>{copy.sign_up_with_google}</GoogleSignInButton>

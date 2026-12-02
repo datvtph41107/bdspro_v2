@@ -132,7 +132,8 @@ export default function App({ runtime }) {
       // A late error from a different account must not mutate this account's UI.
       if ((requestSelection || selectedRef.current) && !sameRecord(selectedRef.current, requestSelection)) return;
       if (err.retryAfter) cooldown(err.retryAfter);
-      if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
+      const code = err.code || err.message;
+      if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists'].includes(code)) { setFieldError(code); return; }
       setFailure(errorMessage(err.code||err.message,err.status));
     },
   });
@@ -442,7 +443,7 @@ export default function App({ runtime }) {
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit}
               signIn={()=>navigate('login')} signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={openAccountChooser} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'register' ? (
-            <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} username={username} onUsernameChange={e=>setUsername(e.target.value)}
+            <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} username={username} onUsernameChange={e=>{setUsername(e.target.value);if(fieldError!=='email_already_exists')setFieldError('')}}
               password={password} onPasswordChange={e=>setPassword(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
