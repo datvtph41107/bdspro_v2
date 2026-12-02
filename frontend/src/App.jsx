@@ -78,7 +78,6 @@ export default function App({ runtime }) {
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const [confirmPassword, setConfirmPassword] = useState('');
   const [signOutOthers, setSignOutOthers] = useState(true);
-  const [showPassword, setShowPassword] = useState(false);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
   const [mfaFactor, setMFAFactor] = useState('totp');
@@ -433,7 +432,7 @@ export default function App({ runtime }) {
               signIn={()=>navigate('login')} signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={openAccountChooser} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'register' ? (
             <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} username={username} onUsernameChange={e=>setUsername(e.target.value)}
-              password={password} onPasswordChange={e=>setPassword(e.target.value)} showPassword={showPassword} togglePassword={()=>setShowPassword(value=>!value)}
+              password={password} onPasswordChange={e=>setPassword(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
             <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
