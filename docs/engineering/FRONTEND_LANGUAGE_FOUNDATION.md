@@ -1,3 +1,5 @@
+> Regional settings, live system mode and localized backend mail are now described in [REGIONAL_APPEARANCE_MAIL.md](REGIONAL_APPEARANCE_MAIL.md). The following describes the preceding i18n checkpoint.
+
 # Frontend language foundation
 
 ## Scope and decision

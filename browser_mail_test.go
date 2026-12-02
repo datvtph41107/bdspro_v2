@@ -96,10 +96,10 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 	subject,err:=new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
 	if err!=nil { return false }
 	switch subject {
-	case "BDSPro - Verify your new email", "BDSPro - Confirm your current email", "BDSPro - Verify your account":
+	case "BDSPro - Verify your new email", "BDSPro - Confirm your current email", "BDSPro - Verify your account", "BDSPro - Xác minh email mới", "BDSPro - Xác nhận email hiện tại", "BDSPro - Xác minh tài khoản":
 		path:="/auth/email/change/verify"
-		if subject=="BDSPro - Confirm your current email" { path="/auth/email/change/authorize" }
-		if subject=="BDSPro - Verify your account" { path="/auth/register/verify" }
+		if subject=="BDSPro - Confirm your current email" || subject=="BDSPro - Xác nhận email hiện tại" { path="/auth/email/change/authorize" }
+		if subject=="BDSPro - Verify your account" || subject=="BDSPro - Xác minh tài khoản" { path="/auth/register/verify" }
 		kind,params,err:=mime.ParseMediaType(msg.Header.Get("Content-Type"))
 		if err!=nil || kind!="multipart/alternative" { return false }
 		reader:=multipart.NewReader(msg.Body,params["boundary"])
@@ -138,7 +138,7 @@ func (b *browserMailbox) capture(recipient string, data []byte) bool {
 			return true
 		}
 		return false
-	case "BDSPro security alert: email updated":
+	case "BDSPro security alert: email updated", "Cảnh báo BDSPro: Đã đổi email":
 		b.mu.Lock()
 		b.alerts[recipient]++
 		b.mu.Unlock()

@@ -51,7 +51,7 @@ export function initializeLanguage(){
   return initialization??=(async()=>{
     const locale=readLocale()||'system';
     try{await changeLanguage(locale,{persist:false})}
-    catch{publish(cache.get(defaultLocale),locale)}
+    catch{publish(cache.get(defaultLocale),'en')}
     globalThis.addEventListener?.('languagechange',()=>{if(preference==='system')void changeLanguage('system',{persist:false}).catch(()=>{})});
     globalThis.addEventListener?.('storage',event=>{if(event.key==='bdspro.language'||event.key===null)void changeLanguage(readLocale()||'system',{persist:false}).catch(()=>{})});
     return current;
