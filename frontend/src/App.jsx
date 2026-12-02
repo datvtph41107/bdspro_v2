@@ -18,39 +18,27 @@ import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import { localMailbox } from './config/runtime.js';
 import { errors, sessionReasons } from './config/messages.js';
+import { protectedPages } from './routes/history.js';
+import { usePage } from './routes/usePage.js';
 import { pageTitles, simplePages, canRenderWorkspace, isActivityPage } from './routes/pages.js';
-import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback, saveOAuthAttempt } from './core/security/auth-links.js';
+import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings.jsx';
 import SignIn from './views/auth/SignIn.jsx';
 import SignUp from './views/auth/SignUp.jsx';
 import AccountEmailField from './views/auth/components/AccountEmailField.jsx';
-import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './core/session/session-store.js';
+import { records, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
-// Consume callback URLs before rendering or restoring a selected session.
-const initialResetLink = readResetLink();
-
-const initialRegistrationLink = readRegistrationLink();
-
-const initialEmailChangeLink = readEmailChangeLink();
-const initialEmailChangeAuthorization = readEmailChangeAuthorization();
-
-const legacyDiscarded = discardLegacy();
-
-const initialCallback = readCallback();
-// A recovery link is independent of the account selected in this tab.
-// Keep other credentials in the registry; do not sign them out.
-if (initialResetLink || initialRegistrationLink || initialEmailChangeLink || initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
-const initialRecord = selectedRecord();
-
-export default function App() {
-  const [page, setPage] = useState(initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : rememberedAccounts().length || records().length ? 'continue' : 'login');
+export default function App({ runtime }) {
+  const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
+    legacyDiscarded, initialCallback, initialRecord, requestedPage, sessionRuntime } = runtime;
+  const initialPage = initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : requestedPage && !protectedPages.includes(requestedPage) ? requestedPage : rememberedAccounts().length || records().length ? 'continue' : 'login';
+  const { page, pageRef, setPage, onBack } = usePage(initialPage);
+  const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
   const session = selection?.id || '';
-  const pageRef = useRef(page);
-  pageRef.current = page;
   const [available, setAvailable] = useState(records);
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
@@ -59,7 +47,6 @@ export default function App() {
   const [expired, setExpired] = useState(null);
   const [connection, setConnection] = useState('online');
   const inFlight = useRef(false);
-  const lastActivity = useRef(0);
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
@@ -144,17 +131,12 @@ export default function App() {
     setMFAStatus(null);
     setStepUp(null);
     setConnection('online');
-    lastActivity.current = 0;
     setPage(nextPage);
     refreshRegistry();
   }
 
   function forgetInvalid(record, reason) {
-    removeRecord(record);
-    if(reason==='account_deleted') {removeRememberedAccounts(a=>a.id===record.user.id);refreshRegistry();return;}
-    if (!records().some(item => item.user.id === record.user.id)) {
-      rememberAccount(record.user, ['logout','logout_all'].includes(reason) ? 'signed_out' : 'expired');
-    }
+    sessionRuntime.forget(record, reason);
     refreshRegistry();
   }
 
@@ -172,30 +154,18 @@ export default function App() {
   }
 
   async function checkSelected(record, confirmedUnauthorized = false) {
-    try {
-      const result = await sessionService.session(record.id);
-      if (!matchesSession(record, result.session)) { expire(record); return null; }
+    const result = await sessionRuntime.inspect(record);
+    if (result.kind === 'valid') {
       if (sameRecord(selectedRef.current, record)) setConnection('online');
-      return result;
-    } catch (err) {
-      if (isSessionInvalid(err)) {
-        expire(record, err.body?.reason);
-      } else if (confirmedUnauthorized) {
-        expire(record);
-      } else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
-      return null;
+      return result.result;
     }
+    if (result.kind === 'invalid' || confirmedUnauthorized) expire(record, result.reason);
+    else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+    return null;
   }
 
   async function verifyCandidates() {
-    const candidates = records();
-    await Promise.all(candidates.map(async record => {
-      if (sameRecord(selectedRef.current, record)) return;
-      try { const result = await sessionService.session(record.id); if (!matchesSession(record, result.session)) forgetInvalid(record); }
-      catch (err) {
-        if (isSessionInvalid(err)) forgetInvalid(record, err.body?.reason);
-      }
-    }));
+    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: forgetInvalid });
     refreshRegistry();
   }
 
@@ -210,7 +180,11 @@ export default function App() {
         const data = await accountService.profile(record.id);
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (!applyProfile(record, data)) return;
-        if (pageRef.current === 'loading') setPage(data.onboardingCompleted ? 'account' : 'onboarding');
+        if (pageRef.current === 'loading') {
+          const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
+          restorePage.current = 'account';
+          setPage(next, true);
+        }
         setConnection('online');
       } catch (err) {
         if (!active || !sameRecord(selectedRef.current, record)) return;
@@ -225,65 +199,26 @@ export default function App() {
     return () => { active = false; };
   }, [selection]);
 
-  // Poll only the selected session. Revalidate on focus or an invalidation hint.
-  // Hidden tabs catch up when visible again. Do not treat polling as activity.
-  useEffect(() => {
-    let stopped = false;
-    let checking = false;
-    let pending = false;
-    async function check(includeCandidates = false) {
-      if (stopped || document.visibilityState === 'hidden') return;
-      if (checking) { pending = pending || includeCandidates; return; }
-      checking = true;
-      try {
-        const record = selectedRef.current;
-        if (record) await checkSelected(record);
-        if (pageRef.current === 'continue') await verifyCandidates();
-      } finally {
-        checking = false;
-        if (pending && !stopped) { pending = false; void check(true); }
-      }
-    }
-    const recheck = () => { refreshRegistry(); void check(true); };
-    const timer = setInterval(() => { void check(); }, 60000);
-    window.addEventListener('focus', recheck);
-    document.addEventListener('visibilitychange', recheck);
-    const unsubscribe = subscribeSessionChanges(recheck);
-    void check(true);
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-      window.removeEventListener('focus', recheck);
-      document.removeEventListener('visibilitychange', recheck);
-      unsubscribe();
-    };
-  }, []);
+  useEffect(() => sessionRuntime.monitor({
+    current: () => selectedRef.current,
+    checkSelected,
+    checkCandidates: verifyCandidates,
+    shouldCheckCandidates: () => pageRef.current === 'continue',
+    onRegistryChange: refreshRegistry,
+  }), []);
 
   useEffect(() => {
     if (page === 'continue') void verifyCandidates();
   }, [page]);
 
-  // Only trusted user input on a visible authenticated page counts as activity.
-  useEffect(() => {
-    function activity(event) {
-      const record = selectedRef.current;
-      if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !isActivityPage(pageRef.current)) return;
-      const now = Date.now();
-      if (now - lastActivity.current < 60000) return;
-      lastActivity.current = now;
-      sessionService.activity(record.id).catch(err => {
-        if (isSessionInvalid(err)) void checkSelected(record, true);
-        else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
-      });
-    }
-    window.addEventListener('pointerdown', activity);
-    window.addEventListener('keydown', activity);
-    return () => {
-      window.removeEventListener('pointerdown', activity);
-      window.removeEventListener('keydown', activity);
-    };
-  }, []);
+  useEffect(() => sessionRuntime.trackActivity({
+    current: () => selectedRef.current,
+    enabled: () => isActivityPage(pageRef.current),
+    onError: (record, error) => {
+      if (isSessionInvalid(error)) void checkSelected(record, true);
+      else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+    },
+  }), []);
 
   useEffect(() => {
     if (!initialResetLink) return;
@@ -331,21 +266,9 @@ export default function App() {
   }, [page, busy, mfaLogin, now]);
 
   async function acceptSession(data) {
-    if (data.transport !== 'cookie' || !data.session || !data.user) throw new Error('cookie_transport_unavailable');
-    const record = { id: data.session.id, createdAt: data.session.createdAt, mode: data.session.mode,
-      user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName } };
-    // Keep a non-secret candidate if a response is committed but verification
-    // is temporarily unavailable. Never treat a stored entry as authorization.
-    saveRecord(record);
-    try {
-      const status = await sessionService.session(record.id);
-      if (!matchesSession(record, status.session)) throw new Error('session_identity_mismatch');
-    } catch (err) {
-      if (err.status === 401 || err.message === 'session_identity_mismatch') removeRecord(record);
-      choose(null, 'continue');
-      throw err;
-    }
-    rememberAccount(record.user, 'active');
+    let record;
+    try { record = await sessionRuntime.accept(data); }
+    catch (err) { choose(null, 'continue'); throw err; }
     clearProof();
     setStaySignedIn(false);
     setExpired(null);
@@ -389,6 +312,12 @@ export default function App() {
   useEffect(() => {
     if (page === 'mfa-settings' && selection) void perform(loadMFAStatus);
   }, [page, selection]);
+
+  useEffect(() => {
+    if (!selection || !user) return;
+    if (page === 'sessions') { setActiveSessions(null); void perform(loadSessions); }
+    if (page === 'sign-in-methods') { setMethods(null); void perform(loadMethods); }
+  }, [page, selection?.id, user?.id]);
 
   const sensitivePage = ['change-email','change-password','google-link','unlink-google','delete-account'].includes(page);
   const stepUpReady = sensitivePage && stepUp?.page === page && stepUp?.sessionId === selection?.id;
@@ -842,10 +771,24 @@ export default function App() {
     if(next==='profile'){
       setDisplayName(user?.displayName||'');setUsername(user?.username||'');
     }
-    if(next==='sessions'){setActiveSessions(null);navigate(next);void perform(loadSessions);return;}
-    if(next==='sign-in-methods'){setMethods(null);navigate(next);void perform(loadMethods);return;}
     navigate(next);
   }
+  // Back/forward is an ordinary navigation. Never restore a transient proof.
+  onBack.current = next => {
+    if (inFlight.current || expired) { setPage(pageRef.current, true); return; }
+    if (next && protectedPages.includes(next)) {
+      if (!selectedRef.current || !user) { setPage('login', true); return; }
+      if (pageRef.current !== next) navigateWorkspace(next);
+      return;
+    }
+    if (next) {
+      if (selectedRef.current && next !== 'forgot') choose(null, next);
+      navigate(next);
+    } else {
+      if (selectedRef.current && user) navigateWorkspace('account');
+      else navigate('login');
+    }
+  };
   const pageContent = (
         <div className={signedInWorkspace ? 'workspace-page' : simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : 'auth-card'}>
           {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}

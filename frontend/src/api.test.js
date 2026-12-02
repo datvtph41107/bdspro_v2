@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { request as api } from './core/http/request.js';
+import { request } from './core/http/request.js';
+import { api } from './core/http/api.js';
 import { authService } from './services/authService.js';
 import { sessionService } from './services/sessionService.js';
 import { mfaService } from './services/mfaService.js';
@@ -9,7 +10,7 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
   const calls=[];
   globalThis.fetch=async (path,options)=>{
     calls.push({path,...options});
-    return {ok:true,json:async()=>({status:'ok'})};
+    return {ok:true,headers:new Headers(),json:async()=>({status:'ok'})};
   };
   try {
     await authService.login({email:'a@example.invalid',password:'fixture'});
@@ -35,8 +36,8 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
     }
     assert.equal(calls[6].headers['X-BDSPro-Session'],undefined);
     assert.equal(calls[6].headers['X-BDSPro-Transport'],undefined);
-    await assert.rejects(()=>api('/api/v1/me',{sessionId:'secret-bearer'}),/invalid_session_id/);
-    await assert.rejects(()=>api('/api/v1/me',{sessionId:'42',cookieLogin:true}),/invalid_session_id/);
+    assert.throws(()=>api.session('secret-bearer'),/invalid_session_id/);
+    await assert.rejects(()=>api.issuance.post('/me',{}),/invalid_session_transport/);
     assert.equal(calls.length,7);
   } finally { globalThis.fetch=original; }
 });
@@ -53,7 +54,7 @@ test('MFA completion uses cookie issuance without a selected session or bearer',
     assert.equal(options.credentials, 'same-origin');
     assert.equal(options.cache, 'no-store');
     assert.deepEqual(JSON.parse(options.body), body);
-    return { ok: true, json: async () => ({ transport: 'cookie', session: {}, user: {} }) };
+    return { ok: true, headers: new Headers(), json: async () => ({ transport: 'cookie', session: {}, user: {} }) };
   };
   try { await mfaService.completeMFA(body); } finally { globalThis.fetch = original; }
 });
@@ -68,7 +69,7 @@ test('MFA status reads only the selected authenticated session', async () => {
     assert.equal(options.headers.Authorization, undefined);
     assert.equal(options.body, undefined);
     assert.equal(options.cache, 'no-store');
-    return { ok: true, json: async () => ({ enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 }) };
+    return { ok: true, headers: new Headers(), json: async () => ({ enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 }) };
   };
   try {
     assert.deepEqual(await mfaService.mfaStatus('42'), { enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 });
@@ -80,7 +81,7 @@ test('enrollment mutations use only the selected authenticated session', async (
   const calls = [];
   globalThis.fetch = async (path, options) => {
     calls.push({path, options});
-    return {ok:true,json:async()=>({status:'fixture'})};
+    return {ok:true,headers:new Headers(),json:async()=>({status:'fixture'})};
   };
   try {
     const body = {generation:'fixture',code:'123456'};
@@ -102,7 +103,7 @@ test('MFA management mutations use authenticated session transport', async () =>
   const calls = [];
   globalThis.fetch = async (path, options) => {
     calls.push({path, options});
-    return {ok:true,json:async()=>({status:'fixture'})};
+    return {ok:true,headers:new Headers(),json:async()=>({status:'fixture'})};
   };
   try {
     const body = {currentPassword:'fixture',factor:'recovery',code:'fixture'};
@@ -126,7 +127,7 @@ test('HTTP transport rejects non-API and cross-origin paths before fetch', async
   globalThis.fetch = async () => { sent++; throw new Error('unexpected fetch'); };
   try {
     for (const path of ['https://example.invalid/api/v1/me','//example.invalid/api/v1/me','//bdspro.invalid/api/v1/me','/api/v1/../../outside','/auth/google/callback','/api/v1/me#proof','/api/v1/\\\\example.invalid']) {
-      await assert.rejects(() => api(path,{sessionId:'42'}), /invalid_api_path/);
+      await assert.rejects(() => request(path), /invalid_api_path/);
     }
     assert.equal(sent,0);
   } finally { globalThis.fetch = original; }
