@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from './components/ui/index.jsx';
-import { request as api } from './core/http/request.js';
+import { api } from './core/http/api.js';
+import { isSessionInvalid } from './core/http/error.js';
 import { sessionService } from './services/sessionService.js';
 import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
@@ -96,7 +97,7 @@ export default function App() {
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
-    api('/ready').then(() => setHealth('ready')).catch(() => setHealth('unavailable'));
+    api.ready().then(() => setHealth('ready')).catch(() => setHealth('unavailable'));
     return () => clearInterval(timer);
   }, []);
 
@@ -177,7 +178,7 @@ export default function App() {
       if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result;
     } catch (err) {
-      if (err.status === 401 && err.message === 'invalid_session') {
+      if (isSessionInvalid(err)) {
         expire(record, err.body?.reason);
       } else if (confirmedUnauthorized) {
         expire(record);
@@ -192,7 +193,7 @@ export default function App() {
       if (sameRecord(selectedRef.current, record)) return;
       try { const result = await sessionService.session(record.id); if (!matchesSession(record, result.session)) forgetInvalid(record); }
       catch (err) {
-        if (err.status === 401 && err.message === 'invalid_session') forgetInvalid(record, err.body?.reason);
+        if (isSessionInvalid(err)) forgetInvalid(record, err.body?.reason);
       }
     }));
     refreshRegistry();
@@ -213,7 +214,7 @@ export default function App() {
         setConnection('online');
       } catch (err) {
         if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (err.status === 401 && err.message === 'invalid_session') {
+        if (isSessionInvalid(err)) {
           const status = await checkSelected(record, true);
           if (status && sameRecord(selectedRef.current, record)) setFailure('Could not load profile. Retry.');
         }
@@ -272,7 +273,7 @@ export default function App() {
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
       sessionService.activity(record.id).catch(err => {
-        if (err.status === 401 && err.message === 'invalid_session') void checkSelected(record, true);
+        if (isSessionInvalid(err)) void checkSelected(record, true);
         else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
       });
     }
@@ -361,7 +362,7 @@ export default function App() {
       setExpired(null);
       choose(record);
     } catch (err) {
-      if (err.status === 401 && err.message === 'invalid_session') {
+      if (isSessionInvalid(err)) {
         forgetInvalid(record, err.body?.reason);
         setEmail(record.user.email);
         navigate('login');
@@ -511,7 +512,7 @@ export default function App() {
     try { await fn(); }
     catch (err) {
       if (err.retryAfter) cooldown(err.retryAfter);
-      if (err.status === 401 && err.message === 'invalid_session' && requestSelection) {
+      if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
         if (status && sameRecord(selectedRef.current, requestSelection)) setFailure('The request could not be authenticated. Please retry.');
         return;

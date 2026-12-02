@@ -1,11 +1,11 @@
-import { request } from '../core/http/request.js';
+import { api } from '../core/http/api.js';
 
 
 export const workspaceService = {
-  workspaces: sessionId => request('/api/v1/me/workspaces', { sessionId }),
-  createWorkspace: (body,sessionId) => request('/api/v1/me/workspaces',{method:'POST',body,sessionId}),
-  workspace: (id,sessionId) => request('/api/v1/me/workspaces/'+encodeURIComponent(id),{sessionId}),
-  enterWorkspace: (id,sessionId) => request('/api/v1/me/workspaces/'+encodeURIComponent(id)+'/access',{method:'POST',sessionId}),
-  changeWorkspace: (id,body,sessionId) => request('/api/v1/me/workspaces/'+encodeURIComponent(id),{method:'POST',body,sessionId}),
-  respondInvitation: (id,body,sessionId) => request('/api/v1/me/workspace-invitations/'+encodeURIComponent(id),{method:'POST',body,sessionId}),
+  workspaces: sessionId => api.session(sessionId).get('/me/workspaces'),
+  createWorkspace: (body,sessionId) => api.session(sessionId).post('/me/workspaces', body),
+  workspace: (id,sessionId) => api.session(sessionId).get('/me/workspaces/'+encodeURIComponent(id)),
+  enterWorkspace: (id,sessionId) => api.session(sessionId).post('/me/workspaces/'+encodeURIComponent(id)+'/access'),
+  changeWorkspace: (id,body,sessionId) => api.session(sessionId).post('/me/workspaces/'+encodeURIComponent(id), body),
+  respondInvitation: (id,body,sessionId) => api.session(sessionId).post('/me/workspace-invitations/'+encodeURIComponent(id), body),
 };

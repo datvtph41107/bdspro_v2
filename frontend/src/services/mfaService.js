@@ -1,13 +1,12 @@
-import { request } from '../core/http/request.js';
+import { api } from '../core/http/api.js';
 
-const loginPost = (path, body) => request('/api/v1/auth' + path, { method: 'POST', body, cookieLogin: true });
 
 export const mfaService = {
-  completeMFA: body => loginPost('/mfa/complete', body),
-  mfaStatus: sessionId => request('/api/v1/me/mfa', { sessionId }),
-  startMFAEnrollment: (body, sessionId) => request('/api/v1/me/mfa/enroll/start', { method: 'POST', body, sessionId }),
-  confirmMFAEnrollment: (body, sessionId) => request('/api/v1/me/mfa/enroll/confirm', { method: 'POST', body, sessionId }),
-  cancelMFAEnrollment: (body, sessionId) => request('/api/v1/me/mfa/enroll/cancel', { method: 'POST', body, sessionId }),
-  regenerateRecoveryCodes: (body, sessionId) => request('/api/v1/me/mfa/recovery/regenerate', { method: 'POST', body, sessionId }),
-  disableMFA: (body, sessionId) => request('/api/v1/me/mfa/disable', { method: 'POST', body, sessionId }),
+  completeMFA: body => api.issuance.post('/auth/mfa/complete', body),
+  mfaStatus: sessionId => api.session(sessionId).get('/me/mfa'),
+  startMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/start', body),
+  confirmMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/confirm', body),
+  cancelMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/cancel', body),
+  regenerateRecoveryCodes: (body, sessionId) => api.session(sessionId).post('/me/mfa/recovery/regenerate', body),
+  disableMFA: (body, sessionId) => api.session(sessionId).post('/me/mfa/disable', body),
 };

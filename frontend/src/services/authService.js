@@ -1,19 +1,18 @@
-import { request } from '../core/http/request.js';
-
-const post = (path, body, sessionId) => request('/api/v1/auth' + path, { method: 'POST', body, sessionId });
-const loginPost = (path, body) => request('/api/v1/auth' + path, { method: 'POST', body, cookieLogin: true });
+import { api } from '../core/http/api.js';
 
 export const authService = {
-  register: body => post('/register', body),
-  resendRegistration: body => post('/register/resend', body),
-  verifyRegistration: body => post('/register/verify', body),
-  verifyRegistrationLink: body => post('/register/verify/link', body),
-  registrationStatus: body => post('/register/status', body),
-  login: body => loginPost('/login', body),
-  reset: body => post('/password/reset', body),
-  reauthenticate: (body, sessionId) => post('/reauth', body, sessionId),
-  forgotLink: body => post('/password/forgot', body),
-  validateResetLink: body => post('/password/reset/link/validate', body),
-  googleStart: (intent, sessionId, staySignedIn = false) => post('/google/start', { intent, staySignedIn }, sessionId),
-  googleComplete: (body, sessionId) => sessionId ? post('/google/complete', body, sessionId) : loginPost('/google/complete', body),
+  register: body => api.public.post('/auth/register', body),
+  resendRegistration: body => api.public.post('/auth/register/resend', body),
+  verifyRegistration: body => api.public.post('/auth/register/verify', body),
+  verifyRegistrationLink: body => api.public.post('/auth/register/verify/link', body),
+  registrationStatus: body => api.public.post('/auth/register/status', body),
+  login: body => api.issuance.post('/auth/login', body),
+  reset: body => api.public.post('/auth/password/reset', body),
+  reauthenticate: (body, sessionId) => api.session(sessionId).post('/auth/reauth', body),
+  forgotLink: body => api.public.post('/auth/password/forgot', body),
+  validateResetLink: body => api.public.post('/auth/password/reset/link/validate', body),
+  googleStart: (intent, sessionId, staySignedIn = false) =>
+    (intent === 'link' ? api.session(sessionId) : api.public).post('/auth/google/start', { intent, staySignedIn }),
+  googleComplete: (body, sessionId) =>
+    (sessionId ? api.session(sessionId) : api.issuance).post('/auth/google/complete', body),
 };

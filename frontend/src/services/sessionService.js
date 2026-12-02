@@ -1,13 +1,12 @@
-import { request } from '../core/http/request.js';
+import { api } from '../core/http/api.js';
 
-const post = (path, body, sessionId) => request('/api/v1/auth' + path, { method: 'POST', body, sessionId });
 
 export const sessionService = {
-  logout: sessionId => post('/logout', undefined, sessionId),
-  session: sessionId => request('/api/v1/auth' + '/session', { sessionId }),
-  activity: sessionId => post('/session/activity', undefined, sessionId),
-  sessions: sessionId => request('/api/v1/me/sessions', { sessionId }),
-  revokeSession: (id, sessionId) => request('/api/v1/me/sessions/' + encodeURIComponent(id), { method: 'DELETE', sessionId }),
-  revokeOthers: sessionId => request('/api/v1/me/sessions/revoke-others', { method: 'POST', sessionId }),
-  revokeAll: sessionId => request('/api/v1/me/sessions/revoke-all', { method: 'POST', sessionId }),
+  logout: sessionId => api.session(sessionId).post('/auth/logout'),
+  session: sessionId => api.session(sessionId).get('/auth/session'),
+  activity: sessionId => api.session(sessionId).post('/auth/session/activity'),
+  sessions: sessionId => api.session(sessionId).get('/me/sessions'),
+  revokeSession: (id, sessionId) => api.session(sessionId).delete('/me/sessions/' + encodeURIComponent(id)),
+  revokeOthers: sessionId => api.session(sessionId).post('/me/sessions/revoke-others'),
+  revokeAll: sessionId => api.session(sessionId).post('/me/sessions/revoke-all'),
 };
