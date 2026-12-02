@@ -1,7 +1,7 @@
 import styles from './ContinueAccount.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
-import { Button } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
 import { sessionKey } from '../../../core/session/session-store.js';
 
 export default function ContinueAccount({ available, busy, select, addAccount }) {

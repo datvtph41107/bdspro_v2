@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
-import App from './App.jsx';
-import PublicProfile from './views/account/PublicProfile/index.js';
+import RuntimeBoundary from './app/RuntimeBoundary.jsx';
 import { bootstrap } from './app/bootstrap.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
+
+const App = lazy(() => import('./App.jsx'));
+const PublicProfile = lazy(() => import('./views/account/PublicProfile/index.js'));
 
 const root = createRoot(document.getElementById('root'));
 
@@ -15,7 +17,7 @@ async function start() {
   const runtime = publicRoute ? null : bootstrap();
   initializePreferences();
   await initializeLanguage();
-  root.render(publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>);
+  root.render(<RuntimeBoundary>{publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>}</RuntimeBoundary>);
 }
 
 void start().catch(() => {

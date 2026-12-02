@@ -1,7 +1,7 @@
 import styles from './GoogleSignInButton.module.css';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
-import { Button } from '../../../../components/ui/index.jsx';
+import { Button } from '../../../../components/ui/Button/index.js';
 
 export default function GoogleSignInButton({busy, onClick, children}) {
   const copy=useResources().auth.GoogleSignInButton;

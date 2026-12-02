@@ -1,7 +1,8 @@
 import { formatCopy } from './core/i18n/format.js';
 import { useResources, message, errorMessage } from './core/i18n/index.js';
-import React, { useEffect, useRef, useState } from 'react';
-import {Button} from './components/ui/index.jsx';
+import React, { lazy, useEffect, useRef, useState } from 'react';
+import RuntimeBoundary from './app/RuntimeBoundary.jsx';
+import { Button } from './components/ui/Button/index.js';
 import { submitRegistration, submitLogin, submitMFA, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
@@ -14,41 +15,44 @@ import { isSessionInvalid } from './core/http/error.js';
 import { sessionService } from './services/sessionService.js';
 import { authService } from './services/authService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
-import ActiveSessions from './views/security/ActiveSessions/index.js';
-import AuthorizedApps from './views/security/AuthorizedApps/index.js';
-import Notifications from './views/account/Notifications/index.js';
-import MFASettings from './views/security/MFASettings/index.js';
-import MFAEnrollment from './views/security/MFAEnrollment/index.js';
-import MFAManagement from './views/security/MFAManagement/index.js';
-import PersonalWorkspace from './views/workspaces/PersonalWorkspace/index.js';
-import TeamRoutes from './views/teams/TeamRoutes/index.js';
 import { pages, canRenderWorkspace } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
-import WorkspaceLayout from './layouts/WorkspaceLayout/index.js';
 import AuthLayout from './layouts/AuthLayout/index.js';
 import PageFrame from './layouts/PageFrame/index.js';
 import ContinueAccount from './views/auth/ContinueAccount/index.js';
-import MFALogin from './views/auth/MFALogin/index.js';
-import SessionExpiredDialog from './views/security/components/SessionExpiredDialog/index.js';
 import { localMailbox } from './config/runtime.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
-import AccountSettings from './views/account/AccountSettings/index.js';
 import SignIn from './views/auth/SignIn/index.js';
-import SignUp from './views/auth/SignUp/index.js';
-import Profile from './views/account/Profile/index.js';
-import ChangePassword from './views/account/ChangePassword/index.js';
-import DeleteAccount from './views/account/DeleteAccount/index.js';
-import ChangeEmail from './views/account/ChangeEmail/index.js';
-import GoogleConnection from './views/security/GoogleConnection/index.js';
-import ForgotPassword from './views/auth/ForgotPassword/index.js';
-import ResetPassword from './views/auth/ResetPassword/index.js';
-import RegistrationCode from './views/auth/RegistrationCode/index.js';
-import StepUpFields from './views/security/components/StepUpFields/index.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
+
+// Feature chunks are requested only when React renders their route.
+// Keep declarations at module scope so navigating does not recreate component types.
+const ActiveSessions = lazy(() => import('./views/security/ActiveSessions/index.js'));
+const AuthorizedApps = lazy(() => import('./views/security/AuthorizedApps/index.js'));
+const Notifications = lazy(() => import('./views/account/Notifications/index.js'));
+const MFASettings = lazy(() => import('./views/security/MFASettings/index.js'));
+const MFAEnrollment = lazy(() => import('./views/security/MFAEnrollment/index.js'));
+const MFAManagement = lazy(() => import('./views/security/MFAManagement/index.js'));
+const PersonalWorkspace = lazy(() => import('./views/workspaces/PersonalWorkspace/index.js'));
+const TeamRoutes = lazy(() => import('./views/teams/TeamRoutes/index.js'));
+const WorkspaceLayout = lazy(() => import('./layouts/WorkspaceLayout/index.js'));
+const MFALogin = lazy(() => import('./views/auth/MFALogin/index.js'));
+const SessionExpiredDialog = lazy(() => import('./views/security/components/SessionExpiredDialog/index.js'));
+const AccountSettings = lazy(() => import('./views/account/AccountSettings/index.js'));
+const SignUp = lazy(() => import('./views/auth/SignUp/index.js'));
+const Profile = lazy(() => import('./views/account/Profile/index.js'));
+const ChangePassword = lazy(() => import('./views/account/ChangePassword/index.js'));
+const DeleteAccount = lazy(() => import('./views/account/DeleteAccount/index.js'));
+const ChangeEmail = lazy(() => import('./views/account/ChangeEmail/index.js'));
+const GoogleConnection = lazy(() => import('./views/security/GoogleConnection/index.js'));
+const ForgotPassword = lazy(() => import('./views/auth/ForgotPassword/index.js'));
+const ResetPassword = lazy(() => import('./views/auth/ResetPassword/index.js'));
+const RegistrationCode = lazy(() => import('./views/auth/RegistrationCode/index.js'));
+const StepUpFields = lazy(() => import('./views/security/components/StepUpFields/index.js'));
 
 export default function App({ runtime }) {
   const resources=useResources(),copy=resources.app.App;
@@ -556,6 +560,7 @@ export default function App({ runtime }) {
   </>:null;
   const pageContent = (
     <PageFrame after={signInLinks} page={displayPage} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
+      <RuntimeBoundary key={JSON.stringify([page,teamId,selectionKey])}>
           {page === 'login' ? (
             <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
@@ -653,6 +658,7 @@ export default function App({ runtime }) {
           ) : (
             <div className="stack"><Button type="button" variant="secondary" disabled={busy} onClick={backToAccount}>{copy.return_to_bdspro}</Button></div>
           )}
+      </RuntimeBoundary>
     </PageFrame>
   );
   return (

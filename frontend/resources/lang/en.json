@@ -184,6 +184,12 @@
       "confirmRevokeSession": "Revoke this session?",
       "retrySessionCheck": "Retry session check",
       "checkingSessions": "Checking available sessions…"
+    },
+    "RuntimeBoundary": {
+      "loading": "Loading page…",
+      "failed": "This page could not be loaded.",
+      "reload": "Reload page",
+      "hint": "Reload to get the current application version. Unsaved changes may be lost. If you opened a one-time link, reopen it or request a new link."
     }
   },
   "auth": {

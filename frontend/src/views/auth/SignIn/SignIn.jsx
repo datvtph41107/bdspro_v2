@@ -1,7 +1,8 @@
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { Button, Input } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
 import AccountEmailField from '../components/AccountEmailField/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 

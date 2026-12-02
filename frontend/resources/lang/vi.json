@@ -184,6 +184,12 @@
       "confirmRevokeSession": "Thu hồi phiên này?",
       "retrySessionCheck": "Kiểm tra phiên lại",
       "checkingSessions": "Đang kiểm tra các phiên đăng nhập…"
+    },
+    "RuntimeBoundary": {
+      "loading": "Đang tải trang…",
+      "failed": "Không thể tải trang này.",
+      "reload": "Tải lại trang",
+      "hint": "Tải lại để nhận phiên bản ứng dụng hiện tại. Thay đổi chưa lưu có thể bị mất. Nếu đã mở liên kết dùng một lần, hãy mở lại hoặc yêu cầu liên kết mới."
     }
   },
   "auth": {

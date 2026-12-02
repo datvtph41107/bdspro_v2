@@ -1,13 +1,15 @@
 import { useResources } from '../../../core/i18n/index.js';
-import React, {useEffect,useState} from 'react';
+import React, {lazy,useEffect,useState} from 'react';
+import RuntimeBoundary from '../../../app/RuntimeBoundary.jsx';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 import { Button, Input, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './AccountSettings.module.css';
-import AccountDataDialog from '../AccountDataDialog/index.js';
 import RegionalSettings from '../../../components/preferences/RegionalSettings/index.js';
 import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';
+
+const AccountDataDialog = lazy(() => import('../AccountDataDialog/index.js'));
 
 export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.account.AccountSettings;
@@ -68,6 +70,6 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
         {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setTeamRevision(v=>v+1)}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>
-    {exportOpen&&<AccountDataDialog sessionId={sessionId} userId={user.id} onInvalidSession={onInvalidSession} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}
+    {exportOpen&&<RuntimeBoundary><AccountDataDialog sessionId={sessionId} userId={user.id} onInvalidSession={onInvalidSession} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/></RuntimeBoundary>}
   </div>;
 }

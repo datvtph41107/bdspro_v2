@@ -1,0 +1,4 @@
+.feedback{min-height:96px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
+.feedback p{margin:0;color:var(--text);font-weight:600}
+.feedback small{max-width:360px}
+:global(#root)>.feedback{min-height:100dvh}
