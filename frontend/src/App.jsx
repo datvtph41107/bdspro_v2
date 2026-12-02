@@ -324,8 +324,8 @@ export default function App({ runtime }) {
   async function revokeAction(action, id) {
     const record = selectedRef.current;
     if (!record) return;
-    if (!window.confirm(action === 'all' ? 'Sign out of every session for this account?' :
-        action === 'others' ? 'Revoke all other sessions?' : 'Revoke this session?')) return;
+    if (!window.confirm(action === 'all' ? copy.confirmSignOutAll :
+        action === 'others' ? copy.confirmRevokeOthers : copy.confirmRevokeSession)) return;
     await perform(async () => {
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
@@ -361,7 +361,7 @@ export default function App({ runtime }) {
     const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
     const url = new URL(data.authorizationUrl);
     if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
-      throw new Error('Google authorization URL không hợp lệ.');
+      throw new Error('invalid_google_authorization_url');
     }
     saveOAuthAttempt({
       intent, browserToken: data.browserToken, state: url.searchParams.get('state'), startedAt: Date.now(),

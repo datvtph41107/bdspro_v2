@@ -4,7 +4,7 @@ import { sameRecord } from '../../core/session/session-store.js';
 
 export async function submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode,setPage }) {
   const record = selectedRef.current;
-  if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
+  if (!callback || !record) throw new Error('invalid_google_link_session');
   try {
     const factor = stepUpBody();
     await authService.googleComplete({ ...googleBody(callback, password), ...(factor.factor ? {factor:factor.factor,mfaCode:factor.code} : {}) }, record.id);

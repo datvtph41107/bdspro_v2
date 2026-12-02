@@ -14,6 +14,6 @@ export default function AuthorizedApps({methods,busy,refresh,link,unlink,passwor
         </SettingRow>
       </SettingGroup>}
     <p><small>{copy.google_is_a_sign_in}</small></p>
-    <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Manage permissions in your Google Account ↗</a>
+    <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">{copy.manageGooglePermissions}</a>
   </div>;
 }

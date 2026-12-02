@@ -86,7 +86,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   </form>;
 
   if (step === 'recovery' && codes) return <RecoveryCodes codes={codes} busy={busy}
-    message="Two-factor authentication is enabled. Other sessions have ended."
+    message={copy.enabledMessage}
     done={() => { setCodes(null); back(); }} />;
 
   return <div className="stack">

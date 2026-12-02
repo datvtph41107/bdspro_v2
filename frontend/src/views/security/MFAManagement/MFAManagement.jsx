@@ -56,7 +56,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
   }
 
   if (codes) return <RecoveryCodes codes={codes} busy={busy}
-    message="Recovery codes were replaced. Previous codes are invalid and other sessions have ended."
+    message={copy.replacedMessage}
     done={() => { setCodes(null); back(); }} />;
   if (review) return <div className="stack">
     <p>{copy.the_outcome_could_not_be}</p>

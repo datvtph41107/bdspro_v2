@@ -1,5 +1,7 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useCopy,useLocale } from '../../../core/i18n/index.js';
 import React from 'react';
+import { formatDate } from '../../../core/i18n/date.js';
+import { formatCopy } from '../../../core/i18n/format.js';
 import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './ActiveSessions.module.css';
 
@@ -10,21 +12,22 @@ function deviceName(agent = '',copy) {
   const browser = /Edg(?:A|iOS)?\//i.test(agent) ? 'Edge' : /OPR\//i.test(agent) ? 'Opera' :
     /Firefox|FxiOS/i.test(agent) ? 'Firefox' : /PostmanRuntime/i.test(agent) ? 'Postman' :
     /Chrome|CriOS/i.test(agent) ? 'Chrome' : /Safari/i.test(agent) ? 'Safari' : copy.unknown_client;
-  return os ? browser+' for '+os : browser;
+  return os ? formatCopy(copy.deviceName,{browser,os}) : browser;
 }
-const date=value=>value?new Date(value).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}).replace(/ (\d{4})$/,', $1'):'Unknown';
-const time=value=>value?new Date(value).toLocaleString():'Unknown';
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
-  const copy=useCopy('security.ActiveSessions');
+  const copy=useCopy('security.ActiveSessions'),common=useCopy('common');
+  const {locale}=useLocale();
+  const date=value=>formatDate(value,locale,'date')||common.unknown;
+  const time=value=>formatDate(value,locale)||common.unknown;
   return <div className={styles.sessions}>
     {sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
-      <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?'Current':'Last accessed on '+date(item.lastSeenAt)}
+      <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?copy.current:formatCopy(copy.lastAccessed,{date:date(item.lastSeenAt)})}
         action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>revoke(item.id)}>{copy.revoke}</Button>}>
         <details className={styles.details}><summary>{copy.session_details}</summary>
-          <small>{copy.sign_in}{item.authMethod} · Session #{item.id}</small>
-          <small>{copy.second_factor}{item.secondFactor||'Not recorded'} · Policy: {item.mode}</small>
-          <small>{copy.expires}{time(item.expiresAt)} · Idle expires: {time(item.idleExpiresAt)}</small>
+          <small>{copy.sign_in}{item.authMethod} · {formatCopy(copy.sessionNumber,{id:item.id})}</small>
+          <small>{copy.second_factor}{item.secondFactor||copy.notRecorded} · {formatCopy(copy.policy,{mode:item.mode})}</small>
+          <small>{copy.expires}{time(item.expiresAt)} · {formatCopy(copy.idleExpires,{date:time(item.idleExpiresAt)})}</small>
         </details>
       </SettingRow>)}</SettingGroup>}
     <div className={styles.actions}>
