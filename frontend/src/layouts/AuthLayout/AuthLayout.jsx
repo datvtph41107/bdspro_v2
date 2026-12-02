@@ -2,9 +2,11 @@ import { useResources } from '../../core/i18n/index.js';
 import React from 'react';
 import styles from './AuthLayout.module.css';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
+import { useHealth } from '../../hooks/useHealth.js';
 import { localMailbox } from '../../config/runtime.js';
 
-export default function AuthLayout({ page, blocked, health, children }) {
+export default function AuthLayout({ page, blocked, children }) {
+  const health=useHealth(localMailbox);
   const copy = useResources().layout.AuthLayout;
   const registration = page === 'register';
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;

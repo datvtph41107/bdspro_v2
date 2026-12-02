@@ -1,7 +1,7 @@
 # FE-03 — Code minimality, canonical ownership and authentication UI
 
 Baseline: FE-02 checkpoint 1de309ff5f80c2506f54fdce4c0e7cd7186bc58a.
-Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 68c58cecc92b731d8b6276d8021aa869d105a056.
+Topic: refactor/fe-02-runtime-foundation. Historical acceptance rule superseded by the 2026-12-02 source-first decision below. No release to main or production before acceptance. Source checkpoint for this document: 68c58cecc92b731d8b6276d8021aa869d105a056.
 Scope: frontend only. No changes to backend, dependencies, database, OAuth, session lifetime, cookie transport or MFA verification algorithms.
 
 ## Requirement and acceptance tracker
@@ -215,3 +215,14 @@ bash scripts/auth-gate.sh full
 ```
 
 Browser checks: Continue (valid/expired/signed-out candidate, empty registry, network failure, cross-tab revoke), register/login/reset/Google/MFA, protected step-up flows, profile edit without redundant restore, Notification read while unrelated mutation is busy, Team/Personal operations and malformed response rejection. Preserve backend authority and inspect Network initiator/request ID, not cookies, proof or credential payloads. No force push or merge performed.
+
+## 2026-12-02 — Source-first integration decision (owner requested)
+
+The owner explicitly changed the sequencing: finish the implementation on the topic branch and merge source into dev; defer test writing, test execution, CI and integrated acceptance until the next phase. This decision supersedes the earlier pre-dev acceptance rule throughout this historical document. It does not certify the source or authorize a production release. Existing tests and the existing disposable local gate are preserved. The newly introduced frontend-acceptance workflow is removed from the candidate tree; no new test or workflow is added in this phase.
+
+Source evidence:
+- 865bd6c: canonical session key and direct ID lookup, step-up revision scope, recovery acknowledgement decoder, separate reset-link loading/invalid/unavailable states, retry and form validation.
+- 8e4c84e: direct Team settings detail reads, route-local state, separate list loading/mutation state, confirmation dialog for session/team/member revocation, single locale subscription for date consumers, public-profile retry and busy form affordances.
+- Final source handoff: PersonalWorkspace module naming matches its responsibility; readiness probe belongs to local AuthLayout; page focus follows navigation; stale route labels are scoped; duplicate team refresh removed.
+
+Prior source work and SQLC synchronization are retained. No API authorization, session lifetime, cookie transport, MFA algorithm, schema migration or runtime dependency changes in this phase. No fake implementation of API keys, Slack/Teams delivery, favicon uploads or unavailable backend features. FE-03.03.4 / FE-03.07 and FE-04.05 runtime acceptance, visual equivalence, measured request counts, full unused-symbol analysis and provider integration remain deferred/unverified. Source implementation is not a claim of zero technical debt. Dev integration is the requested development checkpoint, not acceptance.

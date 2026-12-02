@@ -1,6 +1,6 @@
 import { useLocale, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { localMailbox } from '../../config/runtime.js';
 import { simplePages, pages } from '../../routes/pages.js';
 export default function PageFrame({page,signedInWorkspace,notice,failure,connection,selection,children}) {
@@ -8,9 +8,13 @@ export default function PageFrame({page,signedInWorkspace,notice,failure,connect
   const copy=snapshot.resources.layout.PageFrame;
   const {title,subtitle}=snapshot.resources.routes[page]??{};
   const simplePage = simplePages.includes(page);
+  const frame=useRef(null),previousPage=useRef(page);
+  useEffect(()=>{
+    if(previousPage.current!==page){previousPage.current=page;frame.current?.focus({preventScroll:true})}
+  },[page]);
   useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
   return (
-        <div className={signedInWorkspace ? styles.workspacePage : [styles.authCard,page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
+        <div ref={frame} tabIndex={-1} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
           {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
           {pages[page]?.feature!=='teams'&&<><h2>{title}</h2>{subtitle && <p className={styles.subtitle}>{subtitle}</p>}</>}
           {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}

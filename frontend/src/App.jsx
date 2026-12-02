@@ -10,7 +10,6 @@ import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
-import { useHealth } from './hooks/useHealth.js';
 import { isSessionInvalid } from './core/http/error.js';
 import { sessionService } from './services/sessionService.js';
 import { authService } from './services/authService.js';
@@ -21,7 +20,7 @@ import Notifications from './views/account/Notifications/index.js';
 import MFASettings from './views/security/MFASettings/index.js';
 import MFAEnrollment from './views/security/MFAEnrollment/index.js';
 import MFAManagement from './views/security/MFAManagement/index.js';
-import Workspaces from './views/workspaces/Workspaces/index.js';
+import PersonalWorkspace from './views/workspaces/PersonalWorkspace/index.js';
 import TeamRoutes from './views/teams/TeamRoutes/index.js';
 import { pages, canRenderWorkspace } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
@@ -75,7 +74,6 @@ export default function App({ runtime }) {
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
-  const health = useHealth();
   const { selection, selectedRef, session, user, profile, available, remembered, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
@@ -584,11 +582,11 @@ export default function App({ runtime }) {
           ) : pages[page]?.feature==='teams' && selection && user ? (
             <TeamRoutes key={JSON.stringify([selectionKey,page,teamId])} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
               currentTeam={currentTeam} setCurrentTeam={team=>{if(!sameRecord(selectedRef.current,selection))return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
-              setRouteTeam={team=>{if(sameRecord(selectedRef.current,selection))setRouteTeam(team)}}
+              setRouteTeam={team=>{if(sameRecord(selectedRef.current,selection)&&pageRef.current===page&&teamIdRef.current===teamId)setRouteTeam(team)}}
               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}
               signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
           ) : page === 'personal-workspace' && selection ? (
-            <Workspaces key={selectionKey} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
+            <PersonalWorkspace key={selectionKey} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
           ) : page === 'sessions' ? (
             <ActiveSessions key={selectionKey} sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
@@ -645,7 +643,7 @@ export default function App({ runtime }) {
   return (
     <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
-        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={page} blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
+        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={page} blocked={Boolean(expired)}>{pageContent}</AuthLayout>}
       {expired && <SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
     </main>
   );

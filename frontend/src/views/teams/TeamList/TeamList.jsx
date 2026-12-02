@@ -11,7 +11,7 @@ export default function TeamList({list,currentTeam,busy,loading,create,settings,
   const sorted=[...teams].sort((a,b)=>Number(b.id===currentTeam?.id)-Number(a.id===currentTeam?.id));
   return <div className={styles.list}>
     <header className={styles.heading}><div><h2>{copy.teams}</h2><p>{copy.list_of_all_the_teams}</p></div><Button disabled={busy} onClick={create}>{copy.create_team}</Button></header>
-    {loading&&!list?<p role="status">{copy.loading_teams}</p>:!list?<Button variant="secondary" disabled={busy||loading} onClick={refresh}>{common.refresh}</Button>:sorted.length===0?<p className={styles.empty}>{copy.you_haven_t_joined_any}</p>:
+    {loading&&!list?<p role="status">{copy.loading_teams}</p>:!list?null:sorted.length===0?<p className={styles.empty}>{copy.you_haven_t_joined_any}</p>:
       <div className={styles.cards}>{sorted.map(team=>{
         const current=currentTeam?.id===team.id;
         return <article key={team.id} className={styles.teamCard} data-current={current}>
