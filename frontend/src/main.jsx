@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {Button, Input} from './ui/index.jsx';
 import { createRoot } from 'react-dom/client';
 import { api, auth } from './api.js';
 import { newMFABrowserToken, mfaLoginChallenge } from './mfa-login.js';
@@ -1029,7 +1030,7 @@ function App() {
           {failure && <div className="error" role="alert">{failure}</div>}
           {connection === 'unavailable' && selection && <div className="error" role="status">Cannot verify session right now. Check your connection. This is not a sign-out.</div>}
           {page === 'loading' ? (
-            <div className="stack"><p>Checking account information…</p><button className="secondary" disabled={busy} onClick={() => { if (selection) setSelection({ ...selection }); }}>Retry</button><button className="link" disabled={busy} onClick={openAccountChooser}>Switch account</button></div>
+            <div className="stack"><p>Checking account information…</p><Button variant="secondary" disabled={busy} onClick={() => { if (selection) setSelection({ ...selection }); }}>Retry</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>Switch account</Button></div>
           ) : page === 'sign-in-methods' ? (
             <SignInMethods methods={methods} busy={busy} refresh={() => perform(loadMethods)}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
@@ -1063,41 +1064,41 @@ function App() {
           ) : page === 'continue' ? (
             <div className="stack">
               {available.map(record => <div className="remembered-row" key={record.id}>
-                <button className="secondary" type="button" disabled={busy} onClick={() => perform(() => continueSession(record))}>{record.user.displayName || record.user.email}<small>{record.user.email}</small><small>Continue session #{record.id} — verified on selection</small></button>
+                <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => perform(() => continueSession(record))}>{record.user.displayName || record.user.email}<small>{record.user.email}</small><small>Continue session #{record.id} — verified on selection</small></Button>
               </div>)}
               {remembered.filter(account => !available.some(record => record.user.email === account.email)).map(account => <div className="remembered-row" key={account.email}>
-                <button className="secondary" type="button" disabled={busy} onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></button>
-                <button type="button" className="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { const list = rememberedAccounts().filter(a => a.email !== account.email); localStorage.setItem(REMEMBERED, JSON.stringify(list)); refreshRegistry(); }}>Remove</button>
+                <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></Button>
+                <Button type="button" variant="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { const list = rememberedAccounts().filter(a => a.email !== account.email); localStorage.setItem(REMEMBERED, JSON.stringify(list)); refreshRegistry(); }}>Remove</Button>
               </div>)}
-              <button type="button" className="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</button>
+              <Button type="button" variant="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</Button>
             </div>
           ) : page === 'mfa-login' ? (
             <form onSubmit={submit} className="stack">
               <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
-                <input required type="text" name="mfaCode" autoComplete="one-time-code"
+                <Input required type="text" name="mfaCode" autoComplete="one-time-code"
                   inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
                   pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined}
                   maxLength={mfaFactor === 'totp' ? 6 : 32}
                   value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g, '') : e.target.value)} />
               </label>
               <small>{mfaFactor === 'totp' ? 'Enter the six-digit code from your authenticator app.' : 'Use one of the recovery codes you saved when setting up MFA.'}</small>
-              <button type="submit" disabled={busy || !mfaLogin || now >= mfaLogin.deadline || (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))}>{busy ? 'Verifying…' : 'Verify and sign in'}</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); setFailure(''); }}>{mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}</button>
-              <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Cancel and sign in again</button>
+              <Button type="submit" disabled={busy || !mfaLogin || now >= mfaLogin.deadline || (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))}>{busy ? 'Verifying…' : 'Verify and sign in'}</Button>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); setFailure(''); }}>{mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}</Button>
+              <Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>Cancel and sign in again</Button>
               <small>Refreshing or leaving this page ends this local verification attempt. Start sign-in again if the proof expires.</small>
             </form>
           ) : page === 'register-link' ? (
-            <div className="stack"><p>{email}</p><button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
+            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</Button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
           ) : page === 'register-verified' ? (
-            <div className="stack"><p role="status">✓ Your email has been verified.</p><button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</button></div>
+            <div className="stack"><p role="status">✓ Your email has been verified.</p><Button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</Button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</button><button type="button" className="link" onClick={() => navigate('login')}>Return to sign in</button></div>
+            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
           ) : page === 'change-email-mailbox-sent' ? (
-            <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><button type="button" className="link" onClick={() => navigate('account')}>Return to Account</button></div>
+            <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><Button type="button" variant="link" onClick={() => navigate('account')}>Return to Account</Button></div>
           ) : page === 'change-email-sent' ? (
-            <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</button><button type="button" className="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>Return to Account</button></div>
+            <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><Button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</Button><Button type="button" variant="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>Return to Account</Button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
-            <div className="stack"><button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</button></div>
+            <div className="stack"><Button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</Button></div>
           ) : page === 'account' && user && selection ? (
             <AccountSettings key={selection.id+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
@@ -1109,27 +1110,27 @@ function App() {
             <form onSubmit={submit} className="stack">
               {page === 'delete-account' && <>
                 <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in credentials. Team data is not deleted automatically.</p>
-                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><button type="button" className="secondary" onClick={()=>{navigate('forgot');setEmail(user?.email||'')}}>Set password</button></> : <>
-                  <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
-                  <label>Type your email to confirm<input required type="email" value={deleteEmail} onChange={e=>setDeleteEmail(e.target.value)}/></label>
-                  <label><input type="checkbox" checked={deleteConfirmed} onChange={e=>setDeleteConfirmed(e.target.checked)}/> I understand this cannot be undone</label>
-                  <button type="button" className="secondary" disabled={busy} onClick={()=>navigate('workspaces')}>Review teams and workspaces</button>
+                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><Button type="button" variant="secondary" onClick={()=>{navigate('forgot');setEmail(user?.email||'')}}>Set password</Button></> : <>
+                  <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
+                  <label>Type your email to confirm<Input required type="email" value={deleteEmail} onChange={e=>setDeleteEmail(e.target.value)}/></label>
+                  <label><Input type="checkbox" checked={deleteConfirmed} onChange={e=>setDeleteConfirmed(e.target.checked)}/> I understand this cannot be undone</label>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={()=>navigate('workspaces')}>Review teams and workspaces</Button>
                 </>}
               </>}
               {page === 'unlink-google' && <>
                 <p className="identity">{user?.email || selection?.user.email}</p>
-                <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
                 <small>This disconnects Google from this BDSPro account, not from your Google Account. Reconnecting requires verified matching email and current BDSPro password.</small>
               </>}
               {page === 'change-email-mailbox' && <><p>Current email: <strong>{user?.email}</strong></p><small>This confirms access to your current mailbox, not a fresh Google password check.</small></>}
               {page === 'change-email-authorize' && <>
                 <p>Account: <strong>{records().find(item => item.id === emailChangeAuthorization?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
-                <label>New email<input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
+                <label>New email<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
               </>}
               {page === 'change-email' && <>
                 <p className="identity">Current email: {user?.email}</p>
-                <label>New email<input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
-                <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <label>New email<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
+                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
                 <small>Your linked Google identity stays attached to your BDSPro account.</small>
               </>}
               {page === 'change-email-verify' && <>
@@ -1139,51 +1140,51 @@ function App() {
               </>}
               {page === 'change-password' && <>
                 <p className="identity">{user?.email}</p>
-                <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
-                <label>New password<input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={password} onChange={e => setPassword(e.target.value)} /><small>At least 15 characters, maximum 256 bytes.</small></label>
-                <label>Confirm new password<input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
-                <label className="stay-signed-in"><input type="checkbox" checked={signOutOthers} onChange={e => setSignOutOthers(e.target.checked)} />Sign out from all other sessions</label>
+                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <label>New password<Input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={password} onChange={e => setPassword(e.target.value)} /><small>At least 15 characters, maximum 256 bytes.</small></label>
+                <label>Confirm new password<Input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
+                <label className="stay-signed-in"><Input type="checkbox" checked={signOutOthers} onChange={e => setSignOutOthers(e.target.checked)} />Sign out from all other sessions</label>
                 <small>Your current session will always end. Other sessions remain active only if you uncheck this option.</small>
-                <button type="button" className="link" disabled={busy} onClick={() => { navigate('forgot'); setEmail(user?.email || ''); }}>Forgot current password?</button>
+                <Button type="button" variant="link" disabled={busy} onClick={() => { navigate('forgot'); setEmail(user?.email || ''); }}>Forgot current password?</Button>
               </>}
-              {['onboarding','profile'].includes(page) && <><label>{page==='profile'?'Display name':'What is your name?'}<input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
-              {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <button type="button" className="link" onClick={() => navigate('forgot')}>reset your password</button> first.</div>}
-              {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : page === 'login' ? 'Username or email' : 'Email'}<input name="email" required type={page === 'login' ? 'text' : 'email'} autoComplete={page === 'login' ? 'username' : 'email'} aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <button type="button" className="link" onClick={() => navigate('login')}>Sign in</button> with this address.</span>}</label>}
-              {page === 'register' && <label>Username<input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
+              {['onboarding','profile'].includes(page) && <><label>{page==='profile'?'Display name':'What is your name?'}<Input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<Input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><Input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
+              {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <Button type="button" variant="link" onClick={() => navigate('forgot')}>reset your password</Button> first.</div>}
+              {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : page === 'login' ? 'Username or email' : 'Email'}<Input name="email" required type={page === 'login' ? 'text' : 'email'} autoComplete={page === 'login' ? 'username' : 'email'} aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <Button type="button" variant="link" onClick={() => navigate('login')}>Sign in</Button> with this address.</span>}</label>}
+              {page === 'register' && <label>Username<Input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
               {otpPage && <label>Verification code
                 <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>
                 {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?'Code and link expired. Request a new email.':'Code and link expire in '+Math.ceil((challenge.expiresAt-now)/1000)+'s.'} Server verifies the actual deadline.</small>}
-                <input required inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6 digit code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
+                <Input required inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6 digit code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
               </label>}
               {page === 'register' ? (
                 <div className="signup-password">
-                  <div className="password-heading"><label htmlFor="signup-password">Password</label><button type="button" className="password-toggle" aria-controls="signup-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</button></div>
-                  <input id="signup-password" name="password" required type={showPassword ? 'text' : 'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
+                  <div className="password-heading"><label htmlFor="signup-password">Password</label><Button type="button" variant="link" className="password-toggle" aria-controls="signup-password" aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? 'Hide' : 'Show'}</Button></div>
+                  <Input id="signup-password" name="password" required type={showPassword ? 'text' : 'password'} minLength={15} maxLength={256} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} />
                 </div>
-              ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
+              ) : ['login','reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<Input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
               {sensitivePage && <>{!stepUpReady ? <small>Reading account security status…</small> : stepUp.enabled && <>
                 <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
-                  <input required type="text" autoComplete="one-time-code" inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
+                  <Input required type="text" autoComplete="one-time-code" inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
                     pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined} maxLength={mfaFactor === 'totp' ? 6 : 32}
                     value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
                 </label>
-                <button type="button" className="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); }}>
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); }}>
                   {mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}
-                </button>
+                </Button>
               </>}</>}
-              {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
+              {['register','login'].includes(page) && <label className="stay-signed-in"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
               {page === 'register' && <small>Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.</small>}
-              <button disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (['onboarding','profile'].includes(page) && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'profile' ? 'Save Changes' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <Button variant={page==='delete-account'?'danger':'primary'} disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (['onboarding','profile'].includes(page) && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'profile' ? 'Save Changes' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</Button>
               {otpPage && <>
-                <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
-                <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
+                <Button variant="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</Button>
+                <p className="verification-resend">Didn't receive the email? <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</Button></p>
                 {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>}
-                <button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</button>
+                <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</Button>
               </>}
-              {['login','register'].includes(page) && <><div className="separator">or</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
-              {page === 'reset-link' && !linkValid && <button type="button" className="link" onClick={() => navigate('forgot')}>Request a new reset link</button>}
-              {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Don’t have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Create account</button></p></>}
-              {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
+              {['login','register'].includes(page) && <><div className="separator">or</div><Button type="button" variant="outline" className="google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</Button></>}
+              {page === 'reset-link' && !linkValid && <Button type="button" variant="link" onClick={() => navigate('forgot')}>Request a new reset link</Button>}
+              {page === 'login' && <><Button type="button" variant="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</Button><p className="switch">Don’t have an account? <Button type="button" variant="link" disabled={busy} onClick={() => navigate('register')}>Create account</Button></p></>}
+              {page === 'register' ? <p className="switch">Already have an account? <Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>Sign in</Button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <Button type="button" variant="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</Button>}
             </form>
           )}
           {!signedInWorkspace && localMailbox && page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
@@ -1208,7 +1209,7 @@ function App() {
         <h3 id="expired-title">Session Expired</h3>
         <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>
         <strong>{expired.user.displayName || expired.user.email}</strong><p>{expired.user.email}</p>
-        <div className="dialog-actions"><button type="button" onClick={() => { setExpired(null); navigate('continue'); }}>Sign Out</button><button type="button" autoFocus className="primary" onClick={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate('login'); }}>Sign In</button></div>
+        <div className="dialog-actions"><Button type="button" variant="secondary" onClick={() => { setExpired(null); navigate('continue'); }}>Sign Out</Button><Button type="button" autoFocus variant="primary" onClick={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate('login'); }}>Sign In</Button></div>
       </section></div>}
     </main>
   );
