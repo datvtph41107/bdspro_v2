@@ -50,7 +50,7 @@ import ForgotPassword from './views/auth/ForgotPassword/index.js';
 import ResetPassword from './views/auth/ResetPassword/index.js';
 import RegistrationCode from './views/auth/RegistrationCode/index.js';
 import StepUpFields from './views/security/components/StepUpFields/index.js';
-import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
+import { records, removeRecord, sameRecord, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
   const copy=useResources().app.App;
@@ -86,7 +86,7 @@ export default function App({ runtime }) {
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
   const health = useHealth();
   const { selection, selectedRef, session, user, available, remembered, connection,
-    choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
+    choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
     onProfile: data => {
       setDisplayName(data.user.displayName || '');
@@ -205,22 +205,20 @@ export default function App({ runtime }) {
   }
 
   async function continueSession(record) {
-    try {
-      const result = await sessionService.session(record.id);
-      if (!matchesSession(record, result.session)) { expire(record); return; }
-      clearProof();
-      setExpired(null);
-      choose(record);
-    } catch (err) {
-      if (isSessionInvalid(err)) {
-        forgetInvalid(record, err.body?.reason);
-        setEmail(record.user.email);
-        navigate('login');
-        setNotice(message('app.App.session_expired_sign_in_again'));
-        return;
-      }
-      throw err;
+    const result = await sessionRuntime.inspect(record, { fresh: true });
+    if (result.kind === 'unavailable') throw result.error;
+    if (result.kind === 'invalid') {
+      forgetInvalid(record, result.reason);
+      if (pageRef.current !== 'continue' || selectedRef.current) return;
+      setEmail(record.user.email);
+      navigate('login');
+      setNotice(message('app.App.session_expired_sign_in_again'));
+      return;
     }
+    if (pageRef.current !== 'continue' || selectedRef.current) return;
+    clearProof();
+    setExpired(null);
+    choose(record);
   }
 
   function openAccountChooser() {

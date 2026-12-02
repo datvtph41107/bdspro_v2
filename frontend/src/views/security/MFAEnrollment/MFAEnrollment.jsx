@@ -1,3 +1,4 @@
+import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
@@ -79,9 +80,9 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
     <small>{copy.time_based_sha_1_6}</small>
     <small>{copy.setup_expires_in}{Math.max(0,Math.ceil((pending.deadline-now)/1000))}{copy.seconds}</small>
-    <label>{copy.authenticator_code}<Input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
-      disabled={busy} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g,''))} /></label>
-    <Button type="submit" disabled={busy || code.length !== 6 || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
+    <label>{copy.authenticator_code}<Input type="text" required autoComplete="one-time-code" {...factorInput('totp')}
+      disabled={busy} value={code} onChange={e => setCode(normalizeFactorCode('totp', e.target.value))} /></label>
+    <Button type="submit" disabled={busy || !isValidFactorCode('totp', code) || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>
   </form>;
 
