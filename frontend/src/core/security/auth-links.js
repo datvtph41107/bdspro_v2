@@ -57,3 +57,14 @@ export function readCallback() {
 export function saveOAuthAttempt(attempt) {
   sessionStorage.setItem(OAUTH, JSON.stringify(attempt));
 }
+
+// Consume and scrub callback URLs synchronously, before loading application chunks.
+export function consumeAuthProofs() {
+  return {
+    initialResetLink: readResetLink(),
+    initialRegistrationLink: readRegistrationLink(),
+    initialEmailChangeLink: readEmailChangeLink(),
+    initialEmailChangeAuthorization: readEmailChangeAuthorization(),
+    initialCallback: readCallback(),
+  };
+}

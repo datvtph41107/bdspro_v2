@@ -1,7 +1,6 @@
 import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
-import { sessionService } from '../../services/sessionService.js';
 import { recordByID, matchesSession } from '../../core/session/session-store.js';
 
 export async function submitMailboxProof(record) {
@@ -12,9 +11,9 @@ export async function submitMailboxProof(record) {
 export async function submitEmailAuthorization(link, newEmail, isCurrent) {
   const record = recordByID(link?.id);
   if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
-  const status = await sessionService.session(record.id);
-  if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_reauth_proof');
-  const profile = await accountService.me(record.id);
+  const snapshot = await accountService.restoreProfile(record.id);
+  if (!matchesSession(record, snapshot.session)) throw new Error('invalid_or_expired_reauth_proof');
+  const profile = snapshot.user;
   if (profile.id !== record.user.id || profile.email !== record.user.email || profile.hasPassword) throw new Error('mailbox_reauth_unavailable');
   if (!isCurrent()) return null;
   return accountService.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: link.token }, record.id);
@@ -31,9 +30,9 @@ export async function submitEmailVerification(link, isCurrent) {
   // The fragment selects public metadata. Cookie and server proof authorize the mutation.
   const record = recordByID(link?.id);
   if (!record || !link.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
-  const status = await sessionService.session(record.id);
-  if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_email_change_link');
-  const profile = await accountService.me(record.id);
+  const snapshot = await accountService.restoreProfile(record.id);
+  if (!matchesSession(record, snapshot.session)) throw new Error('invalid_or_expired_email_change_link');
+  const profile = snapshot.user;
   if (profile.id !== record.user.id || profile.email !== record.user.email) throw new Error('invalid_or_expired_email_change_link');
   if (!isCurrent()) return null;
   const result = await accountService.verifyEmailChange({ newEmail: link.email, linkToken: link.token }, record.id);

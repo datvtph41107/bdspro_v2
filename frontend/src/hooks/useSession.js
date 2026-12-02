@@ -1,6 +1,5 @@
 import { message,errorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
-import { accountService } from '../services/accountService.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, matchesSession } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -108,6 +107,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       try {
         // One authenticated read supplies both the selected session identity and profile.
         // A separate session inspection remains for 401 reasons and lifecycle monitoring.
+        const { accountService } = await import('../services/accountService.js');
+        if (!active || !sameRecord(selectedRef.current, record)) return;
         const data = await accountService.restoreProfile(record.id, { signal: controller.signal });
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (!matchesSession(record, data.session)) { expire(record); return; }

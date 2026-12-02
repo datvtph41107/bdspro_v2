@@ -1,17 +1,13 @@
-import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback } from '../core/security/auth-links.js';
+import { consumeAuthProofs } from '../core/security/auth-links.js';
 import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/session-store.js';
 import { createSessionRuntime } from '../core/session/session.js';
-import { sessionService } from '../services/sessionService.js';
 import { readRoute, protectedPages } from '../routes/history.js';
 import { resolveInitialPage } from './initial-page.js';
 
 // Called exactly once at entry; callback credentials are consumed before React mounts.
-export function bootstrap() {
-  const initialResetLink = readResetLink();
-  const initialRegistrationLink = readRegistrationLink();
-  const initialEmailChangeLink = readEmailChangeLink();
-  const initialEmailChangeAuthorization = readEmailChangeAuthorization();
-  const initialCallback = readCallback();
+export function bootstrap(proofs = consumeAuthProofs()) {
+  const { initialResetLink, initialRegistrationLink, initialEmailChangeLink,
+    initialEmailChangeAuthorization, initialCallback } = proofs;
   const legacyDiscarded = discardLegacy();
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
       initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
@@ -20,7 +16,10 @@ export function bootstrap() {
     initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord: selectedRecord(),
     requestedPage: requestedRoute.page, requestedTeamId: requestedRoute.teamId,
-    sessionRuntime: createSessionRuntime({ readSession: sessionService.session, sendActivity: sessionService.activity }),
+    sessionRuntime: createSessionRuntime({
+      readSession: async id => (await import('../services/sessionService.js')).sessionService.session(id),
+      sendActivity: async id => (await import('../services/sessionService.js')).sessionService.activity(id),
+    }),
   };
   const hasCandidates = !runtime.initialRecord && records().length > 0;
   return Object.freeze({ ...runtime, initialPage: resolveInitialPage(runtime, hasCandidates, protectedPages) });

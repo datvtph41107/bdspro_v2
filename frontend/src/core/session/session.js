@@ -111,18 +111,31 @@ export function createSessionRuntime({ readSession, sendActivity }) {
         void check(true);
       },0);
     };
-    const timer = setInterval(() => { void check(); }, sessionConfig.pollInterval);
+    let timer = null;
+    function syncVisibility() {
+      if (document.visibilityState === 'hidden') {
+        if (timer !== null) clearInterval(timer);
+        timer = null;
+        return;
+      }
+      if (timer === null) timer = setInterval(() => { void check(); }, sessionConfig.pollInterval);
+    }
+    function onVisibilityChange() {
+      syncVisibility();
+      if (document.visibilityState !== 'hidden') recheck();
+    }
+    syncVisibility();
     window.addEventListener('focus', recheck);
-    document.addEventListener('visibilitychange', recheck);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     const unsubscribe = subscribeSessionChanges(recheck);
     // Initial selected-session and chooser reads belong to useSession's
     // restore/route effects; the monitor handles subsequent invalidation.
     return () => {
       stopped = true;
-      clearInterval(timer);
+      if (timer !== null) clearInterval(timer);
       if(scheduled!==null)clearTimeout(scheduled);
       window.removeEventListener('focus', recheck);
-      document.removeEventListener('visibilitychange', recheck);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       unsubscribe();
     };
   }
