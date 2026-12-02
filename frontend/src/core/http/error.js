@@ -8,7 +8,7 @@ export class ApiError extends Error {
     this.requestId = requestId;
     this.code = this.message;
   }
-  isSessionInvalid() { return this.status === 401 && this.code === 'invalid_session'; }
+  isSessionInvalid() { return isSessionInvalid(this); }
   isRateLimited() { return this.status === 429; }
 }
 
