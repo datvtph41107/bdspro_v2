@@ -1,10 +1,12 @@
 import english from '../../../resources/lang/en.json' with {type:'json'};
+import vietnamese from '../../../resources/lang/vi.json' with {type:'json'};
 import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
 
-const loaders={vi:()=>import('../../../resources/lang/vi.json',{with:{type:'json'}}).then(module=>module.default)};
-const listeners=new Set(),cache=new Map(),pending=new Map();
+// Vite transforms both static JSON imports into JavaScript modules.
+const overlays={en:english,vi:vietnamese};
+const listeners=new Set(),cache=new Map();
 
 function build(locale,overlay){
   return Object.freeze({locale,...compileResource(english,overlay)});
@@ -17,12 +19,8 @@ const browserLocale=()=>detectLocale(globalThis.navigator?.languages||[]);
 export function getSnapshot(){return current}
 export function subscribe(listener){listeners.add(listener);return()=>listeners.delete(listener)}
 function load(locale){
-  if(cache.has(locale))return Promise.resolve(cache.get(locale));
-  if(!pending.has(locale)){
-    const promise=loaders[locale]().then(data=>{const value=build(locale,data);cache.set(locale,value);return value}).finally(()=>pending.delete(locale));
-    pending.set(locale,promise);
-  }
-  return pending.get(locale);
+  if(!cache.has(locale))cache.set(locale,build(locale,overlays[locale]));
+  return cache.get(locale);
 }
 function publish(snapshot,mode=preference){
   if(globalThis.document)document.documentElement.lang=snapshot.locale;

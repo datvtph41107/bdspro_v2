@@ -10,6 +10,7 @@ export function resolveInitialPage(runtime, hasCandidates, protectedPages) {
   if (initialCallback?.intent === 'link' && initialRecord) return 'google-link';
   if (initialCallback?.from === 'register') return 'register';
   if (initialRecord) return 'loading';
+  if (requestedPage === 'continue') return hasCandidates ? 'continue' : 'login';
   if (requestedPage && !protectedPages.includes(requestedPage)) return requestedPage;
   return hasCandidates ? 'continue' : 'login';
 }

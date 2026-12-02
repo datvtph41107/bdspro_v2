@@ -74,13 +74,13 @@ export default function App({ runtime }) {
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
-  const { selection, selectedRef, session, user, profile, available, remembered, connection,
+  const { selection, selectedRef, session, user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
       setMFALogin(null);
       resetStepUp();setCurrentTeam(null);setRouteTeam(null);
-      setPage(nextPage);
+      setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
@@ -119,6 +119,11 @@ export default function App({ runtime }) {
       setFailure(errorMessage(err.code||err.message,err.status));
     },
   });
+
+  // A remembered address is not a resumable session. Do not render an empty chooser.
+  useEffect(()=>{
+    if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))setPage('login',true);
+  },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
 
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token,
@@ -295,6 +300,7 @@ export default function App({ runtime }) {
     registration.clear(); setResetToken(''); setResetValidation('invalid'); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
+    if(next==='continue'&&!records().length)next='login';
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
@@ -542,12 +548,14 @@ export default function App({ runtime }) {
   };
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy} failed={stepUpFailed} retry={retryStepUp}/> : null;
+  const chooserWaiting=page==='continue'&&!verifiedCandidates.length;
+  const displayPage=chooserWaiting?'loading':page;
   const pageContent = (
-    <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
+    <PageFrame page={displayPage} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
           {page === 'login' ? (
             <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
-              signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={openAccountChooser} google={()=>perform(()=>startGoogle('login'))}/>
+              signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={verifiedCandidates.length?openAccountChooser:undefined} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'register' ? (
             <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);if(fieldError==='email_already_exists')setFieldError('')}}
               clearUsernameError={()=>{if(fieldError!=='email_already_exists')setFieldError('')}}
@@ -593,7 +601,10 @@ export default function App({ runtime }) {
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
               />
           ) : page === 'continue' ? (
-            <ContinueAccount available={available} remembered={remembered} busy={busy} select={record=>perform(()=>continueSession(record))} signIn={address=>{setEmail(address);navigate('login')}} forget={address=>{removeRememberedAccounts(a=>a.email===address);refreshRegistry()}} addAccount={addAccount}/>
+            chooserWaiting ? <div className="stack">
+              {candidateUnavailable&&!candidatesPending?<><p role="alert">{copy.the_request_could_not_be}</p><Button disabled={busy} onClick={()=>perform(()=>verifyCandidates())}>{copy.retrySessionCheck}</Button></>:<p role="status">{copy.checkingSessions}</p>}
+              <Button variant="link" disabled={busy} onClick={addAccount}>{copy.return_to_sign_in}</Button>
+            </div> : <ContinueAccount available={verifiedCandidates} busy={busy} select={record=>perform(()=>continueSession(record))} addAccount={addAccount}/>
           ) : page === 'mfa-login' ? (
             <MFALogin verifyFactor={verifyFactor} clearFailure={()=>setFailure('')} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
           ) : page === 'register-link' ? (
@@ -607,7 +618,7 @@ export default function App({ runtime }) {
           ) : page === 'change-email-sent' ? (
             <div className="stack"><p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p><p>{copy.your_current_email_remains_unchanged}</p><Button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? formatCopy(copy.requestLinkCountdown,{seconds}) : copy.requestNewLink}</Button><Button type="button" variant="link" disabled={busy} onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>{copy.return_to_account}</Button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
-            <div className="stack"><Button type="button" disabled={busy} onClick={() => navigate(remembered.length ? 'continue' : 'login')}>{copy.return_to_sign_in}</Button></div>
+            <div className="stack"><Button type="button" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'account' && user && selection ? (
             <AccountSettings key={selectionKey+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
@@ -643,7 +654,7 @@ export default function App({ runtime }) {
   return (
     <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
-        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={page} blocked={Boolean(expired)}>{pageContent}</AuthLayout>}
+        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={displayPage} blocked={Boolean(expired)}>{pageContent}</AuthLayout>}
       {expired && <SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
     </main>
   );

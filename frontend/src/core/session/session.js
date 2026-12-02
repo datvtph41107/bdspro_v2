@@ -72,11 +72,14 @@ export function createSessionRuntime({ readSession, sendActivity }) {
   }
 
   async function verifyCandidates({ current, onInvalid, fresh = false }) {
-    await Promise.all(records().map(async record => {
-      if (sameRecord(current(), record)) return;
+    const results=await Promise.all(records().map(async record => {
+      if (sameRecord(current(), record)) return null;
       const result = await inspect(record, { fresh });
-      if (!sameRecord(current(), record) && result.kind === 'invalid') onInvalid(record, result.reason);
+      if (sameRecord(current(),record)) return null;
+      if (result.kind === 'invalid') onInvalid(record, result.reason);
+      return {record,kind:result.kind};
     }));
+    return results.filter(Boolean);
   }
 
   // A single monitor per mounted application; focus and cross-tab notifications

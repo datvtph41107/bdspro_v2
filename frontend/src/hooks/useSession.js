@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { accountService } from '../services/accountService.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord } from '../core/session/session-store.js';
-import { rememberedAccounts, rememberAccount } from '../core/session/remembered-accounts.js';
+import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage } from '../routes/pages.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
@@ -15,14 +15,14 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   const selectedRef = useRef(initialRecord);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
-  const [remembered, setRemembered] = useState(rememberedAccounts);
+  const [candidateCheck,setCandidateCheck]=useState(null);
+  const candidateRevision=useRef(0);
   const [profile, setProfile] = useState(null);
   const user=profile?.user??null;
   const [connection, setConnection] = useState('online');
 
   function refreshRegistry() {
     setAvailable(records());
-    setRemembered(rememberedAccounts());
   }
 
   // Profile data is authoritative only after a server read for the selected
@@ -81,8 +81,10 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }
 
   async function verifyCandidates(fresh = true) {
-    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
+    const revision=++candidateRevision.current;
+    const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
+    if(revision===candidateRevision.current)setCandidateCheck(results);
   }
 
   useEffect(() => {
@@ -117,12 +119,12 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     current: () => selectedRef.current,
     checkSelected,
     checkCandidates: verifyCandidates,
-    shouldCheckCandidates: () => pageRef.current === 'continue',
+    shouldCheckCandidates: () => ['continue','login'].includes(pageRef.current)&&!selectedRef.current,
     onRegistryChange: refreshRegistry,
   }), []);
 
   useEffect(() => {
-    if (page === 'continue') void verifyCandidates(false);
+    if (['continue','login'].includes(page)&&!selectedRef.current) void verifyCandidates(false);
   }, [page]);
 
   useEffect(() => sessionRuntime.trackActivity({
@@ -135,7 +137,10 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
 
-  return { selection, selectedRef, session: selection?.id || '', user, profile, available, remembered, connection,
+  const verifiedCandidates=available.filter(record=>candidateCheck?.some(item=>item.kind==='valid'&&sameRecord(item.record,record)));
+  const candidateUnavailable=available.some(record=>candidateCheck?.some(item=>item.kind==='unavailable'&&sameRecord(item.record,record)));
+  const candidatesPending=available.some(record=>!candidateCheck?.some(item=>sameRecord(item.record,record)));
+  return { selection, selectedRef, session: selection?.id || '', user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
 }
