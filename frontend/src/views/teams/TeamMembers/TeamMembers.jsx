@@ -39,6 +39,17 @@ export default function TeamMembers({detail,sessionId,busy,perform,change,onInva
     {target&&owner&&<form className={styles.sensitive} onSubmit={e=>{e.preventDefault();if(busy||!canReauthenticate(security,password,factor,code))return;void perform(async()=>{try{await change({action:'transfer',targetID:target.userID,currentPassword:password,...(security.enabled?{factor,code}:{})});close()}finally{setPassword('');setCode('')}})}}>
       <h3>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={()=>setSecurityRevision(value=>value+1)}/><div className={styles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{common.cancel}</Button></div>
     </form>}
-    {removal&&owner&&<ConfirmDialog title={copy.remove_this_member} description={removal.displayName||removal.username} action={copy.remove} busy={busy} cancel={()=>setRemoval(null)} confirm={()=>{const id=removal.userID;setRemoval(null);void mutate({action:'remove_member',targetID:id})}/>}
+    {removal&&owner&&<ConfirmDialog
+      title={copy.remove_this_member}
+      description={removal.displayName||removal.username}
+      action={copy.remove}
+      busy={busy}
+      cancel={()=>setRemoval(null)}
+      confirm={()=>{
+        const id=removal.userID;
+        setRemoval(null);
+        void mutate({action:'remove_member',targetID:id});
+      }}
+    />}
   </section>;
 }
