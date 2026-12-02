@@ -6,8 +6,6 @@ import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
 import { mfaService } from './services/mfaService.js';
 import { newMFABrowserToken, mfaLoginChallenge } from './core/security/mfa-login.js';
-import './styles/tokens.css';
-import './styles/global.css';
 import ActiveSessions from './views/security/ActiveSessions.jsx';
 import SignInMethods from './views/security/SignInMethods.jsx';
 import MFASettings from './views/security/MFASettings.jsx';
@@ -16,169 +14,26 @@ import MFAManagement from './views/security/MFAManagement.jsx';
 import Workspaces from './views/workspaces/Workspaces.jsx';
 import AccountData from './views/account/AccountData.jsx';
 import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
+import AuthLayout from './layouts/AuthLayout.jsx';
+import { localMailbox } from './config/runtime.js';
+import { errors, sessionReasons } from './config/messages.js';
+import { pageTitles, simplePages, canRenderWorkspace } from './routes/pages.js';
+import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback, saveOAuthAttempt } from './core/security/auth-links.js';
+import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
+import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './core/session/session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
 // Mailpit or a localhost mailbox; users check their actual mailbox.
-const localMailbox = location.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-const OAUTH = 'bdspro.local.google';
-const REMEMBERED = 'bdspro.local.remembered';
-
-function rememberedAccounts() {
-  try {
-    const list = JSON.parse(localStorage.getItem(REMEMBERED) || '[]');
-    return Array.isArray(list) ? list.filter(a => typeof a.email === 'string' && typeof a.displayName === 'string').slice(0, 5) : [];
-  } catch { return []; }
-}
-
-function rememberAccount(user, status, confirmedEmailChange = false) {
-  if (!user?.email) return;
-  const list = rememberedAccounts();
-  const existing = user.id && list.find(a => a.id === user.id);
-  const emailOwner = list.find(a => a.email === user.email);
-  // An invalidated tab cannot restore a superseded address or overwrite
-  // the remembered identity of a different account using the old address.
-  if (status !== 'active' && !confirmedEmailChange &&
-      ((existing && existing.email !== user.email) ||
-       (user.id && emailOwner?.id && emailOwner.id !== user.id))) return;
-  const remaining = list.filter(a => a.email !== user.email && (!user.id || a.id !== user.id));
-  localStorage.setItem(REMEMBERED, JSON.stringify([{ id: user.id || existing?.id, email: user.email, displayName: user.displayName || user.email, status }, ...remaining].slice(0, 5)));
-}
-
-function readResetLink() {
-  if (location.pathname !== '/auth/password/reset') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { email: params.get('email') || '', token: params.get('token') || '' };
-}
-
 const initialResetLink = readResetLink();
 
-const REGISTRATION = 'bdspro.local.registration.';
-function registrationKey(email) { return REGISTRATION + email.trim().toLowerCase(); }
-function pendingRegistration(email) {
-  try {
-    const v = JSON.parse(localStorage.getItem(registrationKey(email)) || 'null');
-    if (v?.email === email && typeof v.browserToken === 'string' && Date.now() < v.until) return v;
-  } catch {}
-  return null;
-}
-function readRegistrationLink() {
-  if (location.pathname !== '/auth/register/verify') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { email: (params.get('email') || '').trim().toLowerCase(), token: params.get('token') || '' };
-}
 const initialRegistrationLink = readRegistrationLink();
 
-function readEmailChangeLink() {
-  if (location.pathname !== '/auth/email/change/verify') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { id: params.get('session') || '', email: params.get('email') || '', token: params.get('token') || '' };
-}
 const initialEmailChangeLink = readEmailChangeLink();
-function readEmailChangeAuthorization() {
-  if (location.pathname !== '/auth/email/change/authorize') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { id: params.get('session') || '', token: params.get('token') || '' };
-}
 const initialEmailChangeAuthorization = readEmailChangeAuthorization();
 
 const legacyDiscarded = discardLegacy();
-
-const sessionReasons = {
-  logout: 'You signed out of this session.',
-  logout_all: 'You signed out of all sessions.',
-  revoked_by_user: 'This session was revoked.',
-  password_reset: 'Your password was reset. Sign in again.',
-  password_changed: 'Your password was changed. Sign in again.',
-  google_linked: 'Google sign-in was connected. Sign in again.',
-  google_unlinked: 'Google sign-in was disconnected. Sign in with your BDSPro password.',
-  email_changed: 'Your email address was changed. Sign in with your updated address.' ,
-  idle_timeout: 'Your session timed out due to inactivity.',
-  absolute_timeout: 'Your session has reached its maximum lifetime.',
-  unknown_or_invalid: 'Your session is no longer valid.',
-};
-const errors = {
-  recent_sign_in_required: 'Sign in again before downloading your account data.',
-  password_blocked: 'Choose a different password. This password is too common or easy to guess.',
-  invalid_username: 'Username must contain 3–32 ASCII letters, digits or underscores, starting with a letter or digit.',
-  username_already_exists: 'This username is already taken. Choose a different username. If verifying a pending registration, start over with a new username.',
-  username_immutable: 'A username has already been assigned to this account.',
-  invalid_registration: 'Kiểm tra username, email và mật khẩu (ít nhất 15 ký tự).',
-  personal_workspace_exists: 'You already have a personal workspace.',
-  workspace_not_found: 'This workspace or invitation is unavailable.',
-  workspace_forbidden: 'You do not have permission to perform this action.',
-  team_access_required: 'Team access is not active. Return to the list and open the team again.',
-  team_access_expired: 'Your team access has expired or been revoked. Sign in again to receive a new team grant.',
-  workspace_has_members: 'Remove or transfer all other members before deleting the workspace.',
-  transfer_ownership_first: 'Transfer ownership before leaving this team.',
-  invite_account_not_found: 'Invite an existing verified BDSPro account.',
-  already_workspace_member: 'This account is already a member.',
-  invitation_expired_or_changed: 'This invitation has expired or changed. Refresh the list.',
-  workspace_changed: 'Workspace changed. Return to the list and refresh before continuing.',
-  leave_teams_before_deletion: 'Leave every team or transfer ownership before deleting your account.',
-  confirmation_email_mismatch: 'Type your current account email to confirm.',
-  account_recently_deleted: 'This account was recently deleted. Start a new Google sign-up after ten minutes.',
-  mfa_required: 'Account security changed or a second factor is required. Return to settings and try again.',
-  invalid_request: 'Dữ liệu không hợp lệ.',
-  invalid_proof: 'Email, mã OTP hoặc token không đúng định dạng.',
-  email_already_exists: 'Email đã có tài khoản. Hãy đăng nhập hoặc khôi phục mật khẩu.',
-  invalid_credentials: 'Thông tin đăng nhập không hợp lệ. Nếu đăng ký Google, hãy thiết lập mật khẩu trước.',
-  invalid_or_expired_code: 'OTP sai, hết hạn, đã dùng hoặc không thuộc phiên này.',
-  invalid_or_expired_verification_link: 'This verification link is expired, replaced, or does not belong to this browser. Use the latest code in your original registration tab.',
-  invalid_challenge: 'Phiên xác minh không hợp lệ. Hãy bắt đầu lại sau thời gian chờ.',
-  resend_cooldown: 'Chưa đủ thời gian gửi lại mã.',
-  reset_already_verified: 'OTP đã được xác minh. Hoàn tất đặt mật khẩu hoặc bắt đầu lại khi proof hết hạn.',
-  invalid_or_expired_reset_token: 'Quyền đặt lại mật khẩu không còn hiệu lực.',
-  invalid_session: 'Phiên đăng nhập hết hạn. Hãy đăng nhập lại.',
-  invalid_mfa_code: 'The verification code is incorrect or has already been used.',
-  invalid_or_expired_mfa_proof: 'Verification expired or was replaced. Sign in again.',
-  mfa_browser_proof_required: 'Restart sign-in in this browser.',
-  mfa_unavailable: 'Two-factor authentication is temporarily unavailable. Contact support if this persists.',
-  browser_session_limit: 'Too many browser sessions. Sign out of unused accounts or revoke expired sessions before signing in again.',
-  invalid_request_origin: 'Open BDSPro at its configured frontend URL and try again.',
-  cookie_transport_unavailable: 'Cookie sign-in is unavailable. Check the backend and configured frontend origin.',
-  session_identity_mismatch: 'The selected session no longer matches this account. Sign in again.',
-  invalid_or_expired_reauth_proof: 'Verification expired or was already used. Start again in Account Settings.',
-  mailbox_reauth_unavailable: 'Current-email verification is only available for eligible Google-only accounts.',
-  password_not_set: 'No local password is configured. Use email recovery to set one.',
-  invalid_or_expired_email_change_link: 'This email change link has expired, was replaced, or does not belong to the issuing session. Start again in Account Settings.',
-  email_unchanged: 'Enter an email address different from your current address.',
-  identity_changed_retry: 'Your account changed while signing in. Start Google sign-in again.',
-  password_confirmation_mismatch: 'The new passwords do not match.',
-  delivery_failed: 'Gửi email thất bại. Vui lòng thử gửi lại sau 60 giây.',
-  try_later: 'Quá nhiều yêu cầu. Hãy thử lại sau.',
-  google_not_configured: 'Backend chưa cấu hình Google OAuth.',
-  account_link_required: 'This account requires explicit Google linking. Sign in with your password, then connect Google in Account Settings.',
-  google_email_mismatch: 'Email Google không khớp email tài khoản.',
-  google_already_linked: 'Tài khoản Google đã được liên kết.',
-  google_not_linked: 'Google is no longer connected to this account.',
-  last_sign_in_method: 'Set a BDSPro password before disconnecting your only sign-in method.',
-  email_verification_required: 'Google không có email đủ điều kiện; hãy đăng ký email trước.',
-  google_authentication_failed: 'Google từ chối xác thực. Hãy bắt đầu lại.',
-  invalid_or_expired_google_state: 'Phiên Google đã hết hạn hoặc được sử dụng.',
-  internal_error: 'Backend gặp lỗi. Kiểm tra terminal Go.',
-  unexpected_response: 'Backend trả dữ liệu không mong đợi. Kiểm tra proxy và server.',
-};
-
-function readCallback() {
-  if (location.pathname !== '/auth/google/callback') return null;
-  const params = new URLSearchParams(location.search);
-  let stored = null;
-  try { stored = JSON.parse(sessionStorage.getItem(OAUTH) || 'null'); } catch {}
-  sessionStorage.removeItem(OAUTH);
-  history.replaceState(null, '', '/');
-  if (params.has('error')) return { error: 'Google sign-in was cancelled or rejected. Please try again.', from: stored?.from };
-  if (!stored || stored.state !== params.get('state') || !params.get('code') ||
-      !['login', 'link'].includes(stored.intent) || Date.now() - stored.startedAt > 600000) {
-    return { error: 'Google sign-in timed out or is invalid. Please try again.', from: stored?.from };
-  }
-  return { intent: stored.intent, code: params.get('code'), state: stored.state, browserToken: stored.browserToken, staySignedIn: stored.staySignedIn === true, from: stored.from };
-}
 
 const initialCallback = readCallback();
 // A recovery link is independent of the account selected in this tab.
@@ -293,7 +148,7 @@ export default function App() {
 
   function forgetInvalid(record, reason) {
     removeRecord(record);
-    if(reason==='account_deleted') {localStorage.setItem(REMEMBERED,JSON.stringify(rememberedAccounts().filter(a=>a.id!==record.user.id)));refreshRegistry();return;}
+    if(reason==='account_deleted') {removeRememberedAccounts(a=>a.id===record.user.id);refreshRegistry();return;}
     if (!records().some(item => item.user.id === record.user.id)) {
       rememberAccount(record.user, ['logout','logout_all'].includes(reason) ? 'signed_out' : 'expired');
     }
@@ -675,17 +530,17 @@ export default function App() {
     if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
       throw new Error('Google authorization URL không hợp lệ.');
     }
-    sessionStorage.setItem(OAUTH, JSON.stringify({
+    saveOAuthAttempt({
       intent, browserToken: data.browserToken, state: url.searchParams.get('state'), startedAt: Date.now(),
       staySignedIn: intent === 'login' && staySignedIn, from: page,
-    }));
+    });
     location.assign(url.href);
   }
   function updateRegistrationTiming(data,pending) {
     const expiresAt=Date.parse(data?.expiresAt),until=Date.parse(data?.resendUntil);
     if (!Number.isFinite(expiresAt)||!Number.isFinite(until)||expiresAt>until) throw new Error('unexpected_response');
     const next={email:pending.email,browserToken:pending.browserToken,expiresAt,until};
-    try {localStorage.setItem(registrationKey(next.email),JSON.stringify(next))}catch{}
+    savePendingRegistration(next)
     setChallenge(next);
     cooldown(Number.isFinite(data.retryAfter)?Math.max(0,data.retryAfter):60);
   }
@@ -918,7 +773,7 @@ export default function App() {
           const result=await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
           if(result?.status!=='account_deleted'||result.signInRequired!==true) throw new Error('unexpected_response');
           for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
-          localStorage.setItem(REMEMBERED,JSON.stringify(rememberedAccounts().filter(a=>a.id!==record.user.id&&a.email!==record.user.email)));
+          removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
           publishSessionChange();
           if(sameRecord(selectedRef.current,record)||!selectedRef.current){
             choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice('Your account was permanently deleted.');
@@ -972,51 +827,13 @@ export default function App() {
   }
 
   const otpPage = page === 'register-code';
-  const titles = {
-    login: ['Sign in to BDSPro', ''],
-    'mfa-login': ['Two-factor authentication', 'Verify your authenticator or use an unused recovery code.'],
-    continue: ['Continue using BDSPro', ''],
-    onboarding: ['Welcome to BDSPro! Tell us a bit about yourself.', ''],
-    'email-sent': ['Email sent', ''],
-    'reset-link': ['Reset your password', 'Enter your new password. You will be logged out of all your active sessions.'],
-    'reset-success': ['Your password has been reset!', 'Sign in again with your new password.'],
-    register: ['Create BDSPro account', ''],
-    forgot: ['Reset your password', 'Enter your email address and we will send you a link to reset your password.'],
-    'register-code': ['Verify your account', ''],
-    'register-link': ['Verify your email', 'Opening the verification link in your registration browser.'],
-    'register-verified': ['Account successfully verified!', 'Sign in to continue using BDSPro.'],
-    'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
-    account: ['Account', ''],
-    profile: ['Profile', 'Manage your personal information.'],
-    'account-data': ['Account data and security activity','Review and download your account information.'],
-    workspaces: ['Teams and workspaces','Manage membership and resource ownership.'],
-    'delete-account': ['Delete account','Permanent account deletion. Leave teams or transfer ownership before continuing.'],
-    sessions: ['Active sessions', ''],
-    'sign-in-methods': ['Sign-in methods', 'Manage how you sign in to BDSPro.'],
-    'mfa-settings': ['Two-factor authentication settings', 'Review the security status of this account.'],
-    'mfa-enrollment': ['Set up authenticator', 'Protect your BDSPro account with an authenticator app.'],
-    'mfa-regenerate': ['Regenerate recovery codes', 'Verify your password and existing factor.'],
-    'mfa-disable': ['Disable two-factor authentication', 'Verify your password and existing factor.'],
-    'unlink-google': ['Disconnect Google', 'Verify your current BDSPro password. All existing sessions will end.'],
-    'google-linked': ['Google is connected!', 'Sign in again with your password or connected Google account.'],
-    'google-unlinked': ['Google is disconnected', 'Sign in with your BDSPro email and password.'],
-    'change-email-mailbox': ['Confirm your current email', 'We will send a security link to your verified current mailbox.'],
-    'change-email-mailbox-sent': ['Check your current email', 'Open the latest link in this browser within five minutes.'],
-    'change-email-authorize': ['Enter your new email', 'Your current-mailbox proof authorizes only this email change request.'],
-    'change-email': ['Update Email Address', 'Verify your current password and your new email. All existing sessions will end after the change.'],
-    'change-email-sent': ['Check your new email', 'Open the verification link in this browser.'],
-    'change-email-verify': ['Confirm your new email', 'Confirm this change only if you requested it. All sessions for this account will end.'],
-    'email-changed': ['Your email address has been updated!', 'Sign in again using your updated email address.'],
-    'change-password': ['Change Password', 'Verify your current password before choosing a new one. This session will end after the change.'],
-    'password-changed': ['Your password has been changed!', 'Sign in again with your new password.'],
-    loading: ['Checking your session', ''],
-  };
-  const [title, subtitle] = titles[page];
+  const [title, subtitle] = pageTitles[page];
+  useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
   const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
-  const simplePage = ['register','login','mfa-login','forgot','reset-link','reset-success','email-sent','continue'].includes(page);
-  const workspacePages = ['account','profile','sessions','sign-in-methods','workspaces','account-data','delete-account','change-password','change-email','change-email-mailbox','change-email-mailbox-sent','change-email-sent','google-link','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable'];
+  const simplePage = simplePages.includes(page);
+
   // Only a validated session + loaded canonical profile can render the signed-in shell.
-  const signedInWorkspace = Boolean(selection && user && workspacePages.includes(page));
+  const signedInWorkspace = canRenderWorkspace(page, selection, user);
   function navigateWorkspace(next) {
     if(next===page)return;
     if(next==='profile'){
@@ -1072,7 +889,7 @@ export default function App() {
               </div>)}
               {remembered.filter(account => !available.some(record => record.user.email === account.email)).map(account => <div className="remembered-row" key={account.email}>
                 <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></Button>
-                <Button type="button" variant="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { const list = rememberedAccounts().filter(a => a.email !== account.email); localStorage.setItem(REMEMBERED, JSON.stringify(list)); refreshRegistry(); }}>Remove</Button>
+                <Button type="button" variant="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { removeRememberedAccounts(a => a.email === account.email); refreshRegistry(); }}>Remove</Button>
               </div>)}
               <Button type="button" variant="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</Button>
             </div>
@@ -1197,18 +1014,7 @@ export default function App() {
   return (
     <main className={signedInWorkspace?'signed-in-app':'shell'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
-        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <>
-        <header className="auth-header" inert={Boolean(expired)}>
-          <div className="brand"><span className="brand-mark" aria-hidden="true">B</span> BDSPro</div>
-          {localMailbox && <span className="version">LOCAL DEVELOPMENT</span>}
-        </header>
-        <section className="panel" inert={Boolean(expired)}>{pageContent}</section>
-        <footer className="auth-footer" inert={Boolean(expired)}>
-          <span>BDSPro</span>
-          <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'ready' : health === 'checking' ? 'checking' : 'unavailable'}</div>
-          {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}
-        </footer>
-      </>}
+        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
         <h3 id="expired-title">Session Expired</h3>
         <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>
