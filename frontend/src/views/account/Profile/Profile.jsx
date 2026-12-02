@@ -14,7 +14,7 @@ export default function Profile({page,user,displayName,setDisplayName,username,s
     <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Input type="radio" name="occupation" value={value} checked={occupation===value} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div></fieldset>
   </Form>;
   const field=(key,value)=>setDetails(previous=>({...previous,[key]:value}));
-  const changed=displayName.trim()!==user?.displayName || username.trim()!==user?.username || JSON.stringify(details)!==JSON.stringify(savedDetails);
+  const changed=displayName.trim()!==user?.displayName || username.trim()!==user?.username || details.isPublic!==savedDetails.isPublic || details.bio!==savedDetails.bio || details.website!==savedDetails.website || details.twitterUsername!==savedDetails.twitterUsername || details.githubUsername!==savedDetails.githubUsername;
   // Occupation is retained from onboarding. It is not a public role or permission.
   return <div className={styles.profile}>
     <div className={styles.toolbar}><Button variant="outline" disabled={busy||!savedDetails.isPublic||!user?.username} onClick={()=>window.open('/u/'+encodeURIComponent(user.username),'_blank','noopener,noreferrer')}>{copy.view_your_profile}</Button></div>
