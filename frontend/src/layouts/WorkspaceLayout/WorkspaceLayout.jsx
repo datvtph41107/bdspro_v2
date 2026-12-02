@@ -2,7 +2,7 @@ import { workspaceLayoutCopy as copy } from '../../content/layout/WorkspaceLayou
 import React, { useState } from 'react';
 import { pages } from '../../routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
-import {Button} from '../../components/ui/index.jsx';
+import {Button, Input} from '../../components/ui/index.jsx';
 import styles from './WorkspaceLayout.module.css';
 
 // Layout only. Authentication, selected-session state and API operations
@@ -52,7 +52,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         <Button variant="ghost" className={styles['workspace-top-link']} type="button" disabled={busy} onClick={()=>navigate('workspaces')}>{copy.workspaces}<Icon name="down"/></Button>
       </div>
       <div className={styles['workspace-search']}>
-        <input aria-label={copy.search_settings} disabled={busy} placeholder={copy.search} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
+        <Input aria-label={copy.search_settings} disabled={busy} placeholder={copy.search} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
         {search.trim()&&<div className={styles['workspace-search-results']}>{matches.length?matches.map(([id,label])=><Button key={id} variant="ghost" disabled={busy} onClick={()=>{navigate(id);setSearch('')}}>{label}</Button>):<small>{copy.no_matching_settings}</small>}</div>}
       </div>
       <div className={styles['workspace-header-right']}>

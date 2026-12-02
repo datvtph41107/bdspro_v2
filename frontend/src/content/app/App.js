@@ -1,5 +1,12 @@
 // User-facing copy for App.
 export const appCopy = Object.freeze({
+  emailVerified: "✓ Your email has been verified.",
+  resetIfAccountExists: " if a BDSPro account exists with this email.",
+  resendEmail: "Resend email",
+  requestNewLink: "Request a new link",
+  resendEmailCountdown: "Send again in {seconds}s",
+  requestLinkCountdown: "Request a new link in {seconds}s",
+
   "checking_account_information": "Checking account information…",
   "retry": "Retry",
   "switch_account": "Switch account",

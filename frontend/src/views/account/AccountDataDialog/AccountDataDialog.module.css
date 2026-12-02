@@ -1,0 +1,4 @@
+.exportDialog{width:min(640px,calc(100vw - 32px));max-height:85dvh;overflow:auto;border:1px solid var(--workspace-line);border-radius:8px;padding:20px 24px;color:var(--workspace-text);background:white;box-shadow:0 12px 36px #0002}
+.exportDialog::backdrop{background:#0006}
+.dialogHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.dialogHeader h3{font-size:18px;font-weight:600;margin:0}

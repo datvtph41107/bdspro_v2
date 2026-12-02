@@ -29,31 +29,31 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const nextEmail=email.trim().toLowerCase();
   const teamCount=teams?.length;
   const canEnroll=security?.enrollmentAvailable===true&&security.passwordConfigured;
-  const securityDescription=securityError?copy.could_not_load_two_factor
-    :security===null?copy.checking_two_factor_authentication_status
-    :security.enabled?copy.two_factor_authentication_is_enabled
-    :security.passwordConfigured===false?copy.set_a_bdspro_password_before
-    :canEnroll?copy.add_an_extra_layer_of
-    :copy.authenticator_setup_is_currently_unavailable;
+  const securityDescription=securityError?copy.mfaStatusError
+    :security===null?copy.mfaStatusLoading
+    :security.enabled?copy.mfaEnabled
+    :security.passwordConfigured===false?copy.mfaPasswordRequired
+    :canEnroll?copy.mfaDescription
+    :copy.mfaUnavailable;
   return <div className={styles.settings}>
     <form className={styles.email} onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
-      <label htmlFor="account-email">{copy.email}</label>
+      <label htmlFor="account-email">{copy.emailLabel}</label>
       <Input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
-      <Button type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>{copy.update_email_address}</Button>
-      {!user.hasPassword&&<small>{copy.confirm_your_current_mailbox_before}</small>}
+      <Button type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>{copy.updateEmailAction}</Button>
+      {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </form>
     <SettingGroup>
-      <SettingRow title={copy.password} description={user.hasPassword?copy.change_your_password:copy.set_a_password_to_sign}
-        action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.change_password:copy.set_password}</Button>}/>
-      <SettingRow title={copy.two_factor_authentication} description={<span role="status">{securityDescription}</span>}
-        action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?copy.manage_2fa:canEnroll?copy.enable_2fa:copy.view_2fa_settings}</Button>}/>
-      <SettingRow title={copy.export_your_data} description={copy.take_offline_backups_of_your}
-        action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>{copy.export_data}</Button>}/>
-      <SettingRow title={copy.delete_your_account} description={copy.permanently_delete_your_bdspro_data}
-        action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.delete_account}</Button>}>
-        {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.you_can_only_delete_your}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.view_teams}</Button></div>}
-        {teams===null&&!loadError&&<p role="status">{copy.checking_team_membership}</p>}
-        {loadError&&<div className={styles.info} role="status">{copy.could_not_check_team_membership}<Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>{copy.retry}</Button></div>}
+      <SettingRow title={copy.passwordTitle} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
+        action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
+      <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}</span>}
+        action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?copy.manageMFAAction:canEnroll?copy.enableMFAAction:copy.viewMFAAction}</Button>}/>
+      <SettingRow title={copy.exportTitle} description={copy.exportDescription}
+        action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>{copy.exportAction}</Button>}/>
+      <SettingRow title={copy.deleteTitle} description={copy.deleteDescription}
+        action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.deleteAction}</Button>}>
+        {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.viewTeamsAction}</Button></div>}
+        {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
+        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>{copy.retryAction}</Button></div>}
       </SettingRow>
     </SettingGroup>
     {exportOpen&&<AccountDataDialog sessionId={sessionId} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}

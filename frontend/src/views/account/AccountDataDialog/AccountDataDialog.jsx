@@ -2,7 +2,7 @@ import { accountDataDialogCopy as copy } from '../../../content/account/AccountD
 import React,{useEffect,useRef} from 'react';
 import { Button } from '../../../components/ui/index.jsx';
 import AccountData from '../AccountData/index.js';
-import styles from '../AccountSettings/AccountSettings.module.css';
+import styles from './AccountDataDialog.module.css';
 
 export default function AccountDataDialog({sessionId,busy,perform,close,signInAgain}){
   const dialog=useRef(null);

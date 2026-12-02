@@ -21,7 +21,7 @@ test('every relative source import resolves',()=>{
 });
 test('native controls, fetch and browser storage have explicit owners',()=>{
   for(const {path,source} of entries){
-    if(!path.startsWith('components/ui/')) assert.doesNotMatch(source,/<(?:button|input|select)\b/,path);
+    if(!path.startsWith('components/ui/')) assert.doesNotMatch(source,/<(?:button|input|select|textarea)\b/,path);
     if(path!=='core/http/request.js') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
     if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')) assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
     assert.doesNotMatch(source,/document\s*\.\s*cookie\b/,path);
@@ -31,9 +31,25 @@ test('shared UI, core and API service dependencies point inward',()=>{
   for(const {file,path,source} of entries){
     for(const spec of imports(source)){
       const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
-      if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/'),path+' -> '+target);
+      if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/')||target.startsWith('content/'),path+' -> '+target);
       if(path.startsWith('core/')) assert.ok(target.startsWith('core/')||target.startsWith('config/'),path+' -> '+target);
-      if(path.startsWith('services/')) assert.ok(target.startsWith('core/'),path+' -> '+target);
+      if(path.startsWith('services/')) assert.ok(target.startsWith('core/')||target.startsWith('services/contracts/'),path+' -> '+target);
     }
+  }
+});
+
+test('React module files match their owner and expose an index',()=>{
+  for(const {file,path} of entries){
+    if(!/^(views|layouts|components\/team)\//.test(path)||!path.endsWith('.jsx'))continue;
+    const name=path.split('/').at(-1).slice(0,-4);
+    assert.equal(path.split('/').at(-2),name,path);
+    assert.ok(existsSync(join(dirname(file),'index.js')),path);
+  }
+});
+test('external React feature imports use the module public entry',()=>{
+  for(const {file,path,source} of entries)for(const spec of imports(source)){
+    const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+    if(/^(views|layouts|components\/team)\//.test(target)&&target.endsWith('.jsx'))
+      assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+target);
   }
 });
