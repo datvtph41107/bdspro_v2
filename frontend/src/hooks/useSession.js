@@ -85,12 +85,13 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   useEffect(() => {
     if (!selection) return;
     const record = selection;
+    const controller = new AbortController();
     let active = true;
     async function loadProfile() {
       try {
         const status = await checkSelected(record);
         if (!status || !active || !sameRecord(selectedRef.current, record)) return;
-        const data = await accountService.profile(record.id);
+        const data = await accountService.profile(record.id, { signal: controller.signal });
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (!applyProfile(record, data)) return;
         callbacks.current.onRestore(data);
@@ -105,7 +106,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       }
     }
     loadProfile();
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [selection]);
 
   useEffect(() => sessionRuntime.monitor({

@@ -35,8 +35,9 @@ export function readCallback() {
   history.replaceState(null, '', '/');
   let stored = null;
   try {
-    stored = JSON.parse(sessionStorage.getItem(OAUTH) || 'null');
+    const raw = sessionStorage.getItem(OAUTH);
     sessionStorage.removeItem(OAUTH);
+    stored = JSON.parse(raw || 'null');
   } catch {
     // No callback can be trusted if the one-time browser attempt cannot be consumed.
     return { error: 'invalid_or_expired_google_state' };

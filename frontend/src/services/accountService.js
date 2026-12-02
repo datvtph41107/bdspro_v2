@@ -13,7 +13,7 @@ export const accountService = {
   requestEmailChange: (body, sessionId) => api.session(sessionId).post('/me/email/change/request', body),
   verifyEmailChange: (body, sessionId) => api.session(sessionId).post('/me/email/change/verify', body),
   changePassword: (body, sessionId) => api.session(sessionId).post('/me/password/change', body),
-  profile: sessionId => api.session(sessionId).get('/me/profile').then(decodeProfile),
+  profile: (sessionId, options) => api.session(sessionId).get('/me/profile', options).then(decodeProfile),
   publicProfile: (username,options) => api.public.get('/profiles/'+encodeURIComponent(username),options).then(decodePublicProfile),
   saveProfile: (body, sessionId) => api.session(sessionId).put('/me/profile', body),
 };

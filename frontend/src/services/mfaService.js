@@ -4,7 +4,7 @@ import { decodeMFAStatus } from './contracts/mfa.contract.js';
 
 export const mfaService = {
   completeMFA: body => api.issuance.post('/auth/mfa/complete', body),
-  mfaStatus: sessionId => api.session(sessionId).get('/me/mfa').then(decodeMFAStatus),
+  mfaStatus: (sessionId, options) => api.session(sessionId).get('/me/mfa', options).then(decodeMFAStatus),
   startMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/start', body),
   confirmMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/confirm', body),
   cancelMFAEnrollment: (body, sessionId) => api.session(sessionId).post('/me/mfa/enroll/cancel', body),

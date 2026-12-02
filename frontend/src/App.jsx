@@ -6,6 +6,7 @@ import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submi
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
 import { emptyProfileDetails } from './services/contracts/account.contract.js';
+import { useStepUp } from './hooks/useStepUp.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
 import { useHealth } from './hooks/useHealth.js';
@@ -66,7 +67,6 @@ export default function App({ runtime }) {
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
   const [mfaStatus, setMFAStatus] = useState(null);
-  const [stepUp, setStepUp] = useState(null);
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
@@ -111,7 +111,7 @@ export default function App({ runtime }) {
     onSelect: nextPage => {
       setMFALogin(null); setMFACode(''); setMFAFactor('totp');
       setDisplayName(''); setUsername(''); setOccupation('');setProfileDetails(emptyProfileDetails());setSavedProfileDetails(emptyProfileDetails());
-      setActiveSessions(null); setMethods(null); setMFAStatus(null); setStepUp(null);setCurrentTeam(null);setRouteTeam(null);
+      setActiveSessions(null); setMethods(null); setMFAStatus(null); resetStepUp();setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage);
     },
     onExpire: (record, reason) => {
@@ -246,27 +246,11 @@ export default function App({ runtime }) {
     if (page === 'authorized-apps') { setMethods(null); void perform(loadMethods); }
   }, [page, selection?.id, user?.id]);
 
-  const sensitivePage = ['change-email','change-password','google-link','unlink-google','delete-account'].includes(page);
-  const stepUpReady = sensitivePage && stepUp?.page === page && stepUp?.sessionId === selection?.id;
-  useEffect(() => {
-    setStepUp(null);
-    setMFACode(''); setMFAFactor('totp');
-    if (!sensitivePage || !selection) return;
-    const record = selection;
-    let active = true;
-    mfaService.mfaStatus(record.id).then(data => {
-      if (!active || !sameRecord(selectedRef.current,record)) return;
-      setStepUp({page,sessionId:record.id,enabled:data.enabled});
-    }).catch(err => {
-      if (active && sameRecord(selectedRef.current,record)) setFailure(message('app.App.cannot_determine_mfa_status_return'));
-    });
-    return () => { active = false; };
-  }, [page, selection?.id]);
-
-  function stepUpBody() {
-    if (!stepUpReady) throw new Error('mfa_status_unavailable');
-    return stepUp.enabled ? {factor:mfaFactor,code:mfaCode} : {};
-  }
+  const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp } = useStepUp({
+    page, pageRef, selection, selectedRef, factor: mfaFactor, code: mfaCode,
+    resetFactor: () => { setMFACode(''); setMFAFactor('totp'); },
+    onFailure: setFailure,
+  });
 
   async function loadMFAStatus() {
     const record = selectedRef.current;
@@ -497,7 +481,6 @@ export default function App({ runtime }) {
     }
   };
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
-  const stepUpDisabled = sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))));
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFAFactor={setMFAFactor} setMFACode={setMFACode} busy={busy}/> : null;
   const pageContent = (
     <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure} connection={connection} selection={selection}>

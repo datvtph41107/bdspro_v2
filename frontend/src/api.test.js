@@ -132,3 +132,23 @@ test('HTTP transport rejects non-API and cross-origin paths before fetch', async
     assert.equal(sent,0);
   } finally { globalThis.fetch = original; }
 });
+
+test('request preserves cancellation before fetch and during response body read',async()=>{
+  const original=globalThis.fetch;
+  let calls=0;
+  const controller=new AbortController();
+  try {
+    globalThis.fetch=async()=>{calls++;throw new Error('unexpected fetch')};
+    controller.abort();
+    await assert.rejects(()=>api.public.get('/me',{signal:controller.signal}),{name:'AbortError'});
+    assert.equal(calls,0);
+    const bodyController=new AbortController();
+    globalThis.fetch=async(path,options)=>({
+      ok:false,status:401,headers:new Headers(),
+      json:async()=>{bodyController.abort();options.signal.throwIfAborted()},
+    });
+    await assert.rejects(()=>api.public.get('/me',{signal:bodyController.signal}),{name:'AbortError'});
+    globalThis.fetch=async()=>({ok:false,status:401,headers:new Headers({'X-Request-ID':'fixture-id'}),json:async()=>{throw new SyntaxError('invalid JSON')}});
+    await assert.rejects(()=>api.public.get('/me'),err=>err.code==='unexpected_response'&&err.status===401&&err.requestId==='fixture-id'&&!err.isSessionInvalid());
+  }finally{globalThis.fetch=original}
+});
