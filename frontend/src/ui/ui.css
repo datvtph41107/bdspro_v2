@@ -1,0 +1,66 @@
+/* UI primitives: one owner for interactive control styling. */
+:root {
+  --ui-primary:#ce481b;
+  --ui-primary-hover:#af3913;
+  --ui-soft:#fff0e7;
+  --ui-soft-hover:#ffe2d0;
+  --ui-danger:#b42332;
+  --ui-danger-soft:#fff0f1;
+  --ui-danger-hover:#ffdee2;
+  --ui-control-border:#d8d3cf;
+  --ui-control-radius:7px;
+  --ui-control-height:34px;
+}
+.ui-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:var(--ui-control-height);max-width:100%;padding:6px 14px;
+  border:1px solid transparent;border-radius:var(--ui-control-radius);
+  font:inherit;font-size:13px;font-weight:550;line-height:1.4;
+  text-align:center;white-space:nowrap;cursor:pointer;flex-shrink:0;
+  transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.ui-button svg{flex-shrink:0}
+.ui-button[data-variant=primary]{background:var(--ui-primary);color:#fff;box-shadow:0 1px 2px #6b250c18}
+.ui-button[data-variant=primary]:hover:not(:disabled){background:var(--ui-primary-hover)}
+.ui-button[data-variant=secondary]{background:var(--ui-soft);color:#9e3511}
+.ui-button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
+.ui-button[data-variant=outline]{background:#fff;color:#34302e;border-color:var(--ui-control-border)}
+.ui-button[data-variant=outline]:hover:not(:disabled){background:#fff8f4;border-color:#dfac91}
+.ui-button[data-variant=danger]{background:var(--ui-danger-soft);color:var(--ui-danger)}
+.ui-button[data-variant=danger]:hover:not(:disabled){background:var(--ui-danger-hover)}
+.ui-button[data-variant=ghost]{background:transparent;color:var(--ui-primary)}
+.ui-button[data-variant=ghost]:hover:not(:disabled){background:var(--ui-soft)}
+.ui-button[data-variant=link]{display:inline-flex;background:transparent;color:var(--ui-primary);padding:0;min-height:0;line-height:inherit;font-size:inherit;white-space:normal}
+.ui-button[data-variant=link]:hover:not(:disabled){text-decoration:underline}
+.ui-button[data-size=sm]{min-height:28px;padding:4px 10px;font-size:12px}
+.ui-button[data-size=icon]{min-height:30px;width:30px;padding:5px}
+.ui-button[data-block=true]{width:100%}
+.ui-button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
+.ui-button:focus-visible,.ui-input:focus-visible,.ui-choice:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+.ui-input{display:block;width:100%;min-width:0;min-height:36px;border:1px solid var(--ui-control-border);border-radius:var(--ui-control-radius);background:#fff;color:var(--text);padding:7px 11px;font:inherit;transition:border-color .15s,box-shadow .15s}
+.ui-input::placeholder{color:#847e79}
+.ui-input:hover:not(:disabled):not([readonly]){border-color:#b7a89e}
+.ui-input:focus{border-color:var(--ui-primary);outline:none;box-shadow:0 0 0 3px #ce481b20}
+.ui-input[aria-invalid=true]{border-color:var(--ui-danger)}
+.ui-input[aria-invalid=true]:focus{box-shadow:0 0 0 3px #b4233218}
+.ui-input[readonly]{background:#faf8f6}
+.ui-input:disabled{background:#f7f5f3;color:#777;cursor:not-allowed}
+.ui-choice{width:15px;height:15px;margin:0;accent-color:var(--ui-primary);flex:none}
+.ui-button.google{position:relative;padding-inline:32px}
+.ui-button.google .google-icon{width:18px;height:18px;position:absolute;left:11px;top:50%;transform:translateY(-50%)}
+.ui-button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.ui-button[data-layout=multiline] small{display:block;margin-top:3px}
+.ui-setting-group{border:1px solid #eee4de;border-radius:10px;background:#fff;overflow:hidden}
+.ui-setting-row{display:grid;grid-template-columns:minmax(0,1fr) 172px;align-items:center;gap:20px;padding:17px 20px;min-height:76px}
+.ui-setting-row+.ui-setting-row{border-top:1px solid #f0e9e4}
+.ui-setting-copy{min-width:0}
+.ui-setting-copy h3{margin:0 0 4px;font-size:13px;font-weight:650;color:var(--text)}
+.ui-setting-copy p{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
+.ui-setting-action{display:flex;justify-content:flex-end;min-width:0}
+.ui-setting-action>.ui-button{width:100%;min-height:34px}
+.ui-setting-heading{margin:0 0 9px;font-size:12px;font-weight:650;color:#62564e}
+.ui-setting-group+.ui-setting-heading{margin-top:22px}
+.ui-setting-group[data-tone=danger]{border-color:#f3d6d9}
+@media(max-width:700px){.ui-setting-row{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}.ui-setting-action{justify-content:flex-start}.ui-setting-action>.ui-button{width:auto;max-width:100%;white-space:normal}}
+@media(max-width:480px){.ui-input{font-size:16px}.ui-button{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.ui-button,.ui-input{transition:none}}
