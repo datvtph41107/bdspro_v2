@@ -1,13 +1,5 @@
-import { lazy } from 'react';
-import { routeFeatureNames } from './pages.js';
-
-// One loader per feature. Preloading and rendering share the exact promise.
-// A rejection remains visible to the error boundary; never replay an API operation.
-export function lazyFeature(importModule) {
-  let promise;
-  const load=()=>promise??=importModule();
-  return Object.freeze({Component:lazy(load),load});
-}
+import { lazyFeature } from './lazy-feature.js';
+import { pages, routeFeatureNames } from './pages.js';
 
 const features=Object.freeze({
   AuthRuntime:lazyFeature(()=>import('../app/runtime/AuthRuntime/index.js')),
@@ -52,4 +44,9 @@ export function prepareRoute(page) {
   for(const key of routeFeatureNames(page)) {
     void features[key].load().catch(()=>{});
   }
+}
+
+// Bootstrap does not prepare protected UI until the session/profile is verified.
+export function prepareInitialRoute(page) {
+  prepareRoute(pages[page]?.layout === 'workspace' ? 'loading' : page);
 }

@@ -3,8 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { consumeAuthProofs } from './core/security/auth-links.js';
-import { lazyFeature, prepareRoute } from './routes/components.js';
-import { pages } from './routes/pages.js';
+import { lazyFeature } from './routes/lazy-feature.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
@@ -23,9 +22,12 @@ async function start() {
   const language = initializeLanguage();
   let runtime = null;
   if (!publicRoute) {
-    const { bootstrap } = await import('./app/bootstrap.js');
+    const [{ bootstrap }, { prepareInitialRoute }] = await Promise.all([
+      import('./app/bootstrap.js'),
+      import('./routes/components.js'),
+    ]);
     runtime = bootstrap(proofs);
-    prepareRoute(pages[runtime.initialPage]?.layout === 'workspace' ? 'loading' : runtime.initialPage);
+    prepareInitialRoute(runtime.initialPage);
   }
   await language;
   root.render(<RuntimeBoundary>{publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>}</RuntimeBoundary>);

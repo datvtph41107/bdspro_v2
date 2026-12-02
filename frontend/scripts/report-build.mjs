@@ -55,7 +55,7 @@ try {
   const localeRoots=locale==='vi'?Object.keys(manifest).filter(key=>key.endsWith('/lang/vi.json')):[];
   if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
   const groups=[
-    ['bootstrap',['index.html','src/app/bootstrap.js']],
+    ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/components.js']],
     ['public-profile',['index.html',featureEntry(manifest,'PublicProfile')]],
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       ...routeFeatureNames(page).map(name=>featureEntry(manifest,name))]]),

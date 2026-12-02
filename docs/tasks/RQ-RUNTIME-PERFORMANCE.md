@@ -67,3 +67,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: App no longer statically imports auth/session service modules; reset validation, Google operations, revoke/logout and recovery load the transport on demand, checking scope before dispatch.
 - [x] Source: registration hook defers auth service and ignores completion/error from a cleared or replaced attempt; check attempt identity before dispatch and applying asynchronous results. MFA transport only loads for MFA completion.
 - [ ] Compare production dependency closures to verify actual savings; runtime registration/recovery/OAuth acceptance remains pending.
+
+## Public entry boundary
+- [x] Source: shared lazy loader lives outside the application feature registry. Public profile does not initialize the auth/workspace registry through main.jsx. Non-public entry loads bootstrap and registry concurrently; initial protected UI remains deferred until restore.
+- [x] Source: route report explicitly includes the asynchronous registry in the non-public bootstrap closure.
+- [ ] Build manifest and browser waterfall comparison pending; no transfer-time claim.
