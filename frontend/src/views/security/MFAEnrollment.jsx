@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../ui/index.jsx';
-import { auth } from '../../api.js';
-import { parseEnrollment, readRecoverySet } from '../../mfa-enrollment.js';
+import { mfaService } from '../../services/mfaService.js';
+import { parseEnrollment, readRecoverySet } from '../../core/security/mfa-enrollment.js';
 import RecoveryCodes from './components/RecoveryCodes.jsx';
 import AuthenticatorQR from './components/AuthenticatorQR.jsx';
 
@@ -26,7 +26,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     event.preventDefault();
     void perform(async () => {
       try {
-        const data = await auth.startMFAEnrollment({ currentPassword: password }, sessionId);
+        const data = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
         const next = { ...parseEnrollment(data), uri: data.provisioningURI };
         if (mounted.current) { setPending(next); setStep('setup'); }
       } finally { if (mounted.current) setPassword(''); }
@@ -37,7 +37,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     if (!pending || Date.now() >= pending.deadline) return;
     void perform(async () => {
       try {
-        const data = await auth.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
+        const data = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
         if (!mounted.current) return;
         const issued = readRecoverySet(data, 'mfa_enabled');
         setPending(null);
@@ -57,7 +57,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   function cancel() {
     if (!pending) { back(); return; }
     void perform(async () => {
-      await auth.cancelMFAEnrollment({ generation: pending.generation }, sessionId);
+      await mfaService.cancelMFAEnrollment({ generation: pending.generation }, sessionId);
       if (mounted.current) { setPending(null); setCode(''); back(); }
     });
   }

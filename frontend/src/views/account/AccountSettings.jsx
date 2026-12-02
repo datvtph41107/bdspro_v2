@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {auth} from '../../api.js';
+import { workspaceService } from '../../services/workspaceService.js';
+import { mfaService } from '../../services/mfaService.js';
 import {Button, Input, SettingGroup, SettingRow} from '../../ui/index.jsx';
 
 // This screen renders real account capabilities only. The backend remains
@@ -14,11 +15,11 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   useEffect(()=>{
     let active=true;
     setTeams(null);setSecurity(null);setLoadError(false);setSecurityError(false);
-    auth.workspaces(sessionId).then(data=>{
+    workspaceService.workspaces(sessionId).then(data=>{
       if(!Array.isArray(data?.workspaces))throw new Error('unexpected_response');
       if(active)setTeams(data.workspaces.filter(w=>w.kind==='team'));
     }).catch(err=>{if(active){setLoadError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});
-    auth.mfaStatus(sessionId).then(data=>{
+    mfaService.mfaStatus(sessionId).then(data=>{
       if(typeof data?.enabled!=='boolean'||typeof data.passwordConfigured!=='boolean'||(data.enrollmentAvailable!==undefined&&typeof data.enrollmentAvailable!=='boolean'))throw new Error('unexpected_response');
       if(active)setSecurity(data);
     }).catch(err=>{if(active){setSecurityError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});

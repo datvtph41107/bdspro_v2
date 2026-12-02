@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { auth, api } from './api.js';
-
+import { request as api } from './core/http/request.js';
+import { authService } from './services/authService.js';
+import { sessionService } from './services/sessionService.js';
+import { mfaService } from './services/mfaService.js';
 test('browser uses explicit cookie issuance and selector; never Authorization', async () => {
   const original=globalThis.fetch;
   const calls=[];
@@ -10,13 +12,13 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
     return {ok:true,json:async()=>({status:'ok'})};
   };
   try {
-    await auth.login({email:'a@example.invalid',password:'fixture'});
-    await auth.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'});
-    await auth.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'},'42');
-    await auth.googleStart('link','42');
-    await auth.session('42');
-    await auth.logout('42');
-    await auth.register({email:'a@example.invalid'});
+    await authService.login({email:'a@example.invalid',password:'fixture'});
+    await authService.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'});
+    await authService.googleComplete({code:'fixture',state:'fixture',browserToken:'fixture'},'42');
+    await authService.googleStart('link','42');
+    await sessionService.session('42');
+    await sessionService.logout('42');
+    await authService.register({email:'a@example.invalid'});
     assert.equal(calls.length,7);
     for(const c of calls){
       assert.equal(c.credentials,'same-origin');
@@ -53,7 +55,7 @@ test('MFA completion uses cookie issuance without a selected session or bearer',
     assert.deepEqual(JSON.parse(options.body), body);
     return { ok: true, json: async () => ({ transport: 'cookie', session: {}, user: {} }) };
   };
-  try { await auth.completeMFA(body); } finally { globalThis.fetch = original; }
+  try { await mfaService.completeMFA(body); } finally { globalThis.fetch = original; }
 });
 
 test('MFA status reads only the selected authenticated session', async () => {
@@ -69,7 +71,7 @@ test('MFA status reads only the selected authenticated session', async () => {
     return { ok: true, json: async () => ({ enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 }) };
   };
   try {
-    assert.deepEqual(await auth.mfaStatus('42'), { enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 });
+    assert.deepEqual(await mfaService.mfaStatus('42'), { enabled: true, passwordConfigured: true, recoveryCodesRemaining: 9 });
   } finally { globalThis.fetch = original; }
 });
 
@@ -82,9 +84,9 @@ test('enrollment mutations use only the selected authenticated session', async (
   };
   try {
     const body = {generation:'fixture',code:'123456'};
-    await auth.startMFAEnrollment({currentPassword:'fixture'},'42');
-    await auth.confirmMFAEnrollment(body,'42');
-    await auth.cancelMFAEnrollment({generation:'fixture'},'42');
+    await mfaService.startMFAEnrollment({currentPassword:'fixture'},'42');
+    await mfaService.confirmMFAEnrollment(body,'42');
+    await mfaService.cancelMFAEnrollment({generation:'fixture'},'42');
     assert.deepEqual(calls.map(c=>c.path), ['start','confirm','cancel'].map(name=>'/api/v1/me/mfa/enroll/'+name));
     for (const {options} of calls) {
       assert.equal(options.method,'POST');
@@ -104,8 +106,8 @@ test('MFA management mutations use authenticated session transport', async () =>
   };
   try {
     const body = {currentPassword:'fixture',factor:'recovery',code:'fixture'};
-    await auth.regenerateRecoveryCodes(body,'42');
-    await auth.disableMFA(body,'42');
+    await mfaService.regenerateRecoveryCodes(body,'42');
+    await mfaService.disableMFA(body,'42');
     assert.deepEqual(calls.map(c=>c.path), ['/api/v1/me/mfa/recovery/regenerate','/api/v1/me/mfa/disable']);
     for (const {options} of calls) {
       assert.equal(options.method,'POST');

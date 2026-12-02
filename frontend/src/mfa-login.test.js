@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newMFABrowserToken, mfaLoginChallenge } from './mfa-login.js';
+import { newMFABrowserToken, mfaLoginChallenge } from './core/security/mfa-login.js';
 
 test('browser token is an independent canonical 32-byte base64url capability', () => {
   const first = newMFABrowserToken();

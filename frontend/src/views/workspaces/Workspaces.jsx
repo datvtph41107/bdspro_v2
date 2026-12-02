@@ -1,7 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {Button, Input, Select} from '../../ui/index.jsx';
-import {auth} from '../../api.js';
-
+import { workspaceService } from '../../services/workspaceService.js';
+import { mfaService } from '../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
 export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const [list,setList]=useState(null);
@@ -19,25 +19,25 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const [confirmed,setConfirmed]=useState(false);
   const mounted=useRef(false);
   async function load() {
-    const result=await auth.workspaces(sessionId);
+    const result=await workspaceService.workspaces(sessionId);
     if(mounted.current)setList(result);
   }
   useEffect(()=>{mounted.current=true;void perform(load);return()=>{mounted.current=false}},[sessionId]);
   async function open(id) {
-    const result=await auth.workspace(id,sessionId);
+    const result=await workspaceService.workspace(id,sessionId);
     if(mounted.current){setDetail(result);setRename(result.workspace.name);setIdentifier('')}
   }
   async function enter(workspace) {
     try { await open(workspace.id); }
     catch(err) {
       if(workspace.kind!=='team'||err.message!=='team_access_required')throw err;
-      await auth.enterWorkspace(workspace.id,sessionId);
+      await workspaceService.enterWorkspace(workspace.id,sessionId);
       await open(workspace.id);
     }
   }
   function revokeTeam(workspace) {
     void perform(async()=>{
-      await auth.changeWorkspace(workspace.id,{action:'revoke_team_sessions'},sessionId);
+      await workspaceService.changeWorkspace(workspace.id,{action:'revoke_team_sessions'},sessionId);
       if(mounted.current){setDetail(null);await load()}
     });
   }
@@ -45,7 +45,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     setPassword('');setCode('');setConfirmed(false);setFactor('totp');setSecurity(null);
     setPendingAction(body);
     void perform(async()=>{
-      const result=await auth.mfaStatus(sessionId);
+      const result=await mfaService.mfaStatus(sessionId);
       if(typeof result?.enabled!=='boolean'||typeof result.passwordConfigured!=='boolean')throw new Error('unexpected_response');
       if(mounted.current)setSecurity(result);
     });
@@ -59,7 +59,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     const id=detail.workspace.id;
     void perform(async()=>{
       try {
-        await auth.changeWorkspace(id,{...pendingAction,currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
+        await workspaceService.changeWorkspace(id,{...pendingAction,currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
         if(!mounted.current)return;
         cancelSensitive();setDetail(null);await load();
       } finally {if(mounted.current){setPassword('');setCode('')}}
@@ -68,13 +68,13 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   function change(body,returnToList=false) {
     const id=detail.workspace.id;
     void perform(async()=>{
-      await auth.changeWorkspace(id,body,sessionId);
+      await workspaceService.changeWorkspace(id,body,sessionId);
       if(!mounted.current)return;
       if(returnToList){setDetail(null);await load()}else{await open(id);await load()}
     });
   }
   function respond(id,action) {
-    void perform(async()=>{await auth.respondInvitation(id,{action},sessionId);await load()});
+    void perform(async()=>{await workspaceService.respondInvitation(id,{action},sessionId);await load()});
   }
   if(pendingAction&&detail) return <form className="stack" onSubmit={submitSensitive}>
     <h3>{pendingAction.action==='transfer'?'Transfer workspace ownership':'Delete workspace'}</h3>
@@ -127,7 +127,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   return <div className="stack">
     <h3>Your workspaces</h3>
     {list===null?<p>Workspace list not loaded.</p>:list.workspaces.length===0?<p>No workspaces yet.</p>:list.workspaces.map(w=><div className="workspace-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{w.kind} · {w.role}</small></Button>
-      {w.kind==='team'&&w.role!=='owner'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('Leave this team?'))void perform(async()=>{await auth.changeWorkspace(w.id,{action:'leave'},sessionId);await load()})}}>Leave team</Button>}
+      {w.kind==='team'&&w.role!=='owner'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('Leave this team?'))void perform(async()=>{await workspaceService.changeWorkspace(w.id,{action:'leave'},sessionId);await load()})}}>Leave team</Button>}
       {w.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('Revoke your access to this team on all eligible sessions?'))revokeTeam(w)}}>Revoke my team sessions</Button>}
     </div>)}
     <small>Team access is limited to 12 hours from sign-in. If expired or revoked, authenticate again.</small>
@@ -136,7 +136,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     {list?.invitations.length===0&&<p>No pending invitations.</p>}
     {list?.invitations.map(i=><div className="workspace-row" key={i.id}><strong>{i.name}</strong><small>{i.role} · expires {new Date(i.expiresAt).toLocaleString()}</small><Button disabled={busy} onClick={()=>respond(i.id,'accept')}>Accept invitation</Button><Button variant="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>Decline</Button></div>)}
     <h3>Create workspace</h3>
-    <form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{await auth.createWorkspace({name,kind},sessionId);if(mounted.current)setName('');await load()})}}>
+    <form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{await workspaceService.createWorkspace({name,kind},sessionId);if(mounted.current)setName('');await load()})}}>
       <label>Workspace type<Select value={kind} onChange={e=>setKind(e.target.value)}><option value="personal">Personal</option><option value="team">Team</option></Select></label>
       <label>Workspace name<Input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
       <Button disabled={busy}>Create workspace</Button>

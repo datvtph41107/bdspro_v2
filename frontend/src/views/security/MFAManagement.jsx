@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../ui/index.jsx';
-import { auth } from '../../api.js';
-import { readRecoverySet } from '../../mfa-enrollment.js';
+import { mfaService } from '../../services/mfaService.js';
+import { readRecoverySet } from '../../core/security/mfa-enrollment.js';
 import RecoveryCodes from './components/RecoveryCodes.jsx';
 
 // Both actions require a fresh password and existing factor. The backend
@@ -27,7 +27,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       try {
         const request = { currentPassword: password, factor, code };
         if (retiring) {
-          const data = await auth.disableMFA(request, sessionId);
+          const data = await mfaService.disableMFA(request, sessionId);
           if (!mounted.current) return;
           if (data?.status !== 'mfa_disabled' || data.signInRequired !== true ||
               ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
@@ -35,7 +35,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
           }
           disabled();
         } else {
-          const data = await auth.regenerateRecoveryCodes(request, sessionId);
+          const data = await mfaService.regenerateRecoveryCodes(request, sessionId);
           if (!mounted.current) return;
           setCodes(readRecoverySet(data, 'recovery_codes_regenerated'));
           regenerated();

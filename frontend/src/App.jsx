@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from './ui/index.jsx';
-import { api, auth } from './api.js';
-import { newMFABrowserToken, mfaLoginChallenge } from './mfa-login.js';
+import { request as api } from './core/http/request.js';
+import { sessionService } from './services/sessionService.js';
+import { accountService } from './services/accountService.js';
+import { authService } from './services/authService.js';
+import { mfaService } from './services/mfaService.js';
+import { newMFABrowserToken, mfaLoginChallenge } from './core/security/mfa-login.js';
 import './style.css';
 import ActiveSessions from './views/security/ActiveSessions.jsx';
 import SignInMethods from './views/security/SignInMethods.jsx';
@@ -12,7 +16,7 @@ import Workspaces from './views/workspaces/Workspaces.jsx';
 import AccountData from './views/account/AccountData.jsx';
 import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AccountSettings from './views/account/AccountSettings.jsx';
-import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
+import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './core/session/session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
 // Mailpit or a localhost mailbox; users check their actual mailbox.
@@ -310,7 +314,7 @@ export default function App() {
 
   async function checkSelected(record, confirmedUnauthorized = false) {
     try {
-      const result = await auth.session(record.id);
+      const result = await sessionService.session(record.id);
       if (!matchesSession(record, result.session)) { expire(record); return null; }
       if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result;
@@ -328,7 +332,7 @@ export default function App() {
     const candidates = records();
     await Promise.all(candidates.map(async record => {
       if (sameRecord(selectedRef.current, record)) return;
-      try { const result = await auth.session(record.id); if (!matchesSession(record, result.session)) forgetInvalid(record); }
+      try { const result = await sessionService.session(record.id); if (!matchesSession(record, result.session)) forgetInvalid(record); }
       catch (err) {
         if (err.status === 401 && err.message === 'invalid_session') forgetInvalid(record, err.body?.reason);
       }
@@ -344,7 +348,7 @@ export default function App() {
       try {
         const status = await checkSelected(record);
         if (!status || !active || !sameRecord(selectedRef.current, record)) return;
-        const data = await auth.profile(record.id);
+        const data = await accountService.profile(record.id);
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (!applyProfile(record, data)) return;
         if (pageRef.current === 'loading') setPage(data.onboardingCompleted ? 'account' : 'onboarding');
@@ -409,7 +413,7 @@ export default function App() {
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
-      auth.activity(record.id).catch(err => {
+      sessionService.activity(record.id).catch(err => {
         if (err.status === 401 && err.message === 'invalid_session') void checkSelected(record, true);
         else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
       });
@@ -425,7 +429,7 @@ export default function App() {
   useEffect(() => {
     if (!initialResetLink) return;
     perform(async () => {
-      await auth.validateResetLink({ email: initialResetLink.email, resetToken: initialResetLink.token });
+      await authService.validateResetLink({ email: initialResetLink.email, resetToken: initialResetLink.token });
       setLinkValid(true);
     });
   }, []);
@@ -438,7 +442,7 @@ export default function App() {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { await acceptPrimaryLogin(await auth.googleComplete(googleBody(initialCallback)), initialCallback.browserToken); }
+        try { await acceptPrimaryLogin(await authService.googleComplete(googleBody(initialCallback)), initialCallback.browserToken); }
         finally { setCallback(null); }
       });
     }
@@ -475,7 +479,7 @@ export default function App() {
     // is temporarily unavailable. Never treat a stored entry as authorization.
     saveRecord(record);
     try {
-      const status = await auth.session(record.id);
+      const status = await sessionService.session(record.id);
       if (!matchesSession(record, status.session)) throw new Error('session_identity_mismatch');
     } catch (err) {
       if (err.status === 401 || err.message === 'session_identity_mismatch') removeRecord(record);
@@ -493,7 +497,7 @@ export default function App() {
 
   async function continueSession(record) {
     try {
-      const result = await auth.session(record.id);
+      const result = await sessionService.session(record.id);
       if (!matchesSession(record, result.session)) { expire(record); return; }
       clearProof();
       setExpired(null);
@@ -535,7 +539,7 @@ export default function App() {
     if (!sensitivePage || !selection) return;
     const record = selection;
     let active = true;
-    auth.mfaStatus(record.id).then(data => {
+    mfaService.mfaStatus(record.id).then(data => {
       if (!active || !sameRecord(selectedRef.current,record)) return;
       if (typeof data?.enabled !== 'boolean') throw new Error('unexpected_response');
       setStepUp({page,sessionId:record.id,enabled:data.enabled});
@@ -554,7 +558,7 @@ export default function App() {
     const record = selectedRef.current;
     setMFAStatus(null);
     if (!record) throw new Error('invalid_session');
-    const data = await auth.mfaStatus(record.id);
+    const data = await mfaService.mfaStatus(record.id);
     if (!sameRecord(selectedRef.current, record) || pageRef.current !== 'mfa-settings') return;
     if (typeof data?.enabled !== 'boolean' || typeof data.passwordConfigured !== 'boolean' ||
         !Number.isInteger(data.recoveryCodesRemaining) || data.recoveryCodesRemaining < 0 ||
@@ -587,7 +591,7 @@ export default function App() {
   async function loadMethods() {
     const record = selectedRef.current;
     if (!record) return;
-    const data = await auth.signInMethods(record.id);
+    const data = await accountService.signInMethods(record.id);
     if (sameRecord(selectedRef.current, record)) setMethods(data);
   }
 
@@ -606,7 +610,7 @@ export default function App() {
   async function loadSessions() {
     const record = selectedRef.current;
     if (!record) return;
-    const data = await auth.sessions(record.id);
+    const data = await sessionService.sessions(record.id);
     if (sameRecord(selectedRef.current, record)) setActiveSessions(data.sessions);
   }
 
@@ -616,9 +620,9 @@ export default function App() {
     if (!window.confirm(action === 'all' ? 'Sign out of every session for this account?' :
         action === 'others' ? 'Revoke all other sessions?' : 'Revoke this session?')) return;
     await perform(async () => {
-      if (action === 'all') await auth.revokeAll(record.id);
-      else if (action === 'others') await auth.revokeOthers(record.id);
-      else await auth.revokeSession(id, record.id);
+      if (action === 'all') await sessionService.revokeAll(record.id);
+      else if (action === 'others') await sessionService.revokeOthers(record.id);
+      else await sessionService.revokeSession(id, record.id);
       publishSessionChange();
       await verifyCandidates();
       if (action === 'all') {
@@ -665,7 +669,7 @@ export default function App() {
       ...(currentPassword === undefined ? {} : { password: currentPassword }) };
   }
   async function startGoogle(intent) {
-    const data = await auth.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
+    const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
     const url = new URL(data.authorizationUrl);
     if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
       throw new Error('Google authorization URL không hợp lệ.');
@@ -701,7 +705,7 @@ export default function App() {
   async function checkRegistration() {
     await perform(async () => {
       if (!challenge) throw new Error('invalid_challenge');
-      const result = await auth.registrationStatus(proof());
+      const result = await authService.registrationStatus(proof());
       if (result.status === 'account_verified') finishRegistration(challenge.email);
       else {
         updateRegistrationTiming(result,challenge);
@@ -717,9 +721,9 @@ export default function App() {
       const payload = { email: pending.email, browserToken: pending.browserToken };
       // A previously completed attempt can show the same success page,
       // but the old link is never consumed again and never issues a session.
-      const status = await auth.registrationStatus(payload);
+      const status = await authService.registrationStatus(payload);
       if (status.status !== 'account_verified') {
-        await auth.verifyRegistrationLink({ ...payload, linkToken: registrationLinkToken });
+        await authService.verifyRegistrationLink({ ...payload, linkToken: registrationLinkToken });
       }
       finishRegistration(pending.email);
     });
@@ -730,7 +734,7 @@ export default function App() {
       const address = email.trim().toLowerCase();
       switch (page) {
       case 'register':
-        try { beginRegistration(await auth.register({ username: username.trim(), email: address, password }), address); }
+        try { beginRegistration(await authService.register({ username: username.trim(), email: address, password }), address); }
         catch (err) {
           if (err.status === 503 && err.body?.browserToken) {
             beginRegistration(err.body, address);
@@ -740,7 +744,7 @@ export default function App() {
         break;
       case 'login': {
         const browserToken = newMFABrowserToken();
-        await acceptPrimaryLogin(await auth.login({ identifier: email.trim(), password, staySignedIn, browserToken }), browserToken);
+        await acceptPrimaryLogin(await authService.login({ identifier: email.trim(), password, staySignedIn, browserToken }), browserToken);
         break;
       }
       case 'mfa-login': {
@@ -749,7 +753,7 @@ export default function App() {
           throw new Error('invalid_or_expired_mfa_proof');
         }
         try {
-          const data = await auth.completeMFA({
+          const data = await mfaService.completeMFA({
             loginProof: mfaLogin.loginProof, browserToken: mfaLogin.browserToken,
             factor: mfaFactor, code: mfaCode,
           });
@@ -763,12 +767,12 @@ export default function App() {
         break;
       }
       case 'forgot':
-        await auth.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
+        await authService.forgotLink({ email: address }); setEmail(address); cooldown(); setPage('email-sent');
         break;
       case 'change-email-mailbox': {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
-        await auth.requestEmailChangeReauth(record.id);
+        await accountService.requestEmailChangeReauth(record.id);
         if (sameRecord(selectedRef.current, record)) setPage('change-email-mailbox-sent');
         break;
       }
@@ -777,11 +781,11 @@ export default function App() {
         const record = records().find(item => item.id === link?.id);
         if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
         try {
-          const status = await auth.session(record.id);
+          const status = await sessionService.session(record.id);
           if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_reauth_proof');
-          const profile = await auth.me(record.id);
+          const profile = await accountService.me(record.id);
           if (profile.id !== record.user.id || profile.email !== record.user.email || profile.hasPassword) throw new Error('mailbox_reauth_unavailable');
-          const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: link.token }, record.id);
+          const result = await accountService.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: link.token }, record.id);
           setNewEmail(result.newEmail);
           cooldown(result.retryAfter || 60);
           setPage('change-email-sent');
@@ -793,9 +797,9 @@ export default function App() {
         const record = selectedRef.current;
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_email', currentPassword, ...stepUpBody() }, record.id);
+          const proof = await authService.reauthenticate({ purpose: 'change_email', currentPassword, ...stepUpBody() }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
-          const result = await auth.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
+          const result = await accountService.requestEmailChange({ newEmail: newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
           setNewEmail(result.newEmail);
           cooldown(result.retryAfter || 60);
@@ -814,11 +818,11 @@ export default function App() {
         const record = records().find(item => item.id === link?.id);
         if (!record || !link.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
         try {
-          const status = await auth.session(record.id);
+          const status = await sessionService.session(record.id);
           if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_email_change_link');
-          const profile = await auth.me(record.id);
+          const profile = await accountService.me(record.id);
           if (profile.id !== record.user.id || profile.email !== record.user.email) throw new Error('invalid_or_expired_email_change_link');
-          const result = await auth.verifyEmailChange({ newEmail: link.email, linkToken: link.token }, record.id);
+          const result = await accountService.verifyEmailChange({ newEmail: link.email, linkToken: link.token }, record.id);
           forgetInvalid(record, 'email_changed');
           publishSessionChange();
           await verifyCandidates();
@@ -841,10 +845,10 @@ export default function App() {
         if (!record || !user?.hasPassword) throw new Error('password_not_set');
         if (password !== confirmPassword) throw new Error('password_confirmation_mismatch');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'change_password', currentPassword, ...stepUpBody() }, record.id);
+          const proof = await authService.reauthenticate({ purpose: 'change_password', currentPassword, ...stepUpBody() }, record.id);
           setCurrentPassword('');
           if (!sameRecord(selectedRef.current, record)) break;
-          await auth.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
+          await accountService.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
           forgetInvalid(record, 'password_changed');
           publishSessionChange();
           await verifyCandidates();
@@ -863,23 +867,23 @@ export default function App() {
       case 'onboarding': {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
-        await auth.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, record.id);
+        await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, record.id);
         if (!sameRecord(selectedRef.current, record)) break;
         // A committed profile change is safe to repeat if the following read
         // fails. Do not guess server normalization or update another account.
-        const data = await auth.profile(record.id);
+        const data = await accountService.profile(record.id);
         if (!applyProfile(record, data)) break;
         setPage(page==='profile'?'profile':'account');
         setNotice('Profile saved.');
         break;
       }
       case 'register-code':
-        await auth.verifyRegistration({ ...proof(), code });
+        await authService.verifyRegistration({ ...proof(), code });
         finishRegistration(challenge.email);
         break;
       case 'reset-link': {
         const resetEmail = email;
-        await auth.reset({ email: resetEmail, resetToken, password });
+        await authService.reset({ email: resetEmail, resetToken, password });
         // The server invalidates this account's old sessions. Do not clear
         // another account or a new session issued concurrently after reset.
         const record = selectedRef.current;
@@ -898,7 +902,7 @@ export default function App() {
         if (!callback || !record) throw new Error('Phiên liên kết không hợp lệ.');
         try {
           const factor = stepUpBody();
-          await auth.googleComplete({ ...googleBody(callback, password), ...(factor.factor ? {factor:factor.factor,mfaCode:factor.code} : {}) }, record.id);
+          await authService.googleComplete({ ...googleBody(callback, password), ...(factor.factor ? {factor:factor.factor,mfaCode:factor.code} : {}) }, record.id);
           await signInMethodChanged(record, 'google_linked');
         } finally {
           setCallback(null); setPassword(''); setMFACode('');
@@ -910,7 +914,7 @@ export default function App() {
         const record=selectedRef.current;
         if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
         try {
-          const result=await auth.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
+          const result=await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
           if(result?.status!=='account_deleted'||result.signInRequired!==true) throw new Error('unexpected_response');
           for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
           localStorage.setItem(REMEMBERED,JSON.stringify(rememberedAccounts().filter(a=>a.id!==record.user.id&&a.email!==record.user.email)));
@@ -925,9 +929,9 @@ export default function App() {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
         try {
-          const proof = await auth.reauthenticate({ purpose: 'unlink_google', currentPassword, ...stepUpBody() }, record.id);
+          const proof = await authService.reauthenticate({ purpose: 'unlink_google', currentPassword, ...stepUpBody() }, record.id);
           if (!sameRecord(selectedRef.current, record)) break;
-          await auth.unlinkGoogle({ reauthToken: proof.reauthToken }, record.id);
+          await accountService.unlinkGoogle({ reauthToken: proof.reauthToken }, record.id);
           await signInMethodChanged(record, 'google_unlinked');
         } finally { setCurrentPassword(''); setMFACode(''); }
         break;
@@ -940,7 +944,7 @@ export default function App() {
     await perform(async () => {
       if (seconds > 0 || !challenge) return;
       try {
-        const result = await auth.resendRegistration(proof());
+        const result = await authService.resendRegistration(proof());
         updateRegistrationTiming(result,challenge);
         setCode(''); setNotice('A new verification code has been sent. Use the latest email.');
       } catch (err) {
@@ -957,7 +961,7 @@ export default function App() {
     await perform(async () => {
       const record = selectedRef.current;
       if (!record) return;
-      await auth.logout(record.id);
+      await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');
       publishSessionChange();
       if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
@@ -1091,7 +1095,7 @@ export default function App() {
           ) : page === 'register-verified' ? (
             <div className="stack"><p role="status">✓ Your email has been verified.</p><Button type="button" onClick={() => { navigate('login'); }}>Continue to Sign In</Button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await auth.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
+            <div className="stack"><p>A password reset email has been sent to <strong>{email}</strong> if a BDSPro account exists with this email.</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice('If the account exists, a new link has been requested.'); })}>{seconds ? 'Send again in ' + seconds + 's' : 'Resend email'}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
           ) : page === 'change-email-mailbox-sent' ? (
             <div className="stack"><p>Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.</p><Button type="button" variant="link" onClick={() => navigate('account')}>Return to Account</Button></div>
           ) : page === 'change-email-sent' ? (

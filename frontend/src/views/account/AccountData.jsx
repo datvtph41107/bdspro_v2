@@ -1,19 +1,18 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Button} from '../../ui/index.jsx';
-import {auth} from '../../api.js';
-
+import { accountService } from '../../services/accountService.js';
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
   const [events,setEvents]=useState(null);
   const mounted=useRef(false);
   async function load(){
-    const result=await auth.securityHistory(sessionId);
+    const result=await accountService.securityHistory(sessionId);
     if(!Array.isArray(result?.events))throw new Error('unexpected_response');
     if(mounted.current)setEvents(result.events);
   }
   useEffect(()=>{mounted.current=true;void perform(load);return()=>{mounted.current=false}},[sessionId]);
   function download(){
     void perform(async()=>{
-      const result=await auth.exportAccountData(sessionId);
+      const result=await accountService.exportAccountData(sessionId);
       if(!mounted.current)return;
       if(!result?.data?.account||!Array.isArray(result.recentSecurityEvents))throw new Error('unexpected_response');
       const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
