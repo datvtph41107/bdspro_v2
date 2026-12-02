@@ -1,33 +1,22 @@
 # RQ-DB-BASELINE-001 — Canonical development schema
 
-## Decision
-One PostgreSQL database/public schema; one complete CREATE TABLE and one DROP TABLE per table. Preserve business fields, defaults, nullability and existing key types. No ALTER, FK, CHECK, secondary indexes, functions, triggers, data manipulation or multi-table DDL in table migration files. Primary keys are allowed. Historical baseline is retained at Git commit 445f73288880358ea2e7fa2e42634cb76bd07b5f.
+## Source contract
+One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE pair per table. Only primary keys, identity columns, types, nullability and defaults. No FK, CHECK, secondary unique/index, view, trigger, stored function, ALTER or seed in the new baseline.
 
-## Implemented source
-- 32 historical versions replaced by 22 canonical pairs, versions 100001–100022. The disjoint range is intentional; never force old metadata to this range. Retired password_resets is not recreated.
-- Email verification email and OAuth state_hash use natural primary keys; remaining primary keys and column order preserved for SQLC compatibility.
-- No foreign keys or CHECK constraints in the new schema; no secondary indexes in table migrations.
-- Makefile migration preflight refuses legacy, dirty and nonempty unversioned databases. Full migration installs required runtime objects atomically after all tables exist. Down explicitly detaches runtime objects and requires ALLOW_SCHEMA_DOWN=yes.
-- Startup/readiness require matching migration version and installed runtime objects.
-- SQLC reads canonical migrations plus the existing session-validity view. Regenerate locally; generated code was not regenerated in this environment.
+## Implemented
+- 22 canonical pairs, versions 200001–200022. Previous 1–32 and transitional 100001–100022 remain in Git only. Never force either old database to this baseline.
+- Removed db/runtime entirely. make migrateup now installs only tables.
+- SQLC reads db/migrations and db/query, not a compatibility schema.
+- Session validity expressed as statement-local CTEs in every dependent SQL operation (same revocation, absolute/idle expiration, verified-user predicate).
+- Audit writes are explicit, in the same transaction or data-modifying SQL statement as the user/session/OAuth/MFA/workspace mutation. Direct SQL mutations outside the application do not record audit events.
+- Account, session, credential and workspace delete queries explicitly remove former cascade dependents, including maintenance deletion.
+- Email/provider identities use the existing transaction advisory locks. Registration completion and onboarding reserve usernames under the same username lock. Session token issuance checks collision under its own hash lock. MFA activation reserves its generation. Lookups of ambiguous identities fail closed via scalar subqueries.
+- MFA proof replacement uses delete/insert in one statement under the existing identity lock; invitation upsert uses update/insert under workspace lock and locks invitee against account deletion. Personal workspace creation guards existence under the owner identity lock.
+- No secondary indexes are required by the new development schema. Primary-key-backed ON CONFLICT remains. Out-of-band writes are not supported; production DB integrity is explicitly deferred and APP_ENV=production refuses startup.
+- Source baseline fingerprint prevents using changed applied CREATE files silently. It is not a full physical-schema audit.
 
-## Explicit transitional exceptions / remaining requirements
-- Existing identity lookup, concurrent uniqueness and ON CONFLICT still require eleven unique indexes in db/runtime/identity.sql. Do not drop them from a running IAM until replacement concurrency/queries are designed. These are deliberately outside the canonical table declarations, but mean the running database is not strictly PK-only.
-- Existing active_sessions view and audit function/triggers are retained outside table migrations; cleanup triggers replace former ON DELETE CASCADE behavior. No FK is installed. Raw SQL and concurrent cross-identity deletion do not have the same protection as FK RESTRICT; this baseline is development-only and not a production integrity guarantee.
-- Remaining work: explicit application-owned delete/cleanup and transactional event recording; replace view-dependent queries if desired; reassess uniqueness invariants rather than adding SELECT-then-INSERT races; audit all removed CHECK invariants; establish production constraints and indexes before deployment.
-- Old CI/integration scripts reference historical migration numbers and are deliberately not updated in this code-only phase. Do not run the historical gate on the new baseline until migrated.
-- No live DB, migration, SQLC, Go build, CI or browser tests were run. Acceptance remains pending.
-
-## Local handoff (no implicit data deletion)
-1. Stop old backend and back up existing database. Keep it unchanged, including dirty metadata if present.
-2. Create a new empty local database (e.g. bdspro_dev) and change only the database name in local DATABASE_URL. The application uses one DB at a time.
-3. Install psql client if missing; make schema-check; make migrateup; make migratev (expect 100022).
-4. make sqlc; make build; make server. The existing session cookies belong to the old database; use a fresh browser session.
-5. To destroy the new disposable schema explicitly: make migratedown ALLOW_SCHEMA_DOWN=yes. Never run this against retained data.
-
-## Baseline fingerprint and table-only review
-- `make migrateup-tables` creates only table pairs in a fresh database; it deliberately does not attach the runtime compatibility adapter. The backend refuses that incomplete runtime.
-- `make migrateup` attaches the adapter. Both commands fingerprint applied up files (name + exact SQL bytes) into a comment on the tool-owned schema_migrations table; no application metadata table is added.
-- Existing applied file changes are refused by both Makefile workflow and backend even when the version number is unchanged. Appending a new pair is allowed when the previous prefix matches. To edit existing CREATE files, create a fresh disposable database and point DATABASE_URL at it; never silently adopt or drop an existing database.
-- The fingerprint is evidence of the migration wrapper's source version, not a complete physical schema drift detector. Out-of-band DDL remains an operator responsibility.
-- The HTTP binary explicitly refuses APP_ENV=production until production integrity is reinstated. Local/development only.
+## Local handoff / blockers
+- SQLC generation is required after checkout. This remote editing environment has no sqlc binary or repository clone; generated bindings are not hand-written. make build and make server now run sqlc first. If SQLC inference fails, fix the SQL source rather than hand-edit generated code.
+- Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make schema-check, make migrateup, make migratev (expect 200022), make sqlc, make build, make server. Do not force or drop an old DB.
+- Existing CI/test scripts reference historical migrations and are outside this code-only phase; do not use them as evidence of acceptance.
+- Not executed: SQLC, Go build, migration, database/browser runtime, performance measurement. Review all changes and run locally before relying on behavior. The absence of secondary constraints/indexes is a deliberate development trade-off, not a production recommendation.

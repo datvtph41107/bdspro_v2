@@ -112,6 +112,7 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 			if current.Username.Valid {
 				if current.Username.String!=req.Username { usernameConflict=true; return nil }
 			} else {
+				if err := reserveUsername(ctx, q, usernameValue(req.Username)); err != nil { return err }
 				n,err:=q.AssignUsername(ctx,db.AssignUsernameParams{ID:current.ID,Username:usernameValue(req.Username)})
 				if err!=nil { return err }
 				if n!=1 { usernameConflict=true; return nil }
@@ -126,7 +127,7 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		return nil
 	})
 	if err!=nil {
-		if violatesUniqueConstraint(err,"users_username_unique") { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
+		if errors.Is(err, errUsernameAlreadyExists) { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
 		authFailure(w,"save profile",err); return
 	}
 	if usernameConflict { writeStatus(w,http.StatusConflict,"username_immutable"); return }

@@ -43,6 +43,8 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 		if u.Email!=req.ConfirmEmail{return workspaceProblem(400,"confirmation_email_mismatch")}
 		if !u.PasswordHash.Valid{return workspaceProblem(409,"password_not_set")}
 		if !verifyPassword(req.CurrentPassword,u.PasswordHash.String){return workspaceProblem(401,"invalid_credentials")}
+		// Invitations acquire this same row lock before creating a reference.
+		if _,err:=q.LockUserForDeletion(ctx,u.ID);err!=nil{return err}
 		count,err:=q.CountTeamResponsibilities(ctx,u.ID);if err!=nil{return err}
 		if count!=0{return workspaceProblem(409,"leave_teams_before_deletion")}
 		if err:=a.consumeSessionMFA(ctx,q,u.ID,generation,req.Factor,req.Code);err!=nil{return err}
@@ -60,7 +62,7 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 			if err!=nil{return err}
 			if n!=1{return errMFAProofInvalid}
 		}
-		// Session deletion also cascades pending enrollment and session-bound proofs.
+		// DeleteAccountSessions explicitly removes session-bound dependents.
 		if err:=q.DeleteAccountSessions(ctx,u.ID);err!=nil{return err}
 		n,err:=q.DeleteCanonicalUser(ctx,u.ID);if err!=nil{return err};if n!=1{return errors.New("account deletion did not delete exactly one identity")}
 		email=u.Email;return nil

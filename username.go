@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -40,4 +42,28 @@ func loginUser(ctx context.Context,q *db.Queries,identifier string) (db.User,err
 func matchesLoginIdentifier(user db.User,identifier string) bool {
 	if strings.Contains(identifier,"@") { return user.Email==identifier }
 	return user.Username.Valid && user.Username.String==identifier
+}
+
+// Username writes are serialized after the email identity lock. Both
+// registration completion and onboarding must use this same operation.
+var errUsernameAlreadyExists = errors.New("username_already_exists")
+
+func reserveUsername(ctx context.Context, q *db.Queries, username pgtype.Text) error {
+	if !username.Valid {
+		return nil
+	}
+	if !validUsername(username.String) {
+		return errors.New("invalid username")
+	}
+	if err := q.LockIdentity(ctx, "username:"+username.String); err != nil {
+		return err
+	}
+	_, err := q.GetUserByUsername(ctx, username)
+	if err == nil {
+		return errUsernameAlreadyExists
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	return err
 }

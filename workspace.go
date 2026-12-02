@@ -21,7 +21,6 @@ func writeWorkspaceError(w http.ResponseWriter,err error) {
 	var problem workspaceError
 	if errors.As(err,&problem) {writeStatus(w,problem.status,problem.code);return}
 	if errors.Is(err,pgx.ErrNoRows) {writeStatus(w,404,"workspace_not_found");return}
-	if violatesUniqueConstraint(err,"workspaces_one_personal_idx") {writeStatus(w,409,"personal_workspace_exists");return}
 	authFailure(w,"workspace operation",err)
 }
 func workspaceID(value string) (int64,bool) {
@@ -98,6 +97,7 @@ func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
 	if !validTeamLogo(req.LogoColor)||!workspaceName(req.Name)||(req.Kind!="personal"&&req.Kind!="team"){writeStatus(w,400,"invalid_workspace");return}
 	a.workspaceRequest(w,r,"workspace_create",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		id,err:=q.CreateWorkspace(ctx,db.CreateWorkspaceParams{UserID:s.UserID,Kind:req.Kind,Name:req.Name})
+		if errors.Is(err,pgx.ErrNoRows) && req.Kind=="personal" {return nil,workspaceProblem(409,"personal_workspace_exists")}
 		if err!=nil{return nil,err}
 		if req.Kind=="team" {
 			n,err:=q.UpdateTeamProfile(ctx,db.UpdateTeamProfileParams{ID:id,Name:req.Name,LogoColor:req.LogoColor})

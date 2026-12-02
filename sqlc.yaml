@@ -2,10 +2,7 @@ version: "2"
 
 sql:
     - engine: "postgresql"
-      schema:
-          - "db/migrations"
-          - "db/runtime/identity.sql"
-          - "db/runtime/active_sessions.sql"
+      schema: "db/migrations"
       queries: "db/query"
       gen:
           go:

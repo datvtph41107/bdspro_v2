@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/hmac"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"strconv"
@@ -33,10 +34,19 @@ func issueSession(ctx context.Context, q *db.Queries, r *http.Request, userID in
 	if factor!="none" && factor!="totp" && factor!="recovery" { return db.Session{},errors.New("invalid session factor evidence") }
 	mode := "short"
 	if staySignedIn { mode = "remembered" }
-	return q.CreateSession(ctx, db.CreateSessionParams{
+	// The random hash is a second namespace, always acquired after identity.
+	if len(hash) != 32 { return db.Session{}, errors.New("invalid session token hash") }
+	if err := q.LockIdentity(ctx, "session-token:"+hex.EncodeToString(hash)); err != nil { return db.Session{}, err }
+	if _, err := q.GetSessionByToken(ctx, hash); err == nil {
+		return db.Session{}, errors.New("session token collision")
+	} else if !errors.Is(err, pgx.ErrNoRows) { return db.Session{}, err }
+	s, err := q.CreateSession(ctx, db.CreateSessionParams{
 		UserID: userID, TokenHash: hash, SessionMode: mode,
 		AuthMethod: method, UserAgent: sessionUserAgent(r), SecondFactor:factor,
 	})
+	if err != nil { return db.Session{}, err }
+	if err := q.RecordSecurityEvent(ctx, db.RecordSecurityEventParams{UserID:userID, Event:"authentication.succeeded"}); err != nil { return db.Session{}, err }
+	return s, nil
 }
 
 type sessionResponse struct {
@@ -62,8 +72,8 @@ func sessionView(s db.Session, current bool) sessionResponse {
 	}
 }
 
-// Diagnostic reason is not an authorization decision. active_sessions is the
-// authority, and only the holder of the old credential can obtain its reason.
+// Diagnostic reason is not an authorization decision. GetActiveSession checks
+// the session validity predicate; only the old credential holder gets its reason.
 func (a *authService) sessionStatus(w http.ResponseWriter, r *http.Request) {
 	hash, ok := bearerHash(r)
 	if !ok { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }

@@ -202,8 +202,8 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 
 // Acquire the provider lock first; then the same email lock used by password
 // registration/login/recovery. This serializes account linking and creation
-// among cooperating application writers. Migration 9 also enforces identity
-// uniqueness for writers that do not participate in this lock protocol.
+// among cooperating application writers. The development baseline deliberately
+// has no secondary uniqueness indexes; direct SQL writers are unsupported.
 func (a *authService) googleTx(ctx context.Context,subject string,fn func(context.Context,*db.Queries) error) error {
 	ctx,cancel := context.WithTimeout(ctx,a.timeout)
 	defer cancel()
@@ -271,6 +271,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			if utf8.RuneCountInString(name)>100 { name = string([]rune(name)[:100]) }
 			user,err = q.CreateVerifiedUser(ctx,db.CreateVerifiedUserParams{DisplayName:name,Email:p.Email})
 			if err != nil { return err }
+			if err := q.RecordSecurityEvent(ctx, db.RecordSecurityEventParams{UserID:user.ID, Event:"account.created"}); err != nil { return err }
 			err = q.CreateOAuthAccount(ctx,db.CreateOAuthAccountParams{UserID:user.ID,Provider:googleProvider,ProviderUserID:p.Sub})
 			if err != nil { return err }
 			if err := q.DeleteEmailVerification(ctx,p.Email); err != nil { return err }
@@ -296,15 +297,6 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	})
 	if err != nil {
 		// Account creation, mapping and session are rolled back together.
-		if violatesUniqueConstraint(err, "users_email_unique") {
-			writeStatus(w, http.StatusConflict, "account_link_required")
-			return
-		}
-		if violatesUniqueConstraint(err, "user_oauth_accounts_subject_unique") ||
-			violatesUniqueConstraint(err, "user_oauth_accounts_provider_unique") {
-			writeStatus(w, http.StatusConflict, "google_already_linked")
-			return
-		}
 		if !writeMFALoginError(w,err) { authFailure(w,"google login",err) }
 		return
 	}
@@ -363,11 +355,6 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		return nil
 	})
 	if err != nil {
-		if violatesUniqueConstraint(err, "user_oauth_accounts_subject_unique") ||
-			violatesUniqueConstraint(err, "user_oauth_accounts_provider_unique") {
-			writeStatus(w, http.StatusConflict, "google_already_linked")
-			return
-		}
 		if !writeMFALoginError(w,err) { authFailure(w,"google link",err) }
 		return
 	}

@@ -64,8 +64,10 @@ func (a *authService) completeRegistration(w http.ResponseWriter,r *http.Request
 		_,err=q.GetUserByEmail(ctx,email)
 		if err==nil { return nil }
 		if !errors.Is(err,pgx.ErrNoRows) { return err }
+		if err := reserveUsername(ctx, q, v.Username); err != nil { return err }
 		user,err:=q.CreateVerifiedUser(ctx,db.CreateVerifiedUserParams{DisplayName:"",Email:email,Username:v.Username,GoogleAutoLinkAllowed:eligibleGmailAddress(email),PasswordHash:pgtype.Text{String:v.PasswordHash,Valid:true}})
 		if err!=nil { return err }
+		if err := q.RecordSecurityEvent(ctx, db.RecordSecurityEventParams{UserID:user.ID, Event:"account.created"}); err != nil { return err }
 		n,err:=q.CompleteEmailVerification(ctx,db.CompleteEmailVerificationParams{Email:email,VerifiedUserID:pgtype.Int8{Int64:user.ID,Valid:true},ExpiresAt:dbTime(time.Now().Add(registrationReceiptTTL))})
 		if err!=nil { return err }
 		if n!=1 { return errors.New("registration completion lost pending proof") }
@@ -74,8 +76,7 @@ func (a *authService) completeRegistration(w http.ResponseWriter,r *http.Request
 		return nil
 	})
 	if err!=nil {
-		if violatesUniqueConstraint(err,"users_username_unique") { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
-		if violatesUniqueConstraint(err,"users_email_unique") { writeStatus(w,http.StatusBadRequest,failure); return }
+		if errors.Is(err, errUsernameAlreadyExists) { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
 		authFailure(w,"complete registration",err); return
 	}
 	if !verified { writeStatus(w,http.StatusBadRequest,failure); return }

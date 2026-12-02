@@ -153,7 +153,6 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 		return nil
 	})
 	if err!=nil {
-		if violatesUniqueConstraint(err,"users_email_unique") { writeStatus(w,http.StatusConflict,"email_already_exists"); return }
 		authFailure(w,"verify email change",err); return
 	}
 	if status!=http.StatusOK { writeStatus(w,status,message); return }

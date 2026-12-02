@@ -39,3 +39,6 @@ Source changes are not runtime verification. This work does not alter migrations
 - [x] Source: dist artifact layout verification on build; locale-aware route report; backend latency report; local atomic frontend publisher with retained hashed assets.
 - [ ] Browser/Go/SQLC runtime validation, cold/warm measurements, dependency graph comparison, CSS and global App ownership audit; no measured speedup claimed.
 - [ ] Production integrity after development schema reset, deployment header verification, retention sizing, external auth acceptance. Do not deploy this dev baseline to production.
+
+## Database finalization dependency
+The transitional runtime layer has been removed in source. Fresh schema 200001–200022 and SQLC regeneration are prerequisites to backend/frontend review. No tests or production deployment executed.

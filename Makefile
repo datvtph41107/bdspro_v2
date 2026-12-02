@@ -18,16 +18,13 @@ schema-check:
 migrateup migrateup1 migratedown migratedown1:
 	@DATABASE_URL="$(DATABASE_URL)" MIGRATION_DIR="$(MIGRATION_DIR)" ALLOW_SCHEMA_DOWN="$(ALLOW_SCHEMA_DOWN)" bash scripts/schema-migrate.sh $(patsubst migrate%,%,$@)
 
-migrateup-tables:
-	@DATABASE_URL="$(DATABASE_URL)" MIGRATION_DIR="$(MIGRATION_DIR)" bash scripts/schema-migrate.sh tables
-
 migratev:
 	@migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" version
 
-build:
+build: sqlc
 	go build -o $(BINARY) .
 
-server:
+server: sqlc
 	go run .
 
-.PHONY: sqlc migrate schema-check migrateup migratedown migrateup1 migratedown1 migrateup-tables migratev build server
+.PHONY: sqlc migrate schema-check migrateup migratedown migrateup1 migratedown1 migratev build server

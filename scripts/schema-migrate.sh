@@ -4,7 +4,7 @@ set -euo pipefail
 export LC_ALL=C
 : "${DATABASE_URL:?DATABASE_URL is required}"
 dir=${MIGRATION_DIR:-db/migrations}
-mode=${1:?expected up, up1, tables, down or down1}
+mode=${1:?expected up, up1, down or down1}
 command -v psql >/dev/null || { echo "Install PostgreSQL client (psql)." >&2; exit 1; }
 bash scripts/check-schema-baseline.sh "$dir"
 files=("$dir"/*.up.sql)
@@ -55,21 +55,17 @@ else
     [[ $stored == "$expected" ]] || { echo "Applied CREATE files changed or fingerprint missing; rebuild a fresh development database." >&2; exit 1; }
 fi
 case "$mode" in
-    up|up1|tables)
-        if [[ $mode != up1 ]]; then
+    up|up1)
+        if [[ $mode == up ]]; then
             migrate -path "$dir" -database "$DATABASE_URL" -verbose up
         else
             migrate -path "$dir" -database "$DATABASE_URL" -verbose up 1
         fi
         stamp_state
-        if [[ $mode != tables && $(read_state) == "$last:false" ]]; then
-            psql_db -1 -f db/runtime/identity.sql -f db/runtime/active_sessions.sql -f db/runtime/security_events.sql -f db/runtime/cleanup.sql
-        fi
         ;;
     down|down1)
         [[ ${ALLOW_SCHEMA_DOWN:-} == yes ]] || { echo "Down destroys table data; rerun with ALLOW_SCHEMA_DOWN=yes for a disposable database only." >&2; exit 1; }
         [[ -n $state ]] || { echo "No migration to downgrade." >&2; exit 1; }
-        psql_db -1 -f db/runtime/detach.sql
         if [[ $mode == down ]]; then
             migrate -path "$dir" -database "$DATABASE_URL" -verbose down -all
         else

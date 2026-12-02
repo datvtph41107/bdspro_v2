@@ -244,7 +244,7 @@ func validRegistrationCode(code string) bool {
 
 // All email writers (registration, login, verification and reset) take the
 // same transaction-scoped lock before reading/writing identity. This is not
-// a replacement for a UNIQUE constraint against out-of-band SQL writers.
+// a replacement for database integrity against out-of-band SQL writers.
 func (a *authService) emailTx(ctx context.Context, email string, fn func(context.Context, pgx.Tx) error) error {
 	return a.emailsTx(ctx, []string{email}, fn)
 }
@@ -356,7 +356,7 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 		return err
 	})
 	if err != nil {
-		if violatesUniqueConstraint(err, "email_verifications_email_unique") {
+		if violatesUniqueConstraint(err, "email_verifications_pkey") {
 			w.Header().Set("Retry-After", "60")
 			writeStatus(w, http.StatusTooManyRequests, "resend_cooldown")
 			return

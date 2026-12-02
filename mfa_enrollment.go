@@ -110,6 +110,8 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 		if !valid { status,message=http.StatusUnauthorized,"invalid_mfa_code"; return nil }
 		codes,err=newRecoveryCodes()
 		if err!=nil { return err }
+		// Cross-account generation collisions must not alias MFA ownership.
+		if err := q.LockIdentity(ctx, "mfa-generation:"+base64.RawURLEncoding.EncodeToString(gen)); err != nil { return err }
 		n,err:=q.ActivatePendingTOTPCredential(ctx,db.ActivatePendingTOTPCredentialParams{SessionID:s.ID, Generation:gen, Step:step})
 		if err!=nil { return err }
 		if n!=1 { return errMFAProofInvalid }
