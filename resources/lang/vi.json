@@ -1,0 +1,112 @@
+{
+  "common": {
+    "footer": "Đây là email tự động từ BDSPro. Không trả lời email này.",
+    "linkHint": "Nếu nút không hoạt động, sao chép liên kết sau:",
+    "account": "Tài khoản",
+    "date": "Thời gian (UTC)",
+    "ip": "IP kết nối (nguồn máy chủ xác thực)",
+    "agent": "Ứng dụng (User-Agent khai báo)",
+    "method": "Phương thức đăng nhập",
+    "unknown": "Không khả dụng"
+  },
+  "messages": {
+    "registration": {
+      "subject": "BDSPro - Xác minh tài khoản",
+      "title": "Xác minh tài khoản",
+      "intro": "Dùng mã xác minh hoặc mở liên kết trong trình duyệt nơi bạn bắt đầu đăng ký.",
+      "action": "Xác minh email",
+      "notice": "Mã và liên kết hết hạn sau {{.Minutes}} phút. Nếu đã xác minh hoặc không yêu cầu, hãy bỏ qua email này."
+    },
+    "password_reset": {
+      "subject": "BDSPro - Đặt lại mật khẩu",
+      "title": "Đặt lại mật khẩu",
+      "intro": "Chúng tôi nhận được yêu cầu đặt lại mật khẩu BDSPro của bạn.",
+      "action": "Đặt lại mật khẩu",
+      "notice": "Liên kết chỉ dùng một lần và hết hạn sau {{.Minutes}} phút. Nếu không yêu cầu, hãy bỏ qua email này."
+    },
+    "email_verify": {
+      "subject": "BDSPro - Xác minh email mới",
+      "title": "Xác minh email mới",
+      "intro": "Mở liên kết trong trình duyệt nơi bạn yêu cầu thay đổi và xác nhận.",
+      "action": "Xác minh email",
+      "notice": "Liên kết hết hạn trong {{.Minutes}} phút hoặc sớm hơn nếu phiên kết thúc. Nếu không yêu cầu, hãy bỏ qua và kiểm tra bảo mật tài khoản."
+    },
+    "email_authorize": {
+      "subject": "BDSPro - Xác nhận email hiện tại",
+      "title": "Xác nhận email hiện tại",
+      "intro": "Bạn đã yêu cầu đổi email BDSPro. Mở liên kết trong trình duyệt nơi bạn thực hiện yêu cầu.",
+      "action": "Tiếp tục đổi email",
+      "notice": "Liên kết hết hạn trong {{.Minutes}} phút hoặc sớm hơn nếu phiên kết thúc. Hãy bỏ qua nếu không yêu cầu."
+    },
+    "welcome": {
+      "subject": "Chào mừng đến BDSPro",
+      "title": "Chào mừng đến BDSPro",
+      "intro": "Tài khoản đã được tạo thành công. Đăng nhập và hoàn tất hồ sơ để bắt đầu.",
+      "action": "Mở BDSPro",
+      "notice": "Nếu bạn không tạo tài khoản này, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "sign_in": {
+      "subject": "BDSPro - Phát hiện đăng nhập mới",
+      "title": "Phát hiện đăng nhập mới",
+      "intro": "Chúng tôi phát hiện một lần đăng nhập mới vào tài khoản BDSPro. Nếu đó là bạn, không cần thực hiện thêm thao tác.",
+      "action": "Kiểm tra tài khoản",
+      "notice": "Nếu không nhận ra lần đăng nhập này, hãy mở BDSPro, khôi phục mật khẩu và kiểm tra các phiên đang hoạt động."
+    },
+    "password_changed": {
+      "subject": "Cảnh báo BDSPro: Đã đổi mật khẩu",
+      "title": "Mật khẩu đã được cập nhật",
+      "intro": "Mật khẩu BDSPro của bạn đã được cập nhật.",
+      "action": "",
+      "notice": "Nếu không phải bạn, hãy khôi phục tài khoản và kiểm tra các phiên đang hoạt động. Không chia sẻ mật khẩu hoặc mã xác minh."
+    },
+    "email_changed": {
+      "subject": "Cảnh báo BDSPro: Đã đổi email",
+      "title": "Địa chỉ email đã được cập nhật",
+      "intro": "Email đăng nhập BDSPro đã thay đổi. Tất cả phiên trước đó đã kết thúc.",
+      "action": "",
+      "notice": "Nếu không phải bạn, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "mfa_enabled": {
+      "subject": "Cảnh báo BDSPro: Đã bật 2FA",
+      "title": "Đã bật xác thực hai yếu tố",
+      "intro": "Xác thực hai yếu tố đã được bật trên tài khoản BDSPro. Các phiên khác đã kết thúc.",
+      "action": "",
+      "notice": "Nếu bạn không thực hiện thay đổi này, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "mfa_disabled": {
+      "subject": "Cảnh báo BDSPro: Đã tắt 2FA",
+      "title": "Đã tắt xác thực hai yếu tố",
+      "intro": "Xác thực hai yếu tố đã bị tắt và tất cả phiên trước đó đã kết thúc.",
+      "action": "",
+      "notice": "Nếu bạn không thực hiện thay đổi này, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "recovery_replaced": {
+      "subject": "Cảnh báo BDSPro: Đã thay mã khôi phục",
+      "title": "Đã thay thế mã khôi phục",
+      "intro": "Mã khôi phục BDSPro đã được thay thế và các phiên khác đã kết thúc.",
+      "action": "",
+      "notice": "Nếu bạn không thực hiện thay đổi này, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "google_connected": {
+      "subject": "Cảnh báo BDSPro: Đã cập nhật phương thức đăng nhập",
+      "title": "Đã kết nối Google",
+      "intro": "Đăng nhập Google đã được kết nối với tài khoản BDSPro. Các phiên BDSPro trước đó đã kết thúc.",
+      "action": "",
+      "notice": "Nếu không phải bạn, hãy khôi phục tài khoản và liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "google_disconnected": {
+      "subject": "Cảnh báo BDSPro: Đã cập nhật phương thức đăng nhập",
+      "title": "Đã ngắt kết nối Google",
+      "intro": "Đăng nhập Google đã bị ngắt kết nối khỏi tài khoản BDSPro. Các phiên BDSPro trước đó đã kết thúc.",
+      "action": "",
+      "notice": "Nếu không phải bạn, hãy khôi phục tài khoản và liên hệ bộ phận hỗ trợ BDSPro."
+    },
+    "code": {
+      "subject": "Mã xác minh BDSPro",
+      "title": "Mã xác minh của bạn",
+      "intro": "Dùng mã xác minh để tiếp tục.",
+      "action": "",
+      "notice": "Mã hết hạn sau {{.Minutes}} phút. Không chia sẻ mã. Hãy bỏ qua email nếu không yêu cầu."
+    }
+  }
+}

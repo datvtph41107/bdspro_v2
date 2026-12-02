@@ -1,0 +1,16 @@
+BDSPro
+
+{{.Title}}
+
+{{.Intro}}
+{{if .Code}}
+{{.Code}}
+{{end}}{{range .Details}}
+{{.Label}}: {{.Value}}{{end}}
+{{if .Link}}
+{{.Action}}:
+{{.Link}}
+{{end}}
+{{.Notice}}
+
+{{.Footer}}
