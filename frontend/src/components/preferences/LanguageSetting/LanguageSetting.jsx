@@ -1,10 +1,10 @@
 import React,{useState,useRef} from 'react';
 import { Select,SettingRow } from '../../ui/index.jsx';
-import { useLocale,useLanguagePreference,useResources,supportedLocales,changeLanguage } from '../../../core/i18n/index.js';
+import { useLocale,useLanguagePreference,supportedLocales,changeLanguage } from '../../../core/i18n/index.js';
 import styles from './LanguageSetting.module.css';
 
 export default function LanguageSetting({busy=false,compact=false}){
-  const {locale}=useLocale(),preference=useLanguagePreference(),copy=useResources().language;
+  const {locale,resources}=useLocale(),preference=useLanguagePreference(),copy=resources.language;
   const [pending,setPending]=useState(false),[status,setStatus]=useState('');
   const running=useRef(false);
   async function select(next){

@@ -6,7 +6,7 @@ import { accountService } from '../../../services/accountService.js';
 
 export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession}) {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.account.AccountData;
-  const formatDate=useDateFormatter();
+  const formatDate=useDateFormatter(snapshot.locale);
   const [events,setEvents]=useState(null);
   const [loading,setLoading]=useState(true);
   const [readError,setReadError]=useState(null);

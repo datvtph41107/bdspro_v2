@@ -1,0 +1,6 @@
+.dialog{width:min(420px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--border);border-radius:var(--ui-control-radius);padding:24px;color:var(--text);background:var(--surface);box-shadow:var(--shadow-panel)}
+.dialog::backdrop{background:#0007}
+.dialog h3{margin:0;font-size:18px;line-height:1.45;overflow-wrap:anywhere}
+.dialog p{margin:12px 0 0;color:var(--muted);overflow-wrap:anywhere}
+.actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:24px}
+@media(max-width:480px){.dialog{padding:20px}.actions>*{flex:1}}

@@ -13,7 +13,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
     if(disabled)return;
     try{await verifyFactor({factor,code})}finally{setCode('')}
   }
-  return <form onSubmit={submit} className="stack">
+  return <form onSubmit={submit} className="stack" aria-busy={busy}>
     <label>{factor==='totp'?copy.authenticator_code:copy.recovery_code}
       <Input required type="text" name="mfaCode" autoComplete="one-time-code" {...factorInput(factor)}
         value={code} disabled={busy} onChange={e=>setCode(normalizeFactorCode(factor,e.target.value))}/>

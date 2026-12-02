@@ -272,8 +272,6 @@ export default function App({ runtime }) {
   async function revokeAction(action, id) {
     const record = selectedRef.current;
     if (!record) return;
-    if (!window.confirm(action === 'all' ? copy.confirmSignOutAll :
-        action === 'others' ? copy.confirmRevokeOthers : copy.confirmRevokeSession)) return;
     await perform(async () => {
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
@@ -584,7 +582,7 @@ export default function App({ runtime }) {
             <Notifications key={selectionKey} sessionId={selection.id} busy={busy} perform={perform}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
           ) : pages[page]?.feature==='teams' && selection && user ? (
-            <TeamRoutes key={selectionKey} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
+            <TeamRoutes key={JSON.stringify([selectionKey,page,teamId])} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
               currentTeam={currentTeam} setCurrentTeam={team=>{if(!sameRecord(selectedRef.current,selection))return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
               setRouteTeam={team=>{if(sameRecord(selectedRef.current,selection))setRouteTeam(team)}}
               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}
@@ -593,7 +591,7 @@ export default function App({ runtime }) {
             <Workspaces key={selectionKey} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
           ) : page === 'sessions' ? (
-            <ActiveSessions sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
+            <ActiveSessions key={selectionKey} sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
               />
           ) : page === 'continue' ? (

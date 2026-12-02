@@ -13,4 +13,4 @@ export function useTranslation(namespace){
 }
 
 export function useLanguagePreference(){return useSyncExternalStore(subscribe,getLanguagePreference,getLanguagePreference)}
-export function useDateFormatter(){const {locale}=useLocale();const {resolvedTimeZone}=usePreferences();return (value,kind='dateTime')=>formatDate(value,locale,kind,resolvedTimeZone)}
+export function useDateFormatter(locale){const {resolvedTimeZone}=usePreferences();return (value,kind='dateTime')=>formatDate(value,locale,kind,resolvedTimeZone)}
