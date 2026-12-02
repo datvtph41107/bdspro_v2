@@ -1,5 +1,5 @@
 import { useResources } from '../../core/i18n/index.js';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { pages } from '../../routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
 import {Button, Input} from '../../components/ui/index.jsx';
@@ -13,8 +13,6 @@ const paths={
   account:<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19c0-5 12-5 12 0"/></>,
   clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></>,
   teams:<><rect x="6" y="6" width="12" height="12" rx="2" transform="rotate(45 12 12)"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></>,
-  link:<><path d="m10 13 4-4m-6 7-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1" transform="translate(2 0) scale(.85)"/></>,
-  data:<><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></>,
   settings:<><circle cx="12" cy="12" r="3"/><path d="m12 2 2 3 4-1 2 4-2 3 2 3-2 4-4-1-2 3-2-3-4 1-2-4 2-3-2-3 2-4 4 1z"/></>,
   shield:<><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></>,
   bell:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
@@ -45,6 +43,16 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
   const chrome=pages[page]?.chrome;
   const teamSections=[['team-members',copy.members,'teams'],['team-profile',copy.team_profile,'profile'],['team-access',copy.team_access,'shield']];
   const [search,setSearch]=useState('');
+  const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
+  useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,user.id]);
+  useEffect(()=>{
+    function outside(event){
+      if(!searchBox.current?.contains(event.target))setSearch('');
+      if(accountMenu.current?.open&&!accountMenu.current.contains(event.target))accountMenu.current.open=false;
+    }
+    document.addEventListener('pointerdown',outside);
+    return()=>document.removeEventListener('pointerdown',outside);
+  },[]);
   const matches=sections.filter(([id,label])=>id!=='api-keys'&&label.toLowerCase().includes(search.trim().toLowerCase()));
   return <div className={styles['workspace-shell']} inert={blocked}>
     <header className={styles['workspace-header']}>
@@ -52,15 +60,15 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_home} title={copy.account_home} disabled={busy} onClick={()=>navigate('account')}><Icon name="home"/></Button>
         <Button variant="ghost" className={styles['workspace-top-link']} type="button" disabled={busy} onClick={()=>navigate('workspaces')}>{copy.workspaces}<Icon name="down"/></Button>
       </div>
-      <div className={styles['workspace-search']}>
-        <Input aria-label={copy.search_settings} disabled={busy} placeholder={copy.search} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
-        {search.trim()&&<div className={styles['workspace-search-results']}>{matches.length?matches.map(([id,label])=><Button key={id} variant="ghost" disabled={busy} onClick={()=>{navigate(id);setSearch('')}}>{label}</Button>):<small>{copy.no_matching_settings}</small>}</div>}
+      <div ref={searchBox} className={styles['workspace-search']} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setSearch('');searchInput.current?.focus()}}}>
+        <Input ref={searchInput} type="search" aria-label={copy.search_settings} aria-controls={search.trim()?'workspace-search-results':undefined} disabled={busy} placeholder={copy.search} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!busy&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
+        {search.trim()&&<div id="workspace-search-results" className={styles['workspace-search-results']}>{matches.length?matches.map(([id,label])=><Button key={id} variant="ghost" disabled={busy} onClick={()=>{navigate(id);setSearch('')}}>{label}</Button>):<small role="status">{copy.no_matching_settings}</small>}</div>}
       </div>
       <div className={styles['workspace-header-right']}>
         <Button variant="ghost" size="icon" aria-label={copy.notification_preferences} title={copy.notification_preferences} disabled={busy} onClick={()=>navigate('notifications')}><Icon name="bell"/></Button>
         <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_settings} title={copy.account_settings} disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></Button>
-        <details className={styles['workspace-user-menu']}>
-          <summary aria-label={copy.accountMenu}>{currentTeam&&<TeamAvatar name={currentTeam.name} color={currentTeam.logoColor}/>}<span className={styles['workspace-user-label']}>{currentTeam?.name||user.username||name}</span><span className={styles['workspace-avatar']}>{avatar}</span><Icon name="down"/></summary>
+        <details ref={accountMenu} className={styles['workspace-user-menu']} onKeyDown={event=>{if(event.key==='Escape'&&event.currentTarget.open){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
+          <summary aria-label={copy.accountMenu} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault()}}>{currentTeam&&<TeamAvatar name={currentTeam.name} color={currentTeam.logoColor}/>}<span className={styles['workspace-user-label']}>{currentTeam?.name||user.username||name}</span><span className={styles['workspace-avatar']}>{avatar}</span><Icon name="down"/></summary>
           <div className={styles['workspace-menu-content']}>
             <div className={styles['workspace-menu-identity']}><strong>{name}</strong><span>{user.email}</span></div>
             {[
