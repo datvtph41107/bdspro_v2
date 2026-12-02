@@ -38,7 +38,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   return <div className={styles['account-settings']}>
     <SettingGroup title="Account security">
       <SettingRow title="Email address" description={!user.hasPassword?'Confirm your current mailbox before choosing a new email address.':undefined}
-        action={<Button type="submit" form="account-email-form" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>Update Email</Button>}>
+        action={<Button type="submit" form="account-email-form" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>Update Email Address</Button>}>
         <form id="account-email-form" className={styles['account-email-form']} onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
           <Input id="account-email" aria-label="Email address" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
         </form>

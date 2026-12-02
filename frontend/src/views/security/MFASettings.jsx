@@ -14,7 +14,7 @@ export default function MFASettings({ status, busy, refresh, back, enroll, regen
         <dl><dt>Unused recovery codes</dt><dd>{status.recoveryCodesRemaining}</dd></dl>
         {status.recoveryCodesRemaining === 0 && <p className="notice">No unused recovery codes remain. Keep access to your authenticator.</p>}
       </>}
-      {!status.passwordConfigured && <p>Set a BDSPro password before configuring two-factor authentication. Return to Account and select Set Password.</p>}
+      {!status.passwordConfigured && <p>Set a BDSPro password before configuring two-factor authentication.</p>}
       {status.enrollmentAvailable === true && !status.enabled && status.passwordConfigured
         ? <Button type="button" disabled={busy} onClick={enroll}>Enable 2FA</Button>
         : !status.enabled && status.passwordConfigured && <small>New authenticator setup is currently unavailable for this account or deployment. Contact your administrator to check whether MFA enrollment is enabled and an active encryption key is configured.</small>}

@@ -125,7 +125,7 @@ test('HTTP transport rejects non-API and cross-origin paths before fetch', async
   let sent = 0;
   globalThis.fetch = async () => { sent++; throw new Error('unexpected fetch'); };
   try {
-    for (const path of ['https://example.invalid/api/v1/me','//example.invalid/api/v1/me','/api/v1/../../outside','/auth/google/callback','/api/v1/me#proof','/api/v1/\\\\example.invalid']) {
+    for (const path of ['https://example.invalid/api/v1/me','//example.invalid/api/v1/me','//bdspro.invalid/api/v1/me','/api/v1/../../outside','/auth/google/callback','/api/v1/me#proof','/api/v1/\\\\example.invalid']) {
       await assert.rejects(() => api(path,{sessionId:'42'}), /invalid_api_path/);
     }
     assert.equal(sent,0);

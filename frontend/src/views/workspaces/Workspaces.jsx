@@ -87,7 +87,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       </>}
       <label><Input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I understand the consequences</label>
     </>}
-    <Button variant="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(factor==='totp'?code.length!==6:![26,32].includes(code.length)))}>Confirm {pendingAction.action}</Button>
+    <Button type="submit" variant="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(factor==='totp'?code.length!==6:![26,32].includes(code.length)))}>Confirm {pendingAction.action}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancelSensitive}>Cancel</Button>
   </form>;
   if(detail) {
@@ -99,7 +99,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       {workspace.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('End all your sessions for this team? Personal sessions stay active.'))revokeTeam(workspace)}}>Revoke my team sessions</Button>}
       {(owner||access==='editor')&&<form className="stack" onSubmit={e=>{e.preventDefault();change({action:'rename',name:rename})}}>
         <label>Workspace name<Input required maxLength={100} value={rename} onChange={e=>setRename(e.target.value)}/></label>
-        <Button disabled={busy}>Save workspace name</Button>
+        <Button type="submit" disabled={busy}>Save workspace name</Button>
       </form>}
       <h3>Members</h3>
       {members.map(m=><div key={m.userID} className="workspace-row">
@@ -114,7 +114,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
         <form className="stack" onSubmit={e=>{e.preventDefault();change({action:'invite',identifier,role})}}>
           <label>Invite a registered account<Input required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="Username or email"/></label>
           <label>Role<Select value={role} onChange={e=>setRole(e.target.value)}><option value="viewer">Viewer</option><option value="editor">Editor</option></Select></label>
-          <Button disabled={busy}>Invite member</Button>
+          <Button type="submit" disabled={busy}>Invite member</Button>
         </form>
         <h3>Pending invitations</h3>
         {invitations.map(i=><div className="workspace-row" key={i.id}><span>{i.displayName||i.username} · {i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>Cancel invitation</Button></div>)}
@@ -139,7 +139,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     <form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{await workspaceService.createWorkspace({name,kind},sessionId);if(mounted.current)setName('');await load()})}}>
       <label>Workspace type<Select value={kind} onChange={e=>setKind(e.target.value)}><option value="personal">Personal</option><option value="team">Team</option></Select></label>
       <label>Workspace name<Input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
-      <Button disabled={busy}>Create workspace</Button>
+      <Button type="submit" disabled={busy}>Create workspace</Button>
     </form>
     <Button variant="secondary" disabled={busy} onClick={()=>perform(load)}>Refresh</Button>
     <Button variant="link" disabled={busy} onClick={back}>Back to account</Button>

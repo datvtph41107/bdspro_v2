@@ -30,3 +30,7 @@ Google-only email changes use current-mailbox step-up and new-mailbox verificati
 ## Current runtime environment contract (IAM-B01)
 
 See [baseline delivery](../docs/tasks/RQ-IAM-BASELINE-RELEASE.md). Current tested schema is 23 (not the historical migration 18/19 checkpoint above). APP_ENV=local, FRONTEND_URL=http://localhost:3000 and Mailpit for local; Google optional but callback must exactly match FRONTEND_URL + /auth/google/callback. Deployed dev and production use a distinct HTTPS origin, same-origin built React assets/API reverse proxy, loopback Go listener, configured Google and implicit TLS SMTP. Mailpit convenience links appear only on HTTP loopback UI. No real provider or deployment acceptance yet. Optional MFA expansion deferred, private activation remains closed.
+
+## Frontend engineering standard
+
+See [FE-01](../docs/engineering/FRONTEND_STANDARD.md) for directory ownership, styling, API/session boundaries, naming conventions, and validation limitations.
