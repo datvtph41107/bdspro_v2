@@ -1180,9 +1180,9 @@ function App() {
                 {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>}
                 <button className="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</button>
               </>}
-              {['login','register'].includes(page) && <><div className="separator">{page === 'register' ? 'or' : 'hoặc'}</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
+              {['login','register'].includes(page) && <><div className="separator">or</div><button type="button" className="secondary google" disabled={busy} onClick={() => perform(() => startGoogle('login'))}><svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.1v5h6.7c3.9-3.6 6-8.8 6-14.8z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.7l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2C9.2 39.5 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.7a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.6 1 7.7 3l5.7-5.7A19.3 19.3 0 0 0 24 4C16.1 4 9.2 8.5 5.7 15l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg>{page === 'register' ? 'Sign Up with Google' : 'Sign In with Google'}</button></>}
               {page === 'reset-link' && !linkValid && <button type="button" className="link" onClick={() => navigate('forgot')}>Request a new reset link</button>}
-              {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Chưa có tài khoản? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Đăng ký</button></p></>}
+              {page === 'login' && <><button type="button" className="link" disabled={busy} onClick={openAccountChooser}>Continue using BDSPro</button><button type="button" className="link" disabled={busy} onClick={() => navigate('forgot')}>Forgot password?</button><p className="switch">Don’t have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('register')}>Create account</button></p></>}
               {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
             </form>
           )}
@@ -1193,18 +1193,16 @@ function App() {
     <main className={signedInWorkspace?'signed-in-app':'shell'}>
       {signedInWorkspace ? <WorkspaceShell page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceShell> : <>
-        <aside className="intro" inert={Boolean(expired)}>
-          <div className="brand"><span className="brand-mark">B</span> BDSPro {localMailbox && <span className="version">LOCAL / AUTH</span>}</div>
-          <div className="intro-copy">
-            <p className="eyebrow">{localMailbox ? "DEVELOPMENT WORKSPACE" : "BDSPro Identity"}</p>
-            <h1>Một tài khoản.<br />Nhiều cách đăng nhập.</h1>
-            <p>{localMailbox ? "Kiểm chứng vòng đời xác thực bằng Email, Google và Mailpit trên cùng một backend." : "Đăng nhập và quản lý tài khoản BDSPro bằng email hoặc Google."}</p>
-            <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'sẵn sàng' : health === 'checking' ? 'đang kiểm tra' : 'chưa sẵn sàng'}</div>
-            {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mở hộp thư Mailpit ↗</a>}
-          </div>
-          <footer>Go · PostgreSQL · SMTP · React</footer>
-        </aside>
+        <header className="auth-header" inert={Boolean(expired)}>
+          <div className="brand"><span className="brand-mark" aria-hidden="true">B</span> BDSPro</div>
+          {localMailbox && <span className="version">LOCAL DEVELOPMENT</span>}
+        </header>
         <section className="panel" inert={Boolean(expired)}>{pageContent}</section>
+        <footer className="auth-footer" inert={Boolean(expired)}>
+          <span>BDSPro</span>
+          <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'ready' : health === 'checking' ? 'checking' : 'unavailable'}</div>
+          {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit</a>}
+        </footer>
       </>}
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
         <h3 id="expired-title">Session Expired</h3>
