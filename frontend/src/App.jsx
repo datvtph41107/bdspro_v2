@@ -28,7 +28,15 @@ import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '.
 import AccountSettings from './views/account/AccountSettings.jsx';
 import SignIn from './views/auth/SignIn.jsx';
 import SignUp from './views/auth/SignUp.jsx';
-import AccountEmailField from './views/auth/components/AccountEmailField.jsx';
+import Profile from './views/account/Profile.jsx';
+import ChangePassword from './views/account/ChangePassword.jsx';
+import DeleteAccount from './views/account/DeleteAccount.jsx';
+import ChangeEmail from './views/account/ChangeEmail.jsx';
+import GoogleConnection from './views/security/GoogleConnection.jsx';
+import ForgotPassword from './views/auth/ForgotPassword.jsx';
+import ResetPassword from './views/auth/ResetPassword.jsx';
+import RegistrationCode from './views/auth/RegistrationCode.jsx';
+import StepUpFields from './views/security/components/StepUpFields.jsx';
 import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
@@ -641,10 +649,8 @@ export default function App({ runtime }) {
     });
   }
 
-  const otpPage = page === 'register-code';
   const [title, subtitle] = pageTitles[page];
   useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
-  const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
   const simplePage = simplePages.includes(page);
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
@@ -672,6 +678,9 @@ export default function App({ runtime }) {
       else navigate('login');
     }
   };
+  const backToAccount = () => navigate(session && user ? 'account' : 'login');
+  const stepUpDisabled = sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))));
+  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFAFactor={setMFAFactor} setMFACode={setMFACode} busy={busy}/> : null;
   const pageContent = (
         <div className={signedInWorkspace ? 'workspace-page' : simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : 'auth-card'}>
           {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}
@@ -767,78 +776,24 @@ export default function App({ runtime }) {
           ) : (
             <form onSubmit={submit} className="stack">
               {page === 'delete-account' && <>
-                <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in credentials. Team data is not deleted automatically.</p>
-                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><Button type="button" variant="secondary" onClick={()=>{navigate('forgot');setEmail(user?.email||'')}}>Set password</Button></> : <>
-                  <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
-                  <label>Type your email to confirm<Input required type="email" value={deleteEmail} onChange={e=>setDeleteEmail(e.target.value)}/></label>
-                  <label><Input type="checkbox" checked={deleteConfirmed} onChange={e=>setDeleteConfirmed(e.target.checked)}/> I understand this cannot be undone</label>
-                  <Button type="button" variant="secondary" disabled={busy} onClick={()=>navigate('workspaces')}>Review teams and workspaces</Button>
-                </>}
-              </>}
-              {page === 'unlink-google' && <>
-                <p className="identity">{user?.email || selection?.user.email}</p>
-                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
-                <small>This disconnects Google from this BDSPro account, not from your Google Account. Reconnecting requires verified matching email and current BDSPro password.</small>
-              </>}
-              {page === 'change-email-mailbox' && <><p>Current email: <strong>{user?.email}</strong></p><small>This confirms access to your current mailbox, not a fresh Google password check.</small></>}
-              {page === 'change-email-authorize' && <>
-                <p>Account: <strong>{records().find(item => item.id === emailChangeAuthorization?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
-                <label>New email<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
-              </>}
-              {page === 'change-email' && <>
-                <p className="identity">Current email: {user?.email}</p>
-                <label>New email<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} onChange={e => setNewEmail(e.target.value)} /></label>
-                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
-                <small>Your linked Google identity stays attached to your BDSPro account.</small>
-              </>}
-              {page === 'change-email-verify' && <>
-                <p>Account: <strong>{records().find(item => item.id === emailChangeLink?.id)?.user.email || 'Issuing session unavailable'}</strong></p>
-                <p>New email: <strong>{emailChangeLink?.email || 'Link unavailable'}</strong></p>
-                <small>Use the latest link in the same browser. If the session ended or the link expired, sign in and request a new link in Account Settings.</small>
-              </>}
-              {page === 'change-password' && <>
-                <p className="identity">{user?.email}</p>
-                <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
-                <label>New password<Input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={password} onChange={e => setPassword(e.target.value)} /><small>At least 15 characters, maximum 256 bytes.</small></label>
-                <label>Confirm new password<Input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
-                <label className="stay-signed-in"><Input type="checkbox" checked={signOutOthers} onChange={e => setSignOutOthers(e.target.checked)} />Sign out from all other sessions</label>
-                <small>Your current session will always end. Other sessions remain active only if you uncheck this option.</small>
-                <Button type="button" variant="link" disabled={busy} onClick={() => { navigate('forgot'); setEmail(user?.email || ''); }}>Forgot current password?</Button>
-              </>}
-              {['onboarding','profile'].includes(page) && <><label>{page==='profile'?'Display name':'What is your name?'}<Input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<Input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><Input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
-              {page==='forgot' && <AccountEmailField label="Email" email={email} onChange={e=>{setEmail(e.target.value);setFieldError('')}} fieldError={fieldError} signIn={()=>navigate('login')}/>}
-              {otpPage && <label>Verification code
-                <span className="verification-recipient">We have sent a verification code to <strong>{challenge?.email}</strong></span>
-                {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?'Code and link expired. Request a new email.':'Code and link expire in '+Math.ceil((challenge.expiresAt-now)/1000)+'s.'} Server verifies the actual deadline.</small>}
-                <Input required inputMode="numeric" autoComplete="one-time-code" placeholder="Enter 6 digit code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} />
-              </label>}
-              {['reset-link','google-link'].includes(page) && <label>{['reset-link'].includes(page) ? 'New password' : page === 'google-link' ? 'Mật khẩu hiện tại' : 'Password'}<Input required type="password" minLength={['reset-link'].includes(page) ? 15 : undefined} maxLength={256} autoComplete={['reset-link'].includes(page) ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />{page === 'reset-link' && <small>Ít nhất 15 ký tự, tối đa 256 byte.</small>}</label>}
-              {sensitivePage && <>{!stepUpReady ? <small>Reading account security status…</small> : stepUp.enabled && <>
-                <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
-                  <Input required type="text" autoComplete="one-time-code" inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
-                    pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined} maxLength={mfaFactor === 'totp' ? 6 : 32}
-                    value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
-                </label>
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); }}>
-                  {mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}
-                </Button>
-              </>}</>}
-              <Button variant={page==='delete-account'?'danger':'primary'} disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (['onboarding','profile'].includes(page) && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'profile' ? 'Save Changes' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : title}</Button>
-              {otpPage && <>
-                <Button variant="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</Button>
-                <p className="verification-resend">Didn't receive the email? <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</Button></p>
-                {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Open Mailpit (local development)</a>}
-                <Button variant="link" type="button" disabled={busy || seconds > 0} onClick={() => { setEmail(challenge?.email || ''); navigate('register'); }}>Start over</Button>
-              </>}
-              {page === 'reset-link' && !linkValid && <Button type="button" variant="link" onClick={() => navigate('forgot')}>Request a new reset link</Button>}
-              {!otpPage && page !== 'onboarding' && <Button type="button" variant="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</Button>}
-            </form>
-          )}
-          {!signedInWorkspace && localMailbox && page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
-        </div>
-  );
-  return (
-    <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
+                <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in creden          ) : page === 'profile' || page === 'onboarding' ? (
+            <Profile page={page} user={user} displayName={displayName} setDisplayName={setDisplayName} username={username} setUsername={setUsername} occupation={occupation} setOccupation={setOccupation} busy={busy} submit={submit} back={backToAccount}/>
+          ) : page === 'forgot' ? (
+            <ForgotPassword email={email} setEmail={setEmail} fieldError={fieldError} setFieldError={setFieldError} busy={busy} submit={submit} back={backToAccount} signIn={()=>navigate('login')}/>
+          ) : page === 'reset-link' ? (
+            <ResetPassword password={password} setPassword={setPassword} linkValid={linkValid} busy={busy} submit={submit} back={backToAccount} forgot={()=>navigate('forgot')}/>
+          ) : page === 'register-code' ? (
+            <RegistrationCode challenge={challenge} now={now} code={code} setCode={setCode} busy={busy} seconds={seconds} submit={submit} checkRegistration={checkRegistration} resend={resend} startOver={()=>{setEmail(challenge?.email || '');navigate('register')}}/>
+          ) : page === 'change-password' ? (
+            <ChangePassword user={user} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} signOutOthers={signOutOthers} setSignOutOthers={setSignOutOthers} busy={busy} submit={submit} back={backToAccount} navigate={navigate} setEmail={setEmail} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+          ) : page === 'delete-account' ? (
+            <DeleteAccount user={user} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} deleteEmail={deleteEmail} setDeleteEmail={setDeleteEmail} deleteConfirmed={deleteConfirmed} setDeleteConfirmed={setDeleteConfirmed} busy={busy} submit={submit} back={backToAccount} navigate={navigate} setEmail={setEmail} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+          ) : ['change-email','change-email-mailbox','change-email-authorize','change-email-verify'].includes(page) ? (
+            <ChangeEmail page={page} user={user} newEmail={newEmail} setNewEmail={setNewEmail} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+          ) : ['google-link','unlink-google'].includes(page) ? (
+            <GoogleConnection page={page} user={user} selection={selection} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} busy={busy} session={session} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+          ) : (
+            <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>Return to BDSPro</Button></div>ain className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">

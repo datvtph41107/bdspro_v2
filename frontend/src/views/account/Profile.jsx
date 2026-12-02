@@ -1,0 +1,7 @@
+import React from 'react';
+import { Button, Input, Form } from '../../components/ui/index.jsx';
+
+const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
+export default function Profile({page,user,displayName,setDisplayName,username,setUsername,occupation,setOccupation,busy,submit,back}) {
+  return <Form submit={submit} busy={busy} disabled={!occupation} action={page==='profile'?'Save Changes':'Continue'} back={page==='profile'?back:undefined}><><label>{page==='profile'?'Display name':'What is your name?'}<Input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<Input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><Input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></></Form>;
+}
