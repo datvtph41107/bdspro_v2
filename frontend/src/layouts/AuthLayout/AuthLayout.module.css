@@ -17,3 +17,13 @@
 .dot.ready{background:var(--status-ready)}.dot.unavailable{background:var(--status-error)}
 @media(max-width:760px){.registration{grid-template-columns:minmax(0,360px);gap:24px;padding:20px 16px 32px}.intro{align-items:center;padding:0}.intro h2,.intro ul,.illustration{display:none}}
 @media(max-width:480px){.header{padding:14px 16px 0}.panel{padding:20px 12px 24px}.footer{padding:12px}}
+
+/* Sign-in and account selection use the same compact, centered auth shell. */
+.shell[data-auth-page=login],.shell[data-auth-page=continue],.shell[data-auth-page=loading]{
+  --ui-control-height:32px;--ui-control-radius:4px;--link-action:var(--auth-link);--ui-choice-color:var(--workspace-checkbox);
+}
+.markOnly .brandMark{width:64px;height:64px;font-size:30px;color:#242424}
+.shell[data-auth-page=login] .header,.shell[data-auth-page=continue] .header,.shell[data-auth-page=loading] .header{padding-top:clamp(24px,5vh,48px)}
+.shell[data-auth-page=login] .panel,.shell[data-auth-page=continue] .panel,.shell[data-auth-page=loading] .panel{padding-top:clamp(26px,4.6vh,46px)}
+.shell[data-auth-page=login] .footer,.shell[data-auth-page=continue] .footer{row-gap:12px}
+.footerNote{flex-basis:100%;text-align:center;max-width:520px;font-size:11px}

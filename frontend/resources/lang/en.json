@@ -181,7 +181,9 @@
       "retryAfter": "Try again in {seconds}s.",
       "confirmSignOutAll": "Sign out of every session for this account?",
       "confirmRevokeOthers": "Revoke all other sessions?",
-      "confirmRevokeSession": "Revoke this session?"
+      "confirmRevokeSession": "Revoke this session?",
+      "retrySessionCheck": "Retry session check",
+      "checkingSessions": "Checking available sessions…"
     }
   },
   "auth": {
@@ -191,14 +193,8 @@
       "with_this_address": " with this address."
     },
     "ContinueAccount": {
-      "emptyAccounts": "No accounts remembered in this browser. Sign in to continue.",
-      "continue_session": "Continue session #",
-      "verified_on_selection": " — verified on selection",
-      "remove": "Remove",
       "sign_in_with_a_different": "Sign in with a different account",
-      "session_expired": "Session expired",
-      "signed_out": "Signed out",
-      "sign_in_to_continue": "Sign in to continue"
+      "activeSession": "Active session"
     },
     "ForgotPassword": {
       "submit": "Submit",
@@ -242,17 +238,17 @@
       "it_nhat_15_ky_tu": "At least 15 characters, maximum 256 bytes."
     },
     "SignIn": {
-      "username_or_email": "Username or email",
+      "username_or_email": "Email or username",
       "if_you_signed_up_with": "If you signed up with Google and have not set a BDSPro password, ",
       "reset_your_password": "reset your password",
       "first": " first.",
       "stay_signed_in": "Stay signed in",
       "sign_in_with_google": "Sign In with Google",
-      "continue_using_bdspro": "Continue using BDSPro",
       "forgot_password": "Forgot password?",
-      "don_t_have_an_account": "Don’t have an account? ",
-      "create_account": "Create account",
-      "sign_in": "Sign In"
+      "create_account": "Create free account",
+      "sign_in": "Sign In",
+      "backToAccounts": "Back to your accounts",
+      "verifying": "Verifying…"
     },
     "SignUp": {
       "work_email": "Work email",
@@ -459,7 +455,7 @@
       "subtitle": "Verify your authenticator or use an unused recovery code."
     },
     "continue": {
-      "title": "Continue using BDSPro",
+      "title": "Choose an account",
       "subtitle": ""
     },
     "onboarding": {

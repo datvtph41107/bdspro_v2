@@ -7,12 +7,13 @@ import { localMailbox } from '../../config/runtime.js';
 
 export default function AuthLayout({ page, blocked, children }) {
   const health=useHealth(localMailbox);
-  const copy = useResources().layout.AuthLayout;
+  const resources=useResources(),copy=resources.layout.AuthLayout;
   const registration = page === 'register';
+  const compactBrand=['login','continue','loading'].includes(page);
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
-  return <div className={styles.shell}>
-    {!registration && <header className={styles.header} inert={blocked}>{brand}</header>}
+  return <div className={styles.shell} data-auth-page={page}>
+    {!registration && <header className={styles.header} inert={blocked}>{compactBrand?<div className={styles.markOnly} aria-label={copy.bdspro}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span></div>:brand}</header>}
     <section className={registration ? styles.registration : styles.panel} inert={blocked}>
       {registration && <aside className={styles.intro}>
         {brand}
@@ -39,7 +40,7 @@ export default function AuthLayout({ page, blocked, children }) {
       <span>{copy.bdspro_2}</span>
       {localMailbox && <><span className={styles.version}>{copy.local_development}</span>
         <div className={styles.system}><span className={[styles.dot,styles[health]].filter(Boolean).join(' ')}></span>{copy.backend}{health === 'ready' ? copy.ready : health === 'checking' ? copy.checking : copy.unavailable}</div>
-        <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a></>}
+        <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
     </footer>
   </div>;
 }

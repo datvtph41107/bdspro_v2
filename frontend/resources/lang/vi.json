@@ -181,7 +181,9 @@
       "storageUpgraded": "Bộ lưu trữ phiên đã được nâng cấp. Vui lòng đăng nhập lại.",
       "confirmSignOutAll": "Đăng xuất khỏi tất cả phiên của tài khoản này?",
       "confirmRevokeOthers": "Thu hồi tất cả phiên khác?",
-      "confirmRevokeSession": "Thu hồi phiên này?"
+      "confirmRevokeSession": "Thu hồi phiên này?",
+      "retrySessionCheck": "Kiểm tra phiên lại",
+      "checkingSessions": "Đang kiểm tra các phiên đăng nhập…"
     }
   },
   "auth": {
@@ -191,14 +193,8 @@
       "with_this_address": " bằng địa chỉ này."
     },
     "ContinueAccount": {
-      "emptyAccounts": "Trình duyệt này chưa ghi nhớ tài khoản nào. Hãy đăng nhập để tiếp tục.",
-      "continue_session": "Tiếp tục phiên #",
-      "verified_on_selection": " — xác minh khi chọn",
-      "remove": "Xóa",
       "sign_in_with_a_different": "Đăng nhập bằng tài khoản khác",
-      "session_expired": "Phiên đã hết hạn",
-      "signed_out": "Đã đăng xuất",
-      "sign_in_to_continue": "Đăng nhập để tiếp tục"
+      "activeSession": "Phiên đang hoạt động"
     },
     "ForgotPassword": {
       "submit": "Gửi",
@@ -242,17 +238,17 @@
       "it_nhat_15_ky_tu": "Ít nhất 15 ký tự, tối đa 256 byte."
     },
     "SignIn": {
-      "username_or_email": "Tên người dùng hoặc email",
+      "username_or_email": "Email hoặc tên người dùng",
       "if_you_signed_up_with": "Nếu bạn đăng ký bằng Google và chưa đặt mật khẩu BDSPro, hãy ",
       "reset_your_password": "đặt lại mật khẩu",
       "first": " trước.",
       "stay_signed_in": "Duy trì đăng nhập",
       "sign_in_with_google": "Đăng nhập bằng Google",
-      "continue_using_bdspro": "Tiếp tục sử dụng BDSPro",
       "forgot_password": "Quên mật khẩu?",
-      "don_t_have_an_account": "Chưa có tài khoản? ",
-      "create_account": "Tạo tài khoản",
-      "sign_in": "Đăng nhập"
+      "create_account": "Tạo tài khoản miễn phí",
+      "sign_in": "Đăng nhập",
+      "backToAccounts": "Quay lại danh sách tài khoản",
+      "verifying": "Đang xác minh…"
     },
     "SignUp": {
       "work_email": "Email công việc",
@@ -353,7 +349,7 @@
       "subtitle": "Xác minh bằng ứng dụng xác thực hoặc dùng mã khôi phục chưa sử dụng."
     },
     "continue": {
-      "title": "Tiếp tục sử dụng BDSPro",
+      "title": "Chọn tài khoản",
       "subtitle": ""
     },
     "onboarding": {

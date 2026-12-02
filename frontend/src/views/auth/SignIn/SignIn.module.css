@@ -1,3 +1,12 @@
+.form{gap:16px}
+.form label{font-size:12px;font-weight:500}
+.form :global(.ui-input){border-radius:4px}
+.form :global(.ui-choice){width:14px;height:14px}
+.options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.options label{font-weight:400}
+.options :global(.ui-button){font-size:12px}
 .resetHint{background:var(--accent-soft);padding:10px;border-radius:var(--radius);font-size:var(--font-small);line-height:1.5}
-.switch{font-size:var(--font-small);text-align:center;color:var(--muted)}
-.options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.verifying{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);color:var(--text);min-height:54px}
+.spinner{width:24px;height:24px;border:3px dotted var(--status-ready);border-right-color:transparent;border-radius:50%;animation:spin .9s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}

@@ -51,7 +51,7 @@ import StepUpFields from './views/security/components/StepUpFields/index.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
-  const copy=useResources().app.App;
+  const resources=useResources(),copy=resources.app.App;
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, requestedTeamId, initialPage, sessionRuntime } = runtime;
   const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage);
@@ -550,12 +550,16 @@ export default function App({ runtime }) {
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy} failed={stepUpFailed} retry={retryStepUp}/> : null;
   const chooserWaiting=page==='continue'&&!verifiedCandidates.length;
   const displayPage=chooserWaiting?'loading':page;
+  const signInLinks=page==='login'?<>
+    <Button variant="link" disabled={busy} onClick={()=>navigate('register')}>{resources.auth.SignIn.create_account}</Button>
+    {verifiedCandidates.length>0&&<Button variant="link" disabled={busy} onClick={openAccountChooser}>{resources.auth.SignIn.backToAccounts}</Button>}
+  </>:null;
   const pageContent = (
-    <PageFrame page={displayPage} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
+    <PageFrame after={signInLinks} page={displayPage} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
           {page === 'login' ? (
             <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
-              signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={verifiedCandidates.length?openAccountChooser:undefined} google={()=>perform(()=>startGoogle('login'))}/>
+              forgot={()=>navigate('forgot')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'register' ? (
             <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);if(fieldError==='email_already_exists')setFieldError('')}}
               clearUsernameError={()=>{if(fieldError!=='email_already_exists')setFieldError('')}}
