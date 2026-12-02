@@ -556,10 +556,7 @@ export default function App({ runtime }) {
               securitySettings={()=>{setMFAStatus(null);navigate('mfa-settings')}}
               perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
-          ) : (
-            <form onSubmit={submit} className="stack">
-              {page === 'delete-account' && <>
-                <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in creden          ) : page === 'profile' || page === 'onboarding' ? (
+          ) : page === 'profile' || page === 'onboarding' ? (
             <Profile page={page} user={user} displayName={displayName} setDisplayName={setDisplayName} username={username} setUsername={setUsername} occupation={occupation} setOccupation={setOccupation} details={profileDetails} setDetails={setProfileDetails} savedDetails={savedProfileDetails} busy={busy} submit={submit} back={backToAccount}/>
           ) : page === 'forgot' ? (
             <ForgotPassword email={email} setEmail={setEmail} fieldError={fieldError} setFieldError={setFieldError} busy={busy} submit={submit} back={backToAccount} signIn={()=>navigate('login')}/>
