@@ -1,3 +1,4 @@
+import { formatCopy } from '../../../content/format.js';
 import { leaveTeamCopy as copy } from '../../../content/teams/LeaveTeam.js';
 import React,{useEffect,useState} from 'react';
 import { Button,Input,Breadcrumb } from '../../../components/ui/index.jsx';
@@ -24,8 +25,8 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
   }
   return <section className={styles.leave}>
     <Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:copy.leave_team}]}/>
-    <h2>{soleOwner?'Leave and delete '+team.name+' team?':'Leave '+team.name+' team?'}</h2>
-    <p>{copy.are_you_sure_you_want}{team.name}{copy.you_can_join}<Button variant="link" disabled={busy} onClick={back}>{copy.multiple_teams}</Button>{copy.with_the_same_account}</p>
+    <h2>{formatCopy(soleOwner?copy.deleteTitle:copy.leaveTitle,{teamName:team.name})}</h2>
+    <p>{formatCopy(copy.confirmDescription,{teamName:team.name})}<Button variant="link" disabled={busy} onClick={back}>{copy.multiple_teams}</Button>{copy.with_the_same_account}</p>
     {owner&&!soleOwner?<><p>{detail?copy.transfer_ownership_to_another_member:copy.team_membership_must_be_checked}</p><div className={styles.actions}><Button disabled={busy||!detail} onClick={manageMembers}>{copy.manage_members}</Button><Button variant="secondary" disabled={busy} onClick={back}>{copy.cancel}</Button></div></>:
     <form onSubmit={submit}>
       {soleOwner&&<><p>{copy.when_you_leave_the_team}</p>

@@ -1,7 +1,8 @@
 // User-facing copy for LeaveTeam.
 export const leaveTeamCopy = Object.freeze({
-  "are_you_sure_you_want": "Are you sure you want to leave team ",
-  "you_can_join": "? You can join ",
+  "leaveTitle": "Leave {teamName} team?",
+  "deleteTitle": "Leave and delete {teamName} team?",
+  "confirmDescription": "Are you sure you want to leave team {teamName}? You can join ",
   "multiple_teams": "multiple teams",
   "with_the_same_account": " with the same account.",
   "manage_members": "Manage members",

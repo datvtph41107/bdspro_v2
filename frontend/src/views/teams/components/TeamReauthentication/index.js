@@ -1,1 +1,1 @@
-export { default } from './TeamReauthentication.jsx';
+export { default, canReauthenticate } from './TeamReauthentication.jsx';
