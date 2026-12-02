@@ -1,7 +1,6 @@
 import { newPasswordIssue } from '../../core/security/password.js';
 import { isValidFactorCode } from '../../core/security/mfa-factor.js';
 import { authService } from '../../services/authService.js';
-import { mfaService } from '../../services/mfaService.js';
 import { newMFABrowserToken } from '../../core/security/mfa-login.js';
 
 export async function submitRegistration({ username,address,password }) {
@@ -18,6 +17,8 @@ export async function submitLogin({ email,password,staySignedIn }) {
 export async function submitMFA(proof,{factor,code}) {
   if (!proof || Date.now() >= proof.deadline) throw new Error('invalid_or_expired_mfa_proof');
   if (!isValidFactorCode(factor,code)) throw new Error('invalid_mfa_code');
+  const { mfaService } = await import('../../services/mfaService.js');
+  if (Date.now() >= proof.deadline) throw new Error('invalid_or_expired_mfa_proof');
   return mfaService.completeMFA({loginProof:proof.loginProof,browserToken:proof.browserToken,factor,code});
 }
 

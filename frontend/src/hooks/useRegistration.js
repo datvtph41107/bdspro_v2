@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { authService } from '../services/authService.js';
+import { useRef, useState } from 'react';
 import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
 import { message } from '../core/i18n/index.js';
@@ -10,8 +9,10 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [linkToken, setLinkToken] = useState(initialToken || '');
+  const revision = useRef(0);
 
   function clear() {
+    revision.current++;
     setCode('');
     setChallenge(null);
     setLinkToken('');
@@ -32,6 +33,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
 
   function begin(data, address) {
     if (typeof data?.browserToken !== 'string' || !data.browserToken) throw new Error('unexpected_response');
+    revision.current++;
     applyTiming(data, { email: address, browserToken: data.browserToken },['verification_required','delivery_failed']);
     setCode('');
     onBegin();
@@ -39,6 +41,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   }
 
   function finish(address) {
+    revision.current++;
     setChallenge(null);
     setCode('');
     setLinkToken('');
@@ -48,19 +51,36 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
 
   async function submitCode() {
     if(!challenge||Date.now()>=challenge.expiresAt||!/^[0-9]{6}$/.test(code))return;
-    await authService.verifyRegistration({ ...proof(), code });
-    finish(challenge.email);
+    const attempt = revision.current;
+    const payload = { ...proof(), code };
+    try {
+      const { authService } = await import('../services/authService.js');
+      if (revision.current !== attempt) return;
+      await authService.verifyRegistration(payload);
+      if (revision.current === attempt) finish(payload.email);
+    } catch (error) {
+      if (revision.current === attempt) throw error;
+    }
   }
 
   function check() {
     return perform(async () => {
-      const result = await authService.registrationStatus(proof());
-      if (result.status === 'account_verified') finish(challenge.email);
-      else {
-        applyTiming(result, challenge,['verification_required','verification_expired']);
-        onNotice(message(result.status === 'verification_expired'
-          ? 'feedback.registration.verificationExpired'
-          : 'feedback.registration.notVerified'));
+      const attempt = revision.current;
+      const payload = proof();
+      try {
+        const { authService } = await import('../services/authService.js');
+        if (revision.current !== attempt) return;
+        const result = await authService.registrationStatus(payload);
+        if (revision.current !== attempt) return;
+        if (result.status === 'account_verified') finish(payload.email);
+        else {
+          applyTiming(result, challenge,['verification_required','verification_expired']);
+          onNotice(message(result.status === 'verification_expired'
+            ? 'feedback.registration.verificationExpired'
+            : 'feedback.registration.notVerified'));
+        }
+      } catch (error) {
+        if (revision.current === attempt) throw error;
       }
     });
   }
@@ -70,24 +90,38 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
       const pending = pendingRegistration(email);
       if (!pending || !linkToken) throw new Error('invalid_or_expired_verification_link');
       const payload = { email: pending.email, browserToken: pending.browserToken };
-      // A completed attempt may show success; it never issues a session.
-      const status = await authService.registrationStatus(payload);
-      if (status.status !== 'account_verified') {
-        await authService.verifyRegistrationLink({ ...payload, linkToken });
+      const attempt = revision.current;
+      try {
+        const { authService } = await import('../services/authService.js');
+        if (revision.current !== attempt) return;
+        // A completed attempt may show success; it never issues a session.
+        const status = await authService.registrationStatus(payload);
+        if (revision.current !== attempt) return;
+        if (status.status !== 'account_verified') {
+          await authService.verifyRegistrationLink({ ...payload, linkToken });
+        }
+        if (revision.current === attempt) finish(pending.email);
+      } catch (error) {
+        if (revision.current === attempt) throw error;
       }
-      finish(pending.email);
     });
   }
 
   function resend() {
     return perform(async () => {
       if (seconds > 0 || !challenge || Date.now()>=challenge.until) return;
+      const attempt = revision.current;
+      const payload = proof();
       try {
-        const result = await authService.resendRegistration(proof());
+        const { authService } = await import('../services/authService.js');
+        if (revision.current !== attempt) return;
+        const result = await authService.resendRegistration(payload);
+        if (revision.current !== attempt) return;
         applyTiming(result, challenge,['verification_required']);
         setCode('');
         onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
+        if (revision.current !== attempt) return;
         if (error.status === 429 || error.status === 503) cooldown(error.retryAfter || 60);
         if (error.status === 503) {
           setCode('');

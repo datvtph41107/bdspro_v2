@@ -62,3 +62,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 ## Mailbox proof completion
 - [x] Source: mailbox-authorized email change has a distinct auth confirmation route without selecting a session or mounting a workspace. It reuses the existing translated confirmation title and copy. Password-based email change retains its workspace confirmation. Server proof policy unchanged.
 - [ ] Runtime: open a mailbox authorization link with no selected session, submit new email, verify confirmation and subsequent verification link.
+
+## Deferred transport and registration scope
+- [x] Source: App no longer statically imports auth/session service modules; reset validation, Google operations, revoke/logout and recovery load the transport on demand, checking scope before dispatch.
+- [x] Source: registration hook defers auth service and ignores completion/error from a cleared or replaced attempt; check attempt identity before dispatch and applying asynchronous results. MFA transport only loads for MFA completion.
+- [ ] Compare production dependency closures to verify actual savings; runtime registration/recovery/OAuth acceptance remains pending.

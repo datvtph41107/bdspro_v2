@@ -8,8 +8,6 @@ import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
 import { isSessionInvalid } from './core/http/error.js';
-import { sessionService } from './services/sessionService.js';
-import { authService } from './services/authService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import { pages, canRenderWorkspace } from './routes/pages.js';
 import { protectedPages } from './routes/history.js';
@@ -122,7 +120,10 @@ export default function App({ runtime }) {
     if (page !== 'reset-link' || !initialResetLink || !resetToken) return;
     setResetValidation('loading');
     const controller=new AbortController();
-    authService.validateResetLink({email:initialResetLink.email,resetToken:initialResetLink.token},{signal:controller.signal})
+    import('./services/authService.js').then(({authService}) => {
+      if (controller.signal.aborted || pageRef.current !== 'reset-link') return;
+      return authService.validateResetLink({email:initialResetLink.email,resetToken:initialResetLink.token},{signal:controller.signal});
+    })
       .then(()=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setResetValidation('valid')})
       .catch(error=>{if(!controller.signal.aborted&&pageRef.current==='reset-link'){
         setResetValidation(error.status===400?'invalid':'unavailable');
@@ -139,8 +140,13 @@ export default function App({ runtime }) {
   useEffect(() => {
     if (initialCallback?.intent === 'login') {
       perform(async () => {
-        try { await acceptPrimaryLogin(await authService.googleComplete(googleBody(initialCallback)), initialCallback.browserToken); }
-        finally { setCallback(null); }
+        const origin = pageRef.current;
+        try {
+          const { authService } = await import('./services/authService.js');
+          if (pageRef.current !== origin || selectedRef.current) return;
+          const data = await authService.googleComplete(googleBody(initialCallback));
+          await acceptPrimaryLogin(data, initialCallback.browserToken);
+        } finally { setCallback(null); }
       });
     }
   }, []);
@@ -256,6 +262,8 @@ export default function App({ runtime }) {
     const record = selectedRef.current;
     if (!record) return;
     await perform(async () => {
+      const { sessionService } = await import('./services/sessionService.js');
+      if (pageRef.current !== 'sessions' || !sameRecord(selectedRef.current, record)) return;
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
       else await sessionService.revokeSession(id, record.id);
@@ -291,6 +299,8 @@ export default function App({ runtime }) {
   }
   async function startGoogle(intent) {
     const record=selectedRef.current, origin=pageRef.current;
+    const { authService } = await import('./services/authService.js');
+    if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
     const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
     if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
     const url = new URL(data.authorizationUrl);
@@ -467,6 +477,8 @@ export default function App({ runtime }) {
     event.preventDefault();
     return perform(async()=>{
       const address=email.trim().toLowerCase();
+      const { authService } = await import('./services/authService.js');
+      if (pageRef.current !== 'forgot') return;
       const result=await authService.forgotLink({email:address});
       if(pageRef.current==='forgot'){setEmail(address);cooldown(result.retryAfter);setPage('email-sent')}
     });
@@ -475,6 +487,8 @@ export default function App({ runtime }) {
   function resendResetEmail() {
     return perform(async () => {
       const address = email;
+      const { authService } = await import('./services/authService.js');
+      if (pageRef.current !== 'email-sent') return;
       const result = await authService.forgotLink({ email: address });
       if (pageRef.current !== 'email-sent') return;
       cooldown(result.retryAfter);
@@ -520,6 +534,8 @@ export default function App({ runtime }) {
     await perform(async () => {
       const record = selectedRef.current;
       if (!record) return;
+      const { sessionService } = await import('./services/sessionService.js');
+      if (!sameRecord(selectedRef.current, record)) return;
       await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');
       publishSessionChange();
