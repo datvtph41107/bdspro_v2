@@ -72,3 +72,9 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: shared lazy loader lives outside the application feature registry. Public profile does not initialize the auth/workspace registry through main.jsx. Non-public entry loads bootstrap and registry concurrently; initial protected UI remains deferred until restore.
 - [x] Source: route report explicitly includes the asynchronous registry in the non-public bootstrap closure.
 - [ ] Build manifest and browser waterfall comparison pending; no transfer-time claim.
+
+## Selected session snapshot reuse (code)
+- [x] Login/Continue use a new authenticated profile snapshot rather than confirming with /auth/session and immediately re-reading /me/profile. Candidate-list inspection remains status-only. Session and canonical user identity must both match.
+- [x] One-time handoff from confirmation to choose() applies the snapshot to the selected record. The restore effect skips this already-confirmed selection; reload/retry still performs a fresh read. No completed authentication result cache or persistent profile storage.
+- [x] A profile 401 obtains fresh session-status evidence to classify invalidity; other failures retain candidates and never authorize workspace. Existing default sessionRuntime.accept confirmation contract remains available.
+- [ ] SQLC/build/browser validation and measured request counts remain pending.

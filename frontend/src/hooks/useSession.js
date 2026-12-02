@@ -1,7 +1,7 @@
 import { message,errorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
-import { records, selectRecord, saveRecord, sameRecord, matchesSession } from '../core/session/session-store.js';
+import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage } from '../routes/pages.js';
 
@@ -33,8 +33,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   // session. Update presentation metadata, never credential or session identity.
   function applyProfile(record, data) {
     if (!sameRecord(selectedRef.current, record)) return false;
-    if (!matchesSession(record, data.session) ||
-        data.user.id !== record.user.id || data.user.email !== record.user.email) {
+    if (!matchesProfile(record, data)) {
       expire(record);
       return false;
     }
@@ -53,7 +52,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     return true;
   }
 
-  function choose(record, nextPage = 'loading') {
+  function choose(record, nextPage = 'loading', snapshot = null) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     candidateRevision.current++;
     setCandidateCheck(null);
@@ -65,6 +64,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     setProfile(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
+    if (record && snapshot && applyProfile(record, snapshot)) {
+      callbacks.current.onRestore(snapshot);
+    }
     refreshRegistry();
   }
 
@@ -105,29 +107,31 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   useEffect(() => {
     if (!selection) return;
     const record = selection;
+    // A freshly confirmed selection is applied synchronously in choose().
+    // Initial reload and explicit retry still require a server snapshot.
+    if (sameRecord(verifiedProfile.current, record)) return;
     const controller = new AbortController();
     let active = true;
     async function loadProfile() {
-      try {
-        // One authenticated read supplies both the selected session identity and profile.
-        // A separate session inspection remains for 401 reasons and lifecycle monitoring.
-        const { accountService } = await import('../services/accountService.js');
-        if (!active || !sameRecord(selectedRef.current, record)) return;
-        const data = await accountService.restoreProfile(record.id, { signal: controller.signal });
-        if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (!applyProfile(record, data)) return;
-        callbacks.current.onRestore(data);
-        setConnection('online');
-      } catch (err) {
-        if (!active || !sameRecord(selectedRef.current, record)) return;
-        if (isSessionInvalid(err)) {
-          const status = await checkSelected(record, true);
-          if (status && active && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
-        }
-        else { callbacks.current.onFailure(errorMessage(err.code||err.message,err.status)); }
+      const result = await sessionRuntime.inspectProfile(record, { signal: controller.signal });
+      if (!active || !sameRecord(selectedRef.current, record)) return;
+      if (result.kind === 'invalid') {
+        expire(record, result.reason);
+        return;
       }
+      if (result.kind === 'unavailable') {
+        if (result.sessionUnavailable) setConnection('unavailable');
+        const err = result.error;
+        callbacks.current.onFailure(result.profileInconsistent
+          ? message('feedback.useSession.could_not_load_profile_retry')
+          : errorMessage(err?.code || err?.message, err?.status));
+        return;
+      }
+      if (!applyProfile(record, result.result)) return;
+      callbacks.current.onRestore(result.result);
+      setConnection('online');
     }
-    loadProfile();
+    void loadProfile();
     return () => { active = false; controller.abort(); };
   // A metadata update is not a new selection or a restore request.
   }, [selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, restoreAttempt]);
@@ -161,5 +165,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   const candidatesPending=available.some(record=>!inspected.some(item=>sameRecord(item.record,record)));
   return { selection, selectedRef, session: selection?.id || '', user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
-    retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
+    retrySelection: () => {
+      if (!selectedRef.current) return;
+      verifiedProfile.current = null;
+      setRestoreAttempt(attempt => attempt + 1);
+    } };
 }

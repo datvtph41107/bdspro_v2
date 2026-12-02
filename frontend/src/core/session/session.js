@@ -1,10 +1,10 @@
 import { sessionConfig } from '../../config/session.config.js';
 import { isSessionInvalid } from '../http/error.js';
-import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, subscribeSessionChanges } from './session-store.js';
+import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './session-store.js';
 import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
 
 // Inject server operations; the core never imports React, routes or services.
-export function createSessionRuntime({ readSession, sendActivity }) {
+export function createSessionRuntime({ readSession, readProfile, sendActivity }) {
   const inspections = new Map();
 
   async function read(record) {
@@ -38,6 +38,24 @@ export function createSessionRuntime({ readSession, sendActivity }) {
     return entry.promise;
   }
 
+  // No completed-result cache. A selected profile always comes from a new
+  // server read, including when a remembered candidate was just inspected.
+  async function inspectProfile(record, { signal } = {}) {
+    try {
+      const result = await readProfile(record.id, { signal });
+      return matchesProfile(record, result)
+        ? { kind: 'valid', result }
+        : { kind: 'invalid', reason: 'unknown_or_invalid' };
+    } catch (error) {
+      if (signal?.aborted || !isSessionInvalid(error)) return { kind: 'unavailable', error };
+      // Only a fresh session-status response can establish the revocation reason.
+      const status = await inspect(record, { fresh: true });
+      if (status.kind === 'invalid') return status;
+      return { kind: 'unavailable', error: status.kind === 'unavailable' ? status.error : error,
+        profileInconsistent: status.kind === 'valid', sessionUnavailable: status.kind === 'unavailable' };
+    }
+  }
+
   function forget(record, reason) {
     removeRecord(record);
     if (reason === 'account_deleted') {
@@ -49,7 +67,7 @@ export function createSessionRuntime({ readSession, sendActivity }) {
     }
   }
 
-  async function accept(data) {
+  async function accept(data, confirm = record => inspect(record, { fresh: true })) {
     if (data?.transport !== 'cookie' || !data.session || !data.user) {
       throw new Error('cookie_transport_unavailable');
     }
@@ -58,10 +76,10 @@ export function createSessionRuntime({ readSession, sendActivity }) {
       user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName },
     };
     saveRecord(record);
-    // Reuse the same classification and in-flight boundary as Continue.
-    // A failed confirmation may follow a successful cookie issuance; only
-    // proven invalidity removes the candidate. A later explicit read may recover it.
-    const confirmation = await inspect(record, { fresh: true });
+    // A failed confirmation may follow successful cookie issuance; only
+    // proven invalidity removes the candidate. The UI supplies a fresh
+    // profile confirmation so the first authenticated read is not repeated.
+    const confirmation = await confirm(record);
     if (confirmation.kind === 'invalid') {
       removeRecord(record);
       throw confirmation.error ?? new Error('session_identity_mismatch');
@@ -158,5 +176,5 @@ export function createSessionRuntime({ readSession, sendActivity }) {
       window.removeEventListener('keydown', activity);
     };
   }
-  return Object.freeze({ inspect, forget, accept, verifyCandidates, monitor, trackActivity });
+  return Object.freeze({ inspect, inspectProfile, forget, accept, verifyCandidates, monitor, trackActivity });
 }

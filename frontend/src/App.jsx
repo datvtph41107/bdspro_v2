@@ -171,19 +171,24 @@ export default function App({ runtime }) {
   }, [page, busy, mfaLogin, now]);
 
   async function acceptSession(data) {
-    let record;
-    try { record = await sessionRuntime.accept(data); }
-    catch (err) { choose(null, 'continue'); throw err; }
+    let record, snapshot;
+    try {
+      record = await sessionRuntime.accept(data, async candidate => {
+        const result = await sessionRuntime.inspectProfile(candidate);
+        if (result.kind === 'valid') snapshot = result.result;
+        return result;
+      });
+    } catch (err) { choose(null, 'continue'); throw err; }
     clearProof();
     setStaySignedIn(false);
     setExpired(null);
-    choose(record);
+    choose(record, 'loading', snapshot);
     publishSessionChange();
     setNotice('');
   }
 
   async function continueSession(record) {
-    const result = await sessionRuntime.inspect(record, { fresh: true });
+    const result = await sessionRuntime.inspectProfile(record);
     if (result.kind === 'unavailable') throw result.error;
     if (result.kind === 'invalid') {
       forgetInvalid(record, result.reason);
@@ -196,7 +201,7 @@ export default function App({ runtime }) {
     if (pageRef.current !== 'continue' || selectedRef.current) return;
     clearProof();
     setExpired(null);
-    choose(record);
+    choose(record, 'loading', result.result);
   }
 
   function openAccountChooser() {

@@ -29,6 +29,11 @@ export function matchesSession(record,session) {
   return Boolean(record && session && record.id === session.id &&
     record.createdAt === session.createdAt && record.mode === session.mode);
 }
+// Profile snapshots must match both the issued session and its canonical user.
+export function matchesProfile(record, profile) {
+  return matchesSession(record, profile?.session) &&
+    profile.user?.id === record.user.id && profile.user?.email === record.user.email;
+}
 function key(id) { return PREFIX + id; }
 function parse(value) {
   try { return metadata(JSON.parse(value)); } catch { return null; }
