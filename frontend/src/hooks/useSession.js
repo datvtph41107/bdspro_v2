@@ -48,6 +48,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }
 
   function choose(record, nextPage = 'loading') {
+    // A new selection/chooser visit must not reuse an earlier UI inspection.
+    candidateRevision.current++;
+    setCandidateCheck(null);
     selectRecord(record);
     selectedRef.current = record;
     setSelection(record);
@@ -82,9 +85,10 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
 
   async function verifyCandidates(fresh = true) {
     const revision=++candidateRevision.current;
+    const origin=pageRef.current;
     const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
-    if(revision===candidateRevision.current)setCandidateCheck(results);
+    if(revision===candidateRevision.current&&pageRef.current===origin)setCandidateCheck({page:origin,results});
   }
 
   useEffect(() => {
@@ -137,9 +141,10 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
 
-  const verifiedCandidates=available.filter(record=>candidateCheck?.some(item=>item.kind==='valid'&&sameRecord(item.record,record)));
-  const candidateUnavailable=available.some(record=>candidateCheck?.some(item=>item.kind==='unavailable'&&sameRecord(item.record,record)));
-  const candidatesPending=available.some(record=>!candidateCheck?.some(item=>sameRecord(item.record,record)));
+  const inspected=candidateCheck?.page===page?candidateCheck.results:[];
+  const verifiedCandidates=available.filter(record=>inspected.some(item=>item.kind==='valid'&&sameRecord(item.record,record)));
+  const candidateUnavailable=available.some(record=>inspected.some(item=>item.kind==='unavailable'&&sameRecord(item.record,record)));
+  const candidatesPending=available.some(record=>!inspected.some(item=>sameRecord(item.record,record)));
   return { selection, selectedRef, session: selection?.id || '', user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
