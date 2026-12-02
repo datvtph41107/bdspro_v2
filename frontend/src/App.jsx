@@ -5,7 +5,6 @@ import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
-import { emptyProfileDetails } from './services/contracts/account.contract.js';
 import { useRegistration } from './hooks/useRegistration.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
@@ -63,39 +62,24 @@ export default function App({ runtime }) {
   const [routeTeam,setRouteTeam]=useState(null);
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
-  const [displayName, setDisplayName] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
-  const [mfaFactor, setMFAFactor] = useState('totp');
-  const [mfaCode, setMFACode] = useState('');
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
-  const [occupation, setOccupation] = useState('');
-  const [profileDetails,setProfileDetails]=useState(emptyProfileDetails);
-  const [savedProfileDetails,setSavedProfileDetails]=useState(emptyProfileDetails);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
   const health = useHealth();
-  const { selection, selectedRef, session, user, available, remembered, connection,
+  const { selection, selectedRef, session, user, profile, available, remembered, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
-    onProfile: data => {
-      setDisplayName(data.user.displayName || '');
-      setUsername(data.user.username || '');
-      setOccupation(data.occupation || '');
-      setProfileDetails(data.details);setSavedProfileDetails(data.details);
-    },
     onSelect: nextPage => {
-      setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-      setDisplayName(''); setUsername(''); setOccupation('');setProfileDetails(emptyProfileDetails());setSavedProfileDetails(emptyProfileDetails());
+      setMFALogin(null);
       resetStepUp();setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage);
     },
@@ -141,7 +125,6 @@ export default function App({ runtime }) {
     initialToken: initialRegistrationLink?.token,
     seconds, cooldown, perform,
     onBegin: () => {
-      setPassword('');
       setPage('register-code');
     },
     onVerified: address => {
@@ -302,8 +285,8 @@ export default function App({ runtime }) {
     });
   }
   function clearProof() {
-    setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    registration.clear(); setResetToken(''); setPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    setMFALogin(null);
+    registration.clear(); setResetToken(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -443,32 +426,76 @@ export default function App({ runtime }) {
     });
   }
 
-  async function submit(event) {
-    event.preventDefault();
-    await perform(async () => {
-      const address = email.trim().toLowerCase();
-      switch (page) {
-      case 'register': return submitRegistration({ username,address,password,beginRegistration: registration.begin });
-      case 'login': return submitLogin({ email,password,staySignedIn,acceptPrimaryLogin });
-      case 'mfa-login': return submitMFA({ mfaLogin,navigate,mfaFactor,mfaCode,clearProof,acceptSession,setMFACode });
-      case 'forgot': return submitForgotPassword({ address,setEmail,cooldown,setPage });
-      case 'profile':
-      case 'onboarding': {
-        const record = selectedRef.current;
-        const current = () => pageRef.current === page && sameRecord(selectedRef.current, record);
-        const data = await submitProfile(record, { displayName, occupation, username, ...(page==='profile'?{details:profileDetails}:{}) }, current);
-        if (data && current() && applyProfile(record,data)) {
-          setPage(page==='profile'?'profile':'account');
-          setNotice(message('feedback.account-actions.profile_saved'));
-        }
-        return;
-      }
-      case 'register-code': return registration.submitCode();
-      case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
-      default: break;
+  function register(input) {
+    return perform(async () => {
+      const address=email.trim().toLowerCase();
+      try {
+        const data=await submitRegistration({...input,address});
+        if(pageRef.current==='register')registration.begin(data,address);
+      } catch(error) {
+        if(pageRef.current==='register'&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
+        throw error;
       }
     });
   }
+
+  function signInWithPassword(password) {
+    return perform(async()=>{
+      const {data,browserToken}=await submitLogin({email,password,staySignedIn});
+      await acceptPrimaryLogin(data,browserToken);
+    });
+  }
+
+  function verifyFactor(input) {
+    return perform(async()=>{
+      try {
+        const data=await submitMFA(mfaLogin,input);
+        await acceptSession(data);
+      }catch(error){
+        if(error.message==='invalid_or_expired_mfa_proof')navigate('login');
+        throw error;
+      }
+    });
+  }
+
+  function requestReset(event) {
+    event.preventDefault();
+    return perform(async()=>{
+      const address=email.trim().toLowerCase();
+      await submitForgotPassword(address);
+      if(pageRef.current==='forgot'){setEmail(address);cooldown();setPage('email-sent')}
+    });
+  }
+
+  function resetPassword(password) {
+    return perform(async()=>{
+      const resetEmail=email;
+      await submitPasswordReset({email:resetEmail,resetToken,password});
+      const record=selectedRef.current;
+      if(record?.user.email===resetEmail)await checkSelected(record,false,true);
+      await verifyCandidates();
+      const saved=remembered.find(account=>account.email===resetEmail);
+      if(saved&&!records().some(item=>item.user.email===resetEmail))rememberAccount(saved,'expired');
+      refreshRegistry();publishSessionChange();
+      if(pageRef.current==='reset-link'){
+        choose(null,'reset-success');setEmail(resetEmail);navigate('reset-success');
+      }
+    });
+  }
+
+  function saveProfile(input) {
+    return perform(async()=>{
+      const record=selectedRef.current;
+      const current=()=>pageRef.current===page&&sameRecord(selectedRef.current,record);
+      const data=await submitProfile(record,input,current);
+      if(data&&current()&&applyProfile(record,data)){
+        setPage(page==='profile'?'profile':'account');
+        setNotice(message('feedback.account-actions.profile_saved'));
+        return data;
+      }
+    });
+  }
+
   async function logout() {
     await perform(async () => {
       const record = selectedRef.current;
@@ -487,9 +514,6 @@ export default function App({ runtime }) {
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
   function navigateWorkspace(next,id=null,replace=false) {
     if(next===page&&id===teamId&&!replace)return;
-    if(next==='profile'){
-      setDisplayName(user?.displayName||'');setUsername(user?.username||'');setProfileDetails(savedProfileDetails);
-    }
     navigate(next,id,replace);
   }
   // Back/forward is an ordinary navigation. Never restore a transient proof.
@@ -513,13 +537,13 @@ export default function App({ runtime }) {
   const pageContent = (
     <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
           {page === 'login' ? (
-            <SignIn busy={busy} failure={failure} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} password={password} onPasswordChange={e=>setPassword(e.target.value)}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit}
-              signIn={()=>navigate('login')} signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={openAccountChooser} google={()=>perform(()=>startGoogle('login'))}/>
+            <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
+              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
+              signUp={()=>navigate('register')} forgot={()=>navigate('forgot')} chooseAccount={openAccountChooser} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'register' ? (
-            <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} username={username} onUsernameChange={e=>{setUsername(e.target.value);if(fieldError!=='email_already_exists')setFieldError('')}}
-              password={password} onPasswordChange={e=>setPassword(e.target.value)}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
+            <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);if(fieldError==='email_already_exists')setFieldError('')}}
+              clearUsernameError={()=>{if(fieldError!=='email_already_exists')setFieldError('')}}
+              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} register={register} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
             <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
           ) : page === 'authorized-apps' ? (
@@ -563,7 +587,7 @@ export default function App({ runtime }) {
           ) : page === 'continue' ? (
             <ContinueAccount available={available} remembered={remembered} busy={busy} select={record=>perform(()=>continueSession(record))} signIn={address=>{setEmail(address);navigate('login')}} forget={address=>{removeRememberedAccounts(a=>a.email===address);refreshRegistry()}} addAccount={addAccount}/>
           ) : page === 'mfa-login' ? (
-            <MFALogin submit={submit} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFACode={setMFACode} setMFAFactor={setMFAFactor} setFailure={setFailure} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
+            <MFALogin verifyFactor={verifyFactor} clearFailure={()=>setFailure('')} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
           ) : page === 'register-link' ? (
             <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'register-verified' ? (
@@ -583,14 +607,14 @@ export default function App({ runtime }) {
               securitySettings={()=>{navigate('mfa-settings')}}
               perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
-          ) : page === 'profile' || page === 'onboarding' ? (
-            <Profile page={page} user={user} displayName={displayName} setDisplayName={setDisplayName} username={username} setUsername={setUsername} occupation={occupation} setOccupation={setOccupation} details={profileDetails} setDetails={setProfileDetails} savedDetails={savedProfileDetails} busy={busy} submit={submit} back={backToAccount}/>
+          ) : (page === 'profile' || page === 'onboarding') && profile && selection ? (
+            <Profile key={page+':'+selection.id+':'+selection.createdAt} page={page} profile={profile} busy={busy} saveProfile={saveProfile}/>
           ) : page === 'forgot' ? (
-            <ForgotPassword email={email} setEmail={setEmail} fieldError={fieldError} setFieldError={setFieldError} busy={busy} submit={submit} back={backToAccount} signIn={()=>navigate('login')}/>
+            <ForgotPassword email={email} setEmail={setEmail} busy={busy} submit={requestReset} back={backToAccount}/>
           ) : page === 'reset-link' ? (
-            <ResetPassword password={password} setPassword={setPassword} linkValid={linkValid} busy={busy} submit={submit} back={backToAccount} forgot={()=>navigate('forgot')}/>
+            <ResetPassword linkValid={linkValid} busy={busy} resetPassword={resetPassword} back={backToAccount} forgot={()=>navigate('forgot')}/>
           ) : page === 'register-code' ? (
-            <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={submit} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
+            <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
           ) : page === 'change-password' ? (
             <ChangePassword key={selection?.id+':'+selection?.createdAt} user={user} busy={busy}
                changePassword={changePassword} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}

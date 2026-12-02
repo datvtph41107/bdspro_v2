@@ -46,6 +46,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   }
 
   async function submitCode() {
+    if(!challenge||Date.now()>=challenge.expiresAt||!/^[0-9]{6}$/.test(code))return;
     await authService.verifyRegistration({ ...proof(), code });
     finish(challenge.email);
   }

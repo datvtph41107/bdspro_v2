@@ -16,7 +16,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
   const [remembered, setRemembered] = useState(rememberedAccounts);
-  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const user=profile?.user??null;
   const [connection, setConnection] = useState('online');
 
   function refreshRegistry() {
@@ -40,8 +41,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       selectedRef.current = updated;
       setSelection(updated);
     }
-    setUser(data.user);
-    callbacks.current.onProfile(data);
+    setProfile(data);
     rememberAccount(data.user, 'active');
     refreshRegistry();
     return true;
@@ -52,7 +52,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     selectedRef.current = record;
     setSelection(record);
     setRestoreAttempt(attempt => attempt + 1);
-    setUser(null);
+    setProfile(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
     refreshRegistry();
@@ -135,7 +135,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
 
-  return { selection, selectedRef, session: selection?.id || '', user, available, remembered, connection,
+  return { selection, selectedRef, session: selection?.id || '', user, profile, available, remembered, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
 }

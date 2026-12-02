@@ -683,7 +683,7 @@ try {
     stage='display name edit preserves identity and refreshes Continue metadata';
     await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('button',{name:'Profile',exact:true}).click();
     await heading(page,'Profile').waitFor();
-    await page.getByLabel(/Name Your name/).fill(editedName);
+    await page.locator('input[name=display-name]').fill(editedName);
     const saved=page.waitForResponse(r=>r.url()===origin+'/api/v1/me/profile'&&r.request().method()==='PUT');
     await button(page,'Update Profile').click();
     assert.equal((await saved).status(),200);
