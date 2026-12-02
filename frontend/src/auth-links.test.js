@@ -28,3 +28,12 @@ test('valid Google callback preserves intent and browser binding only in returne
   const b=browser('/auth/google/callback?code=proof&state=right');
   try{saveOAuthAttempt({state:'right',intent:'login',startedAt:Date.now(),browserToken:'browser-proof',staySignedIn:true,from:'register'});assert.deepEqual(readCallback(),{intent:'login',code:'proof',state:'right',browserToken:'browser-proof',staySignedIn:true,from:'register'});assert.equal(b.store.size,0);assert.equal(location.search,'');}finally{b.cleanup();}
 });
+
+test('callback URL is scrubbed even when browser storage is denied',()=>{
+  const b=browser('/auth/google/callback?code=fixture&state=fixture');
+  try {
+    globalThis.sessionStorage.getItem=()=>{throw new Error('storage denied')};
+    assert.deepEqual(readCallback(),{error:'invalid_or_expired_google_state'});
+    assert.equal(location.search,'');assert.equal(location.pathname,'/');
+  } finally {b.cleanup()}
+});

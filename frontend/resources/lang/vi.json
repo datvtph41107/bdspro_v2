@@ -898,7 +898,8 @@
     "internal_error": "Backend gặp lỗi. Kiểm tra terminal Go.",
     "unexpected_response": "Backend trả dữ liệu không mong đợi. Kiểm tra proxy và server.",
     "invalid_google_authorization_url": "URL xác thực Google không hợp lệ.",
-    "invalid_google_link_session": "Phiên liên kết Google không hợp lệ."
+    "invalid_google_link_session": "Phiên liên kết Google không hợp lệ.",
+    "startup_failed": "Không thể khởi động BDSPro. Hãy tải lại trang hoặc kiểm tra quyền lưu trữ của trình duyệt."
   },
   "feedback": {
     "account-actions": {

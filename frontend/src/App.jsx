@@ -23,7 +23,6 @@ import MFAEnrollment from './views/security/MFAEnrollment/index.js';
 import MFAManagement from './views/security/MFAManagement/index.js';
 import Workspaces from './views/workspaces/Workspaces/index.js';
 import TeamRoutes from './views/teams/TeamRoutes/index.js';
-import { readRoute } from './routes/history.js';
 import { pages } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
 import WorkspaceLayout from './layouts/WorkspaceLayout/index.js';
@@ -40,7 +39,7 @@ import { useSession } from './hooks/useSession.js';
 import { canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
-import { rememberedAccounts, removeRememberedAccounts } from './core/session/remembered-accounts.js';
+import { removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings/index.js';
 import SignIn from './views/auth/SignIn/index.js';
 import SignUp from './views/auth/SignUp/index.js';
@@ -58,11 +57,10 @@ import { records, sameRecord, matchesSession, publishSessionChange } from './cor
 export default function App({ runtime }) {
   const copy=useResources().app.App;
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
-    legacyDiscarded, initialCallback, initialRecord, requestedPage, sessionRuntime } = runtime;
-  const initialPage = initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : requestedPage && !protectedPages.includes(requestedPage) ? requestedPage : rememberedAccounts().length || records().length ? 'continue' : 'login';
+    legacyDiscarded, initialCallback, initialRecord, requestedPage, requestedTeamId, initialPage, sessionRuntime } = runtime;
   const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage);
   const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
-  const restoreTeamId=useRef(initialRecord?readRoute().teamId:null);
+  const restoreTeamId=useRef(initialRecord ? requestedTeamId : null);
   const [currentTeam,setCurrentTeam]=useState(null);
   const [routeTeam,setRouteTeam]=useState(null);
   const [activeSessions, setActiveSessions] = useState(null);
@@ -99,7 +97,7 @@ export default function App({ runtime }) {
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
-  const { now, seconds, cooldown, clearCountdown } = useCountdown();
+  const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
   const health = useHealth();
   const { selection, selectedRef, session, user, available, remembered, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({

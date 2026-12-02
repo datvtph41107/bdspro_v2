@@ -5,14 +5,20 @@ import App from './App.jsx';
 import PublicProfile from './views/account/PublicProfile/index.js';
 import { bootstrap } from './app/bootstrap.js';
 import { initializePreferences } from './core/preferences/index.js';
-import { initializeLanguage } from './core/i18n/index.js';
+import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
-initializePreferences();
-const root=createRoot(document.getElementById('root'));
-// Public profile rendering deliberately does not restore or select a browser session.
-const publicRoute=location.pathname.match(/^\/u\/([a-z0-9][a-z0-9_]{2,31})\/?$/i);
-const runtime=publicRoute?null:bootstrap(); // Consume callback proof before awaiting resources.
-void initializeLanguage().then(()=>{
-  if(publicRoute)root.render(<PublicProfile username={publicRoute[1]}/>);
-  else root.render(<App runtime={runtime}/>);
+const root = createRoot(document.getElementById('root'));
+
+async function start() {
+  // Proof consumption is synchronous and precedes any asynchronous resource load.
+  const publicRoute = location.pathname.match(/^\/u\/([a-z0-9][a-z0-9_]{2,31})\/?$/i);
+  const runtime = publicRoute ? null : bootstrap();
+  initializePreferences();
+  await initializeLanguage();
+  root.render(publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>);
+}
+
+void start().catch(() => {
+  // Fail closed. Never display exception text, callback data or storage contents.
+  root.render(<main role="alert" className="error">{getSnapshot().resources.errors.startup_failed}</main>);
 });

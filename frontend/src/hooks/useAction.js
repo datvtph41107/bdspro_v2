@@ -8,9 +8,10 @@ export function useAction({ capture, onStart, onError }) {
   async function perform(action) {
     if (inFlight.current) return;
     inFlight.current = true;
-    const scope = capture();
-    setBusy(true);
+    let scope;
     try {
+      scope = capture();
+      setBusy(true);
       onStart();
       await action();
     } catch (error) {
