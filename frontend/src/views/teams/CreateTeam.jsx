@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import { Button,Input,Breadcrumb } from '../../components/ui/index.jsx';
-import { LogoPicker } from './components/TeamAvatar.jsx';
+import { LogoPicker } from '../../components/team/TeamAvatar.jsx';
 import styles from './Teams.module.css';
 export default function CreateTeam({busy,create,back}){
   const [name,setName]=useState(''),[color,setColor]=useState('orange');

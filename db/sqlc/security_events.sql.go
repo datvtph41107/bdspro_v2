@@ -19,7 +19,7 @@ SELECT jsonb_build_object(
   'notificationPreferences',COALESCE((SELECT jsonb_agg(jsonb_build_object('topic',n.topic,'channel',n.channel,'enabled',n.enabled) ORDER BY n.topic,n.channel) FROM notification_preferences n WHERE n.user_id=u.id),'[]'::jsonb),
   'signInMethods',COALESCE((SELECT jsonb_agg(jsonb_build_object('provider',o.provider,'connectedAt',o.created_at)) FROM user_oauth_accounts o WHERE o.user_id=u.id),'[]'::jsonb),
   'sessions',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id::text,'method',s.auth_method,'secondFactor',s.second_factor,'createdAt',s.created_at,'lastSeenAt',s.last_seen_at,'idleExpiresAt',s.idle_expires_at,'expiresAt',s.expires_at,'revokedAt',s.revoked_at,'userAgent',s.user_agent) ORDER BY s.created_at DESC) FROM sessions s WHERE s.user_id=u.id),'[]'::jsonb),
-  'workspaces',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'role',CASE WHEN w.owner_user_id=u.id THEN 'owner' ELSE m.role END)) FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=u.id WHERE w.owner_user_id=u.id OR m.user_id IS NOT NULL),'[]'::jsonb),
+  'workspaces',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'role',CASE WHEN w.owner_user_id=u.id THEN 'owner' ELSE m.role END)) FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=u.id WHERE w.owner_user_id=u.id OR m.user_id IS NOT NULL),'[]'::jsonb),
   'mfaEnabled',EXISTS(SELECT 1 FROM user_totp_credentials c WHERE c.user_id=u.id),
   'exportedAt',statement_timestamp()
 )::jsonb AS data

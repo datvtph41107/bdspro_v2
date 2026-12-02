@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../../components/ui/index.jsx';
-import { TeamAvatar } from './components/TeamAvatar.jsx';
+import { TeamAvatar } from '../../components/team/TeamAvatar.jsx';
 import styles from './Teams.module.css';
 export default function TeamList({list,currentTeam,busy,loading,create,settings,switchTeam,leave,respond,refresh,personal,signInAgain}){
   const teams=(list?.workspaces||[]).filter(item=>item.kind==='team');
@@ -16,6 +16,6 @@ export default function TeamList({list,currentTeam,busy,loading,create,settings,
         </article>
       })}</div>}
     {!!list?.invitations.length&&<section className={styles.extra}><h3>Invitations</h3>{list.invitations.map(i=><div className={styles.member} key={i.id}><div><strong>{i.name}</strong><small>{i.role} · Expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><div className={styles.cardActions}><Button disabled={busy} onClick={()=>respond(i.id,'accept')}>Accept</Button><Button variant="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>Decline</Button></div></div>)}</section>}
-    <div className={styles.listFooter}><Button variant="link" disabled={busy} onClick={personal}>Personal workspace</Button><Button variant="link" disabled={busy} onClick={signInAgain}>Sign in again for team access</Button></div>
+    <div className={styles.listFooter}><Button variant="link" disabled={busy} onClick={personal}>Personal workspace</Button><Button variant="link" disabled={busy} onClick={refresh}>Refresh</Button><Button variant="link" disabled={busy} onClick={signInAgain}>Sign in again for team access</Button></div>
   </div>;
 }

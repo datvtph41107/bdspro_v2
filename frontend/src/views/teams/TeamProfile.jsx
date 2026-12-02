@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import { Button,Input,Textarea } from '../../components/ui/index.jsx';
-import { LogoPicker } from './components/TeamAvatar.jsx';
+import { LogoPicker } from '../../components/team/TeamAvatar.jsx';
 import styles from './Teams.module.css';
 export default function TeamProfile({detail,busy,save,back}){
   const team=detail.workspace;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { pages } from '../routes/pages.js';
-import { TeamAvatar } from '../views/teams/components/TeamAvatar.jsx';
+import { TeamAvatar } from '../components/team/TeamAvatar.jsx';
 import {Button} from '../components/ui/index.jsx';
 import styles from './WorkspaceLayout.module.css';
 
@@ -64,6 +64,8 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
             {[
               ['Profile',()=>navigate('profile')],
               ['Account settings',()=>navigate('account')],
+              ...(currentTeam?[['Team settings',()=>navigate('team-profile',currentTeam.id)]]:[]),
+              ['Teams',()=>navigate('workspaces')],
               ['Switch account',switchAccount],
               ['Add account',addAccount],
               ['Sign out',logout],

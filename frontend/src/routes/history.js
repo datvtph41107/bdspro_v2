@@ -6,7 +6,7 @@ export function readRoute(pathname=location.pathname) {
   if(pathname==='/account/data')return {page:'account',teamId:null};
   if(pathname==='/account/sign-in-methods')return {page:'authorized-apps',teamId:null};
   for(const [page,path] of Object.entries(pagePaths)){
-    if(path===pathname)return {page,teamId:null};
+    if(!path.includes(':teamId')&&path===pathname)return {page,teamId:null};
     if(path.includes(':teamId')){
       const [prefix,suffix]=path.split(':teamId');
       if(pathname.startsWith(prefix)&&pathname.endsWith(suffix)){

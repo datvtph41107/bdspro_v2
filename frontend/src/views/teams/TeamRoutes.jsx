@@ -24,6 +24,7 @@ async function openTeam(id,sessionId,signal){
 export default function TeamRoutes({page,teamId,sessionId,busy,perform,navigate,currentTeam,setCurrentTeam,setRouteTeam,onInvalidSession,signInAgain}){
   const [list,setList]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[failure,setFailure]=useState(''),[revision,setRevision]=useState(0);
   const active=useRef(false);
+  const [exitTeam,setExitTeam]=useState(null);
   useEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
   const back=()=>navigate('workspaces');
   const refresh=()=>setRevision(value=>value+1);
@@ -61,9 +62,18 @@ export default function TeamRoutes({page,teamId,sessionId,busy,perform,navigate,
     if(page==='team-create'){setLoading(false);return()=>controller.abort()}
     void load();return()=>controller.abort();
   },[page,teamId,sessionId,revision]);
-  function switchTeam(id){void perform(async()=>{
-    const result=await openTeam(id,sessionId);
-    if(active.current&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
+  function switchTeam(id){setExitTeam(null);void perform(async()=>{
+    try{
+      const result=await openTeam(id,sessionId);
+      if(active.current&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
+    }catch(error){
+      if(active.current&&['team_access_expired','team_access_required'].includes(error.message)){
+        const candidate=list?.workspaces.find(item=>item.id===id&&item.kind==='team'&&item.role!=='owner');
+        setExitTeam(candidate||null);
+        if(currentTeam?.id===id)setCurrentTeam(null);
+      }
+      throw error;
+    }
   })}
   function create(body){void perform(async()=>{
     const result=await workspaceService.createWorkspace(body,sessionId);
@@ -76,9 +86,9 @@ export default function TeamRoutes({page,teamId,sessionId,busy,perform,navigate,
   async function leave(body){await workspaceService.changeWorkspace(teamId,body,sessionId);if(!active.current)return;if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);back()}
   const team=list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
   if(page==='team-create')return <CreateTeam busy={busy} create={create} back={back}/>;
-  if(page==='workspaces')return <>{failure&&<p role="alert" className="error">{failure}</p>}<TeamList {...{list,currentTeam,busy:busy||loading,loading,create:()=>navigate('team-create'),settings:id=>navigate('team-profile',id),switchTeam,leave:id=>navigate('team-leave',id),respond:(id,action)=>perform(async()=>{await workspaceService.respondInvitation(id,{action},sessionId);if(active.current)refresh()}),refresh,personal:()=>navigate('personal-workspace'),signInAgain}}/></>;
+  if(page==='workspaces')return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">You can leave {exitTeam.name} without an active team grant. <Button variant="link" disabled={busy} onClick={()=>navigate('team-leave',exitTeam.id)}>Leave team</Button></p>}{failure&&<p role="alert" className="error">{failure}</p>}<TeamList {...{list,currentTeam,busy:busy||loading,loading,create:()=>navigate('team-create'),settings:id=>navigate('team-profile',id),switchTeam,leave:id=>navigate('team-leave',id),respond:(id,action)=>perform(async()=>{await workspaceService.respondInvitation(id,{action},sessionId);if(active.current)refresh()}),refresh,personal:()=>navigate('personal-workspace'),signInAgain}}/></>;
   if(loading||failure||!team||(page!=='team-leave'&&!detail))return <><Breadcrumb busy={busy} items={[{label:'Your team',onClick:back},{label:page==='team-leave'?'Leave team':'Team settings'}]}/><p role={failure?'alert':'status'}>{failure||(loading?'Loading team…':'Team unavailable.')}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>Retry</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>Sign in again</Button></>;
-  if(page==='team-leave')return <LeaveTeam key={teamId+':'+revision} {...{team,detail,sessionId,busy,perform,leave,back,manageMembers:()=>navigate('team-members',teamId)}}/>;
+  if(page==='team-leave')return <LeaveTeam key={teamId+':'+revision} {...{team:detail?{...detail.workspace,role:detail.role}:team,detail,sessionId,busy,perform,leave,back,manageMembers:()=>navigate('team-members',teamId)}}/>;
   if(page==='team-profile')return <TeamProfile key={teamId+':'+revision} detail={detail} busy={busy} save={body=>perform(()=>change(body))} back={back}/>;
   if(page==='team-members')return <TeamMembers key={teamId} {...{detail,sessionId,busy,perform,change}}/>;
   if(page==='team-access')return <TeamAccess detail={detail} busy={busy} signInAgain={signInAgain} leave={()=>navigate('team-leave',teamId)} revoke={()=>perform(async()=>{await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);if(active.current){setCurrentTeam(null);back()}})}/>;

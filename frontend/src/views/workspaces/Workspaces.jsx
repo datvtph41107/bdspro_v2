@@ -131,7 +131,6 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     </div>)}
     <h3>Create workspace</h3>
     <form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{await workspaceService.createWorkspace({name,kind},sessionId);if(mounted.current)setName('');await load()})}}>
-      <label>Workspace type<Select value={kind} onChange={e=>setKind(e.target.value)}><option value="personal">Personal</option><option value="team">Team</option></Select></label>
       <label>Workspace name<Input required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>
       <Button type="submit" disabled={busy}>Create workspace</Button>
     </form>

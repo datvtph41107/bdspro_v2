@@ -1,13 +1,13 @@
 import React from 'react';
-import styles from '../Teams.module.css';
+import styles from './TeamAvatar.module.css';
 
 export const teamLogoColors=['pink','orange','blue','purple','green'];
 export function TeamAvatar({name,color='pink',large=false}){
   const letter=(name?.trim()[0]||'T').toUpperCase();
-  return <span aria-hidden="true" className={styles.avatar} data-color={teamLogoColors.includes(color)?color:'pink'} data-large={large}>{letter}</span>;
+  return <span aria-hidden="true" className={'team-avatar '+styles.avatar} data-color={teamLogoColors.includes(color)?color:'pink'} data-large={large}>{letter}</span>;
 }
 export function LogoPicker({name,color,onChange,busy}){
-  return <div className={styles.logoPicker}><TeamAvatar name={name} color={color} large/>
+  return <div className={'team-logo-picker '+styles.logoPicker}><TeamAvatar name={name} color={color} large/>
     <details><summary>Change logo</summary><div className={styles.palette}>
       {teamLogoColors.map(value=><button key={value} type="button" disabled={busy} aria-label={value+' logo'} aria-pressed={value===color} onClick={e=>{onChange(value);e.currentTarget.closest('details').open=false}}><TeamAvatar name={name} color={value}/></button>)}
     </div></details>
