@@ -10,6 +10,8 @@ import MFAEnrollment from './MFAEnrollment.jsx';
 import MFAManagement from './MFAManagement.jsx';
 import Workspaces from './Workspaces.jsx';
 import AccountData from './AccountData.jsx';
+import WorkspaceShell from './WorkspaceShell.jsx';
+import AccountSettings from './AccountSettings.jsx';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, subscribeSessionChanges } from './session-store.js';
 
 // Local-only convenience links. Deployed HTTPS builds do not advertise
@@ -403,7 +405,7 @@ function App() {
     function activity(event) {
       const record = selectedRef.current;
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' ||
-          !['account','onboarding','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account','account-data'].includes(pageRef.current)) return;
+          !['account','onboarding','profile','sessions','google-link','change-password','change-email','change-email-sent','change-email-mailbox','change-email-mailbox-sent','sign-in-methods','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable','workspaces','delete-account','account-data'].includes(pageRef.current)) return;
       const now = Date.now();
       if (now - lastActivity.current < 60000) return;
       lastActivity.current = now;
@@ -857,6 +859,7 @@ function App() {
         }
         break;
       }
+      case 'profile':
       case 'onboarding': {
         const record = selectedRef.current;
         if (!record) throw new Error('invalid_session');
@@ -978,7 +981,8 @@ function App() {
     'register-link': ['Verify your email', 'Opening the verification link in your registration browser.'],
     'register-verified': ['Account successfully verified!', 'Sign in to continue using BDSPro.'],
     'google-link': ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'],
-    account: ['Account', 'Manage your account and sign-in methods.'],
+    account: ['Account', ''],
+    profile: ['Profile', 'Manage your personal information.'],
     'account-data': ['Account data and security activity','Review and download your account information.'],
     workspaces: ['Teams and workspaces','Manage membership and resource ownership.'],
     'delete-account': ['Delete account','Permanent account deletion. Leave teams or transfer ownership before continuing.'],
@@ -1005,22 +1009,21 @@ function App() {
   const [title, subtitle] = titles[page];
   const occupations = [['broker','Real estate broker'],['investor','Investor'],['property_owner','Property owner'],['buyer_renter','Buyer / Renter'],['business','Real estate business'],['student','Student / Educator'],['other','Other']];
   const simplePage = ['register','login','mfa-login','forgot','reset-link','reset-success','email-sent','continue'].includes(page);
-  return (
-    <main className="shell">
-      <aside className="intro" inert={Boolean(expired)}>
-        <div className="brand"><span className="brand-mark">B</span> BDSPro {localMailbox && <span className="version">LOCAL / AUTH</span>}</div>
-        <div className="intro-copy">
-          <p className="eyebrow">{localMailbox ? "DEVELOPMENT WORKSPACE" : "BDSPro Identity"}</p>
-          <h1>Một tài khoản.<br />Nhiều cách đăng nhập.</h1>
-          <p>{localMailbox ? "Kiểm chứng vòng đời xác thực bằng Email, Google và Mailpit trên cùng một backend." : "Đăng nhập và quản lý tài khoản BDSPro bằng email hoặc Google."}</p>
-          <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'sẵn sàng' : health === 'checking' ? 'đang kiểm tra' : 'chưa sẵn sàng'}</div>
-          {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mở hộp thư Mailpit ↗</a>}
-        </div>
-        <footer>Go · PostgreSQL · SMTP · React</footer>
-      </aside>
-      <section className="panel" inert={Boolean(expired)}>
-        <div className={simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : page === 'sessions' ? 'auth-card sessions-card' : 'auth-card'}>
-          {!simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}
+  const workspacePages = ['account','profile','sessions','sign-in-methods','workspaces','account-data','delete-account','change-password','change-email','change-email-mailbox','change-email-mailbox-sent','change-email-sent','google-link','unlink-google','mfa-settings','mfa-enrollment','mfa-regenerate','mfa-disable'];
+  // Only a validated session + loaded canonical profile can render the signed-in shell.
+  const signedInWorkspace = Boolean(selection && user && workspacePages.includes(page));
+  function navigateWorkspace(next) {
+    if(next===page)return;
+    if(next==='profile'){
+      setDisplayName(user?.displayName||'');setUsername(user?.username||'');
+    }
+    if(next==='sessions'){setActiveSessions(null);navigate(next);void perform(loadSessions);return;}
+    if(next==='sign-in-methods'){setMethods(null);navigate(next);void perform(loadMethods);return;}
+    navigate(next);
+  }
+  const pageContent = (
+        <div className={signedInWorkspace ? 'workspace-page' : simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : 'auth-card'}>
+          {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}
           <h2>{title}</h2>{subtitle && <p className="subtitle">{subtitle}</p>}
           {notice && <div className="notice" role="status">{notice}</div>}
           {failure && <div className="error" role="alert">{failure}</div>}
@@ -1030,7 +1033,7 @@ function App() {
           ) : page === 'sign-in-methods' ? (
             <SignInMethods methods={methods} busy={busy} refresh={() => perform(loadMethods)}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
-              password={configured => { if (configured) navigate('change-password'); else { setEmail(user?.email || selection?.user.email || ''); navigate('forgot'); } }}
+              password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
               back={() => navigate('account')} />
           ) : page === 'mfa-settings' ? (
             <MFASettings status={mfaStatus} busy={busy} refresh={() => perform(loadMFAStatus)}
@@ -1095,28 +1098,18 @@ function App() {
             <div className="stack"><p>We sent a verification link to <strong>{newEmail}</strong>. It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.</p><p>Your current email remains unchanged until confirmation.</p><button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? 'Request a new link in '+seconds+'s' : 'Request a new link'}</button><button type="button" className="link" onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>Return to Account</button></div>
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
             <div className="stack"><button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>Return to sign in</button></div>
-          ) : page === 'account' ? (
-            <div className="stack">
-              {user ? <dl><dt>Người dùng</dt><dd>{user.displayName || user.username || user.email}</dd><dt>Email</dt><dd>{user.email}</dd><dt>Username</dt><dd>{user.username || 'Not set'}</dd><dt>ID</dt><dd>{user.id}</dd><dt>Email verification</dt><dd>{user.emailVerified ? 'Verified' : 'Unverified'}</dd><dt>Password</dt><dd>{user.hasPassword ? 'Configured' : 'Not set'}</dd><dt>Occupation</dt><dd>{occupations.find(x => x[0] === occupation)?.[1] || 'Not set'}</dd></dl> : <p>Đang tải tài khoản...</p>}
-              <button disabled={busy || !session} className="secondary" onClick={() => { setActiveSessions(null); navigate('sessions'); void perform(loadSessions); }}>Active sessions</button>
-              <button disabled={busy} className="secondary" onClick={openAccountChooser}>Switch account</button>
-              <button disabled={busy} className="secondary" onClick={addAccount}>Add account</button>
-              <button disabled={busy || !session} className="secondary" onClick={() => { setMethods(null); navigate('sign-in-methods'); void perform(loadMethods); }}>Sign-in methods</button>
-              <button disabled={busy || !session || !user} className="secondary" onClick={() => { setMFAStatus(null); navigate('mfa-settings'); }}>Two-factor authentication</button>
-              <button disabled={busy || !user} className="secondary" onClick={() => { navigate(user.hasPassword ? 'change-email' : 'change-email-mailbox'); }}>Update Email Address</button>
-              <button disabled={busy || !user} className="secondary" onClick={() => { if (user.hasPassword) navigate('change-password'); else { setEmail(user.email); navigate('forgot'); } }}>{user?.hasPassword ? 'Change Password' : 'Set a password'}</button>
-              <button disabled={busy} className="secondary" onClick={() => { setDisplayName(user?.displayName || ''); setUsername(user?.username || ''); navigate('onboarding'); }}>Edit profile</button>
-              <button disabled={busy} onClick={() => perform(async () => { const result = await auth.me(session); if (selectedRef.current?.id === session) { setUser(result); setNotice('Phiên đăng nhập hợp lệ.'); } })}>Kiểm tra phiên (/me)</button>
-              <button disabled={busy || !session} className="secondary" onClick={()=>navigate('workspaces')}>Teams and workspaces</button>
-              <button disabled={busy || !session} className="secondary" onClick={()=>navigate('account-data')}>Account data and security activity</button>
-              <button disabled={busy || !user} className="danger" onClick={()=>navigate('delete-account')}>Delete account</button>
-              <button disabled={busy} className="danger" onClick={logout}>Đăng xuất</button>
-            </div>
+          ) : page === 'account' && user && selection ? (
+            <AccountSettings key={selection.id+':'+user.email} user={user} sessionId={selection.id} busy={busy}
+              changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
+              changePassword={()=>{if(user.hasPassword)navigate('change-password');else{navigate('forgot');setEmail(user.email)}}}
+              securitySettings={()=>{setMFAStatus(null);navigate('mfa-settings')}}
+              exportData={()=>navigate('account-data')} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
+              onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
           ) : (
             <form onSubmit={submit} className="stack">
               {page === 'delete-account' && <>
                 <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in credentials. Team data is not deleted automatically.</p>
-                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><button type="button" className="secondary" onClick={()=>{setEmail(user?.email||'');navigate('forgot')}}>Set password</button></> : <>
+                {!user?.hasPassword ? <><p>Set a BDSPro password before deleting your account.</p><button type="button" className="secondary" onClick={()=>{navigate('forgot');setEmail(user?.email||'')}}>Set password</button></> : <>
                   <label>Current password<input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></label>
                   <label>Type your email to confirm<input required type="email" value={deleteEmail} onChange={e=>setDeleteEmail(e.target.value)}/></label>
                   <label><input type="checkbox" checked={deleteConfirmed} onChange={e=>setDeleteConfirmed(e.target.checked)}/> I understand this cannot be undone</label>
@@ -1151,9 +1144,9 @@ function App() {
                 <label>Confirm new password<input required type="password" autoComplete="new-password" minLength={15} maxLength={256} value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} /></label>
                 <label className="stay-signed-in"><input type="checkbox" checked={signOutOthers} onChange={e => setSignOutOthers(e.target.checked)} />Sign out from all other sessions</label>
                 <small>Your current session will always end. Other sessions remain active only if you uncheck this option.</small>
-                <button type="button" className="link" disabled={busy} onClick={() => { setEmail(user?.email || ''); navigate('forgot'); }}>Forgot current password?</button>
+                <button type="button" className="link" disabled={busy} onClick={() => { navigate('forgot'); setEmail(user?.email || ''); }}>Forgot current password?</button>
               </>}
-              {page === 'onboarding' && <><label>What is your name?<input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
+              {['onboarding','profile'].includes(page) && <><label>{page==='profile'?'Display name':'What is your name?'}<input required maxLength={100} value={displayName} onChange={e => setDisplayName(e.target.value)} /></label><label>Username<input name="profile-username" required maxLength={32} minLength={3} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e => setUsername(e.target.value)} /></label><fieldset className="occupation"><legend>What best describes your role?</legend><div>{occupations.map(([value,label]) => <label key={value} className={occupation === value ? 'selected' : ''}><input type="radio" name="occupation" value={value} checked={occupation === value} onChange={() => setOccupation(value)} required />{label}</label>)}</div></fieldset></>}
               {page === 'login' && failure && <div className="reset-hint">If you signed up with Google and have not set a BDSPro password, <button type="button" className="link" onClick={() => navigate('forgot')}>reset your password</button> first.</div>}
               {['register', 'login', 'forgot'].includes(page) && <label>{page === 'register' ? 'Work email' : page === 'login' ? 'Username or email' : 'Email'}<input name="email" required type={page === 'login' ? 'text' : 'email'} autoComplete={page === 'login' ? 'username' : 'email'} aria-invalid={fieldError === 'email_already_exists'} value={email} onChange={e => { setEmail(e.target.value); setFieldError(''); }} />{fieldError === 'email_already_exists' && <span className="field-error">There’s already an account with this email address. Use a different email or <button type="button" className="link" onClick={() => navigate('login')}>Sign in</button> with this address.</span>}</label>}
               {page === 'register' && <label>Username<input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} /><small>3–32 letters, digits or underscores. Start with a letter or digit.</small></label>}
@@ -1180,7 +1173,7 @@ function App() {
               </>}</>}
               {['register','login'].includes(page) && <label className="stay-signed-in"><input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={e => setStaySignedIn(e.target.checked)} />Stay signed in</label>}
               {page === 'register' && <small>Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.</small>}
-              <button disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (page === 'onboarding' && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
+              <button disabled={busy || (page === 'delete-account' && (!user?.hasPassword || !deleteConfirmed || deleteEmail.trim().toLowerCase()!==user.email)) || (sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))))) || (page === 'google-link' && !session) || (page === 'reset-link' && !linkValid) || (['onboarding','profile'].includes(page) && !occupation) || (page === 'change-email-verify' && (!emailChangeLink?.token || !records().some(item => item.id === emailChangeLink.id))) || (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !records().some(item => item.id === emailChangeAuthorization.id)))} type="submit">{busy ? 'Đang xử lý…' : otpPage ? 'Verify Account' : page === 'forgot' ? 'Submit' : ['reset-link'].includes(page) ? 'Reset Password' : page === 'onboarding' ? 'Continue' : page === 'profile' ? 'Save Changes' : page === 'login' ? 'Sign In' : page === 'google-link' ? 'Xác nhận liên kết' : page === 'change-password' ? 'Update Password' : page === 'delete-account' ? 'Permanently delete account' : page === 'unlink-google' ? 'Disconnect Google and sign out' : page === 'change-email-mailbox' ? 'Send security link' : page === 'change-email-authorize' ? 'Send verification link' : page === 'change-email' ? 'Send verification link' : page === 'change-email-verify' ? 'Confirm and update email' : page === 'register' ? 'Create Free Account' : title}</button>
               {otpPage && <>
                 <button className="secondary" type="button" disabled={busy} onClick={checkRegistration}>I've Verified My Account</button>
                 <p className="verification-resend">Didn't receive the email? <button className="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? 'Resend in ' + seconds + 's' : 'Resend verification code'}</button></p>
@@ -1193,9 +1186,26 @@ function App() {
               {page === 'register' ? <p className="switch">Already have an account? <button type="button" className="link" disabled={busy} onClick={() => navigate('login')}>Sign in</button></p> : page !== 'login' && !otpPage && page !== 'onboarding' && <button type="button" className="link" disabled={busy} onClick={() => navigate(session && user ? 'account' : 'login')}>Quay lại</button>}
             </form>
           )}
-          {localMailbox && page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
+          {!signedInWorkspace && localMailbox && page !== 'register' && <p className="local-note">Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên.</p>}
         </div>
-      </section>
+  );
+  return (
+    <main className={signedInWorkspace?'signed-in-app':'shell'}>
+      {signedInWorkspace ? <WorkspaceShell page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
+        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceShell> : <>
+        <aside className="intro" inert={Boolean(expired)}>
+          <div className="brand"><span className="brand-mark">B</span> BDSPro {localMailbox && <span className="version">LOCAL / AUTH</span>}</div>
+          <div className="intro-copy">
+            <p className="eyebrow">{localMailbox ? "DEVELOPMENT WORKSPACE" : "BDSPro Identity"}</p>
+            <h1>Một tài khoản.<br />Nhiều cách đăng nhập.</h1>
+            <p>{localMailbox ? "Kiểm chứng vòng đời xác thực bằng Email, Google và Mailpit trên cùng một backend." : "Đăng nhập và quản lý tài khoản BDSPro bằng email hoặc Google."}</p>
+            <div className="system"><span className={'dot ' + health}></span> Backend {health === 'ready' ? 'sẵn sàng' : health === 'checking' ? 'đang kiểm tra' : 'chưa sẵn sàng'}</div>
+            {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">Mở hộp thư Mailpit ↗</a>}
+          </div>
+          <footer>Go · PostgreSQL · SMTP · React</footer>
+        </aside>
+        <section className="panel" inert={Boolean(expired)}>{pageContent}</section>
+      </>}
       {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
         <h3 id="expired-title">Session Expired</h3>
         <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>

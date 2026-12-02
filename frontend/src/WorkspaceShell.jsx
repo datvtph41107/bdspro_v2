@@ -1,0 +1,70 @@
+import React from 'react';
+import './workspace.css';
+
+// Layout only. Authentication, selected-session state and API operations
+// belong to App and the existing feature components.
+const paths={
+  home:<><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></>,
+  profile:<><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 16c0-3 6-3 6 0m3-6h4m-4 4h4"/></>,
+  account:<><circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6 19c0-5 12-5 12 0"/></>,
+  clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></>,
+  teams:<><rect x="6" y="6" width="12" height="12" rx="2" transform="rotate(45 12 12)"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></>,
+  link:<><path d="m10 13 4-4m-6 7-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 10a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1" transform="translate(2 0) scale(.85)"/></>,
+  data:<><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6m-6 4h6"/></>,
+  settings:<><circle cx="12" cy="12" r="3"/><path d="m12 2 2 3 4-1 2 4-2 3 2 3-2 4-4-1-2 3-2-3-4 1-2-4 2-3-2-3 2-4 4 1z"/></>,
+  down:<path d="m6 9 6 6 6-6"/>,
+};
+function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
+const sections=[
+  ['profile','Profile','profile'],
+  ['account','Account','account'],
+  ['sessions','Active sessions','clock'],
+  ['workspaces','Teams','teams'],
+  ['sign-in-methods','Sign-in methods','link'],
+  ['account-data','Account data','data'],
+];
+function activeSection(page){
+  if(page==='profile')return 'profile';
+  if(page==='sessions'||page==='workspaces'||page==='account-data')return page;
+  if(['sign-in-methods','google-link','unlink-google'].includes(page))return 'sign-in-methods';
+  return 'account';
+}
+export default function WorkspaceShell({page,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
+  const name=user.displayName||user.username||user.email;
+  const avatar=(name.trim()[0]||'B').toUpperCase();
+  const selected=activeSection(page);
+  return <div className="workspace-shell" inert={blocked}>
+    <header className="workspace-header">
+      <div className="workspace-header-left">
+        <button className="workspace-home" type="button" aria-label="Account home" title="Account home" disabled={busy} onClick={()=>navigate('account')}><Icon name="home"/></button>
+        <button className="workspace-top-link" type="button" disabled={busy} onClick={()=>navigate('workspaces')}>Workspaces <Icon name="down"/></button>
+      </div>
+      <div className="workspace-wordmark">BDSPro</div>
+      <div className="workspace-header-right">
+        <button className="workspace-home" type="button" aria-label="Account settings" title="Account settings" disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></button>
+        <details className="workspace-user-menu">
+          <summary><span className="workspace-user-label">{user.username||name}</span><span className="workspace-avatar">{avatar}</span><Icon name="down"/></summary>
+          <div className="workspace-menu-content">
+            <div className="workspace-menu-identity"><strong>{name}</strong><span>{user.email}</span></div>
+            {[
+              ['Profile',()=>navigate('profile')],
+              ['Account settings',()=>navigate('account')],
+              ['Switch account',switchAccount],
+              ['Add account',addAccount],
+              ['Sign out',logout],
+            ].map(([label,action])=><button key={label} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</button>)}
+          </div>
+        </details>
+      </div>
+    </header>
+    <div className="workspace-body">
+      <aside className="workspace-sidebar">
+        <div className="workspace-sidebar-identity"><span className="workspace-avatar">{avatar}</span><strong>{user.username||name}</strong></div>
+        <nav aria-label="Account settings">
+          {sections.map(([id,label,icon])=><button key={id} type="button" className={selected===id?'workspace-nav active':'workspace-nav'} aria-current={selected===id?'page':undefined} disabled={busy} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></button>)}
+        </nav>
+      </aside>
+      <section className="workspace-content" aria-label="Account settings content">{children}</section>
+    </div>
+  </div>;
+}
