@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { bootstrap } from './app/bootstrap.js';
+import { prepareRoute } from './routes/components.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
-const App = lazy(() => import('./App.jsx'));
-const PublicProfile = lazy(() => import('./views/account/PublicProfile/index.js'));
+const loadApp=()=>import('./App.jsx');
+const loadPublicProfile=()=>import('./views/account/PublicProfile/index.js');
+const App=lazy(loadApp);
+const PublicProfile=lazy(loadPublicProfile);
 
 const root = createRoot(document.getElementById('root'));
 
@@ -16,6 +19,9 @@ async function start() {
   const publicRoute = location.pathname.match(/^\/u\/([a-z0-9][a-z0-9_]{2,31})\/?$/i);
   const runtime = publicRoute ? null : bootstrap();
   initializePreferences();
+  // Proofs have already been consumed. Start code loading alongside language setup.
+  void (publicRoute?loadPublicProfile():loadApp()).catch(()=>{});
+  if(runtime)prepareRoute(runtime.initialPage);
   await initializeLanguage();
   root.render(<RuntimeBoundary>{publicRoute ? <PublicProfile username={publicRoute[1]}/> : <App runtime={runtime}/>}</RuntimeBoundary>);
 }

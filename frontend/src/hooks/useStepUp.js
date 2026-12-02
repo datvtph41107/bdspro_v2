@@ -4,7 +4,7 @@ import { mfaService } from '../services/mfaService.js';
 import { sameRecord } from '../core/session/session-store.js';
 import { isSessionInvalid } from '../core/http/error.js';
 
-const sensitivePages = new Set(['change-email', 'change-password', 'google-link', 'unlink-google', 'delete-account']);
+import { pages } from '../routes/pages.js';
 
 // Presentation gate for sensitive forms, not server authorization.
 // The request belongs to this page + selected session and is cancelled on change.
@@ -21,7 +21,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
     setFactor('totp');
     setCode('');
   }
-  const sensitivePage = sensitivePages.has(page);
+  const sensitivePage = pages[page]?.stepUp===true;
   const stepUpReady = sensitivePage && stepUp?.page === page && stepUp.revision === revision && sameRecord(stepUp.record, selection);
   const stepUpDisabled = sensitivePage && (!stepUpReady ||
     (stepUp.enabled && (!isValidFactorCode(factor, code))));

@@ -4,12 +4,10 @@ import { Button,Breadcrumb } from '../../../components/ui/index.jsx';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { readTeamSelection } from '../../../core/session/team-selection.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
-import TeamList from '../TeamList/index.js';
-import CreateTeam from '../CreateTeam/index.js';
-import TeamProfile from '../TeamProfile/index.js';
-import TeamMembers from '../TeamMembers/index.js';
-import TeamAccess from '../TeamAccess/index.js';
-import LeaveTeam from '../LeaveTeam/index.js';
+
+import { routeComponents } from '../../../routes/components.js';
+
+const { TeamList,CreateTeam,TeamProfile,TeamMembers,TeamAccess,LeaveTeam }=routeComponents;
 
 async function openTeam(id,sessionId,signal){
   try{return await workspaceService.workspace(id,sessionId,{signal})}

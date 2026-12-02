@@ -1,7 +1,7 @@
 import styles from './SessionExpiredDialog.module.css';
 import { useResources } from '../../../../core/i18n/index.js';
 import React,{useEffect,useRef} from 'react';
-import { Button } from '../../../../components/ui/index.jsx';
+import { Button } from '../../../../components/ui/Button/index.js';
 
 export default function SessionExpiredDialog({expired,busy,signOut,signIn}) {
   const resources=useResources();

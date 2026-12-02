@@ -1,6 +1,7 @@
 import { formatCopy } from './core/i18n/format.js';
 import { useResources, message, errorMessage } from './core/i18n/index.js';
-import React, { lazy, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { routeComponents, prepareRoute } from './routes/components.js';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { Button } from './components/ui/Button/index.js';
 import { submitRegistration, submitLogin, submitMFA, submitPasswordReset } from './app/actions/auth-actions.js';
@@ -29,36 +30,13 @@ import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '.
 import SignIn from './views/auth/SignIn/index.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
-// Feature chunks are requested only when React renders their route.
-// Keep declarations at module scope so navigating does not recreate component types.
-const ActiveSessions = lazy(() => import('./views/security/ActiveSessions/index.js'));
-const AuthorizedApps = lazy(() => import('./views/security/AuthorizedApps/index.js'));
-const Notifications = lazy(() => import('./views/account/Notifications/index.js'));
-const MFASettings = lazy(() => import('./views/security/MFASettings/index.js'));
-const MFAEnrollment = lazy(() => import('./views/security/MFAEnrollment/index.js'));
-const MFAManagement = lazy(() => import('./views/security/MFAManagement/index.js'));
-const PersonalWorkspace = lazy(() => import('./views/workspaces/PersonalWorkspace/index.js'));
-const TeamRoutes = lazy(() => import('./views/teams/TeamRoutes/index.js'));
-const WorkspaceLayout = lazy(() => import('./layouts/WorkspaceLayout/index.js'));
-const MFALogin = lazy(() => import('./views/auth/MFALogin/index.js'));
-const SessionExpiredDialog = lazy(() => import('./views/security/components/SessionExpiredDialog/index.js'));
-const AccountSettings = lazy(() => import('./views/account/AccountSettings/index.js'));
-const SignUp = lazy(() => import('./views/auth/SignUp/index.js'));
-const Profile = lazy(() => import('./views/account/Profile/index.js'));
-const ChangePassword = lazy(() => import('./views/account/ChangePassword/index.js'));
-const DeleteAccount = lazy(() => import('./views/account/DeleteAccount/index.js'));
-const ChangeEmail = lazy(() => import('./views/account/ChangeEmail/index.js'));
-const GoogleConnection = lazy(() => import('./views/security/GoogleConnection/index.js'));
-const ForgotPassword = lazy(() => import('./views/auth/ForgotPassword/index.js'));
-const ResetPassword = lazy(() => import('./views/auth/ResetPassword/index.js'));
-const RegistrationCode = lazy(() => import('./views/auth/RegistrationCode/index.js'));
-const StepUpFields = lazy(() => import('./views/security/components/StepUpFields/index.js'));
+const { ActiveSessions, AuthorizedApps, Notifications, MFASettings, MFAEnrollment, MFAManagement, PersonalWorkspace, TeamRoutes, WorkspaceLayout, MFALogin, SessionExpiredDialog, AccountSettings, SignUp, Profile, ChangePassword, DeleteAccount, ChangeEmail, GoogleConnection, ForgotPassword, ResetPassword, RegistrationCode, StepUpFields }=routeComponents;
 
 export default function App({ runtime }) {
   const resources=useResources(),copy=resources.app.App;
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, requestedTeamId, initialPage, sessionRuntime } = runtime;
-  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage);
+  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage,prepareRoute);
   const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
   const restoreTeamId=useRef(initialRecord ? requestedTeamId : null);
   const [currentTeam,setCurrentTeam]=useState(null);
@@ -663,9 +641,11 @@ export default function App({ runtime }) {
   );
   return (
     <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
+      <RuntimeBoundary key={signedInWorkspace?'workspace':'auth'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={displayPage} blocked={Boolean(expired)}>{pageContent}</AuthLayout>}
-      {expired && <SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
+      </RuntimeBoundary>
+      {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>
   );
 }
