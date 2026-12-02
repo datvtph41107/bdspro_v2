@@ -81,3 +81,13 @@ test('broadcast invalidation contains no credential or account information', () 
     assert.ok(localStorage.getItem('bdspro.local.session-change'));
   } finally { globalThis.BroadcastChannel=original; }
 });
+
+test('different session policy metadata cannot replace or erase selected identity', () => {
+  reset(); saveRecord(a); selectRecord(a);
+  const replacement={...a,mode:'short'};
+  saveRecord(replacement);
+  assert.equal(sameRecord(a,replacement),false);
+  assert.equal(selectedRecord(),null);
+  removeRecord(a);
+  assert.deepEqual(records(),[replacement]);
+});

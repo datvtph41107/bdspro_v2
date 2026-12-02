@@ -1,8 +1,8 @@
+import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
-import { readRecoverySet } from '../../../core/security/mfa-enrollment.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
 // Both actions require a fresh password and existing factor. The backend
@@ -24,22 +24,18 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
 
   function submit(event) {
     event.preventDefault();
-    if (!confirmed || !password || !code) return;
+    if (busy || !confirmed || !password || !isValidFactorCode(factor,code)) return;
     void perform(async () => {
       try {
         const request = { currentPassword: password, factor, code };
         if (retiring) {
-          const data = await mfaService.disableMFA(request, sessionId);
+          await mfaService.disableMFA(request, sessionId);
           if (!mounted.current) return;
-          if (data?.status !== 'mfa_disabled' || data.signInRequired !== true ||
-              ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
-            throw new Error('unexpected_response');
-          }
-          disabled();
+          await disabled();
         } else {
-          const data = await mfaService.regenerateRecoveryCodes(request, sessionId);
+          const issued = await mfaService.regenerateRecoveryCodes(request, sessionId);
           if (!mounted.current) return;
-          setCodes(readRecoverySet(data, 'recovery_codes_regenerated'));
+          setCodes(issued);
           regenerated();
         }
       } catch (err) {
@@ -63,7 +59,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 
-  return <form className="stack" onSubmit={submit}>
+  return <form className="stack" aria-busy={busy} onSubmit={submit}>
     <p className="identity">{email}</p>
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
@@ -71,16 +67,16 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256}
       disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
     <label>{factor === 'totp' ? copy.authenticator_code : copy.recovery_code}
-      <Input required type="text" autoComplete="one-time-code" inputMode={factor === 'totp' ? 'numeric' : 'text'}
-        pattern={factor === 'totp' ? '[0-9]{6}' : undefined} maxLength={factor === 'totp' ? 6 : 32}
-        disabled={busy} value={code} onChange={e => setCode(factor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
+      <Input required type="text" autoComplete="one-time-code" {...factorInput(factor)}
+         
+        disabled={busy} value={code} onChange={e => setCode(normalizeFactorCode(factor, e.target.value))} />
     </label>
     <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
       {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>
     <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
     <Button type="submit" variant={retiring ? 'danger' : 'primary'}
-      disabled={busy || !confirmed || !password || (factor === 'totp' ? code.length !== 6 : ![26,32].includes(code.length))}>
+      disabled={busy || !confirmed || !password || (!isValidFactorCode(factor, code))}>
       {retiring ? copy.disable_and_sign_out : copy.generate_new_recovery_codes}
     </Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel}</Button>

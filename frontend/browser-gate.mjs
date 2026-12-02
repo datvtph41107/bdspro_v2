@@ -23,12 +23,23 @@ let browser;
 const pass=name=>console.log('PASS: browser '+name);
 const heading=(p,name)=>p.getByRole('heading',{name,exact:true});
 const button=(p,name)=>p.getByRole('button',{name,exact:true});
+const candidate=(p,email)=>p.getByRole('group',{name:email,exact:true});
+async function menuAction(p,name){
+  const menu=p.getByLabel('Account menu',{exact:true});
+  await menu.waitFor();
+  if(!await menu.evaluate(node=>node.parentElement.open))await menu.click();
+  await button(p,name).click();
+}
+async function securitySettings(p){
+  const action=p.getByRole('button',{name:/^(Enable 2FA|Manage 2FA|View 2FA Settings)$/});
+  await action.click();
+  await heading(p,'Two-factor authentication settings').waitFor();
+}
 async function account(p,email) {
   await heading(p,'Account').waitFor();
-  // Display name and email can be identical. Select by field, not by value.
-  const field=p.locator('dt').filter({hasText:/^Email$/}).locator('xpath=following-sibling::dd[1]');
+  const field=p.getByLabel('Email',{exact:true});
   await field.waitFor();
-  assert.equal(await field.textContent(),email,'account identity mismatch');
+  assert.equal(await field.inputValue(),email,'account identity mismatch');
 }
 async function focus(p) {
   await p.bringToFront();
@@ -37,7 +48,7 @@ async function focus(p) {
 }
 async function select(p,email) {
   await heading(p,'Continue using BDSPro').waitFor();
-  await p.locator('.remembered-row').filter({hasText:email}).getByRole('button',{name:/Continue session/}).click();
+  await candidate(p,email).getByRole('button',{name:/Continue session/}).click();
   await account(p,email);
 }
 async function login(p,email,remembered) {
@@ -69,7 +80,7 @@ async function status(p,id) {
 }
 try {
   browser=await chromium.launch({headless:true});
-  const context=await browser.newContext({ignoreHTTPSErrors:true}); // ephemeral test certificate only
+  const context=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'}); // ephemeral test certificate only
   context.setDefaultTimeout(15000);
   await context.route('**/*',route=>{
     const url=route.request().url();
@@ -91,7 +102,7 @@ try {
   assert.equal((await status(a,idA)).code,200);
   const b=await context.newPage();
   await b.goto(origin);await select(b,emailA);
-  await button(b,'Add account').click();
+  await menuAction(b,'Add account');
   const idB=await login(b,emailB,false);
   assert.notEqual(idA,idB);
   await account(a,emailA);await account(b,emailB);
@@ -102,8 +113,8 @@ try {
   pass(stage);
 
   stage='switch and continue same session';
-  await button(b,'Switch account').click();await select(b,emailA);
-  await button(b,'Switch account').click();await select(b,emailB);
+  await menuAction(b,'Switch account');await select(b,emailA);
+  await menuAction(b,'Switch account');await select(b,emailB);
   assert.equal((await status(b,idB)).body.session.id,idB);
   pass(stage);
 
@@ -132,7 +143,7 @@ try {
   stage='logout propagates to same-session tab only';
   const mirror=await context.newPage();await mirror.goto(origin);await select(mirror,emailA);
   await a.bringToFront();
-  await button(a,'Đăng xuất').click();
+  await menuAction(a,'Sign out');
   await heading(a,'Continue using BDSPro').waitFor();
   await focus(mirror);
   await mirror.getByRole('alertdialog').waitFor();
@@ -169,6 +180,7 @@ try {
 
   stage='email change link delivered and explicit confirmation';
   const before=await b.evaluate(async id=>(await (await fetch('/api/v1/me',{headers:{'X-BDSPro-Session':id}})).json()).id,newId);
+  await b.getByLabel('Email',{exact:true}).fill(changedEmail);
   await button(b,'Update Email Address').click();
   await b.getByLabel('New email',{exact:true}).fill(changedEmail);
   await b.getByLabel('Current password',{exact:true}).fill(password);
@@ -189,7 +201,7 @@ try {
   assert.equal(target.origin,origin);
   assert.ok(proof);
   // A separate browser context has the mailed link but not the issuing cookie.
-  const isolated=await browser.newContext({ignoreHTTPSErrors:true});
+  const isolated=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'});
   try {
     await isolated.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     const stranger=await isolated.newPage();
@@ -217,7 +229,7 @@ try {
   await mailbox.goto(origin);
   await heading(mailbox,'Continue using BDSPro').waitFor();
   // The changed address is remembered but cannot continue without a new login.
-  const row=mailbox.locator('.remembered-row').filter({hasText:changedEmail});
+  const row=candidate(mailbox,changedEmail);
   await row.waitFor();
   assert.equal(await row.getByRole('button',{name:/Continue session/}).count(),0);
   // The expired-account action's accessible name contains its email and
@@ -275,7 +287,7 @@ try {
   assert.ok((await context.cookies(origin)).some(c=>c.name===prefix+gid && c.httpOnly && c.secure));
   await g.reload();
   await heading(g,'Continue using BDSPro').waitFor();
-  await g.locator('.remembered-row').filter({hasText:googleEmail}).getByRole('button',{name:/Continue session/}).click();
+  await candidate(g,googleEmail).getByRole('button',{name:/Continue session/}).click();
   await g.getByLabel('What is your name?').fill('Browser Google only');
   await g.locator('input[name=profile-username]').fill('browser_google');
   await g.getByRole('radio',{name:'Real estate broker'}).check();
@@ -305,7 +317,7 @@ try {
   const currentProof=currentParams.get('token');
   assert.ok(currentProof);
   assert.equal(currentParams.get('session'),gid);
-  const strangerContext=await browser.newContext({ignoreHTTPSErrors:true});
+  const strangerContext=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'});
   try {
     await strangerContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     const stranger=await strangerContext.newPage();
@@ -357,7 +369,7 @@ try {
   assert.equal((await status(nextMailbox,googleFresh.session.id)).code,200);
   pass(stage);
   stage='MFA settings for passwordless non-MFA account';
-  await button(nextMailbox,'Two-factor authentication').click();
+  await securitySettings(nextMailbox);
   await heading(nextMailbox,'Two-factor authentication settings').waitFor();
   await nextMailbox.getByText('Two-factor authentication is not enabled',{exact:true}).waitFor();
   await nextMailbox.getByText('Set a BDSPro password before configuring two-factor authentication.',{exact:true}).waitFor();
@@ -367,7 +379,7 @@ try {
   await context.close();
 
   stage='MFA login challenge and recovery completion';
-  const mfaContext=await browser.newContext({ignoreHTTPSErrors:true});
+  const mfaContext=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'});
   try {
     await mfaContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     const m=await mfaContext.newPage();
@@ -429,7 +441,7 @@ try {
 
     stage='MFA settings reads active credential and remaining recovery count';
     const read=m.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa' && r.request().method()==='GET');
-    await button(m,'Two-factor authentication').click();
+    await securitySettings(m);
     await heading(m,'Two-factor authentication settings').waitFor();
     const snapshot=await read;
     assert.equal(snapshot.status(),200);
@@ -446,7 +458,7 @@ try {
   } finally { await mfaContext.close(); }
 
   stage='authenticator enrollment via real browser and HTTP';
-  const setupContext=await browser.newContext({ignoreHTTPSErrors:true});
+  const setupContext=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'});
   try {
     await setupContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     const s=await setupContext.newPage();
@@ -465,9 +477,9 @@ try {
     await button(s,'Continue').click();
     await account(s,setupEmail);
     const statusResponse=s.waitForResponse(r=>r.url()===origin+'/api/v1/me/mfa');
-    await button(s,'Two-factor authentication').click();
+    await securitySettings(s);
     assert.deepEqual(await (await statusResponse).json(),{enabled:false,passwordConfigured:true,recoveryCodesRemaining:0,enrollmentAvailable:true});
-    await button(s,'Set up authenticator').click();
+    await button(s,'Enable 2FA').click();
     await heading(s,'Set up authenticator').waitFor();
     const startSetup=async(value,expected)=>{
       await s.getByLabel('Current password',{exact:true}).fill(value);
@@ -485,7 +497,7 @@ try {
     await button(s,'Cancel setup').click();
     assert.equal((await cancelResponse).status(),200);
     await heading(s,'Two-factor authentication settings').waitFor();
-    await button(s,'Set up authenticator').click();
+    await button(s,'Enable 2FA').click();
     const pending=await startSetup(password,200);
     assert.notEqual(pending.generation,canceled.generation);
     const uri=new URL(pending.provisioningURI);
@@ -534,8 +546,7 @@ try {
     assert.equal(await s.locator('dt').filter({hasText:/^Unused recovery codes$/}).locator('xpath=following-sibling::dd[1]').textContent(),'10');
     assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
     await s.reload();
-    await account(s,setupEmail);
-    await button(s,'Two-factor authentication').click();
+    await heading(s,'Two-factor authentication settings').waitFor();
     await s.getByText('Two-factor authentication is enabled',{exact:true}).waitFor();
     assert.equal(await s.getByRole('list',{name:'Recovery codes'}).count(),0);
     pass(stage);
@@ -592,14 +603,14 @@ try {
     assert.equal(signedInData.user.id,initialData.user.id);
     assert.notEqual(signedInData.session.id,setupSession);
     await account(s,setupEmail);
-    await button(s,'Two-factor authentication').click();
+    await securitySettings(s);
     await s.getByText('Two-factor authentication is not enabled',{exact:true}).waitFor();
-    await button(s,'Set up authenticator').waitFor();
+    await button(s,'Enable 2FA').waitFor();
     pass(stage);
   } finally {await setupContext.close();}
 
   stage='email signup, actual mailbox link and explicit sign-in';
-  const signupContext=await browser.newContext({ignoreHTTPSErrors:true});
+  const signupContext=await browser.newContext({ignoreHTTPSErrors:true,locale:'en-US'});
   try {
     await signupContext.route('**/*',route=>route.request().url().startsWith(origin+'/')||route.request().url().startsWith(otherOrigin+'/')?route.continue():route.abort());
     const page=await signupContext.newPage();
@@ -607,23 +618,47 @@ try {
     const username='browser_signup';
     const originalName='Nguyễn Minh An';
     const editedName='Nguyễn Minh An - BĐS';
-    const field=(p,name)=>p.locator('dt').filter({hasText:new RegExp('^'+name+'$')}).locator('xpath=following-sibling::dd[1]');
+    async function verifyIdentity(sessionID,expectedName){
+      const identity=await page.evaluate(async id=>{
+        const r=await fetch('/api/v1/me',{headers:{'X-BDSPro-Session':id},cache:'no-store'});
+        if(!r.ok)return null;
+        const u=await r.json();
+        return {id:u.id,displayName:u.displayName,username:u.username};
+      },sessionID);
+      assert.deepEqual(identity,{id:first.user.id,displayName:expectedName,username});
+    }
     await page.goto(origin);
     await heading(page,'Sign in to BDSPro').waitFor();
-    await button(page,'Đăng ký').click();
+    await button(page,'Create account').click();
     await heading(page,'Create BDSPro account').waitFor();
-    const fillSignup=async(address,handle,name)=>{
+    const fillSignup=async(address,handle)=>{
       await page.locator('input[name=email]').fill(address);
       await page.locator('input[name=username]').fill(handle);
-      await page.locator('input[name=displayName]').fill(name);
       await page.locator('input[name=password]').fill(password);
     };
-    await fillSignup(signupEmail,username,originalName);
+    stage='registration validation and narrow-screen layout';
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'horizontal overflow at mobile width');
+    await fillSignup(signupEmail,username);
+    let registerRequests=0;
+    const countRegister=request=>{if(request.url()===origin+'/api/v1/auth/register'&&request.method()==='POST')registerRequests++};
+    page.on('request',countRegister);
+    await page.locator('input[name=password]').fill('short');
+    await button(page,'Create Free Account').click();
+    await page.getByText('Use at least 15 characters.',{exact:true}).waitFor();
+    assert.equal(registerRequests,0,'invalid form reached API');
+    assert.equal(await page.locator('input[name=password]').getAttribute('aria-invalid'),'true');
+    await page.locator('input[name=password]').fill(password);
+    await page.setViewportSize({width:1280,height:800});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'horizontal overflow at desktop width');
+    page.off('request',countRegister);
+    pass(stage);
+    stage='email signup, actual mailbox link and explicit sign-in';
     const created=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
     await button(page,'Create Free Account').click();
     const accepted=await created;
     assert.equal(accepted.status(),202);
-    assert.equal(accepted.request().postDataJSON().displayName,originalName);
+    assert.equal(Object.hasOwn(accepted.request().postDataJSON(),'displayName'),false);
     assert.equal(accepted.request().postDataJSON().username,username);
     await heading(page,'Verify your account').waitFor();
     assert.ok(!(await signupContext.cookies(origin)).some(c=>c.name.startsWith(prefix)));
@@ -651,10 +686,10 @@ try {
       const r=await response;assert.equal(r.status(),200);return r.json();
     };
     const first=await signIn(signupEmail);
-    assert.equal(first.user.displayName,originalName);
+    assert.equal(first.user.displayName,'');
     assert.equal(first.user.username,username);
     await page.getByLabel('What is your name?').waitFor();
-    assert.equal(await page.getByLabel('What is your name?').inputValue(),originalName);
+    await page.getByLabel('What is your name?').fill(originalName);
     assert.equal(await page.locator('input[name=profile-username]').inputValue(),username);
     assert.equal(await page.locator('input[name=profile-username]').getAttribute('readonly'),'');
     await page.getByRole('radio',{name:'Real estate broker'}).check();
@@ -663,23 +698,26 @@ try {
     pass(stage);
 
     stage='display name edit preserves identity and refreshes Continue metadata';
-    await button(page,'Edit profile').click();
-    await page.getByLabel('What is your name?').fill(editedName);
-    await button(page,'Continue').click();
+    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('button',{name:'Profile',exact:true}).click();
+    await heading(page,'Profile').waitFor();
+    await page.locator('input[name=display-name]').fill(editedName);
+    const saved=page.waitForResponse(r=>r.url()===origin+'/api/v1/me/profile'&&r.request().method()==='PUT');
+    await button(page,'Update Profile').click();
+    assert.equal((await saved).status(),200);
+    await page.getByText('Profile saved.',{exact:false}).waitFor();
+    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('button',{name:'Account',exact:true}).click();
     await account(page,signupEmail);
-    assert.equal(await field(page,'Người dùng').textContent(),editedName);
-    assert.equal(await field(page,'ID').textContent(),first.user.id);
-    assert.equal(await field(page,'Username').textContent(),username);
-    await button(page,'Switch account').click();
+    await verifyIdentity(first.session.id,editedName);
+    await menuAction(page,'Switch account');
     await heading(page,'Continue using BDSPro').waitFor();
-    const candidate=page.locator('.remembered-row').filter({hasText:signupEmail});
-    assert.ok((await candidate.innerText()).includes(editedName));
+    const remembered=candidate(page,signupEmail);
+    assert.ok((await remembered.innerText()).includes(editedName));
     await select(page,signupEmail);
-    assert.equal(await field(page,'Người dùng').textContent(),editedName);
+    await verifyIdentity(first.session.id,editedName);
     await page.reload();
     await account(page,signupEmail);
-    assert.equal(await field(page,'Người dùng').textContent(),editedName);
-    await button(page,'Đăng xuất').click();
+    await verifyIdentity(first.session.id,editedName);
+    await menuAction(page,'Sign out');
     await heading(page,'Continue using BDSPro').waitFor();
     await button(page,'Sign in with a different account').click();
     const second=await signIn(username.toUpperCase());
@@ -689,17 +727,17 @@ try {
     pass(stage);
 
     stage='duplicate verified email and username rejected without new identity';
-    await button(page,'Add account').click();
-    await button(page,'Đăng ký').click();
+    await menuAction(page,'Add account');
+    await button(page,'Create account').click();
     await heading(page,'Create BDSPro account').waitFor();
-    await fillSignup(signupEmail,'unused_signup_name','Another display name');
+    await fillSignup(signupEmail,'unused_signup_name');
     const duplicate=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
     await button(page,'Create Free Account').click();
     const conflict=await duplicate;
     assert.equal(conflict.status(),409);
     assert.equal((await conflict.json()).status,'email_already_exists');
     await page.getByText('There’s already an account with this email address.',{exact:false}).waitFor();
-    await fillSignup('browser-unused@example.invalid',username,'Another display name');
+    await fillSignup('browser-unused@example.invalid',username);
     const duplicateName=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');
     await button(page,'Create Free Account').click();
     const nameConflict=await duplicateName;

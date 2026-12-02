@@ -80,6 +80,8 @@
       "review_teams_and_workspaces": "Review teams and workspaces"
     },
     "Notifications": {
+      "saved": "Preferences saved.",
+      "noPreferences": "No notification preferences are available.",
       "integration_is_not_implemented_yet": "Integration is not implemented yet",
       "slack_notifications": "Slack Notifications",
       "be_informed_about_what_s": "Be informed about what's happening in BDSPro directly in Slack.",
@@ -169,15 +171,9 @@
       "return_to_bdspro": "Return to BDSPro",
       "the_request_could_not_be": "The request could not be authenticated. Please retry.",
       "session_expired_sign_in_again": "Session expired. Sign in again.",
-      "cannot_determine_mfa_status_return": "Cannot determine MFA status. Return to Account and retry.",
       "two_factor_authentication_was_disabled": "Two-factor authentication was disabled. Sign in again.",
       "signed_out_everywhere": "Signed out everywhere.",
       "session_revoked": "Session revoked.",
-      "check_your_inbox_for_the": "Check your inbox for the verification code.",
-      "your_account_has_been_successfully": "Your account has been successfully verified.",
-      "the_verification_code_and_link": "The verification code and link have expired. Request a new verification email.",
-      "your_account_is_not_verified": "Your account is not verified yet. Enter the latest code or open the verification link.",
-      "a_new_verification_code_has": "A new verification code has been sent. Use the latest email.",
       "a_ang_xuat": "Signed out.",
       "if_the_account_exists_a": "If the account exists, a new link has been requested.",
       "linkingSessionMissing": "The linking session is missing. Sign in and retry linking.",
@@ -195,6 +191,7 @@
       "with_this_address": " with this address."
     },
     "ContinueAccount": {
+      "emptyAccounts": "No accounts remembered in this browser. Sign in to continue.",
       "continue_session": "Continue session #",
       "verified_on_selection": " — verified on selection",
       "remove": "Remove",
@@ -223,6 +220,7 @@
       "verifying": "Verifying…"
     },
     "RegistrationCode": {
+      "resendWindowExpired": "The resend window has ended. Start over to request a new verification email.",
       "verificationCode": "Verification code",
       "resendCountdown": "Resend in {seconds}s",
       "expirationCountdown": "Code and link expire in {seconds}s.",
@@ -268,6 +266,7 @@
     }
   },
   "common": {
+    "loading": "Loading…",
     "retry": "Retry",
     "cancel": "Cancel",
     "close": "Close",
@@ -301,10 +300,24 @@
     },
     "useSession": {
       "could_not_load_profile_retry": "Could not load profile. Retry."
+    },
+    "registration": {
+      "deliveryRequested": "Check your inbox for the verification code.",
+      "verified": "Your account has been successfully verified.",
+      "verificationExpired": "The verification code and link have expired. Request a new verification email.",
+      "notVerified": "Your account is not verified yet. Enter the latest code or open the verification link.",
+      "codeResent": "A new verification code has been sent. Use the latest email."
+    },
+    "stepUp": {
+      "statusUnavailable": "Cannot determine MFA status. Return to Account and retry."
     }
   },
   "layout": {
     "AuthLayout": {
+      "signupTitle": "Why sign up?",
+      "signupIdentity": "Manage your account and sign-in methods.",
+      "signupWorkspace": "Organize your personal workspace.",
+      "signupTeams": "Collaborate with your teams.",
       "b": "B",
       "bdspro": " BDSPro",
       "local_development": "LOCAL DEVELOPMENT",
@@ -321,6 +334,7 @@
       "chi_dung_moi_truong_local": "Local development only. Do not enter production passwords or share session tokens."
     },
     "WorkspaceLayout": {
+      "accountMenu": "Account menu",
       "account_home": "Account home",
       "search_settings": "Search settings",
       "search": "⌕  Search",
@@ -363,6 +377,7 @@
     "unknown_or_invalid": "Your session is no longer valid."
   },
   "errors": {
+    "invalid_new_password": "Use at least 15 characters and at most 256 UTF-8 bytes.",
     "invalid_team_profile": "Check team name, tagline and logo color.",
     "team_name_or_membership_changed": "The team name or membership changed. Return to the team list and try again.",
     "invalid_notification_preference": "Invalid notification preference.",
@@ -431,7 +446,8 @@
     "generic": "Something went wrong. Please try again.",
     "email_belongs_to_another_account": "This email address already belongs to another account.",
     "invalid_google_authorization_url": "Invalid Google authorization URL.",
-    "invalid_google_link_session": "Invalid Google linking session."
+    "invalid_google_link_session": "Invalid Google linking session.",
+    "startup_failed": "BDSPro could not start. Reload the page or check that browser storage is available."
   },
   "routes": {
     "login": {
@@ -608,6 +624,12 @@
     }
   },
   "security": {
+    "NewPasswordField": {
+      "hint": "At least 15 characters and at most 256 UTF-8 bytes.",
+      "tooShort": "Use at least 15 characters.",
+      "tooLong": "Use at most 256 UTF-8 bytes.",
+      "invalidUnicode": "Enter a valid password."
+    },
     "ActiveSessions": {
       "session_list_not_loaded": "Session list not loaded. ",
       "refresh": "Refresh",
@@ -831,6 +853,7 @@
       "update_team_profile": "Update Team Profile"
     },
     "TeamReauthentication": {
+      "statusUnavailable": "Could not load account security status. Retry to continue.",
       "checking_account_security": "Checking account security…",
       "set_a_bdspro_password_in": "Set a BDSPro password in Account before continuing.",
       "current_password_required": "Current password (required)",

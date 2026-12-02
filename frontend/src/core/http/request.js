@@ -14,15 +14,24 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   applyPolicy(headers, policy, method, target.pathname);
   const timeout = AbortSignal.timeout(httpConfig.timeout);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  requestSignal.throwIfAborted();
   const response = await fetch(path, {
     method, headers, body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin', redirect: 'error', cache: 'no-store',
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    signal: requestSignal,
   });
   const requestId = response.headers.get('X-Request-ID');
   let data;
   try { data = await response.json(); }
-  catch { throw new ApiError(response.status, { status: 'unexpected_response' }, 0, requestId); }
+  catch (error) {
+    // Abort/timeout may occur after headers arrive, while reading the body.
+    // Do not turn a cancellation into a server response or session invalidation.
+    requestSignal.throwIfAborted();
+    if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
+    throw new ApiError(response.status, { status: 'unexpected_response' }, 0, requestId);
+  }
+  requestSignal.throwIfAborted();
   if (!response.ok) throw new ApiError(response.status, data, Number(response.headers.get('Retry-After')) || 0, requestId);
   return data;
 }

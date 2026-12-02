@@ -1,3 +1,5 @@
+> Current runtime work: [FE-02 runtime foundation](FRONTEND_RUNTIME_FOUNDATION.md). Current style/resource conventions: [style and resource ownership](FRONTEND_STYLE_RESOURCE_OWNERSHIP.md). Historical descriptions below are not current acceptance evidence.
+
 # BDSPro V2 frontend engineering standard — FE-01
 
 Status: implemented structural baseline on dev; runtime/build gate not yet verified. Do not treat this document as a completed production security audit.

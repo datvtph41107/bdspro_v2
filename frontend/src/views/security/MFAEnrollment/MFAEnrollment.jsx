@@ -1,8 +1,8 @@
+import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button, Input} from '../../../components/ui/index.jsx';
 import { mfaService } from '../../../services/mfaService.js';
-import { parseEnrollment, readRecoverySet } from '../../../core/security/mfa-enrollment.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
@@ -26,22 +26,21 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
 
   function start(event) {
     event.preventDefault();
+    if(busy||!password)return;
     void perform(async () => {
       try {
-        const data = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
-        const next = { ...parseEnrollment(data), uri: data.provisioningURI };
+        const next = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
         if (mounted.current) { setPending(next); setStep('setup'); }
       } finally { if (mounted.current) setPassword(''); }
     });
   }
   function confirm(event) {
     event.preventDefault();
-    if (!pending || Date.now() >= pending.deadline) return;
+    if (busy || !pending || Date.now() >= pending.deadline || !isValidFactorCode('totp',code)) return;
     void perform(async () => {
       try {
-        const data = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
+        const issued = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
         if (!mounted.current) return;
-        const issued = readRecoverySet(data, 'mfa_enabled');
         setPending(null);
         setCodes(issued);
         setStep('recovery');
@@ -57,6 +56,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
   function cancel() {
+    if(busy)return;
     if (!pending) { back(); return; }
     void perform(async () => {
       await mfaService.cancelMFAEnrollment({ generation: pending.generation }, sessionId);
@@ -64,7 +64,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
 
-  if (step === 'password') return <form className="stack" onSubmit={start}>
+  if (step === 'password') return <form className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
     <label>{copy.current_password}<Input type="password" required autoComplete="current-password" value={password}
@@ -73,15 +73,15 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
   </form>;
 
-  if (step === 'setup' && pending) return <form className="stack" onSubmit={confirm}>
+  if (step === 'setup' && pending) return <form className="stack" aria-busy={busy} onSubmit={confirm}>
     <p>{copy.in_your_authenticator_app_add}{email}{copy.scan_the_qr_or_enter}</p>
     <AuthenticatorQR uri={pending.uri} />
     <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
     <small>{copy.time_based_sha_1_6}</small>
     <small>{copy.setup_expires_in}{Math.max(0,Math.ceil((pending.deadline-now)/1000))}{copy.seconds}</small>
-    <label>{copy.authenticator_code}<Input type="text" required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
-      disabled={busy} value={code} onChange={e => setCode(e.target.value.replace(/[^0-9]/g,''))} /></label>
-    <Button type="submit" disabled={busy || code.length !== 6 || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
+    <label>{copy.authenticator_code}<Input type="text" required autoComplete="one-time-code" {...factorInput('totp')}
+      disabled={busy} value={code} onChange={e => setCode(normalizeFactorCode('totp', e.target.value))} /></label>
+    <Button type="submit" disabled={busy || !isValidFactorCode('totp', code) || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>
   </form>;
 

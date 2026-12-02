@@ -9,7 +9,7 @@ export default function CreateTeam({busy,create,back}){
   return <section className={styles.create}>
     <Breadcrumb busy={busy} items={[{label:copy.teams,onClick:back},{label:copy.create_team}]}/>
     <h2>{copy.set_up_your_team}</h2>
-    <form onSubmit={e=>{e.preventDefault();create({name:name.trim(),kind:'team',logoColor:color})}}>
+    <form onSubmit={e=>{e.preventDefault();if(busy||!name.trim())return;create({name:name.trim(),kind:'team',logoColor:color})}}>
       <div className={styles.createIdentity}><label>{copy.team_name}<Input required maxLength={100} value={name} onChange={e=>setName(e.target.value)} disabled={busy} autoFocus/></label><LogoPicker name={name} color={color} onChange={setColor} busy={busy}/></div>
       <label>{copy.url}<small>{copy.you_ll_use_this_url}</small><Input readOnly value={location.origin+'/workspaces/{team-id}/settings/profile'}/></label>
       <small>{copy.the_team_url_is_assigned}</small>

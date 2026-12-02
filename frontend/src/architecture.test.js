@@ -40,7 +40,7 @@ test('shared UI, core and API service dependencies point inward',()=>{
 
 test('React module files match their owner and expose an index',()=>{
   for(const {file,path} of entries){
-    if(!/^(views|layouts|components\/(?:team|preferences))\//.test(path)||!path.endsWith('.jsx'))continue;
+    if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!path.endsWith('.jsx'))continue;
     const name=path.split('/').at(-1).slice(0,-4);
     assert.equal(path.split('/').at(-2),name,path);
     assert.ok(existsSync(join(dirname(file),'index.js')),path);
@@ -49,7 +49,7 @@ test('React module files match their owner and expose an index',()=>{
 test('external React feature imports use the module public entry',()=>{
   for(const {file,path,source} of entries)for(const spec of imports(source)){
     const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
-    if(/^(views|layouts|components\/(?:team|preferences))\//.test(target)&&target.endsWith('.jsx'))
+    if(/^(views|layouts|components\/(?:team|preferences|security))\//.test(target)&&target.endsWith('.jsx'))
       assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+target);
   }
 });
@@ -71,4 +71,38 @@ test('styles are owned by a feature or the global foundation',()=>{
       if(/^(views|layouts)\//.test(path))assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+spec);
     }
   }
+});
+
+test('transport internals and application bootstrap have a single caller boundary',()=>{
+  for(const {file,path,source} of entries){
+    for(const spec of imports(source)){
+      const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+      if(target==='core/http/request.js')assert.equal(path,'core/http/api.js',path);
+      if(target==='core/http/policy.js')assert.ok(['core/http/api.js','core/http/request.js'].includes(path),path);
+      if(target==='app/bootstrap.js')assert.equal(path,'main.jsx',path);
+      if(target==='styles/index.css')assert.equal(path,'main.jsx',path);
+    }
+  }
+});
+
+test('legacy i18n aliases do not return through production imports',()=>{
+  assert.equal(existsSync(join(root,'config/messages.js')),false);
+  for(const {path,source} of entries){
+    assert.doesNotMatch(source,/\b(?:routeHeadings|pageTitles|useCopy|getCopy)\b/,path);
+    assert.equal(source.includes('config/messages'),false,path);
+  }
+});
+
+test('every production JavaScript module is reachable from the application entry',()=>{
+  const graph=new Map(entries.map(entry=>[entry.file,entry]));
+  const visited=new Set();
+  function visit(file){
+    if(visited.has(file)||!graph.has(file))return;
+    visited.add(file);
+    const {source}=graph.get(file);
+    const dynamic=[...source.matchAll(/\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g)].map(match=>match[1]);
+    for(const spec of [...imports(source),...dynamic])visit(resolve(dirname(file),spec));
+  }
+  visit(join(root,'main.jsx'));
+  assert.deepEqual(entries.filter(entry=>!visited.has(entry.file)).map(entry=>entry.path),[]);
 });

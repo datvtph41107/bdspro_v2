@@ -16,16 +16,17 @@ VALUES ($1, $2,
     $4, $5, statement_timestamp(), statement_timestamp(),
     statement_timestamp(),
     statement_timestamp() + CASE WHEN $3::text = 'remembered' THEN interval '720 hours' ELSE interval '30 minutes' END,
-    $3::text, $6::text, CASE WHEN $3::text = 'remembered' THEN 2592000 ELSE 1800 END)
+    $3::text, $6::text,
+    CASE WHEN $3::text = 'remembered' THEN 2592000 ELSE 1800 END)
 RETURNING user_id, token_hash, created_at, expires_at, id, auth_method, user_agent, authenticated_at, last_seen_at, idle_expires_at, revoked_at, revoke_reason, session_mode, second_factor, idle_timeout_seconds
 `
 
 type CreateSessionParams struct {
-	UserID      int64
-	TokenHash   []byte
-	SessionMode string
-	AuthMethod  string
-	UserAgent   string
+	UserID       int64
+	TokenHash    []byte
+	SessionMode  string
+	AuthMethod   string
+	UserAgent    string
 	SecondFactor string
 }
 
@@ -174,8 +175,8 @@ func (q *Queries) ListActiveSessions(ctx context.Context, userID int64) ([]Sessi
 			&i.RevokedAt,
 			&i.RevokeReason,
 			&i.SessionMode,
-		&i.SecondFactor,
-		&i.IdleTimeoutSeconds,
+			&i.SecondFactor,
+			&i.IdleTimeoutSeconds,
 		); err != nil {
 			return nil, err
 		}

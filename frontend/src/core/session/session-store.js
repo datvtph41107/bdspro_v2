@@ -18,8 +18,12 @@ function metadata(record) {
     user: { id: record.user.id, email: record.user.email,
       displayName: typeof record.user.displayName === 'string' ? record.user.displayName : record.user.email } };
 }
+// Identity only; presentation metadata is not part of a session scope.
+export function sessionKey(record) {
+  return record ? JSON.stringify([record.id, record.createdAt, record.mode, record.user.id]) : '';
+}
 export function sameRecord(a,b) {
-  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.user.id === b.user.id);
+  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.mode === b.mode && a.user.id === b.user.id);
 }
 export function matchesSession(record,session) {
   return Boolean(record && session && record.id === session.id &&
@@ -42,9 +46,16 @@ export function records() {
   }
   return result;
 }
+export function recordByID(id) {
+  if (typeof id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(id)) return null;
+  const record = parse(localStorage.getItem(key(id)));
+  return record?.id === id ? record : null;
+}
 export function selectedRecord() {
   const selection = parse(sessionStorage.getItem(SELECTED));
-  return records().find(record => sameRecord(record, selection)) || null;
+  if (!selection) return null;
+  const record = recordByID(selection.id);
+  return sameRecord(record, selection) ? record : null;
 }
 export function selectRecord(record) {
   if (record) {

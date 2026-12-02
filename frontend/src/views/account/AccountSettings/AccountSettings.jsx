@@ -17,18 +17,25 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const [security,setSecurity]=useState(null);
   const [loadError,setLoadError]=useState(false);
   const [securityError,setSecurityError]=useState(false);
-  const [revision,setRevision]=useState(0);
+  const [teamRevision,setTeamRevision]=useState(0);
+  const [securityRevision,setSecurityRevision]=useState(0);
   useEffect(()=>{
-    let active=true;
-    setTeams(null);setSecurity(null);setLoadError(false);setSecurityError(false);
-    workspaceService.workspaces(sessionId).then(data=>{
-      if(active)setTeams(data.workspaces.filter(w=>w.kind==='team'));
-    }).catch(err=>{if(active){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    mfaService.mfaStatus(sessionId).then(data=>{
-      if(active)setSecurity(data);
-    }).catch(err=>{if(active){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    return()=>{active=false};
-  },[sessionId,revision]);
+    const controller=new AbortController();
+    const signal=controller.signal;
+    setTeams(null);setLoadError(false);
+    workspaceService.workspaces(sessionId,{signal}).then(data=>{
+      if(!signal.aborted)setTeams(data.workspaces.filter(w=>w.kind==='team'));
+    }).catch(err=>{if(!signal.aborted){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
+    return()=>controller.abort();
+  },[sessionId,teamRevision]);
+  useEffect(()=>{
+    const controller=new AbortController(),signal=controller.signal;
+    setSecurity(null);setSecurityError(false);
+    mfaService.mfaStatus(sessionId,{signal}).then(data=>{
+      if(!signal.aborted)setSecurity(data);
+    }).catch(err=>{if(!signal.aborted){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
+    return()=>controller.abort();
+  },[sessionId,securityRevision]);
   const nextEmail=email.trim().toLowerCase();
   const teamCount=teams?.length;
   const canEnroll=security?.enrollmentAvailable===true&&security.passwordConfigured;
@@ -39,7 +46,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :canEnroll?copy.mfaDescription
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
-    <form className={styles.email} onSubmit={e=>{e.preventDefault();if(!user.hasPassword||(nextEmail&&nextEmail!==user.email))changeEmail(nextEmail)}}>
+    <form className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||(nextEmail&&nextEmail!==user.email)))changeEmail(nextEmail)}}>
       <label htmlFor="account-email">{common.email}</label>
       <Input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>{copy.updateEmailAction}</Button>
@@ -50,7 +57,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       <RegionalSettings busy={busy}/>
       <SettingRow title={common.password} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
-      <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}</span>}
+      <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}{securityError&&<> <Button variant="link" disabled={busy} onClick={()=>setSecurityRevision(v=>v+1)}>{common.retry}</Button></>}</span>}
         action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?copy.manageMFAAction:canEnroll?copy.enableMFAAction:copy.viewMFAAction}</Button>}/>
       <SettingRow title={copy.exportTitle} description={copy.exportDescription}
         action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>{copy.exportAction}</Button>}/>
@@ -58,9 +65,9 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
         action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.deleteAction}</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.viewTeamsAction}</Button></div>}
         {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
-        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>{common.retry}</Button></div>}
+        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setTeamRevision(v=>v+1)}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>
-    {exportOpen&&<AccountDataDialog sessionId={sessionId} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}
+    {exportOpen&&<AccountDataDialog sessionId={sessionId} userId={user.id} onInvalidSession={onInvalidSession} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}
   </div>;
 }

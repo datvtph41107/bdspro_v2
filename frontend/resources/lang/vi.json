@@ -80,6 +80,8 @@
       "set_a_bdspro_password_before": "Đặt mật khẩu BDSPro trước khi xóa tài khoản."
     },
     "Notifications": {
+      "saved": "Đã lưu tùy chọn.",
+      "noPreferences": "Không có tùy chọn thông báo khả dụng.",
       "integration_is_not_implemented_yet": "Chưa triển khai tích hợp",
       "slack_notifications": "Thông báo Slack",
       "microsoft_teams_notifications": "Thông báo Microsoft Teams",
@@ -171,15 +173,9 @@
       "return_to_bdspro": "Quay lại BDSPro",
       "the_request_could_not_be": "Không thể xác thực yêu cầu. Vui lòng thử lại.",
       "session_expired_sign_in_again": "Phiên đã hết hạn. Hãy đăng nhập lại.",
-      "cannot_determine_mfa_status_return": "Không xác định được trạng thái MFA. Quay lại Tài khoản và thử lại.",
       "two_factor_authentication_was_disabled": "Đã tắt xác thực hai yếu tố. Hãy đăng nhập lại.",
       "signed_out_everywhere": "Đã đăng xuất ở mọi nơi.",
       "session_revoked": "Đã thu hồi phiên.",
-      "check_your_inbox_for_the": "Kiểm tra hộp thư để lấy mã xác minh.",
-      "your_account_has_been_successfully": "Tài khoản của bạn đã được xác minh thành công.",
-      "the_verification_code_and_link": "Mã và liên kết xác minh đã hết hạn. Hãy yêu cầu email xác minh mới.",
-      "your_account_is_not_verified": "Tài khoản chưa được xác minh. Nhập mã mới nhất hoặc mở liên kết xác minh.",
-      "a_new_verification_code_has": "Đã gửi mã xác minh mới. Sử dụng email mới nhất.",
       "if_the_account_exists_a": "Nếu tài khoản tồn tại, hệ thống đã yêu cầu liên kết mới.",
       "linkingSessionMissing": "Thiếu phiên liên kết. Hãy đăng nhập và thử liên kết lại.",
       "storageUpgraded": "Bộ lưu trữ phiên đã được nâng cấp. Vui lòng đăng nhập lại.",
@@ -195,6 +191,7 @@
       "with_this_address": " bằng địa chỉ này."
     },
     "ContinueAccount": {
+      "emptyAccounts": "Trình duyệt này chưa ghi nhớ tài khoản nào. Hãy đăng nhập để tiếp tục.",
       "continue_session": "Tiếp tục phiên #",
       "verified_on_selection": " — xác minh khi chọn",
       "remove": "Xóa",
@@ -223,6 +220,7 @@
       "verifying": "Đang xác minh…"
     },
     "RegistrationCode": {
+      "resendWindowExpired": "Đã hết thời hạn gửi lại. Hãy bắt đầu lại để yêu cầu email xác minh mới.",
       "verificationCode": "Mã xác minh",
       "resendCountdown": "Gửi lại sau {seconds} giây",
       "expirationCountdown": "Mã và liên kết hết hạn sau {seconds} giây.",
@@ -268,6 +266,7 @@
     }
   },
   "common": {
+    "loading": "Đang tải…",
     "retry": "Thử lại",
     "cancel": "Hủy",
     "close": "Đóng",
@@ -295,6 +294,10 @@
   },
   "layout": {
     "AuthLayout": {
+      "signupTitle": "Tại sao nên đăng ký?",
+      "signupIdentity": "Quản lý tài khoản và phương thức đăng nhập.",
+      "signupWorkspace": "Tổ chức không gian làm việc cá nhân.",
+      "signupTeams": "Cộng tác cùng các nhóm của bạn.",
       "b": "B",
       "bdspro": " BDSPro",
       "local_development": "MÔI TRƯỜNG LOCAL",
@@ -311,6 +314,7 @@
       "chi_dung_moi_truong_local": "Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên."
     },
     "WorkspaceLayout": {
+      "accountMenu": "Menu tài khoản",
       "account_home": "Trang tài khoản",
       "search_settings": "Tìm kiếm cài đặt",
       "search": "⌕  Tìm kiếm",
@@ -514,6 +518,12 @@
     }
   },
   "security": {
+    "NewPasswordField": {
+      "hint": "Ít nhất 15 ký tự và tối đa 256 byte UTF-8.",
+      "tooShort": "Nhập ít nhất 15 ký tự.",
+      "tooLong": "Nhập tối đa 256 byte UTF-8.",
+      "invalidUnicode": "Nhập mật khẩu hợp lệ."
+    },
     "ActiveSessions": {
       "session_list_not_loaded": "Chưa tải danh sách phiên. ",
       "refresh": "Làm mới",
@@ -737,6 +747,7 @@
       "update_team_profile": "Cập nhật hồ sơ nhóm"
     },
     "TeamReauthentication": {
+      "statusUnavailable": "Không thể tải trạng thái bảo mật tài khoản. Hãy thử lại để tiếp tục.",
       "checking_account_security": "Đang kiểm tra bảo mật tài khoản…",
       "set_a_bdspro_password_in": "Đặt mật khẩu BDSPro trong Tài khoản trước khi tiếp tục.",
       "current_password_required": "Mật khẩu hiện tại (bắt buộc)",
@@ -830,6 +841,7 @@
     }
   },
   "errors": {
+    "invalid_new_password": "Mật khẩu phải có ít nhất 15 ký tự và tối đa 256 byte UTF-8.",
     "network_error": "Không thể kết nối với máy chủ.",
     "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
     "email_belongs_to_another_account": "Địa chỉ email này đã thuộc về tài khoản khác.",
@@ -898,7 +910,8 @@
     "internal_error": "Backend gặp lỗi. Kiểm tra terminal Go.",
     "unexpected_response": "Backend trả dữ liệu không mong đợi. Kiểm tra proxy và server.",
     "invalid_google_authorization_url": "URL xác thực Google không hợp lệ.",
-    "invalid_google_link_session": "Phiên liên kết Google không hợp lệ."
+    "invalid_google_link_session": "Phiên liên kết Google không hợp lệ.",
+    "startup_failed": "Không thể khởi động BDSPro. Hãy tải lại trang hoặc kiểm tra quyền lưu trữ của trình duyệt."
   },
   "feedback": {
     "account-actions": {
@@ -908,6 +921,16 @@
     },
     "useSession": {
       "could_not_load_profile_retry": "Không thể tải hồ sơ. Hãy thử lại."
+    },
+    "registration": {
+      "deliveryRequested": "Kiểm tra hộp thư để lấy mã xác minh.",
+      "verified": "Tài khoản của bạn đã được xác minh thành công.",
+      "verificationExpired": "Mã và liên kết xác minh đã hết hạn. Hãy yêu cầu email xác minh mới.",
+      "notVerified": "Tài khoản chưa được xác minh. Nhập mã mới nhất hoặc mở liên kết xác minh.",
+      "codeResent": "Đã gửi mã xác minh mới. Sử dụng email mới nhất."
+    },
+    "stepUp": {
+      "statusUnavailable": "Không xác định được trạng thái MFA. Quay lại Tài khoản và thử lại."
     }
   },
   "sessionReasons": {

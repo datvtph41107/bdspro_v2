@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { formatCopy } from './core/i18n/format.js';
-import { getCopy, getSnapshot, changeLanguage, subscribe, translate, routeHeadings, initializeLanguage } from './core/i18n/store.js';
+import { getSnapshot, changeLanguage, subscribe, translate, initializeLanguage } from './core/i18n/store.js';
 import { message, errorMessage, renderMessage } from './core/i18n/message.js';
 import { detectLocale } from './core/i18n/locale.js';
 import { pages } from './routes/pages.js';
@@ -23,7 +23,6 @@ test('every route has a title and subtitle in the language resources',()=>{
   for(const id of Object.keys(pages)){
     assert.ok(Object.hasOwn(en,'routes.'+id+'.title'),id);
     assert.ok(Object.hasOwn(en,'routes.'+id+'.subtitle'),id);
-    assert.equal(pages[id].heading,routeHeadings[id]);
   }
 });
 test('named interpolation treats data as text and requires parameters',()=>{
@@ -37,13 +36,11 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   await initializeLanguage();
   await changeLanguage('en',{persist:false});
   const english=getSnapshot();let events=0;
-  assert.equal(english.resources.account.AccountSettings,getCopy('account.AccountSettings'));
   assert.ok(Object.isFrozen(english.resources.account.AccountSettings));
   const stop=subscribe(()=>events++);
   await changeLanguage('vi',{persist:false});
   const vietnamese=getSnapshot();
   assert.equal(vietnamese.locale,'vi');
-  assert.equal(getCopy('common').password,'Mật khẩu');
   assert.equal(vietnamese.resources.common.password,'Mật khẩu');
   assert.equal(translate('teams.LeaveTeam.deleteTitle',{teamName:'Alpha'}),'Rời và xóa nhóm Alpha?');
   assert.equal(renderMessage(message('feedback.account-actions.profile_saved')),'Đã lưu hồ sơ.');
@@ -61,6 +58,6 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
 test('nested resources preserve fallback and identity',()=>{
   const result=compileResource(enResource,Object.create(null));
   assert.equal(result.resources.common.password,en['common.password']);
-  assert.equal(result.groups['account.AccountSettings'],result.resources.account.AccountSettings);
+  assert.ok(Object.isFrozen(result.resources.account.AccountSettings));
   assert.throws(()=>flattenResource({'bad.key':'x'}),/invalid_resource_key/);
 });

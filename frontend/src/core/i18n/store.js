@@ -47,19 +47,8 @@ export function initializeLanguage(){
     return current;
   })();
 }
-const emptyCopy=Object.freeze({});
-export function getCopy(ns,snapshot=current){return snapshot.groups[ns]??emptyCopy}
 export function translate(key,values,snapshot=current){
   const template=snapshot.messages[key];
   if(template===undefined)return key;
   return values?formatCopy(template,values):template;
 }
-// Compatibility for the legacy config/messages entry point only.
-export function namespace(ns){
-  const result={};for(const key of Object.keys(getCopy(ns)))Object.defineProperty(result,key,{enumerable:true,get:()=>getCopy(ns)[key]});
-  return Object.freeze(result);
-}
-export const routeHeadings=Object.freeze(Object.fromEntries(Object.keys(english.routes).map(id=>{
-  const pair=[];for(const [i,field] of ['title','subtitle'].entries())Object.defineProperty(pair,i,{enumerable:true,get:()=>translate('routes.'+id+'.'+field)});
-  return [id,Object.freeze(pair)];
-})));

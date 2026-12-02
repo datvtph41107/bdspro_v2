@@ -13,9 +13,11 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   callbacks.current = handlers;
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
   const [remembered, setRemembered] = useState(rememberedAccounts);
-  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const user=profile?.user??null;
   const [connection, setConnection] = useState('online');
 
   function refreshRegistry() {
@@ -37,9 +39,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       saveRecord(updated);
       selectRecord(updated);
       selectedRef.current = updated;
+      setSelection(updated);
     }
-    setUser(data.user);
-    callbacks.current.onProfile(data);
+    setProfile(data);
     rememberAccount(data.user, 'active');
     refreshRegistry();
     return true;
@@ -49,7 +51,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     selectRecord(record);
     selectedRef.current = record;
     setSelection(record);
-    setUser(null);
+    setRestoreAttempt(attempt => attempt + 1);
+    setProfile(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
     refreshRegistry();
@@ -66,8 +69,8 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     callbacks.current.onExpire(record, reason);
   }
 
-  async function checkSelected(record, confirmedUnauthorized = false) {
-    const result = await sessionRuntime.inspect(record);
+  async function checkSelected(record, confirmedUnauthorized = false, fresh = false) {
+    const result = await sessionRuntime.inspect(record, { fresh: fresh || confirmedUnauthorized });
     if (result.kind === 'valid') {
       if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result.result;
@@ -77,20 +80,21 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     return null;
   }
 
-  async function verifyCandidates() {
-    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: forgetInvalid });
+  async function verifyCandidates(fresh = true) {
+    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
   }
 
   useEffect(() => {
     if (!selection) return;
     const record = selection;
+    const controller = new AbortController();
     let active = true;
     async function loadProfile() {
       try {
         const status = await checkSelected(record);
         if (!status || !active || !sameRecord(selectedRef.current, record)) return;
-        const data = await accountService.profile(record.id);
+        const data = await accountService.profile(record.id, { signal: controller.signal });
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (!applyProfile(record, data)) return;
         callbacks.current.onRestore(data);
@@ -105,8 +109,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       }
     }
     loadProfile();
-    return () => { active = false; };
-  }, [selection]);
+    return () => { active = false; controller.abort(); };
+  // A metadata update is not a new selection or a restore request.
+  }, [selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, restoreAttempt]);
 
   useEffect(() => sessionRuntime.monitor({
     current: () => selectedRef.current,
@@ -117,7 +122,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
   useEffect(() => {
-    if (page === 'continue') void verifyCandidates();
+    if (page === 'continue') void verifyCandidates(false);
   }, [page]);
 
   useEffect(() => sessionRuntime.trackActivity({
@@ -130,7 +135,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
 
-  return { selection, selectedRef, session: selection?.id || '', user, available, remembered, connection,
+  return { selection, selectedRef, session: selection?.id || '', user, profile, available, remembered, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
-    retrySelection: () => { if (selectedRef.current) setSelection({ ...selectedRef.current }); } };
+    retrySelection: () => { if (selectedRef.current) setRestoreAttempt(attempt => attempt + 1); } };
 }

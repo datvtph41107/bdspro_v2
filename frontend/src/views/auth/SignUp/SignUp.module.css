@@ -1,2 +1,3 @@
-.passwordHeading{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
 .switch{font-size:var(--font-small);text-align:center;color:var(--muted);margin:0}
+.usernameField{display:grid;gap:var(--space-1-5)}
+.error{font-size:var(--font-small);color:var(--ui-danger)}

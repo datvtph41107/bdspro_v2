@@ -6,15 +6,18 @@ export function useAction({ capture, onStart, onError }) {
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   async function perform(action) {
-    if (inFlight.current) return;
+    if (inFlight.current) return { status: 'skipped' };
     inFlight.current = true;
-    const scope = capture();
-    setBusy(true);
+    let scope;
     try {
+      scope = capture();
+      setBusy(true);
       onStart();
-      await action();
+      const value = await action();
+      return { status: 'completed', value };
     } catch (error) {
       await onError(error, scope);
+      return { status: 'failed' };
     } finally {
       inFlight.current = false;
       setBusy(false);

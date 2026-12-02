@@ -1,3 +1,12 @@
-.rememberedRow{display:flex;gap:6px;align-items:center;min-width:0}
-.rememberedRow small{display:block;margin-top:4px}
-.rememberedRow > :global(.ui-button)[data-layout=multiline]{flex:1}
+.accounts{display:flex;flex-direction:column;gap:22px;min-width:0}
+.group{min-width:0}
+.email{margin:0;padding:0 0 8px;color:var(--muted);font-size:var(--font-small);border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.rememberedRow{display:flex;gap:6px;align-items:center;min-width:0;border-bottom:1px solid var(--border)}
+.rememberedRow > :global(.ui-button)[data-layout=multiline]{flex:1;min-width:0;justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;color:var(--text);padding:10px 6px}
+.rememberedRow > :global(.ui-button)[data-layout=multiline]:hover:not(:disabled){background:var(--surface-subtle)}
+.identity{display:flex;align-items:center;gap:12px;min-width:0;width:100%;text-align:left}
+.avatar{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:650}
+.details{display:block;min-width:0;overflow-wrap:anywhere}
+.details small{display:block;margin-top:4px;color:var(--muted);font-weight:400}
+.addAccount{padding-top:14px;border-top:1px solid var(--border)}
+.addAccount > :global(.ui-button){width:100%}

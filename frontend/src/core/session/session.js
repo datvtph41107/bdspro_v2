@@ -1,11 +1,13 @@
 import { sessionConfig } from '../../config/session.config.js';
 import { isSessionInvalid } from '../http/error.js';
-import { records, saveRecord, removeRecord, sameRecord, matchesSession, subscribeSessionChanges } from './session-store.js';
+import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, subscribeSessionChanges } from './session-store.js';
 import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
 
 // Inject server operations; the core never imports React, routes or services.
 export function createSessionRuntime({ readSession, sendActivity }) {
-  async function inspect(record) {
+  const inspections = new Map();
+
+  async function read(record) {
     try {
       const result = await readSession(record.id);
       return matchesSession(record, result.session)
@@ -16,6 +18,24 @@ export function createSessionRuntime({ readSession, sendActivity }) {
         ? { kind: 'invalid', reason: error.body?.reason, error }
         : { kind: 'unavailable', error };
     }
+  }
+
+  // Share only concurrent reads for the exact candidate identity.
+  // Invalidation must bypass any pre-existing read; older waiters follow
+  // the replacement instead of applying a superseded validation result.
+  function inspect(record, { fresh = false } = {}) {
+    const key = sessionKey(record);
+    const previous = inspections.get(key);
+    if (previous && !fresh) return previous.promise;
+    const entry = { promise: null, supersededBy: null };
+    entry.promise = read(record).then(result =>
+      entry.supersededBy ? entry.supersededBy.promise : result
+    ).finally(() => {
+      if (inspections.get(key) === entry) inspections.delete(key);
+    });
+    if (previous) previous.supersededBy = entry;
+    inspections.set(key, entry);
+    return entry.promise;
   }
 
   function forget(record, reason) {
@@ -38,22 +58,24 @@ export function createSessionRuntime({ readSession, sendActivity }) {
       user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName },
     };
     saveRecord(record);
-    try {
-      const status = await readSession(record.id);
-      if (!matchesSession(record, status.session)) throw new Error('session_identity_mismatch');
-    } catch (error) {
-      if (error.status === 401 || error.message === 'session_identity_mismatch') removeRecord(record);
-      throw error;
+    // Reuse the same classification and in-flight boundary as Continue.
+    // A failed confirmation may follow a successful cookie issuance; only
+    // proven invalidity removes the candidate. A later explicit read may recover it.
+    const confirmation = await inspect(record, { fresh: true });
+    if (confirmation.kind === 'invalid') {
+      removeRecord(record);
+      throw confirmation.error ?? new Error('session_identity_mismatch');
     }
+    if (confirmation.kind === 'unavailable') throw confirmation.error;
     rememberAccount(record.user, 'active');
     return record;
   }
 
-  async function verifyCandidates({ current, onInvalid }) {
+  async function verifyCandidates({ current, onInvalid, fresh = false }) {
     await Promise.all(records().map(async record => {
       if (sameRecord(current(), record)) return;
-      const result = await inspect(record);
-      if (result.kind === 'invalid') onInvalid(record, result.reason);
+      const result = await inspect(record, { fresh });
+      if (!sameRecord(current(), record) && result.kind === 'invalid') onInvalid(record, result.reason);
     }));
   }
 
@@ -67,8 +89,8 @@ export function createSessionRuntime({ readSession, sendActivity }) {
       checking = true;
       try {
         const record = current();
-        if (record) await checkSelected(record);
-        if (!stopped && shouldCheckCandidates()) await checkCandidates();
+        if (record) await checkSelected(record, false, force);
+        if (!stopped && shouldCheckCandidates()) await checkCandidates(force);
       } finally {
         checking = false;
         if (pending && !stopped) { pending = false; void check(true); }
@@ -79,7 +101,7 @@ export function createSessionRuntime({ readSession, sendActivity }) {
     window.addEventListener('focus', recheck);
     document.addEventListener('visibilitychange', recheck);
     const unsubscribe = subscribeSessionChanges(recheck);
-    void check(true);
+    void check();
     return () => {
       stopped = true;
       clearInterval(timer);
