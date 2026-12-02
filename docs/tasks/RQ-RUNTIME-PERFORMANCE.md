@@ -56,3 +56,5 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Profile mutation reload uses the same session-validated snapshot contract as startup. A mismatched session is never applied to account UI.
 - [x] Auth-only email proof state is no longer passed to the workspace render tree; remove unused scope destructuring.
 - [ ] Generate SQLC and run frontend/backend builds on the development workstation. Inspect cold/warm waterfall and verify the Google-link, reload and 500/401 recovery paths. No performance measurements or runtime acceptance claimed.
+
+- [x] Source: simplify session identity reads and active session listing; align complete-token ambiguity rejection across profile, session and sign-in-method queries. This removes redundant lookup layers, not a measured latency result.

@@ -10,52 +10,33 @@ VALUES (sqlc.arg(user_id), sqlc.arg(token_hash),
 RETURNING *;
 
 -- name: GetSessionUser :one
-WITH active_sessions AS (
-    SELECT s.id, s.user_id, s.token_hash
-    FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.revoked_at IS NULL
-      AND s.expires_at > statement_timestamp()
-      AND s.idle_expires_at > statement_timestamp()
-      AND u.email_verified_at IS NOT NULL
-)
-SELECT u.* FROM users AS u
-WHERE u.id = (
-    SELECT a.user_id FROM active_sessions AS a
-    WHERE a.token_hash = sqlc.arg(token_hash)::bytea
-);
+-- Resolve the token across all sessions before checking validity.
+-- Ambiguous tokens fail closed even if only one matching session is active.
+SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.id = (SELECT id FROM sessions WHERE token_hash = sqlc.arg(token_hash)::bytea)
+  AND s.revoked_at IS NULL
+  AND s.expires_at > statement_timestamp()
+  AND s.idle_expires_at > statement_timestamp()
+  AND u.email_verified_at IS NOT NULL;
 
 -- name: GetActiveSession :one
-WITH active_sessions AS (
-    SELECT s.id, s.user_id, s.token_hash
-    FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.revoked_at IS NULL
-      AND s.expires_at > statement_timestamp()
-      AND s.idle_expires_at > statement_timestamp()
-      AND u.email_verified_at IS NOT NULL
-)
-SELECT s.* FROM sessions AS s
-WHERE s.id = (
-    SELECT a.id FROM active_sessions AS a
-    WHERE a.token_hash = sqlc.arg(token_hash)::bytea
-);
+SELECT s.* FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.id = (SELECT id FROM sessions WHERE token_hash = sqlc.arg(token_hash)::bytea)
+  AND s.revoked_at IS NULL
+  AND s.expires_at > statement_timestamp()
+  AND s.idle_expires_at > statement_timestamp()
+  AND u.email_verified_at IS NOT NULL;
 
 -- name: GetSessionByToken :one
 SELECT s.* FROM sessions s WHERE s.id = (SELECT id FROM sessions WHERE token_hash = sqlc.arg(token_hash)::bytea);
 
 -- name: ListActiveSessions :many
-WITH active_sessions AS (
-    SELECT s.id, s.user_id, s.token_hash
-    FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.revoked_at IS NULL
-      AND s.expires_at > statement_timestamp()
-      AND s.idle_expires_at > statement_timestamp()
-      AND u.email_verified_at IS NOT NULL
-)
-SELECT s.* FROM sessions AS s
-WHERE s.id IN (
-    SELECT a.id FROM active_sessions AS a
-    WHERE a.user_id = sqlc.arg(user_id)::bigint
-)
+SELECT s.* FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.user_id = sqlc.arg(user_id)::bigint
+  AND s.revoked_at IS NULL
+  AND s.expires_at > statement_timestamp()
+  AND s.idle_expires_at > statement_timestamp()
+  AND u.email_verified_at IS NOT NULL
 ORDER BY s.last_seen_at DESC, s.id DESC;
 
 -- name: RevokeSessionByID :execrows

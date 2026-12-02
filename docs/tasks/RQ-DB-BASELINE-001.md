@@ -24,3 +24,6 @@ One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE
 ## Backend query ownership
 - Retention uses named SQLC operations with bounded primary-key selection and explicit session cleanup; the MFA offline rotation reads/writes use SQLC, leaving only the operational table lock in Go.
 - Profile restore reads session, user and optional profile together in one SQL statement; does not select passwords or bearer tokens.
+
+## Session identity resolution
+Token-authenticated reads (GetActiveSession, GetSessionUser, GetSignInMethods and GetProfileSnapshot) now resolve a single session ID from the complete token namespace before applying the active-session predicate. A duplicate token with an expired or revoked row is still ambiguous and must not authorize access. ListActiveSessions uses a direct join instead of selecting session IDs and then reading the same table again. SQLC regeneration required; query plans and runtime have not been verified.

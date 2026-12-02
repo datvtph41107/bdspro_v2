@@ -20,18 +20,17 @@ INSERT INTO security_events (user_id, event)
 SELECT user_id, 'google.linked' FROM changed WHERE provider = 'google';
 
 -- name: GetSignInMethods :one
-WITH active_sessions AS (
-    SELECT s.id, s.user_id, s.token_hash
-    FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.revoked_at IS NULL
-      AND s.expires_at > statement_timestamp()
-      AND s.idle_expires_at > statement_timestamp()
-      AND u.email_verified_at IS NOT NULL
-)
 SELECT (u.password_hash IS NOT NULL)::boolean AS has_password,
-    EXISTS (SELECT 1 FROM user_oauth_accounts o WHERE o.user_id = u.id AND o.provider = 'google') AS google_connected
-FROM users u JOIN active_sessions s ON s.user_id = u.id
-WHERE s.id = (SELECT id FROM active_sessions WHERE token_hash = sqlc.arg(token_hash)::bytea);
+    EXISTS (
+        SELECT 1 FROM user_oauth_accounts o
+        WHERE o.user_id = u.id AND o.provider = 'google'
+    ) AS google_connected
+FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.id = (SELECT id FROM sessions WHERE token_hash = sqlc.arg(token_hash)::bytea)
+  AND s.revoked_at IS NULL
+  AND s.expires_at > statement_timestamp()
+  AND s.idle_expires_at > statement_timestamp()
+  AND u.email_verified_at IS NOT NULL;
 
 -- name: DeleteGoogleAccountWithPassword :execrows
 WITH changed AS (
