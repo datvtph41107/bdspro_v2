@@ -1,4 +1,5 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useCopy,useLocale } from '../../../core/i18n/index.js';
+import { formatDate } from '../../../core/i18n/date.js';
 import React, {useEffect,useRef,useState} from 'react';
 import {Button, Input, Select} from '../../../components/ui/index.jsx';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -6,6 +7,7 @@ import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
 export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const copy=useCopy('workspaces.Workspaces');
+  const {locale}=useLocale(),roles=useCopy('roles'),kinds=useCopy('workspaceKind');
   const [list,setList]=useState(null);
   const [detail,setDetail]=useState(null);
   const [name,setName]=useState('');
@@ -88,15 +90,15 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       </>}
       <label><Input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{copy.i_understand_the_consequences}</label>
     </>}
-    <Button type="submit" variant="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(factor==='totp'?code.length!==6:![26,32].includes(code.length)))}>{copy.confirm}{pendingAction.action}</Button>
+    <Button type="submit" variant="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(factor==='totp'?code.length!==6:![26,32].includes(code.length)))}>{pendingAction.action==='transfer'?copy.confirmTransfer:copy.confirmDelete}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancelSensitive}>{copy.cancel}</Button>
   </form>;
   if(detail) {
     const {workspace,role:access,members,invitations}=detail;
     const owner=access==='owner';
     return <div className="stack">
-      <h3>{workspace.name}</h3><small>{workspace.kind} · {access}</small>
-      {detail.teamAccessExpiresAt&&<small>{copy.team_access_expires}{new Date(detail.teamAccessExpiresAt).toLocaleString()}</small>}
+      <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
+      {detail.teamAccessExpiresAt&&<small>{copy.team_access_expires}{formatDate(detail.teamAccessExpiresAt,locale)}</small>}
       {workspace.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.end_all_your_sessions_for))revokeTeam(workspace)}}>{copy.revoke_my_team_sessions}</Button>}
       {(owner||access==='editor')&&<form className="stack" onSubmit={e=>{e.preventDefault();change({action:'rename',name:rename})}}>
         <label>{copy.workspace_name}<Input required maxLength={100} value={rename} onChange={e=>setRename(e.target.value)}/></label>
@@ -104,9 +106,9 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       </form>}
       <h3>{copy.members}</h3>
       {members.map(m=><div key={m.userID} className="workspace-row">
-        <strong>{m.displayName||m.username||'Member'}</strong><small>{m.username} · {m.role}</small>
+        <strong>{m.displayName||m.username||roles.member}</strong><small>{m.username} · {roles[m.role]||m.role}</small>
         {owner&&m.role!=='owner'&&<>
-          <Button type="button" variant="secondary" disabled={busy} onClick={()=>change({action:'change_role',targetID:m.userID,role:m.role==='editor'?'viewer':'editor'})}>{copy.make}{m.role==='editor'?'viewer':'editor'}</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={()=>change({action:'change_role',targetID:m.userID,role:m.role==='editor'?'viewer':'editor'})}>{copy.make}{roles[m.role==='editor'?'viewer':'editor']}</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.remove_this_member))change({action:'remove_member',targetID:m.userID})}}>{copy.remove_member}</Button>
           <Button type="button" variant="secondary" disabled={busy} onClick={()=>beginSensitive({action:'transfer',targetID:m.userID})}>{copy.transfer_ownership}</Button>
         </>}
@@ -118,7 +120,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
           <Button type="submit" disabled={busy}>{copy.invite_member}</Button>
         </form>
         <h3>{copy.pending_invitations}</h3>
-        {invitations.map(i=><div className="workspace-row" key={i.id}><span>{i.displayName||i.username} · {i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}
+        {invitations.map(i=><div className="workspace-row" key={i.id}><span>{i.displayName||i.username} · {roles[i.role]||i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}
       </>}
       {owner?<Button variant="danger" disabled={busy||members.length!==1} onClick={()=>beginSensitive({action:'delete'})}>{copy.delete_workspace}</Button>:
         <Button variant="danger" disabled={busy} onClick={()=>{if(window.confirm(copy.leave_this_workspace))change({action:'leave'},true)}}>{copy.leave_workspace}</Button>}
@@ -127,7 +129,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   }
   return <div className="stack">
     <h3>{copy.your_workspaces}</h3>
-    {list===null?<p>{copy.workspace_list_not_loaded}</p>:list.workspaces.length===0?<p>{copy.no_workspaces_yet}</p>:list.workspaces.map(w=><div className="workspace-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{w.kind} · {w.role}</small></Button>
+    {list===null?<p>{copy.workspace_list_not_loaded}</p>:list.workspaces.length===0?<p>{copy.no_workspaces_yet}</p>:list.workspaces.map(w=><div className="workspace-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>perform(()=>enter(w))}>{w.name}<small>{kinds[w.kind]||w.kind} · {roles[w.role]||w.role}</small></Button>
       {w.kind==='team'&&w.role!=='owner'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.leave_this_team))void perform(async()=>{await workspaceService.changeWorkspace(w.id,{action:'leave'},sessionId);await load()})}}>{copy.leave_team}</Button>}
       {w.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.revoke_your_access_to_this))revokeTeam(w)}}>{copy.revoke_my_team_sessions}</Button>}
     </div>)}

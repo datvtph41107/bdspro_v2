@@ -701,5 +701,22 @@
   "security.AuthorizedApps.manageGooglePermissions": "Quản lý quyền trong tài khoản Google ↗",
   "security.MFAEnrollment.enabledMessage": "Đã bật xác thực hai yếu tố. Các phiên khác đã kết thúc.",
   "security.MFAManagement.replacedMessage": "Đã thay thế mã khôi phục. Mã cũ không còn hợp lệ và các phiên khác đã kết thúc.",
-  "auth.MFALogin.verifying": "Đang xác minh…"
+  "auth.MFALogin.verifying": "Đang xác minh…",
+  "teams.CreateTeam.teams": "Nhóm",
+  "teams.CreateTeam.creating": "Đang tạo…",
+  "roles.owner": "Chủ sở hữu",
+  "roles.editor": "Người chỉnh sửa",
+  "roles.viewer": "Người xem",
+  "roles.member": "Thành viên",
+  "workspaceKind.personal": "Cá nhân",
+  "workspaceKind.team": "Nhóm",
+  "teams.TeamList.invitationExpires": "Hết hạn {date}",
+  "components.TeamAvatar.logoLabel": "Biểu trưng màu {color}",
+  "colors.pink": "hồng",
+  "colors.orange": "cam",
+  "colors.blue": "xanh dương",
+  "colors.purple": "tím",
+  "colors.green": "xanh lá",
+  "workspaces.Workspaces.confirmTransfer": "Xác nhận chuyển quyền",
+  "workspaces.Workspaces.confirmDelete": "Xác nhận xóa"
 }

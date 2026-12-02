@@ -1,10 +1,13 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useCopy,useLocale } from '../../../core/i18n/index.js';
+import { formatCopy } from '../../../core/i18n/format.js';
+import { formatDate } from '../../../core/i18n/date.js';
 import React from 'react';
 import { Button } from '../../../components/ui/index.jsx';
 import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';
 import styles from '../Teams.module.css';
 export default function TeamList({list,currentTeam,busy,loading,create,settings,switchTeam,leave,respond,refresh,personal,signInAgain}){
   const copy=useCopy('teams.TeamList');
+  const {locale}=useLocale(),roles=useCopy('roles');
   const teams=(list?.workspaces||[]).filter(item=>item.kind==='team');
   const sorted=[...teams].sort((a,b)=>Number(b.id===currentTeam?.id)-Number(a.id===currentTeam?.id));
   return <div className={styles.list}>
@@ -17,7 +20,7 @@ export default function TeamList({list,currentTeam,busy,loading,create,settings,
           <div className={styles.cardActions}>{current?<><Button variant="secondary" disabled={busy} onClick={()=>settings(team.id)}>{copy.settings}</Button><Button variant="destructive" disabled={busy} onClick={()=>leave(team.id)}>{copy.leave}</Button></>:<Button variant="secondary" disabled={busy} onClick={()=>switchTeam(team.id)}>{copy.switch}</Button>}</div>
         </article>
       })}</div>}
-    {!!list?.invitations.length&&<section className={styles.extra}><h3>{copy.invitations}</h3>{list.invitations.map(i=><div className={styles.member} key={i.id}><div><strong>{i.name}</strong><small>{i.role} · Expires {new Date(i.expiresAt).toLocaleDateString()}</small></div><div className={styles.cardActions}><Button disabled={busy} onClick={()=>respond(i.id,'accept')}>{copy.accept}</Button><Button variant="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>{copy.decline}</Button></div></div>)}</section>}
+    {!!list?.invitations.length&&<section className={styles.extra}><h3>{copy.invitations}</h3>{list.invitations.map(i=><div className={styles.member} key={i.id}><div><strong>{i.name}</strong><small>{roles[i.role]||i.role} · {formatCopy(copy.invitationExpires,{date:formatDate(i.expiresAt,locale,'date')})}</small></div><div className={styles.cardActions}><Button disabled={busy} onClick={()=>respond(i.id,'accept')}>{copy.accept}</Button><Button variant="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>{copy.decline}</Button></div></div>)}</section>}
     <div className={styles.listFooter}><Button variant="link" disabled={busy} onClick={personal}>{copy.personal_workspace}</Button><Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button><Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again_for_team}</Button></div>
   </div>;
 }

@@ -701,5 +701,22 @@
   "security.AuthorizedApps.manageGooglePermissions": "Manage permissions in your Google Account ↗",
   "security.MFAEnrollment.enabledMessage": "Two-factor authentication is enabled. Other sessions have ended.",
   "security.MFAManagement.replacedMessage": "Recovery codes were replaced. Previous codes are invalid and other sessions have ended.",
-  "auth.MFALogin.verifying": "Verifying…"
+  "auth.MFALogin.verifying": "Verifying…",
+  "teams.CreateTeam.teams": "Teams",
+  "teams.CreateTeam.creating": "Creating…",
+  "roles.owner": "Owner",
+  "roles.editor": "Editor",
+  "roles.viewer": "Viewer",
+  "roles.member": "Member",
+  "workspaceKind.personal": "Personal",
+  "workspaceKind.team": "Team",
+  "teams.TeamList.invitationExpires": "Expires {date}",
+  "components.TeamAvatar.logoLabel": "{color} logo",
+  "colors.pink": "pink",
+  "colors.orange": "orange",
+  "colors.blue": "blue",
+  "colors.purple": "purple",
+  "colors.green": "green",
+  "workspaces.Workspaces.confirmTransfer": "Confirm transfer",
+  "workspaces.Workspaces.confirmDelete": "Confirm deletion"
 }

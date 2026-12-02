@@ -5,7 +5,7 @@ import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from '../Teams.module.css';
 export default function TeamMembers({detail,sessionId,busy,perform,change}){
-  const copy=useCopy('teams.TeamMembers');
+  const copy=useCopy('teams.TeamMembers'),roles=useCopy('roles');
   const owner=detail.role==='owner';
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
   const [security,setSecurity]=useState(null),[password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
@@ -16,11 +16,11 @@ export default function TeamMembers({detail,sessionId,busy,perform,change}){
     {owner&&<form className={styles.invite} onSubmit={e=>{e.preventDefault();void perform(async()=>{await change({action:'invite',identifier:identifier.trim(),role});setIdentifier('')})}}>
       <label>{copy.invite_a_registered_account}<Input required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder={copy.username_or_email} disabled={busy}/></label>
       <label>{copy.role}<Select value={role} disabled={busy} onChange={e=>setRole(e.target.value)}><option value="viewer">{copy.viewer}</option><option value="editor">{copy.editor}</option></Select></label><Button type="submit" disabled={busy||!identifier.trim()}>{copy.invite_member}</Button></form>}
-    {detail.members.map(member=><div className={styles.member} key={member.userID}><div><strong>{member.displayName||member.username||'Member'}</strong><small>{member.username} · {member.role}</small></div>{owner&&member.role!=='owner'&&<div className={styles.cardActions}>
-      <Button variant="secondary" disabled={busy} onClick={()=>mutate({action:'change_role',targetID:member.userID,role:member.role==='editor'?'viewer':'editor'})}>{copy.make}{member.role==='editor'?'viewer':'editor'}</Button>
+    {detail.members.map(member=><div className={styles.member} key={member.userID}><div><strong>{member.displayName||member.username||roles.member}</strong><small>{member.username} · {roles[member.role]||member.role}</small></div>{owner&&member.role!=='owner'&&<div className={styles.cardActions}>
+      <Button variant="secondary" disabled={busy} onClick={()=>mutate({action:'change_role',targetID:member.userID,role:member.role==='editor'?'viewer':'editor'})}>{copy.make}{roles[member.role==='editor'?'viewer':'editor']}</Button>
       <Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm(copy.remove_this_member))void mutate({action:'remove_member',targetID:member.userID})}}>{copy.remove}</Button>
       <Button variant="secondary" disabled={busy} onClick={()=>{close();setTarget(member)}}>{copy.transfer_ownership}</Button></div>}</div>)}
-    {owner&&<section className={styles.extra}><h3>{copy.pending_invitations}</h3>{detail.invitations.length===0?<p>{copy.no_pending_invitations}</p>:detail.invitations.map(i=><div className={styles.member} key={i.id}><span>{i.displayName||i.username} · {i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>mutate({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}</section>}
+    {owner&&<section className={styles.extra}><h3>{copy.pending_invitations}</h3>{detail.invitations.length===0?<p>{copy.no_pending_invitations}</p>:detail.invitations.map(i=><div className={styles.member} key={i.id}><span>{i.displayName||i.username} · {roles[i.role]||i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>mutate({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}</section>}
     {target&&owner&&<form className={styles.sensitive} onSubmit={e=>{e.preventDefault();if(!canReauthenticate(security,password,factor,code))return;void perform(async()=>{try{await change({action:'transfer',targetID:target.userID,currentPassword:password,...(security.enabled?{factor,code}:{})});close()}finally{setPassword('');setCode('')}})}}>
       <h3>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy}}/><div className={styles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{copy.cancel}</Button></div>
     </form>}
