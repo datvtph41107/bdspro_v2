@@ -3,6 +3,7 @@ import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
+import { emptyProfileDetails } from './services/contracts/account.contract.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
 import { useHealth } from './hooks/useHealth.js';
@@ -83,6 +84,8 @@ export default function App({ runtime }) {
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
   const [occupation, setOccupation] = useState('');
+  const [profileDetails,setProfileDetails]=useState(emptyProfileDetails);
+  const [savedProfileDetails,setSavedProfileDetails]=useState(emptyProfileDetails);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
@@ -96,10 +99,11 @@ export default function App({ runtime }) {
       setDisplayName(data.user.displayName || '');
       setUsername(data.user.username || '');
       setOccupation(data.occupation || '');
+      setProfileDetails(data.details);setSavedProfileDetails(data.details);
     },
     onSelect: nextPage => {
       setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-      setDisplayName(''); setUsername(''); setOccupation('');
+      setDisplayName(''); setUsername(''); setOccupation('');setProfileDetails(emptyProfileDetails());setSavedProfileDetails(emptyProfileDetails());
       setActiveSessions(null); setMethods(null); setMFAStatus(null); setStepUp(null);
       setPage(nextPage);
     },
@@ -419,7 +423,7 @@ export default function App({ runtime }) {
       case 'change-email-verify': return submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink });
       case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode });
       case 'profile':
-      case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,applyProfile,setPage,page,setNotice });
+      case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice });
       case 'register-code': return submitRegistrationCode({ proof,code,finishRegistration,challenge });
       case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
       case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode,setPage });
@@ -465,7 +469,7 @@ export default function App({ runtime }) {
   function navigateWorkspace(next) {
     if(next===page)return;
     if(next==='profile'){
-      setDisplayName(user?.displayName||'');setUsername(user?.username||'');
+      setDisplayName(user?.displayName||'');setUsername(user?.username||'');setProfileDetails(savedProfileDetails);
     }
     navigate(next);
   }
@@ -559,7 +563,7 @@ export default function App({ runtime }) {
             <form onSubmit={submit} className="stack">
               {page === 'delete-account' && <>
                 <p>Account: {user?.email}. This permanently deletes your profile, personal workspaces and sign-in creden          ) : page === 'profile' || page === 'onboarding' ? (
-            <Profile page={page} user={user} displayName={displayName} setDisplayName={setDisplayName} username={username} setUsername={setUsername} occupation={occupation} setOccupation={setOccupation} busy={busy} submit={submit} back={backToAccount}/>
+            <Profile page={page} user={user} displayName={displayName} setDisplayName={setDisplayName} username={username} setUsername={setUsername} occupation={occupation} setOccupation={setOccupation} details={profileDetails} setDetails={setProfileDetails} savedDetails={savedProfileDetails} busy={busy} submit={submit} back={backToAccount}/>
           ) : page === 'forgot' ? (
             <ForgotPassword email={email} setEmail={setEmail} fieldError={fieldError} setFieldError={setFieldError} busy={busy} submit={submit} back={backToAccount} signIn={()=>navigate('login')}/>
           ) : page === 'reset-link' ? (

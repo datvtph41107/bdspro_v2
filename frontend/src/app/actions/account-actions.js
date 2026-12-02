@@ -103,10 +103,10 @@ export async function submitPasswordChange({ selectedRef,user,password,confirmPa
   return;
 }
 
-export async function submitProfile({ selectedRef,displayName,occupation,username,applyProfile,setPage,page,setNotice }) {
+export async function submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice }) {
   const record = selectedRef.current;
   if (!record) throw new Error('invalid_session');
-  await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim() }, record.id);
+  await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim(), ...(page==='profile'?{details:profileDetails}:{}) }, record.id);
   if (!sameRecord(selectedRef.current, record)) return;
   // A committed profile change is safe to repeat if the following read
   // fails. Do not guess server normalization or update another account.

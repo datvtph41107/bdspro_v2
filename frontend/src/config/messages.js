@@ -12,6 +12,8 @@ export const sessionReasons = {
   unknown_or_invalid: 'Your session is no longer valid.',
 };
 export const errors = {
+  invalid_notification_preference: 'Invalid notification preference.',
+  invalid_profile_details: 'Please check your bio, website and social usernames.',
   recent_sign_in_required: 'Sign in again before downloading your account data.',
   password_blocked: 'Choose a different password. This password is too common or easy to guess.',
   invalid_username: 'Username must contain 3–32 ASCII letters, digits or underscores, starting with a letter or digit.',

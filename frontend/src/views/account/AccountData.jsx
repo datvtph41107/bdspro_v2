@@ -20,8 +20,8 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
     });
   }
   return <div className="stack">
-    <p>Manage your profile, sign-in methods, sessions and account data in Account Settings.</p>
-    <p>Account export contains your IAM profile, sign-in methods, session metadata, workspace roles and up to 100 recent security events. It does not include credentials or other members' private information. The file contains personal information; store it securely.</p>
+    <p>Download your account information and review recent security activity.</p>
+    <p>Account export contains your IAM profile, saved notification preferences, sign-in methods, session metadata, workspace roles and up to 100 recent security events. It does not include credentials or other members' private information. The file contains personal information; store it securely.</p>
     <Button disabled={busy} onClick={download}>Download account data</Button>
     <small>Export requires a new sign-in within five minutes, including MFA when enabled.</small>
     <Button variant="secondary" disabled={busy} onClick={signInAgain}>Sign in again</Button>
