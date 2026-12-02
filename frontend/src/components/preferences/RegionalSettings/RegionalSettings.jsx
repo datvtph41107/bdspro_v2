@@ -1,11 +1,11 @@
 import React,{useState} from 'react';
 import { Select,SettingRow } from '../../ui/index.jsx';
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import { usePreferences,changeTheme,changeTimeZone,timeZones } from '../../../core/preferences/index.js';
 import styles from './RegionalSettings.module.css';
 
 export default function RegionalSettings({busy=false}){
-  const copy=useCopy('preferences'), preferences=usePreferences();
+  const copy=useResources().preferences, preferences=usePreferences();
   const [feedback,setFeedback]=useState('');
   function update(fn,value){setFeedback(fn(value)?'saved':'storageUnavailable')}
   return <>

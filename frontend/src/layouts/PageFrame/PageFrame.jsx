@@ -1,10 +1,10 @@
-import { useCopy, useLocale, renderMessage } from '../../core/i18n/index.js';
+import { useCopy,useResources, useLocale, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect } from 'react';
 import { localMailbox } from '../../config/runtime.js';
 import { simplePages, pages } from '../../routes/pages.js';
 export default function PageFrame({page,signedInWorkspace,notice,failure,connection,selection,children}) {
-  const copy=useCopy('layout.PageFrame');
+  const copy=useResources().layout.PageFrame;
   const {title,subtitle}=useCopy('routes.'+page);
   const snapshot=useLocale();
   const simplePage = simplePages.includes(page);

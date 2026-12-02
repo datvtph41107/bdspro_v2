@@ -1,9 +1,9 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Form } from '../../../components/ui/index.jsx';
 
 export default function ChangePassword({user,currentPassword,setCurrentPassword,password,setPassword,confirmPassword,setConfirmPassword,signOutOthers,setSignOutOthers,busy,submit,back,navigate,setEmail,stepUp,stepUpDisabled}) {
-  const copy=useCopy('account.ChangePassword');
+  const copy=useResources().account.ChangePassword;
   return <Form submit={submit} busy={busy} disabled={stepUpDisabled} action={copy.update_password} back={back}><>
                 <p className="identity">{user?.email}</p>
                 <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
