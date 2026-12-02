@@ -92,3 +92,17 @@ test('legacy i18n aliases do not return through production imports',()=>{
     assert.equal(source.includes('config/messages'),false,path);
   }
 });
+
+test('every production JavaScript module is reachable from the application entry',()=>{
+  const graph=new Map(entries.map(entry=>[entry.file,entry]));
+  const visited=new Set();
+  function visit(file){
+    if(visited.has(file)||!graph.has(file))return;
+    visited.add(file);
+    const {source}=graph.get(file);
+    const dynamic=[...source.matchAll(/\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g)].map(match=>match[1]);
+    for(const spec of [...imports(source),...dynamic])visit(resolve(dirname(file),spec));
+  }
+  visit(join(root,'main.jsx'));
+  assert.deepEqual(entries.filter(entry=>!visited.has(entry.file)).map(entry=>entry.path),[]);
+});
