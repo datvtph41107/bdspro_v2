@@ -6,6 +6,7 @@ import { mfaService } from '../../../services/mfaService.js';
 import { Button, Input, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './AccountSettings.module.css';
 import AccountDataDialog from '../AccountDataDialog/index.js';
+import RegionalSettings from '../../../components/preferences/RegionalSettings/index.js';
 import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';
 
 export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
@@ -46,6 +47,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     </form>
     <SettingGroup>
       <LanguageSetting busy={busy}/>
+      <RegionalSettings busy={busy}/>
       <SettingRow title={copy.passwordTitle} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
       <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}</span>}

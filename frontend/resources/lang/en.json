@@ -718,5 +718,15 @@
   "colors.purple": "purple",
   "colors.green": "green",
   "workspaces.Workspaces.confirmTransfer": "Confirm transfer",
-  "workspaces.Workspaces.confirmDelete": "Confirm deletion"
+  "workspaces.Workspaces.confirmDelete": "Confirm deletion",
+  "preferences.appearance": "Appearance",
+  "preferences.appearanceDescription": "Choose light, dark or follow your device.",
+  "preferences.timezone": "Time zone",
+  "preferences.timezoneDescription": "Choose how dates and times are displayed. Server timestamps are unchanged.",
+  "preferences.system": "System",
+  "preferences.light": "Light",
+  "preferences.dark": "Dark",
+  "preferences.device": "Device",
+  "preferences.saved": "Preference saved.",
+  "preferences.storageUnavailable": "Applied for this page; browser storage is unavailable."
 }

@@ -1,4 +1,5 @@
 import { httpConfig } from '../../config/http.config.js';
+import { getSnapshot } from '../i18n/store.js';
 import { ApiError } from './error.js';
 import { applyPolicy, publicPolicy } from './policy.js';
 
@@ -9,7 +10,7 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
   const target = new URL(path, 'https://bdspro.invalid');
   if (target.origin !== 'https://bdspro.invalid' || target.hash ||
       !(target.pathname.startsWith(httpConfig.prefix + '/') || target.pathname === '/ready' || target.pathname === '/health')) throw new Error('invalid_api_path');
-  const headers = { Accept: 'application/json' };
+  const headers = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   applyPolicy(headers, policy, method, target.pathname);
   const timeout = AbortSignal.timeout(httpConfig.timeout);

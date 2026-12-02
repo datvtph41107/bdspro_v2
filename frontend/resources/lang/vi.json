@@ -718,5 +718,15 @@
   "colors.purple": "tím",
   "colors.green": "xanh lá",
   "workspaces.Workspaces.confirmTransfer": "Xác nhận chuyển quyền",
-  "workspaces.Workspaces.confirmDelete": "Xác nhận xóa"
+  "workspaces.Workspaces.confirmDelete": "Xác nhận xóa",
+  "preferences.appearance": "Giao diện",
+  "preferences.appearanceDescription": "Chọn giao diện sáng, tối hoặc theo thiết bị.",
+  "preferences.timezone": "Múi giờ",
+  "preferences.timezoneDescription": "Chọn cách hiển thị ngày giờ. Thời điểm trên máy chủ không thay đổi.",
+  "preferences.system": "Theo hệ thống",
+  "preferences.light": "Sáng",
+  "preferences.dark": "Tối",
+  "preferences.device": "Thiết bị",
+  "preferences.saved": "Đã lưu tùy chọn.",
+  "preferences.storageUnavailable": "Đã áp dụng trên trang này; không thể lưu vào trình duyệt."
 }
