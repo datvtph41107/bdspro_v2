@@ -1,4 +1,4 @@
-import { copy } from '../../content/feedback/account-actions.js';
+import { message } from '../../core/i18n/index.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
 import { sessionService } from '../../services/sessionService.js';
@@ -26,7 +26,7 @@ export async function submitEmailAuthorization({ emailChangeAuthorization,newEma
     setNewEmail(result.newEmail);
     cooldown(result.retryAfter || 60);
     setPage('change-email-sent');
-    setNotice(copy.verification_link_sent_to_your);
+    setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
   } finally { setEmailChangeAuthorization(null); }
   return;
 }
@@ -42,9 +42,9 @@ export async function submitEmailChange({ selectedRef,user,currentPassword,stepU
     setNewEmail(result.newEmail);
     cooldown(result.retryAfter || 60);
     setPage('change-email-sent');
-    setNotice(copy.verification_link_sent_to_your);
+    setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
   } catch (err) {
-    if (err.message === 'email_already_exists') throw new Error('This email address already belongs to another account.');
+    if (err.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
     throw err;
   } finally { setCurrentPassword(''); setMFACode(''); }
   return;
@@ -74,7 +74,7 @@ export async function submitEmailVerification({ emailChangeLink,forgetInvalid,ve
       setExpired(null); choose(null, 'email-changed'); setEmail(result.email); clearProof();
     }
   } catch (err) {
-    if (err.message === 'email_already_exists') throw new Error('This email address already belongs to another account.');
+    if (err.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
     throw err;
   } finally { setEmailChangeLink(null); }
   return;
@@ -114,7 +114,7 @@ export async function submitProfile({ selectedRef,displayName,occupation,usernam
   const data = await accountService.profile(record.id);
   if (!applyProfile(record, data)) return;
   setPage(page==='profile'?'profile':'account');
-  setNotice(copy.profile_saved);
+  setNotice(message('feedback.account-actions.profile_saved'));
   return;
 }
 
@@ -127,7 +127,7 @@ export async function submitAccountDeletion({ selectedRef,user,deleteConfirmed,d
     removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
     publishSessionChange();
     if(sameRecord(selectedRef.current,record)||!selectedRef.current){
-      choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice(copy.your_account_was_permanently_deleted);
+      choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
     }else refreshRegistry();
   } finally {setCurrentPassword('');setMFACode('')}
   return;

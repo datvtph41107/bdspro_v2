@@ -1,5 +1,5 @@
 import { formatCopy } from './content/format.js';
-import { appCopy as copy } from './content/app/App.js';
+import { useCopy } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
@@ -33,7 +33,7 @@ import ContinueAccount from './views/auth/ContinueAccount/index.js';
 import MFALogin from './views/auth/MFALogin/index.js';
 import SessionExpiredDialog from './views/security/components/SessionExpiredDialog/index.js';
 import { localMailbox } from './config/runtime.js';
-import { errors } from './config/messages.js';
+import { message,errorMessage } from './core/i18n/index.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
@@ -56,6 +56,7 @@ import StepUpFields from './views/security/components/StepUpFields/index.js';
 import { records, sameRecord, matchesSession, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
+  const copy=useCopy('app.App');
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, sessionRuntime } = runtime;
   const initialPage = initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : requestedPage && !protectedPages.includes(requestedPage) ? requestedPage : rememberedAccounts().length || records().length ? 'continue' : 'login';
@@ -96,7 +97,7 @@ export default function App({ runtime }) {
   const [savedProfileDetails,setSavedProfileDetails]=useState(emptyProfileDetails);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
-  const [notice, setNotice] = useState(initialCallback?.error || (initialCallback?.intent === 'link' && !initialRecord ? 'The linking session is missing. Sign in and retry linking.' : legacyDiscarded ? 'Session storage was upgraded. Please sign in again.' : ''));
+  const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const { now, seconds, cooldown, clearCountdown } = useCountdown();
   const health = useHealth();
@@ -142,14 +143,13 @@ export default function App({ runtime }) {
       if (err.retryAfter) cooldown(err.retryAfter);
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
-        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure(copy.the_request_could_not_be);
+        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure(message('app.App.the_request_could_not_be'));
         return;
       }
       // A late error from a different account must not mutate this account's UI.
       if (requestSelection && selectedRef.current && !sameRecord(selectedRef.current, requestSelection)) return;
       if (err.message === 'email_already_exists') { setFieldError('email_already_exists'); return; }
-      setFailure((errors[err.message] || err.message || 'Không kết nối được backend.') +
-        (err.status ? ' (' + err.status + ')' : ''));
+      setFailure(errorMessage(err.code||err.message,err.status));
     },
   });
 
@@ -191,7 +191,7 @@ export default function App({ runtime }) {
   useEffect(() => {
     if (page !== 'mfa-login' || busy || !mfaLogin || now < mfaLogin.deadline) return;
     navigate('login');
-    setFailure(errors.invalid_or_expired_mfa_proof);
+    setFailure(errorMessage('invalid_or_expired_mfa_proof'));
   }, [page, busy, mfaLogin, now]);
 
   async function acceptSession(data) {
@@ -218,7 +218,7 @@ export default function App({ runtime }) {
         forgetInvalid(record, err.body?.reason);
         setEmail(record.user.email);
         navigate('login');
-        setNotice(copy.session_expired_sign_in_again);
+        setNotice(message('app.App.session_expired_sign_in_again'));
         return;
       }
       throw err;
@@ -260,7 +260,7 @@ export default function App({ runtime }) {
       if (!active || !sameRecord(selectedRef.current,record)) return;
       setStepUp({page,sessionId:record.id,enabled:data.enabled});
     }).catch(err => {
-      if (active && sameRecord(selectedRef.current,record)) setFailure(copy.cannot_determine_mfa_status_return);
+      if (active && sameRecord(selectedRef.current,record)) setFailure(message('app.App.cannot_determine_mfa_status_return'));
     });
     return () => { active = false; };
   }, [page, selection?.id]);
@@ -291,7 +291,7 @@ export default function App({ runtime }) {
     clearProof();
     setEmail(record.user.email);
     setExpired(null);
-    setNotice(copy.two_factor_authentication_was_disabled);
+    setNotice(message('app.App.two_factor_authentication_was_disabled'));
     publishSessionChange();
   }
 
@@ -335,10 +335,10 @@ export default function App({ runtime }) {
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
         if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
-        setNotice(copy.signed_out_everywhere);
+        setNotice(message('app.App.signed_out_everywhere'));
       } else {
         await loadSessions();
-        setNotice(copy.session_revoked);
+        setNotice(message('app.App.session_revoked'));
       }
     });
   }
@@ -382,14 +382,14 @@ export default function App({ runtime }) {
     updateRegistrationTiming(data,{email:address,browserToken:data.browserToken});
     setCode(''); setPassword('');
     setPage('register-code');
-    setNotice(copy.check_your_inbox_for_the);
+    setNotice(message('app.App.check_your_inbox_for_the'));
   }
   function finishRegistration(address) {
     setEmail(address);
     setCode('');
     setRegistrationLinkToken('');
     setPage('register-verified');
-    setNotice(copy.your_account_has_been_successfully);
+    setNotice(message('app.App.your_account_has_been_successfully'));
   }
   async function checkRegistration() {
     await perform(async () => {
@@ -398,8 +398,8 @@ export default function App({ runtime }) {
       if (result.status === 'account_verified') finishRegistration(challenge.email);
       else {
         updateRegistrationTiming(result,challenge);
-        if (result.status === 'verification_expired') setNotice(copy.the_verification_code_and_link);
-        else setNotice(copy.your_account_is_not_verified);
+        if (result.status === 'verification_expired') setNotice(message('app.App.the_verification_code_and_link'));
+        else setNotice(message('app.App.your_account_is_not_verified'));
       }
     });
   }
@@ -448,7 +448,7 @@ export default function App({ runtime }) {
       try {
         const result = await authService.resendRegistration(proof());
         updateRegistrationTiming(result,challenge);
-        setCode(''); setNotice(copy.a_new_verification_code_has);
+        setCode(''); setNotice(message('app.App.a_new_verification_code_has'));
       } catch (err) {
         if (err.status === 429 || err.status === 503) cooldown(err.retryAfter || 60);
         if (err.status === 503) {
@@ -468,7 +468,7 @@ export default function App({ runtime }) {
       publishSessionChange();
       if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
       clearProof();
-      setNotice(copy.a_ang_xuat);
+      setNotice(message('app.App.a_ang_xuat'));
     });
   }
 
@@ -558,7 +558,7 @@ export default function App({ runtime }) {
           ) : page === 'register-verified' ? (
             <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice(copy.if_the_account_exists_a); })}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice(message('app.App.if_the_account_exists_a')); })}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'change-email-mailbox-sent' ? (
             <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" onClick={() => navigate('account')}>{copy.return_to_account}</Button></div>
           ) : page === 'change-email-sent' ? (

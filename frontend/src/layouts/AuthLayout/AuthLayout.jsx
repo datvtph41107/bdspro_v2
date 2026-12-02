@@ -1,12 +1,15 @@
-import { authLayoutCopy as copy } from '../../content/layout/AuthLayout.js';
+import { useCopy } from '../../core/i18n/index.js';
 import React from 'react';
 import styles from './AuthLayout.module.css';
+import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { localMailbox } from '../../config/runtime.js';
 
 export default function AuthLayout({blocked, health, children}) {
+  const copy=useCopy('layout.AuthLayout');
   return <div className={styles.shell}>
         <header className={styles['auth-header']} inert={blocked}>
           <div className={styles['brand']}><span className={styles['brand-mark']} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>
+          <LanguageSetting compact busy={blocked}/>
           {localMailbox && <span className={styles['version']}>{copy.local_development}</span>}
         </header>
         <section className={styles['panel']} inert={blocked}>{children}</section>

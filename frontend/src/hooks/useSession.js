@@ -1,4 +1,4 @@
-import { copy } from '../content/feedback/useSession.js';
+import { message,errorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { accountService } from '../services/accountService.js';
 import { isSessionInvalid } from '../core/http/error.js';
@@ -99,9 +99,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
         if (!active || !sameRecord(selectedRef.current, record)) return;
         if (isSessionInvalid(err)) {
           const status = await checkSelected(record, true);
-          if (status && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(copy.could_not_load_profile_retry);
+          if (status && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
         }
-        else { setConnection('unavailable'); callbacks.current.onFailure(err.message); }
+        else { setConnection('unavailable'); callbacks.current.onFailure(errorMessage(err.code||err.message,err.status)); }
       }
     }
     loadProfile();

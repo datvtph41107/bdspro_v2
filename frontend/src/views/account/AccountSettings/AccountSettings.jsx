@@ -1,4 +1,4 @@
-import { accountSettingsCopy as copy } from '../../../content/account/AccountSettings.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React, {useEffect,useState} from 'react';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -6,8 +6,10 @@ import { mfaService } from '../../../services/mfaService.js';
 import { Button, Input, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
 import styles from './AccountSettings.module.css';
 import AccountDataDialog from '../AccountDataDialog/index.js';
+import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';
 
 export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
+  const copy=useCopy('account.AccountSettings');
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const [teams,setTeams]=useState(null);
@@ -43,6 +45,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </form>
     <SettingGroup>
+      <LanguageSetting busy={busy}/>
       <SettingRow title={copy.passwordTitle} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
       <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}</span>}

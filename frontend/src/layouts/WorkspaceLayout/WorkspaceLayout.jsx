@@ -1,4 +1,4 @@
-import { workspaceLayoutCopy as copy } from '../../content/layout/WorkspaceLayout.js';
+import { useCopy } from '../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { pages } from '../../routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
@@ -23,7 +23,14 @@ const paths={
   down:<path d="m6 9 6 6 6-6"/>,
 };
 function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
-const sections=[
+function activeSection(page){
+  if(['profile','notifications','sessions','workspaces','authorized-apps'].includes(page))return page;
+  if(['google-link','unlink-google'].includes(page))return 'authorized-apps';
+  return 'account';
+}
+export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
+  const copy=useCopy('layout.WorkspaceLayout');
+  const sections=[
   ['profile',copy.profile,'profile'],
   ['account',copy.account,'account'],
   ['notifications',copy.notifications,'bell'],
@@ -32,12 +39,6 @@ const sections=[
   ['authorized-apps',copy.authorized_apps,'apps'],
   ['api-keys',copy.api_keys,'key'],
 ];
-function activeSection(page){
-  if(['profile','notifications','sessions','workspaces','authorized-apps'].includes(page))return page;
-  if(['google-link','unlink-google'].includes(page))return 'authorized-apps';
-  return 'account';
-}
-export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
   const name=user.displayName||user.username||user.email;
   const avatar=(name.trim()[0]||'B').toUpperCase();
   const selected=pages[page]?.feature==='teams'||page==='personal-workspace'?'workspaces':activeSection(page);
