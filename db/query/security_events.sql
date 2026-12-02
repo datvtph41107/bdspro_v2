@@ -6,6 +6,14 @@ SELECT COALESCE(jsonb_agg(jsonb_build_object('event',e.event,'occurredAt',e.occu
 FROM (SELECT id,event,occurred_at FROM security_events WHERE user_id=sqlc.arg(user_id)::bigint AND occurred_at>=statement_timestamp()-interval '30 days' ORDER BY occurred_at DESC,id DESC LIMIT 100) e;
 
 -- name: GetOwnAccountExport :one
+WITH active_sessions AS (
+    SELECT s.id, s.user_id, s.token_hash
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.revoked_at IS NULL
+      AND s.expires_at > statement_timestamp()
+      AND s.idle_expires_at > statement_timestamp()
+      AND u.email_verified_at IS NOT NULL
+)
 SELECT jsonb_build_object(
   'account',jsonb_build_object('id',u.id::text,'email',u.email,'username',COALESCE(u.username,''),'displayName',u.display_name,'createdAt',u.created_at,'emailVerifiedAt',u.email_verified_at,'passwordConfigured',u.password_hash IS NOT NULL),
   'profile',COALESCE((SELECT jsonb_build_object('occupation',p.occupation,'completedAt',p.completed_at,'isPublic',p.is_public,'bio',p.bio,'website',p.website,'twitterUsername',p.twitter_username,'githubUsername',p.github_username) FROM user_profiles p WHERE p.user_id=u.id),'null'::jsonb),
@@ -22,3 +30,7 @@ AND current_session.id IN (SELECT id FROM active_sessions)
 AND current_session.authenticated_at>statement_timestamp()-interval '5 minutes'
 AND (NOT EXISTS(SELECT 1 FROM user_totp_credentials c WHERE c.user_id=u.id)
  OR current_session.second_factor IN ('totp','recovery'));
+
+-- name: RecordSecurityEvent :exec
+-- Application callers supply fixed event names, never request data.
+INSERT INTO security_events (user_id, event) VALUES (sqlc.arg(user_id)::bigint, sqlc.arg(event)::text);

@@ -4,17 +4,25 @@ VALUES (sqlc.arg(display_name), sqlc.arg(email), sqlc.narg(password_hash), NOW()
 RETURNING *;
 
 -- name: GetUserByEmail :one
-SELECT * FROM users WHERE email = $1;
+SELECT * FROM users WHERE id = (SELECT id FROM users WHERE email = sqlc.arg(email)::text);
 
 -- name: GetUserByID :one
 SELECT * FROM users WHERE id = $1;
 
 -- name: UpdateUserPassword :exec
-UPDATE users SET password_hash = sqlc.narg(password_hash), updated_at = NOW()
-WHERE id = sqlc.arg(id);
+WITH prior AS (
+    SELECT id, password_hash FROM users WHERE id = sqlc.arg(id)::bigint FOR UPDATE
+), changed AS (
+    UPDATE users SET password_hash = sqlc.narg(password_hash), updated_at = NOW()
+    WHERE id IN (SELECT id FROM prior)
+    RETURNING id, password_hash
+)
+INSERT INTO security_events (user_id, event)
+SELECT changed.id, 'password.changed' FROM changed JOIN prior ON prior.id = changed.id
+WHERE changed.password_hash IS DISTINCT FROM prior.password_hash;
 
 -- name: GetUserByUsername :one
-SELECT * FROM users WHERE username = sqlc.narg(username);
+SELECT * FROM users WHERE id = (SELECT id FROM users WHERE username = sqlc.narg(username)::text);
 
 -- name: AssignUsername :execrows
 UPDATE users SET username = sqlc.narg(username), updated_at = NOW()

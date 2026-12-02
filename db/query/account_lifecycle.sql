@@ -1,20 +1,57 @@
 -- name: DeletePersonalWorkspaces :exec
-DELETE FROM workspaces WHERE owner_user_id=sqlc.arg(user_id)::bigint AND kind='personal';
+WITH deleted AS (
+    DELETE FROM workspaces WHERE owner_user_id=sqlc.arg(user_id)::bigint AND kind='personal'
+    RETURNING id
+), members AS (
+    DELETE FROM workspace_memberships WHERE workspace_id IN (SELECT id FROM deleted)
+    RETURNING user_id
+), recorded AS (
+    INSERT INTO security_events (user_id, event)
+    SELECT user_id, 'workspace.membership_removed' FROM members
+), invitations AS (
+    DELETE FROM workspace_invitations WHERE workspace_id IN (SELECT id FROM deleted)
+)
+DELETE FROM workspace_session_grants WHERE workspace_id IN (SELECT id FROM deleted);
 
 -- name: DeleteAccountOAuthRequests :exec
 DELETE FROM google_oauth_requests WHERE session_hash IN (SELECT token_hash FROM sessions WHERE user_id=sqlc.arg(user_id)::bigint);
 
 -- name: DeleteAccountOAuthMappings :exec
-DELETE FROM user_oauth_accounts WHERE user_id=sqlc.arg(user_id)::bigint;
+WITH changed AS (
+    DELETE FROM user_oauth_accounts WHERE user_id=sqlc.arg(user_id)::bigint
+    RETURNING user_id, provider
+)
+INSERT INTO security_events (user_id, event)
+SELECT user_id, 'google.unlinked' FROM changed WHERE provider = 'google';
 
 -- name: DeleteAccountProfile :exec
 DELETE FROM user_profiles WHERE user_id=sqlc.arg(user_id)::bigint;
 
 -- name: DeleteAccountSessions :exec
-DELETE FROM sessions WHERE user_id=sqlc.arg(user_id)::bigint;
+WITH deleted AS (
+    DELETE FROM sessions WHERE user_id=sqlc.arg(user_id)::bigint
+    RETURNING id
+), reauth AS (
+    DELETE FROM reauthentication_proofs WHERE session_id IN (SELECT id FROM deleted)
+), changes AS (
+    DELETE FROM email_change_requests WHERE session_id IN (SELECT id FROM deleted)
+), pending AS (
+    DELETE FROM pending_totp_enrollments WHERE session_id IN (SELECT id FROM deleted)
+)
+DELETE FROM workspace_session_grants WHERE session_id IN (SELECT id FROM deleted);
 
 -- name: DeleteCanonicalUser :execrows
-DELETE FROM users WHERE id=sqlc.arg(id)::bigint;
+WITH deleted AS (
+    DELETE FROM users WHERE id = sqlc.arg(id)::bigint RETURNING id
+), verifications AS (
+    DELETE FROM email_verifications WHERE verified_user_id IN (SELECT id FROM deleted)
+), invitations AS (
+    DELETE FROM workspace_invitations WHERE user_id IN (SELECT id FROM deleted)
+), preferences AS (
+    DELETE FROM notification_preferences WHERE user_id IN (SELECT id FROM deleted)
+)
+INSERT INTO security_events (user_id, event)
+SELECT id, 'account.deleted' FROM deleted;
 
 -- name: PutAccountDeletionGuard :exec
 INSERT INTO account_deletion_guards(identity_hash,expires_at) VALUES(sqlc.arg(identity_hash)::bytea,statement_timestamp()+interval '10 minutes')
@@ -23,3 +60,6 @@ ON CONFLICT(identity_hash) DO UPDATE SET expires_at=EXCLUDED.expires_at;
 -- name: AccountDeletionGuardActive :one
 SELECT EXISTS(SELECT 1 FROM account_deletion_guards WHERE identity_hash=sqlc.arg(identity_hash)::bytea AND expires_at>statement_timestamp()) AS active;
 
+
+-- name: LockUserForDeletion :one
+SELECT id FROM users WHERE id = $1 FOR UPDATE;

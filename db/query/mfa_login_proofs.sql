@@ -1,19 +1,19 @@
 -- name: PutMFALoginProof :execrows
--- Issue only after primary auth under the identity lock. New proof supersedes
--- the previous one for this credential and browser; it never resets budget.
+-- Caller holds the identity lock; replace only this credential/browser proof.
+WITH credential AS (
+    SELECT generation FROM user_totp_credentials
+    WHERE user_id = sqlc.arg(user_id)::bigint AND generation = sqlc.arg(generation)::bytea
+), previous AS (
+    DELETE FROM mfa_login_proofs p USING credential c
+    WHERE p.generation = c.generation AND p.browser_hash = sqlc.arg(browser_hash)::bytea
+)
 INSERT INTO mfa_login_proofs
-(token_hash,generation,browser_hash,primary_method,google_subject,stay_signed_in,transport,created_at,expires_at)
-SELECT sqlc.arg(token_hash)::bytea,c.generation,sqlc.arg(browser_hash)::bytea,
-    sqlc.arg(primary_method)::text,sqlc.arg(google_subject)::text,
-    sqlc.arg(stay_signed_in)::boolean,sqlc.arg(transport)::text,
-    statement_timestamp(),statement_timestamp()+interval '5 minutes'
-FROM user_totp_credentials c
-WHERE c.user_id = sqlc.arg(user_id)::bigint
-  AND c.generation = sqlc.arg(generation)::bytea
-ON CONFLICT (generation,browser_hash) DO UPDATE
-SET token_hash=EXCLUDED.token_hash,primary_method=EXCLUDED.primary_method,
-    google_subject=EXCLUDED.google_subject,stay_signed_in=EXCLUDED.stay_signed_in,
-    transport=EXCLUDED.transport,created_at=EXCLUDED.created_at,expires_at=EXCLUDED.expires_at;
+(token_hash, generation, browser_hash, primary_method, google_subject, stay_signed_in, transport, created_at, expires_at)
+SELECT sqlc.arg(token_hash)::bytea, c.generation, sqlc.arg(browser_hash)::bytea,
+    sqlc.arg(primary_method)::text, sqlc.arg(google_subject)::text,
+    sqlc.arg(stay_signed_in)::boolean, sqlc.arg(transport)::text,
+    statement_timestamp(), statement_timestamp() + interval '5 minutes'
+FROM credential c;
 
 -- name: GetMFALoginProof :one
 -- Discovery only. Re-read after acquiring provider (if applicable) and email

@@ -19,4 +19,4 @@ WHERE user_id = sqlc.arg(user_id);
 -- name: GetPublicProfile :one
 SELECT u.username::text AS username, u.display_name, p.bio, p.website, p.twitter_username, p.github_username
 FROM user_profiles p JOIN users u ON u.id=p.user_id
-WHERE p.is_public AND u.username = sqlc.arg(username)::text AND u.email_verified_at IS NOT NULL;
+WHERE p.is_public AND u.id = (SELECT id FROM users WHERE username = sqlc.arg(username)::text) AND u.email_verified_at IS NOT NULL;

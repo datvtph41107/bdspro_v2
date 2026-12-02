@@ -1,5 +1,13 @@
 -- name: CreateWorkspace :one
-INSERT INTO workspaces(owner_user_id,kind,name) VALUES (sqlc.arg(user_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(name)::text) RETURNING id;
+-- Caller holds the owner identity lock.
+INSERT INTO workspaces (owner_user_id, kind, name)
+SELECT sqlc.arg(user_id)::bigint, sqlc.arg(kind)::text, sqlc.arg(name)::text
+WHERE sqlc.arg(kind)::text <> 'personal'
+   OR NOT EXISTS (
+       SELECT 1 FROM workspaces
+       WHERE owner_user_id = sqlc.arg(user_id)::bigint AND kind = 'personal'
+   )
+RETURNING id;
 
 -- name: ListUserWorkspaces :many
 SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'role',CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
@@ -27,10 +35,27 @@ SELECT user_id,role FROM workspace_memberships WHERE workspace_id=sqlc.arg(works
 -- name: RenameWorkspace :execrows
 UPDATE workspaces SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::bigint;
 
--- name: PutWorkspaceInvitation :execrows
-INSERT INTO workspace_invitations(workspace_id,user_id,role,expires_at)
-VALUES(sqlc.arg(workspace_id)::bigint,sqlc.arg(user_id)::bigint,sqlc.arg(role)::text,statement_timestamp()+interval '7 days')
-ON CONFLICT(workspace_id,user_id) DO UPDATE SET role=EXCLUDED.role,expires_at=EXCLUDED.expires_at;
+-- name: PutWorkspaceInvitation :one
+-- Caller holds the workspace row lock. Lock the invitee against account deletion.
+WITH invitee AS (
+    SELECT id FROM users
+    WHERE id = sqlc.arg(user_id)::bigint AND email_verified_at IS NOT NULL FOR UPDATE
+), updated AS (
+    UPDATE workspace_invitations SET role = sqlc.arg(role)::text,
+        expires_at = statement_timestamp() + interval '7 days'
+    WHERE workspace_id = sqlc.arg(workspace_id)::bigint
+      AND user_id IN (SELECT id FROM invitee)
+    RETURNING id
+), created AS (
+    INSERT INTO workspace_invitations (workspace_id, user_id, role, expires_at)
+    SELECT sqlc.arg(workspace_id)::bigint, invitee.id, sqlc.arg(role)::text,
+        statement_timestamp() + interval '7 days'
+    FROM invitee WHERE NOT EXISTS (SELECT 1 FROM updated)
+    RETURNING id
+)
+SELECT count(*)::bigint AS affected FROM (
+    SELECT id FROM updated UNION ALL SELECT id FROM created
+) rows_changed;
 
 -- name: ListWorkspaceInvitations :many
 SELECT (jsonb_build_object('id',i.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',i.role,'expiresAt',i.expires_at) )::jsonb AS data
@@ -44,10 +69,15 @@ FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id WHERE i.us
 SELECT workspace_id FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc.arg(user_id)::bigint AND expires_at>statement_timestamp();
 
 -- name: AcceptWorkspaceInvitation :execrows
-INSERT INTO workspace_memberships(workspace_id,user_id,role)
+WITH changed AS (
+    INSERT INTO workspace_memberships(workspace_id,user_id,role)
 SELECT i.workspace_id,i.user_id,i.role FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id
 WHERE i.id=sqlc.arg(id)::bigint AND i.workspace_id=sqlc.arg(workspace_id)::bigint AND i.user_id=sqlc.arg(user_id)::bigint AND i.expires_at>statement_timestamp() AND w.kind='team' AND w.owner_user_id<>sqlc.arg(user_id)::bigint
-ON CONFLICT(workspace_id,user_id) DO NOTHING;
+ON CONFLICT(workspace_id,user_id) DO NOTHING
+    RETURNING user_id
+)
+INSERT INTO security_events (user_id, event)
+SELECT user_id, 'workspace.membership_added' FROM changed;
 
 -- name: RemoveMyInvitation :execrows
 DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc.arg(user_id)::bigint;
@@ -56,22 +86,68 @@ DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc
 DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND workspace_id=sqlc.arg(workspace_id)::bigint;
 
 -- name: ChangeWorkspaceMemberRole :execrows
-UPDATE workspace_memberships SET role=sqlc.arg(role)::text WHERE workspace_id=sqlc.arg(workspace_id)::bigint AND user_id=sqlc.arg(user_id)::bigint;
+WITH prior AS (
+    SELECT workspace_id, user_id, role FROM workspace_memberships
+    WHERE workspace_id = sqlc.arg(workspace_id)::bigint AND user_id = sqlc.arg(user_id)::bigint
+    FOR UPDATE
+), recorded AS (
+    INSERT INTO security_events (user_id, event)
+    SELECT user_id, 'workspace.role_changed' FROM prior
+    WHERE role IS DISTINCT FROM sqlc.arg(role)::text
+)
+UPDATE workspace_memberships m SET role = sqlc.arg(role)::text
+FROM prior p WHERE m.workspace_id = p.workspace_id AND m.user_id = p.user_id;
 
 -- name: RemoveWorkspaceMember :execrows
-DELETE FROM workspace_memberships WHERE workspace_id=sqlc.arg(workspace_id)::bigint AND user_id=sqlc.arg(user_id)::bigint;
+WITH changed AS (
+    DELETE FROM workspace_memberships WHERE workspace_id=sqlc.arg(workspace_id)::bigint AND user_id=sqlc.arg(user_id)::bigint
+    RETURNING user_id
+)
+INSERT INTO security_events (user_id, event)
+SELECT user_id, 'workspace.membership_removed' FROM changed;
 
 -- name: AddWorkspaceMember :execrows
-INSERT INTO workspace_memberships(workspace_id,user_id,role) VALUES(sqlc.arg(workspace_id)::bigint,sqlc.arg(user_id)::bigint,sqlc.arg(role)::text);
+WITH changed AS (
+    INSERT INTO workspace_memberships(workspace_id,user_id,role) VALUES(sqlc.arg(workspace_id)::bigint,sqlc.arg(user_id)::bigint,sqlc.arg(role)::text)
+    RETURNING user_id
+)
+INSERT INTO security_events (user_id, event)
+SELECT user_id, 'workspace.membership_added' FROM changed;
 
 -- name: TransferWorkspaceOwner :execrows
-UPDATE workspaces SET owner_user_id=sqlc.arg(target_id)::bigint WHERE id=sqlc.arg(id)::bigint AND kind='team';
+WITH prior AS (
+    SELECT id, owner_user_id FROM workspaces
+    WHERE id = sqlc.arg(id)::bigint AND kind = 'team' FOR UPDATE
+), recorded AS (
+    INSERT INTO security_events (user_id, event)
+    SELECT owner_user_id, 'workspace.owner_changed' FROM prior
+    WHERE owner_user_id <> sqlc.arg(target_id)::bigint
+    UNION ALL
+    SELECT sqlc.arg(target_id)::bigint, 'workspace.owner_changed' FROM prior
+    WHERE owner_user_id <> sqlc.arg(target_id)::bigint
+)
+UPDATE workspaces w SET owner_user_id = sqlc.arg(target_id)::bigint
+FROM prior p WHERE w.id = p.id;
 
 -- name: CountWorkspaceMembers :one
 SELECT count(*) FROM workspace_memberships WHERE workspace_id=sqlc.arg(workspace_id)::bigint;
 
--- name: DeleteWorkspace :execrows
-DELETE FROM workspaces WHERE id=sqlc.arg(id)::bigint;
+-- name: DeleteWorkspace :one
+WITH deleted AS (
+    DELETE FROM workspaces WHERE id=sqlc.arg(id)::bigint
+    RETURNING id
+), members AS (
+    DELETE FROM workspace_memberships WHERE workspace_id IN (SELECT id FROM deleted)
+    RETURNING user_id
+), recorded AS (
+    INSERT INTO security_events (user_id, event)
+    SELECT user_id, 'workspace.membership_removed' FROM members
+), invitations AS (
+    DELETE FROM workspace_invitations WHERE workspace_id IN (SELECT id FROM deleted)
+), grants AS (
+    DELETE FROM workspace_session_grants WHERE workspace_id IN (SELECT id FROM deleted)
+)
+SELECT count(*)::bigint AS affected FROM deleted;
 
 -- name: CountTeamResponsibilities :one
 SELECT count(*) FROM workspaces w WHERE w.kind='team' AND (w.owner_user_id=sqlc.arg(user_id)::bigint OR EXISTS(SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id AND m.user_id=sqlc.arg(user_id)::bigint));
@@ -80,6 +156,20 @@ SELECT count(*) FROM workspaces w WHERE w.kind='team' AND (w.owner_user_id=sqlc.
 -- name: UpdateTeamProfile :execrows
 UPDATE workspaces SET name=sqlc.arg(name)::text, tagline=sqlc.arg(tagline)::text, logo_color=sqlc.arg(logo_color)::text WHERE id=sqlc.arg(id)::bigint AND kind='team';
 
--- name: DeleteConfirmedEmptyTeam :execrows
-DELETE FROM workspaces w WHERE w.id=sqlc.arg(id)::bigint AND w.kind='team' AND w.name=sqlc.arg(name)::text AND w.owner_user_id=sqlc.arg(owner_user_id)::bigint
-AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id);
+-- name: DeleteConfirmedEmptyTeam :one
+WITH deleted AS (
+    DELETE FROM workspaces w WHERE w.id=sqlc.arg(id)::bigint AND w.kind='team' AND w.name=sqlc.arg(name)::text AND w.owner_user_id=sqlc.arg(owner_user_id)::bigint
+AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id)
+    RETURNING id
+), members AS (
+    DELETE FROM workspace_memberships WHERE workspace_id IN (SELECT id FROM deleted)
+    RETURNING user_id
+), recorded AS (
+    INSERT INTO security_events (user_id, event)
+    SELECT user_id, 'workspace.membership_removed' FROM members
+), invitations AS (
+    DELETE FROM workspace_invitations WHERE workspace_id IN (SELECT id FROM deleted)
+), grants AS (
+    DELETE FROM workspace_session_grants WHERE workspace_id IN (SELECT id FROM deleted)
+)
+SELECT count(*)::bigint AS affected FROM deleted;
