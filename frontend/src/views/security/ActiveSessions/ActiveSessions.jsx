@@ -14,7 +14,7 @@ function deviceName(agent = '',copy) {
   return os ? formatCopy(copy.deviceName,{browser,os}) : browser;
 }
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
-  const copy=useResources().security.ActiveSessions,common=useResources().common;
+  const resources=useResources(),copy=resources.security.ActiveSessions,common=resources.common;
   const formatDate=useDateFormatter();
   const date=value=>formatDate(value,'date')||common.unknown;
   const time=value=>formatDate(value)||common.unknown;

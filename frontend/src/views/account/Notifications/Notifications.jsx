@@ -1,4 +1,5 @@
-import { useResources, useTranslation } from '../../../core/i18n/index.js';
+import { useLocale, useResources, translate } from '../../../core/i18n/index.js';
+import { isSessionInvalid } from '../../../core/http/error.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
 import { notificationService } from '../../../services/notificationService.js';
@@ -15,26 +16,35 @@ function IntegrationCard({kind,title,description}){
     <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
   </article>;
 }
-export default function Notifications({sessionId,busy,perform}){
-  const resources=useResources(),common=resources.common,copy=resources.account.Notifications;
-  const {t}=useTranslation();
+export default function Notifications({sessionId,busy,perform,onInvalidSession}){
+  const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
+  const t=key=>translate(key,undefined,snapshot);
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
   const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
   const [data,setData]=useState(null);
   const [loading,setLoading]=useState(true);
   const mounted=useRef(false);
-  const pending=useRef(false);
-  async function load(){
+  const [reload,setReload]=useState(0);
+  useEffect(()=>{
+    mounted.current=true;
+    const controller=new AbortController();
     setLoading(true);
-    try{const value=await notificationService.preferences(sessionId);if(mounted.current)setData(value)}
-    finally{if(mounted.current)setLoading(false)}
-  }
-  useEffect(()=>{mounted.current=true;void perform(load);return()=>{mounted.current=false}},[sessionId]);
-  async function update(topic,channel,enabled){
-    if(pending.current||busy)return;
-    pending.current=true;
-    try{await perform(async()=>{const value=await notificationService.update({topic,channel,enabled},sessionId);if(mounted.current)setData(value)})}
-    finally{pending.current=false}
+    setData(null);
+    notificationService.preferences(sessionId,{signal:controller.signal})
+      .then(value=>{if(!controller.signal.aborted)setData(value)})
+      .catch(error=>{
+        if(!controller.signal.aborted && isSessionInvalid(error))onInvalidSession();
+      })
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
+    return()=>{mounted.current=false;controller.abort()};
+  },[sessionId,reload]);
+
+  function update(topic,channel,enabled){
+    if(loading)return;
+    return perform(async()=>{
+      const value=await notificationService.update({topic,channel,enabled},sessionId);
+      if(mounted.current)setData(value);
+    });
   }
   const groups=data?Array.from(new Set(data.preferences.map(item=>item.group))):[];
   return <div className={styles.page}>
@@ -45,8 +55,8 @@ export default function Notifications({sessionId,busy,perform}){
       {data?<div className={styles.tableWrap}><table className={styles.table}>
         <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
         {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
-          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
-      </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences} <Button variant="link" disabled={busy} onClick={()=>perform(load)}>{common.refresh}</Button></p>}
+          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
+      </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences} <Button variant="link" disabled={loading||busy} onClick={()=>setReload(value=>value+1)}>{common.refresh}</Button></p>}
       {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
     </section>
   </div>;
