@@ -37,3 +37,25 @@ test('callback URL is scrubbed even when browser storage is denied',()=>{
     assert.equal(location.search,'');assert.equal(location.pathname,'/');
   } finally {b.cleanup()}
 });
+
+test('Google callback rejects malformed timestamps, browser binding and duplicate query parameters',()=>{
+  const now=Date.now();
+  const valid={state:'right',intent:'login',startedAt:now,browserToken:'browser-proof'};
+  for(const [path,patch] of [
+    ['/auth/google/callback?code=proof&state=right',{startedAt:undefined}],
+    ['/auth/google/callback?code=proof&state=right',{startedAt:String(now)}],
+    ['/auth/google/callback?code=proof&state=right',{startedAt:now+60000}],
+    ['/auth/google/callback?code=proof&state=right',{startedAt:now-600000}],
+    ['/auth/google/callback?code=proof&state=right',{browserToken:''}],
+    ['/auth/google/callback?code=proof&state=right&state=wrong',{}],
+    ['/auth/google/callback?code=proof&code=other&state=right',{}],
+  ]){
+    const b=browser(path);
+    try{
+      saveOAuthAttempt({...valid,...patch});
+      assert.equal(readCallback().error,'invalid_or_expired_google_state');
+      assert.equal(b.store.size,0);
+      assert.equal(location.search,'');
+    }finally{b.cleanup()}
+  }
+});

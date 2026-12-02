@@ -58,13 +58,15 @@ export function createSessionRuntime({ readSession, sendActivity }) {
       user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName },
     };
     saveRecord(record);
-    try {
-      const status = await readSession(record.id);
-      if (!matchesSession(record, status.session)) throw new Error('session_identity_mismatch');
-    } catch (error) {
-      if (error.status === 401 || error.message === 'session_identity_mismatch') removeRecord(record);
-      throw error;
+    // Reuse the same classification and in-flight boundary as Continue.
+    // A failed confirmation may follow a successful cookie issuance; only
+    // proven invalidity removes the candidate. A later explicit read may recover it.
+    const confirmation = await inspect(record, { fresh: true });
+    if (confirmation.kind === 'invalid') {
+      removeRecord(record);
+      throw confirmation.error ?? new Error('session_identity_mismatch');
     }
+    if (confirmation.kind === 'unavailable') throw confirmation.error;
     rememberAccount(record.user, 'active');
     return record;
   }

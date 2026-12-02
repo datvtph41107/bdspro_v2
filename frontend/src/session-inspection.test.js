@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSessionRuntime } from './core/session/session.js';
+import { records } from './core/session/session-store.js';
+import { rememberedAccounts } from './core/session/remembered-accounts.js';
 
 const record = {
   id: '41', createdAt: '2026-01-01T00:00:00Z', mode: 'short',
@@ -62,4 +64,52 @@ test('network failures are unavailable and not cached as authentication results'
   assert.equal(pending.length, 2);
   pending[1].resolve({ session: record });
   assert.equal((await second).kind, 'valid');
+});
+
+function storageFixture() {
+  const old = Object.fromEntries(['localStorage','sessionStorage'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  for(const key of Object.keys(old)){
+    const data=new Map();
+    Object.defineProperty(globalThis,key,{configurable:true,value:{
+      get length(){return data.size},key:i=>[...data.keys()][i]??null,
+      getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,String(value)),removeItem:key=>data.delete(key),
+    }});
+  }
+  return ()=>{for(const [key,descriptor] of Object.entries(old)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key]}};
+}
+const issuance={transport:'cookie',session:record,user:record.user};
+
+test('cookie acceptance shares the in-flight confirmation with candidate reads',async()=>{
+  const restore=storageFixture();
+  try{
+    const {runtime,pending}=fixture();
+    const accepted=runtime.accept(issuance);
+    const concurrent=runtime.inspect(record);
+    assert.equal(pending.length,1);
+    pending[0].resolve({session:record});
+    assert.deepEqual(await accepted,record);
+    assert.equal((await concurrent).kind,'valid');
+    assert.deepEqual(records(),[record]);
+    assert.equal(rememberedAccounts()[0].status,'active');
+  }finally{restore()}
+});
+
+test('cookie acceptance removes only proven invalid candidates',async()=>{
+  const restore=storageFixture();
+  try{
+    const {runtime,pending}=fixture();
+    const unavailable=runtime.accept(issuance);
+    pending[0].reject({status:401,code:'unexpected_response'});
+    await assert.rejects(unavailable,error=>error.code==='unexpected_response');
+    assert.deepEqual(records(),[record]);
+    assert.deepEqual(rememberedAccounts(),[]);
+    const invalid=runtime.accept(issuance);
+    pending[1].reject({status:401,code:'invalid_session'});
+    await assert.rejects(invalid,error=>error.code==='invalid_session');
+    assert.deepEqual(records(),[]);
+    const mismatch=runtime.accept(issuance);
+    pending[2].resolve({session:{...record,id:'99'}});
+    await assert.rejects(mismatch,/session_identity_mismatch/);
+    assert.deepEqual(records(),[]);
+  }finally{restore()}
 });
