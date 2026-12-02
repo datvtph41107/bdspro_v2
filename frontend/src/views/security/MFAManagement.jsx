@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from '../../ui/index.jsx';
+import {Button, Input} from '../../components/ui/index.jsx';
 import { mfaService } from '../../services/mfaService.js';
 import { readRecoverySet } from '../../core/security/mfa-enrollment.js';
 import RecoveryCodes from './components/RecoveryCodes.jsx';

@@ -1,0 +1,9 @@
+import React from 'react';
+import styles from './Settings.module.css';
+
+export function SettingRow({title,description,action,children}){
+  return <div className={styles.row}>
+    <div className={styles.copy}><h3>{title}</h3>{description&&<p>{description}</p>}{children}</div>
+    <div className={styles.action}>{action}</div>
+  </div>;
+}

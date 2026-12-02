@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from './ui/index.jsx';
+import {Button, Input} from './components/ui/index.jsx';
 import { request as api } from './core/http/request.js';
 import { sessionService } from './services/sessionService.js';
 import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
 import { mfaService } from './services/mfaService.js';
 import { newMFABrowserToken, mfaLoginChallenge } from './core/security/mfa-login.js';
-import './style.css';
+import './styles/tokens.css';
+import './styles/global.css';
 import ActiveSessions from './views/security/ActiveSessions.jsx';
 import SignInMethods from './views/security/SignInMethods.jsx';
 import MFASettings from './views/security/MFASettings.jsx';

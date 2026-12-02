@@ -1,0 +1,18 @@
+:root{
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --text:#242424;--muted:#626262;--border:#dedbd8;--surface:#fff;--surface-subtle:#f8f7f6;
+  --accent:#ce481b;--accent-hover:#af3913;--accent-brand:#ff6c37;--accent-soft:#fff0e7;
+  --focus:var(--accent);--radius:5px;--font-body:13px;--font-small:12px;--font-title:20px;
+} 
+:root {
+  --ui-primary:var(--accent);
+  --ui-primary-hover:var(--accent-hover);
+  --ui-soft:var(--accent-soft);
+  --ui-soft-hover:#ffe2d0;
+  --ui-danger:#b42332;
+  --ui-danger-soft:#fff0f1;
+  --ui-danger-hover:#ffdee2;
+  --ui-control-border:#d8d3cf;
+  --ui-control-radius:7px;
+  --ui-control-height:34px;
+}

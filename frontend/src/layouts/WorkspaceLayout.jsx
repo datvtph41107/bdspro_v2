@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button} from '../ui/index.jsx';
+import {Button} from '../components/ui/index.jsx';
 import './workspace.css';
 
 // Layout only. Authentication, selected-session state and API operations

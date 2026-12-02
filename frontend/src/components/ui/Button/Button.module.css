@@ -1,0 +1,32 @@
+.button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:var(--ui-control-height);max-width:100%;padding:6px 14px;
+  border:1px solid transparent;border-radius:var(--ui-control-radius);
+  font:inherit;font-size:13px;font-weight:550;line-height:1.4;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;flex-shrink:0;
+  transition:background .15s,border-color .15s,box-shadow .15s;
+}
+.button svg{flex-shrink:0}
+.button[data-variant=primary]{background:var(--ui-primary);color:#fff;box-shadow:0 1px 2px #6b250c18}
+.button[data-variant=primary]:hover:not(:disabled){background:var(--ui-primary-hover)}
+.button[data-variant=secondary]{background:var(--ui-soft);color:#9e3511}
+.button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
+.button[data-variant=outline]{background:#fff;color:#34302e;border-color:var(--ui-control-border)}
+.button[data-variant=outline]:hover:not(:disabled){background:#fff8f4;border-color:#dfac91}
+.button[data-variant=danger]{background:var(--ui-danger-soft);color:var(--ui-danger)}
+.button[data-variant=danger]:hover:not(:disabled){background:var(--ui-danger-hover)}
+.button[data-variant=ghost]{background:transparent;color:var(--ui-primary)}
+.button[data-variant=ghost]:hover:not(:disabled){background:var(--ui-soft)}
+.button[data-variant=link]{display:inline-flex;background:transparent;color:var(--ui-primary);padding:0;min-height:0;line-height:inherit;font-size:inherit;white-space:normal}
+.button[data-variant=link]:hover:not(:disabled){text-decoration:underline}
+.button[data-size=sm]{min-height:28px;padding:4px 10px;font-size:12px}
+.button[data-size=icon]{min-height:30px;width:30px;padding:5px}
+.button[data-block=true]{width:100%}
+.button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
+.button:global(.google){position:relative;padding-inline:32px}
+.button:global(.google) :global(.google-icon){width:18px;height:18px;position:absolute;left:11px;top:50%;transform:translateY(-50%)}
+.button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
+.button[data-layout=multiline] small{display:block;margin-top:3px}
+.button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+@media(max-width:480px){.button{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.button{transition:none}}

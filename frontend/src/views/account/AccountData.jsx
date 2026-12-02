@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Button} from '../../ui/index.jsx';
+import {Button} from '../../components/ui/index.jsx';
 import { accountService } from '../../services/accountService.js';
 export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
   const [events,setEvents]=useState(null);

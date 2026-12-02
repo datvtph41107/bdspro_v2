@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button, SettingGroup, SettingRow} from '../../ui/index.jsx';
+import {Button, SettingGroup, SettingRow} from '../../components/ui/index.jsx';
 
 export default function SignInMethods({ methods, busy, refresh, link, unlink, password, back }) {
   return <div className="stack">

@@ -1,5 +1,5 @@
 import React, {useEffect,useRef,useState} from 'react';
-import {Button, Input, Select} from '../../ui/index.jsx';
+import {Button, Input, Select} from '../../components/ui/index.jsx';
 import { workspaceService } from '../../services/workspaceService.js';
 import { mfaService } from '../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
