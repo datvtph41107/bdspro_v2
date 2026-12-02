@@ -131,9 +131,14 @@ type UserOauthAccount struct {
 }
 
 type UserProfile struct {
-	UserID      int64
-	Occupation  string
+	UserID int64
+	Occupation string
 	CompletedAt pgtype.Timestamptz
+	IsPublic bool
+	Bio string
+	Website string
+	TwitterUsername string
+	GithubUsername string
 }
 
 type UserTotpCredential struct {
@@ -142,4 +147,11 @@ type UserTotpCredential struct {
 	SecretEnvelope []byte
 	LastUsedStep   int64
 	EnabledAt      pgtype.Timestamptz
+}
+
+type NotificationPreference struct {
+	UserID int64
+	Topic string
+	Channel string
+	Enabled bool
 }

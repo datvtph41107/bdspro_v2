@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -20,6 +22,91 @@ func validOccupation(value string) bool {
 	return false
 }
 
+type profileDetails struct {
+	IsPublic bool `json:"isPublic"`
+	Bio string `json:"bio"`
+	Website string `json:"website"`
+	TwitterUsername string `json:"twitterUsername"`
+	GithubUsername string `json:"githubUsername"`
+}
+
+var twitterProfilePattern=regexp.MustCompile(`^[A-Za-z0-9_]{1,15}package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
+)
+
+// Occupation is self-reported onboarding information, never an authorization role.
+func validOccupation(value string) bool {
+	switch value {
+	case "broker","investor","property_owner","buyer_renter","business","student","other":
+		return true
+	}
+	return false
+}
+
+)
+var githubProfilePattern=regexp.MustCompile(`^[A-Za-z0-9-]{1,39}package main
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+
+	db "github.com/bdspro/db/sqlc"
+	"github.com/jackc/pgx/v5"
+)
+
+// Occupation is self-reported onboarding information, never an authorization role.
+func validOccupation(value string) bool {
+	switch value {
+	case "broker","investor","property_owner","buyer_renter","business","student","other":
+		return true
+	}
+	return false
+}
+
+)
+
+func validProfileDetails(p *profileDetails) bool {
+	p.Bio=strings.TrimSpace(p.Bio)
+	p.Website=strings.TrimSpace(p.Website)
+	p.TwitterUsername=strings.TrimSpace(p.TwitterUsername)
+	p.GithubUsername=strings.TrimSpace(p.GithubUsername)
+	if utf8.RuneCountInString(p.Bio)>140||strings.ContainsRune(p.Bio,0)||len(p.Website)>2048{return false}
+	if p.Website!="" {
+		u,err:=url.Parse(p.Website)
+		if err!=nil||u.Hostname()==""||u.User!=nil||(u.Scheme!="http"&&u.Scheme!="https"){return false}
+	}
+	return (p.TwitterUsername==""||twitterProfilePattern.MatchString(p.TwitterUsername))&&(p.GithubUsername==""||githubProfilePattern.MatchString(p.GithubUsername))
+}
+func detailsFromProfile(p db.UserProfile)profileDetails{
+	return profileDetails{IsPublic:p.IsPublic,Bio:p.Bio,Website:p.Website,TwitterUsername:p.TwitterUsername,GithubUsername:p.GithubUsername}
+}
+
+func (a *authService) publicProfile(w http.ResponseWriter,r *http.Request) {
+	username:=normalizeUsername(r.PathValue("username"))
+	if !validUsername(username){writeStatus(w,404,"profile_not_found");return}
+	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout);defer cancel()
+	p,err:=db.New(a.pool).GetPublicProfile(ctx,username)
+	if errors.Is(err,pgx.ErrNoRows){writeStatus(w,404,"profile_not_found");return}
+	if err!=nil{authFailure(w,"read public profile",err);return}
+	authJSON(w,200,map[string]string{"username":p.Username,"displayName":p.DisplayName,"bio":p.Bio,"website":p.Website,"twitterUsername":p.TwitterUsername,"githubUsername":p.GithubUsername})
+}
+
 func (a *authService) getProfile(w http.ResponseWriter,r *http.Request) {
 	hash,ok := bearerHash(r)
 	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
@@ -31,7 +118,7 @@ func (a *authService) getProfile(w http.ResponseWriter,r *http.Request) {
 	if err != nil { authFailure(w,"profile session",err); return }
 	p,err := q.GetUserProfile(ctx,user.ID)
 	if err != nil && !errors.Is(err,pgx.ErrNoRows) { authFailure(w,"get profile",err); return }
-	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"occupation":p.Occupation,"onboardingCompleted":err==nil})
+	authJSON(w,http.StatusOK,map[string]any{"user":toUserResponse(user),"occupation":p.Occupation,"onboardingCompleted":err==nil,"details":detailsFromProfile(p)})
 }
 
 func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
@@ -41,8 +128,10 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		DisplayName string `json:"displayName"`
 		Username string `json:"username"`
 		Occupation string `json:"occupation"`
+		Details *profileDetails `json:"details"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
+	if req.Details!=nil&&!validProfileDetails(req.Details){writeStatus(w,400,"invalid_profile_details");return}
 	req.DisplayName=strings.TrimSpace(req.DisplayName)
 	req.Username=normalizeUsername(req.Username)
 	if req.Username!="" && !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
@@ -74,6 +163,9 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		}
 		if err:=q.UpdateUserDisplayName(ctx,db.UpdateUserDisplayNameParams{ID:current.ID,DisplayName:req.DisplayName}); err!=nil { return err }
 		if err:=q.UpsertUserProfile(ctx,db.UpsertUserProfileParams{UserID:current.ID,Occupation:req.Occupation}); err!=nil { return err }
+		if p:=req.Details;p!=nil{
+			if err:=q.UpdateProfileDetails(ctx,db.UpdateProfileDetailsParams{UserID:current.ID,IsPublic:p.IsPublic,Bio:p.Bio,Website:p.Website,TwitterUsername:p.TwitterUsername,GithubUsername:p.GithubUsername});err!=nil{return err}
+		}
 		updated=true
 		return nil
 	})
