@@ -78,7 +78,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }
 
   async function verifyCandidates() {
-    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: forgetInvalid });
+    await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget });
     refreshRegistry();
   }
 
