@@ -86,3 +86,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: build report --from=ROUTE compares static artifact closure sets and reports new JS/CSS/gzip estimate, not browser latency. Vietnamese overlay included in all reported startup closures.
 - [ ] Registry access is unavailable in editing environment; generate a real frontend/package-lock.json locally before claiming reproducible installs. No invented dependency resolution.
 - [ ] Full CSS/static graph comparison, React execution measurements, build and runtime acceptance remain pending.
+
+## Recovery state ownership
+- [x] Source: usePasswordRecovery owns reset proof, validation/retry, recovery mail requests and reset mutation. App owns only route transitions, notices and reconciliation of revoked sessions after the committed mutation. AuthRuntime consumes the recovery contract instead of individual setters.
+- [x] Source: validation checks revision, route and AbortSignal both before dispatch and before applying a result; retry enters loading synchronously. Reset submission uses the email and token from the same proof, not the mutable sign-in field.
+- [ ] Runtime review: recovery mail, valid/invalid link, retry and session revocation after reset. No build or test run.

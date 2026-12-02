@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { routeComponents, prepareRoute } from './routes/components.js';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { useRegistration } from './hooks/useRegistration.js';
+import { usePasswordRecovery } from './hooks/usePasswordRecovery.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
@@ -38,9 +39,6 @@ export default function App({ runtime }) {
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
-  const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
-  const [resetValidation, setResetValidation] = useState(initialResetLink ? 'loading' : 'invalid');
-  const [resetValidationAttempt, setResetValidationAttempt] = useState(0);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
@@ -116,21 +114,28 @@ export default function App({ runtime }) {
     onNotice: setNotice,
   });
 
-  useEffect(() => {
-    if (page !== 'reset-link' || !initialResetLink || !resetToken) return;
-    setResetValidation('loading');
-    const controller=new AbortController();
-    import('./services/authService.js').then(({authService}) => {
-      if (controller.signal.aborted || pageRef.current !== 'reset-link') return;
-      return authService.validateResetLink({email:initialResetLink.email,resetToken:initialResetLink.token},{signal:controller.signal});
-    })
-      .then(()=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setResetValidation('valid')})
-      .catch(error=>{if(!controller.signal.aborted&&pageRef.current==='reset-link'){
-        setResetValidation(error.status===400?'invalid':'unavailable');
-        setFailure(errorMessage(error.code||error.message,error.status));
-      }});
-    return()=>controller.abort();
-  }, [page,resetToken,resetValidationAttempt]);
+  const recovery = usePasswordRecovery({
+    initialLink: initialResetLink, page, pageRef, email, perform, cooldown,
+    onSent: address => { setEmail(address); setPage('email-sent'); },
+    onNotice: setNotice,
+    onFailure: setFailure,
+    onReset: async (address, current) => {
+      // A completed server mutation must reconcile revoked sessions even if
+      // the user no longer owns the recovery screen.
+      const record = selectedRef.current;
+      if (record?.user.email === address) await checkSelected(record, false, true);
+      await verifyCandidates();
+      const saved = rememberedAccounts().find(account => account.email === address);
+      if (saved && !records().some(item => item.user.email === address)) rememberAccount(saved, 'expired');
+      refreshRegistry();
+      publishSessionChange();
+      if (current()) {
+        choose(null, 'reset-success');
+        setEmail(address);
+        navigate('reset-success');
+      }
+    },
+  });
 
   useEffect(() => {
     if (initialRegistrationLink) void registration.verifyLink(email);
@@ -297,7 +302,7 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null);
-    registration.clear(); setResetToken(''); setResetValidation('invalid'); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); recovery.clear(); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     if(next==='continue'&&!records().length)next='login';
@@ -485,47 +490,6 @@ export default function App({ runtime }) {
     });
   }
 
-  function requestReset(event) {
-    event.preventDefault();
-    return perform(async()=>{
-      const address=email.trim().toLowerCase();
-      const { authService } = await import('./services/authService.js');
-      if (pageRef.current !== 'forgot') return;
-      const result=await authService.forgotLink({email:address});
-      if(pageRef.current==='forgot'){setEmail(address);cooldown(result.retryAfter);setPage('email-sent')}
-    });
-  }
-
-  function resendResetEmail() {
-    return perform(async () => {
-      const address = email;
-      const { authService } = await import('./services/authService.js');
-      if (pageRef.current !== 'email-sent') return;
-      const result = await authService.forgotLink({ email: address });
-      if (pageRef.current !== 'email-sent') return;
-      cooldown(result.retryAfter);
-      setNotice(message('app.App.if_the_account_exists_a'));
-    });
-  }
-
-  function resetPassword(password) {
-    return perform(async()=>{
-      const resetEmail=email;
-      const {submitPasswordReset}=await import('./app/actions/auth-actions.js');
-      if(pageRef.current!=='reset-link')return;
-      await submitPasswordReset({email:resetEmail,resetToken,password});
-      const record=selectedRef.current;
-      if(record?.user.email===resetEmail)await checkSelected(record,false,true);
-      await verifyCandidates();
-      const saved=rememberedAccounts().find(account=>account.email===resetEmail);
-      if(saved&&!records().some(item=>item.user.email===resetEmail))rememberAccount(saved,'expired');
-      refreshRegistry();publishSessionChange();
-      if(pageRef.current==='reset-link'){
-        choose(null,'reset-success');setEmail(resetEmail);navigate('reset-success');
-      }
-    });
-  }
-
   function saveProfile(input) {
     return perform(async()=>{
       const record=selectedRef.current;
@@ -599,7 +563,7 @@ export default function App({ runtime }) {
         {signedInWorkspace
           ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
           : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
-              displayPage, emailChangeAuthorization, emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail, requestReset, resetPassword, resetValidation, setResetValidationAttempt }}/>}
+              displayPage, emailChangeAuthorization, emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery }}/>}
       </RuntimeBoundary>
       {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>

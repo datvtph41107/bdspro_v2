@@ -18,8 +18,7 @@ function AuthPage({ scope, copy }) {
     saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail,
     email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register,
     retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates,
-    continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail,
-    requestReset, resetPassword, resetValidation, setResetValidationAttempt,
+    continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery,
   } = scope;
   if (page === 'login') return (
     <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
@@ -50,7 +49,7 @@ function AuthPage({ scope, copy }) {
     <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
   );
   if (page === 'email-sent') return (
-    <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={resendResetEmail}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+    <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={recovery.resend}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
   );
   if (page === 'change-email-sent-mailbox') return (
     <div className="stack">
@@ -66,10 +65,10 @@ function AuthPage({ scope, copy }) {
     <Profile key={page+':'+selectionKey} page={page} profile={profile} busy={busy} saveProfile={saveProfile}/>
   );
   if (page === 'forgot') return (
-    <ForgotPassword email={email} setEmail={setEmail} busy={busy} submit={requestReset} back={backToAccount}/>
+    <ForgotPassword email={email} setEmail={setEmail} busy={busy} submit={recovery.request} back={backToAccount}/>
   );
   if (page === 'reset-link') return (
-    <ResetPassword validation={resetValidation} retry={()=>{setFailure('');setResetValidationAttempt(value=>value+1)}} busy={busy} resetPassword={resetPassword} back={backToAccount} forgot={()=>navigate('forgot')}/>
+    <ResetPassword validation={recovery.validation} retry={recovery.retry} busy={busy} resetPassword={recovery.reset} back={backToAccount} forgot={()=>navigate('forgot')}/>
   );
   if (page === 'register-code') return (
     <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>

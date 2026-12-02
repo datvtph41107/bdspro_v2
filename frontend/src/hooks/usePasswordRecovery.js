@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { errorMessage, message } from '../core/i18n/index.js';
+
+// Own the transient password recovery proof and its read/mutation lifecycle.
+// The caller owns navigation, session reconciliation and the exclusive action.
+export function usePasswordRecovery({
+  initialLink, page, pageRef, email, perform, cooldown,
+  onSent, onNotice, onFailure, onReset,
+}) {
+  const [proof, setProof] = useState(initialLink || null);
+  const [validation, setValidation] = useState(initialLink ? 'loading' : 'invalid');
+  const [attempt, setAttempt] = useState(0);
+  const revision = useRef(0);
+
+  function clear() {
+    revision.current++;
+    setProof(null);
+    setValidation('invalid');
+  }
+
+  function retry() {
+    if (!proof || pageRef.current !== 'reset-link') return;
+    revision.current++;
+    onFailure('');
+    setValidation('loading');
+    setAttempt(value => value + 1);
+  }
+
+  useEffect(() => {
+    if (page !== 'reset-link' || !proof?.token) return;
+    const controller = new AbortController();
+    const version = revision.current;
+    const current = () => !controller.signal.aborted &&
+      revision.current === version && pageRef.current === 'reset-link';
+    setValidation('loading');
+    async function validate() {
+      try {
+        const { authService } = await import('../services/authService.js');
+        if (!current()) return;
+        await authService.validateResetLink(
+          { email: proof.email, resetToken: proof.token },
+          { signal: controller.signal },
+        );
+        if (current()) setValidation('valid');
+      } catch (error) {
+        if (!current()) return;
+        setValidation(error.status === 400 ? 'invalid' : 'unavailable');
+        onFailure(errorMessage(error.code || error.message, error.status));
+      }
+    }
+    void validate();
+    return () => controller.abort();
+  }, [page, proof, attempt]);
+
+  function send(origin, address) {
+    return perform(async () => {
+      const version = revision.current;
+      const current = () => revision.current === version && pageRef.current === origin;
+      const { authService } = await import('../services/authService.js');
+      if (!current()) return;
+      const result = await authService.forgotLink({ email: address });
+      if (!current()) return;
+      cooldown(result.retryAfter);
+      if (origin === 'forgot') onSent(address);
+      else onNotice(message('app.App.if_the_account_exists_a'));
+    });
+  }
+
+  function request(event) {
+    event.preventDefault();
+    return send('forgot', email.trim().toLowerCase());
+  }
+
+  function resend() {
+    return send('email-sent', email);
+  }
+
+  function reset(password) {
+    return perform(async () => {
+      if (!proof?.token || validation !== 'valid') return;
+      const version = revision.current;
+      const current = () => revision.current === version && pageRef.current === 'reset-link';
+      const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
+      if (!current()) return;
+      await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
+      await onReset(proof.email, current);
+    });
+  }
+
+  return { validation, retry, clear, request, resend, reset };
+}
