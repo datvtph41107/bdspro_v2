@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { pages } from './pages.js';
+import { routeFeatureNames } from './pages.js';
 
 // One loader per feature. Preloading and rendering share the exact promise.
 // A rejection remains visible to the error boundary; never replay an API operation.
@@ -44,11 +44,7 @@ export const routeComponents=Object.freeze(Object.fromEntries(Object.entries(fea
 // Called only for a committed navigation, not hover, guessed routes or all links.
 // Start layout, route and its known auxiliary UI concurrently. No data is prefetched.
 export function prepareRoute(page) {
-  const meta=pages[page];
-  if(!meta)return;
-  const keys=[meta.view,meta.layout==='workspace'?'WorkspaceLayout':null,
-    meta.feature==='teams'?'TeamRoutes':null,meta.stepUp?'StepUpFields':null];
-  for(const key of new Set(keys.filter(Boolean))) {
+  for(const key of routeFeatureNames(page)) {
     void features[key].load().catch(()=>{});
   }
 }

@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "node --test src/*.test.js",
     "check": "npm test && npm run build",
-    "build:report": "vite build --manifest && node scripts/report-build.mjs"
+    "build:report": "node scripts/report-build.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

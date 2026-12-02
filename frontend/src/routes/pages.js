@@ -53,3 +53,11 @@ export function canRenderWorkspace(page, selection, user) {
   return Boolean(selection && user && pages[page]?.layout==='workspace');
 }
 export function isActivityPage(page) { return pages[page]?.activity === true; }
+
+// Shared by the runtime loader and local artifact inventory.
+export function routeFeatureNames(page) {
+  const meta=pages[page];
+  if(!meta)return [];
+  return [...new Set([meta.view,meta.layout==='workspace'?'WorkspaceLayout':null,
+    meta.feature==='teams'?'TeamRoutes':null,meta.stepUp?'StepUpFields':null].filter(Boolean))];
+}

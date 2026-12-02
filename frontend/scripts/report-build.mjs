@@ -1,11 +1,19 @@
-// Local production artifact inventory, not a browser benchmark or a test gate.
-import { readFileSync, rmSync } from 'node:fs';
+// Local artifact inventory. Build into an isolated directory, never live dist.
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { build } from 'vite';
+import { pages, routeFeatureNames } from '../src/routes/pages.js';
 
-const dist=fileURLToPath(new URL('../dist/',import.meta.url));
-const manifestPath=join(dist,'.vite','manifest.json');
+const root=fileURLToPath(new URL('../',import.meta.url));
+const selected=process.argv.slice(2);
+if(selected.some(page=>!Object.hasOwn(pages,page)&&!['bootstrap','public-profile'].includes(page))){
+  throw new Error('Unknown route; choose '+['bootstrap','public-profile',...Object.keys(pages)].join(', '));
+}
+const dist=mkdtempSync(join(tmpdir(),'bdspro-build-report-'));
+const sizes=new Map();
 
 function collect(manifest, roots) {
   const visited=new Set(),files=new Set(['index.html']);
@@ -15,37 +23,49 @@ function collect(manifest, roots) {
     if(!chunk)throw new Error('Missing build manifest entry: '+key);
     visited.add(key);
     for(const file of [chunk.file,...(chunk.css??[]),...(chunk.assets??[])])files.add(file);
-    // Deliberately exclude dynamicImports: only the requested route roots
-    // and their static imports belong to this initial-load estimate.
     for(const dependency of chunk.imports??[])visit(dependency);
   }
   roots.forEach(visit);
   return [...files].sort();
 }
-function summarize(files) {
-  const rows=files.map(file=>{
+function featureEntry(manifest,name){
+  const matches=Object.keys(manifest).filter(key=>key.endsWith('/'+name+'/index.js'));
+  if(matches.length!==1)throw new Error('Cannot resolve feature manifest entry: '+name);
+  return matches[0];
+}
+function size(file){
+  if(!sizes.has(file)){
     const data=readFileSync(join(dist,file));
-    const compressible=/\.(?:html|js|css|svg|json)$/i.test(file);
-    return {file,rawBytes:data.length,gzipEstimate:compressible?gzipSync(data).length:data.length};
-  });
-  console.table(rows);
-  console.log({files:rows.length,rawBytes:rows.reduce((n,row)=>n+row.rawBytes,0),
-    gzipEstimateBytes:rows.reduce((n,row)=>n+row.gzipEstimate,0)});
+    sizes.set(file,{file,rawBytes:data.length,gzipEstimate:/\.(html|js|css|svg|json)$/i.test(file)?gzipSync(data).length:data.length});
+  }
+  return sizes.get(file);
+}
+function summarize(files){
+  const rows=files.map(size);
+  return {files:rows.length,jsBytes:rows.filter(row=>row.file.endsWith('.js')).reduce((n,row)=>n+row.rawBytes,0),
+    cssBytes:rows.filter(row=>row.file.endsWith('.css')).reduce((n,row)=>n+row.rawBytes,0),
+    rawBytes:rows.reduce((n,row)=>n+row.rawBytes,0),gzipEstimateBytes:rows.reduce((n,row)=>n+row.gzipEstimate,0)};
 }
 
 try {
-  const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+  await build({root,build:{outDir:dist,manifest:true,emptyOutDir:true}});
+  const manifest=JSON.parse(readFileSync(join(dist,'.vite','manifest.json'),'utf8'));
   const groups=[
-    ['Bootstrap',['index.html']],
-    ['Sign-in / account chooser',['index.html','src/App.jsx']],
-    ['Public profile',['index.html','src/views/account/PublicProfile/index.js']],
+    ['bootstrap',['index.html']],
+    ['public-profile',['index.html',featureEntry(manifest,'PublicProfile')]],
+    ...Object.keys(pages).map(page=>[page,['index.html','src/App.jsx',
+      ...routeFeatureNames(page).map(name=>featureEntry(manifest,name))]]),
   ];
-  for(const [label,roots] of groups){
-    console.log('\n'+label+' — static artifact closure');
-    summarize(collect(manifest,roots));
+  const summary=[];
+  for(const [route,roots] of groups){
+    if(selected.length&&!selected.includes(route))continue;
+    const files=collect(manifest,roots);
+    summary.push({route,...summarize(files)});
+    if(selected.length){console.log('\n'+route);console.table(files.map(size));}
   }
-  console.log('\nEstimates only: excludes HTTP headers, request timing, runtime data and later dynamic imports.');
+  console.log('\nRoute static artifact closures (bytes, gzip estimates)');
+  console.table(summary);
+  console.log('Excludes HTTP headers, runtime data, deferred interactions, actual browser request timing. Shared files counted once per route.');
 } finally {
-  // Do not leave source-to-artifact mapping in deployable output.
-  rmSync(manifestPath,{force:true});
+  rmSync(dist,{recursive:true,force:true});
 }
