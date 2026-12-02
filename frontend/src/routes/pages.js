@@ -1,4 +1,4 @@
-import { routeCopy } from '../content/routes.js';
+import { routeHeadings as routeCopy } from '../core/i18n/store.js';
 // Canonical route registry: display metadata, layout, path and activity policy.
 export const pages = Object.freeze({
   'login': { heading: routeCopy['login'], layout: 'auth', compact: true, path: '/sign-in', },

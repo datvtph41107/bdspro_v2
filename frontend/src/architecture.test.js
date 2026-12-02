@@ -23,7 +23,7 @@ test('native controls, fetch and browser storage have explicit owners',()=>{
   for(const {path,source} of entries){
     if(!path.startsWith('components/ui/')) assert.doesNotMatch(source,/<(?:button|input|select|textarea)\b/,path);
     if(path!=='core/http/request.js') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
-    if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')) assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
+    if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')&&path!=='core/i18n/locale.js') assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
     assert.doesNotMatch(source,/document\s*\.\s*cookie\b/,path);
   }
 });
@@ -31,8 +31,8 @@ test('shared UI, core and API service dependencies point inward',()=>{
   for(const {file,path,source} of entries){
     for(const spec of imports(source)){
       const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
-      if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/')||target.startsWith('content/'),path+' -> '+target);
-      if(path.startsWith('core/')) assert.ok(target.startsWith('core/')||target.startsWith('config/'),path+' -> '+target);
+      if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/')||target.startsWith('core/i18n/'),path+' -> '+target);
+      if(path.startsWith('core/')) assert.ok(target.startsWith('core/')||target.startsWith('config/')||(path==='core/i18n/store.js'&&target.startsWith('../resources/lang/')),path+' -> '+target);
       if(path.startsWith('services/')) assert.ok(target.startsWith('core/')||target.startsWith('services/contracts/'),path+' -> '+target);
     }
   }
@@ -51,5 +51,12 @@ test('external React feature imports use the module public entry',()=>{
     const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
     if(/^(views|layouts|components\/team)\//.test(target)&&target.endsWith('.jsx'))
       assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+target);
+  }
+});
+
+test('language resources have a single loading owner',()=>{
+  for(const {path,source} of entries){
+    if(path!=='core/i18n/store.js')assert.doesNotMatch(source,/resources\/lang\//,path);
+    assert.doesNotMatch(source,/from ['"][^'"]*\/content\//,path);
   }
 });

@@ -1,2 +1,4 @@
-// Compatibility entry point for existing consumers. Presentation ownership is content/messages.js.
-export { errors, sessionReasons } from '../content/messages.js';
+// Deprecated compatibility export: new renderers use useCopy or message descriptors.
+import { namespace } from '../core/i18n/store.js';
+export const errors=namespace('errors');
+export const sessionReasons=namespace('sessionReasons');

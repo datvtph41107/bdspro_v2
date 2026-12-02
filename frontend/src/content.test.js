@@ -1,23 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatCopy } from './content/format.js';
-import { commonCopy } from './content/common.js';
-import { accountSettingsCopy } from './content/account/AccountSettings.js';
-import { routeCopy } from './content/routes.js';
+import { readFileSync } from 'node:fs';
+import { formatCopy } from './core/i18n/format.js';
+import { getCopy, getSnapshot, changeLanguage, subscribe, translate, routeHeadings, initializeLanguage } from './core/i18n/store.js';
+import { message, errorMessage, renderMessage } from './core/i18n/message.js';
+import { detectLocale } from './core/i18n/locale.js';
 import { pages } from './routes/pages.js';
 
-test('common account labels have the same canonical values',()=>{
-  assert.equal(accountSettingsCopy.emailLabel,commonCopy.email);
-  assert.equal(accountSettingsCopy.passwordTitle,commonCopy.password);
-  assert.equal(accountSettingsCopy.retryAction,commonCopy.retry);
+const read=name=>JSON.parse(readFileSync(new URL('../resources/lang/'+name+'.json',import.meta.url),'utf8'));
+const en=read('en'),vi=read('vi'),aliases=read('aliases');
+const params=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
+test('language resources have identical keys and placeholders',()=>{
+  assert.deepEqual(Object.keys(en).sort(),Object.keys(vi).sort());
+  for(const [key,value] of Object.entries(en)){
+    assert.equal(typeof value,'string',key);assert.equal(typeof vi[key],'string',key);
+    assert.deepEqual(params(value),params(vi[key]),key);
+    assert.ok(!Object.hasOwn(aliases,key),key);
+  }
+  for(const [key,ref] of Object.entries(aliases))assert.ok(Object.hasOwn(en,ref),key);
 });
-test('named interpolation preserves data as text and requires parameters',()=>{
+test('every route has a title and subtitle in the language resources',()=>{
+  for(const id of Object.keys(pages)){
+    assert.ok(Object.hasOwn(en,'routes.'+id+'.title'),id);
+    assert.ok(Object.hasOwn(en,'routes.'+id+'.subtitle'),id);
+    assert.equal(pages[id].heading,routeHeadings[id]);
+  }
+});
+test('named interpolation treats data as text and requires parameters',()=>{
   assert.equal(formatCopy('Leave {teamName}?',{teamName:'<example>'}),'Leave <example>?');
   assert.throws(()=>formatCopy('Leave {teamName}?',{}),/missing_copy_parameter/);
 });
-test('every registered route uses the canonical content heading',()=>{
-  for(const [id,page] of Object.entries(pages)){
-    assert.equal(page.heading,routeCopy[id],id);
-    assert.equal(page.heading.length,2,id);
-  }
+test('locale selection, cache, notification and last-request-wins',async()=>{
+  assert.equal(detectLocale(['fr-FR','vi-VN']),'vi');
+  assert.equal(detectLocale(['fr-FR']),'en');
+  assert.equal(initializeLanguage(),initializeLanguage());
+  await initializeLanguage();
+  await changeLanguage('en',{persist:false});
+  const english=getSnapshot();let events=0;
+  const stop=subscribe(()=>events++);
+  await changeLanguage('vi',{persist:false});
+  const vietnamese=getSnapshot();
+  assert.equal(vietnamese.locale,'vi');
+  assert.equal(getCopy('account.AccountSettings').passwordTitle,'Mật khẩu');
+  assert.equal(getCopy('common').password,'Mật khẩu');
+  assert.equal(translate('teams.LeaveTeam.deleteTitle',{teamName:'Alpha'}),'Rời và xóa nhóm Alpha?');
+  assert.equal(renderMessage(message('feedback.account-actions.profile_saved')),'Đã lưu hồ sơ.');
+  assert.equal(renderMessage(errorMessage('invalid_session')),vi['errors.invalid_session']);
+  await changeLanguage('en',{persist:false});assert.equal(getSnapshot(),english);
+  await changeLanguage('vi',{persist:false});assert.equal(getSnapshot(),vietnamese);
+  assert.equal(events,3);
+  const first=changeLanguage('en',{persist:false});const last=changeLanguage('vi',{persist:false});
+  assert.equal((await first).applied,false);assert.equal((await last).applied,true);
+  assert.equal(getSnapshot(),vietnamese);stop();
+  await assert.rejects(changeLanguage('unsupported',{persist:false}),/unsupported_locale/);
+  await changeLanguage('en',{persist:false});
 });

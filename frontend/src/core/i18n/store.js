@@ -1,5 +1,6 @@
 import english from '../../../resources/lang/en.json' with {type:'json'};
 import aliases from '../../../resources/lang/aliases.json' with {type:'json'};
+import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
 
 const loaders={vi:()=>import('../../../resources/lang/vi.json',{with:{type:'json'}}).then(module=>module.default)};
@@ -56,12 +57,9 @@ export function getCopy(ns,snapshot=current){return snapshot.groups[ns]??Object.
 export function translate(key,values,snapshot=current){
   const template=snapshot.messages[key];
   if(template===undefined)return key;
-  return values?template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(_,name)=>{
-    if(!Object.hasOwn(values,name))throw new Error('missing_copy_parameter:'+name);
-    return String(values[name]);
-  }):template;
+  return values?formatCopy(template,values):template;
 }
-// Temporary compatibility for modules not yet converted to useCopy.
+// Compatibility for the legacy config/messages entry point only.
 export function namespace(ns){
   const result={};for(const key of Object.keys(getCopy(ns)))Object.defineProperty(result,key,{enumerable:true,get:()=>getCopy(ns)[key]});
   return Object.freeze(result);

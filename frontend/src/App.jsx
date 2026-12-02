@@ -1,4 +1,4 @@
-import { formatCopy } from './content/format.js';
+import { formatCopy } from './core/i18n/format.js';
 import { useCopy } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
