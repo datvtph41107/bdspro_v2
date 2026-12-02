@@ -37,7 +37,7 @@ import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
-import { removeRememberedAccounts } from './core/session/remembered-accounts.js';
+import { rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings/index.js';
 import SignIn from './views/auth/SignIn/index.js';
 import SignUp from './views/auth/SignUp/index.js';
@@ -66,7 +66,6 @@ export default function App({ runtime }) {
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [currentPassword, setCurrentPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
@@ -304,7 +303,7 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); setResetToken(''); setPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -332,7 +331,7 @@ export default function App({ runtime }) {
       const record = selectedRef.current;
       if (!record || !user?.hasPassword) throw new Error('password_not_set');
       try {
-        if (!await submitPasswordChange(record, input, stepUpBody(), candidate => sameRecord(selectedRef.current, candidate))) return;
+        if (!await submitPasswordChange(record, input, stepUpBody(), candidate => pageRef.current === 'change-password' && sameRecord(selectedRef.current, candidate))) return;
         forgetInvalid(record, 'password_changed');
         publishSessionChange();
         await verifyCandidates();
@@ -372,6 +371,78 @@ export default function App({ runtime }) {
     });
   }
 
+  function changeEmail(input) {
+    return perform(async () => {
+      const record = selectedRef.current;
+      const origin = page;
+      const current = () => pageRef.current === origin &&
+        (record ? sameRecord(selectedRef.current, record) : !selectedRef.current);
+      try {
+        if (origin === 'change-email-mailbox') {
+          await submitMailboxProof(record);
+          if (current()) setPage('change-email-mailbox-sent');
+        } else if (origin === 'change-email-verify') {
+          const result = await submitEmailVerification(emailChangeLink, current);
+          if (!result) return;
+          forgetInvalid(result.record, 'email_changed');
+          publishSessionChange();
+          await verifyCandidates();
+          const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
+          rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
+          refreshRegistry();
+          if (sameRecord(selectedRef.current, result.record) || !selectedRef.current) {
+            setExpired(null); choose(null, 'email-changed'); setEmail(result.email); clearProof();
+          }
+        } else {
+          let result;
+          if (origin === 'change-email-authorize') {
+            result = await submitEmailAuthorization(emailChangeAuthorization, input.newEmail, current);
+          } else if (origin === 'change-email') {
+            if (!record || !user?.hasPassword) throw new Error('password_not_set');
+            result = await submitEmailChange(record, input, stepUpBody(), current);
+          }
+          if (result && current()) {
+            setNewEmail(result.newEmail);
+            cooldown(result.retryAfter || 60);
+            setPage('change-email-sent');
+            setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
+          }
+        }
+      } catch (error) {
+        if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
+        throw error;
+      } finally {
+        if (origin === 'change-email-authorize') setEmailChangeAuthorization(value => value === emailChangeAuthorization ? null : value);
+        if (origin === 'change-email-verify') setEmailChangeLink(value => value === emailChangeLink ? null : value);
+        if (current()) setStepUpCode('');
+      }
+    });
+  }
+
+  function changeGoogleConnection(currentPassword) {
+    return perform(async () => {
+      const record = selectedRef.current;
+      const origin = page;
+      const current = () => pageRef.current === origin && sameRecord(selectedRef.current, record);
+      try {
+        if (origin === 'google-link') {
+          if (!callback || !record) throw new Error('invalid_google_link_session');
+          await submitGoogleLink(record, googleBody(callback, currentPassword), stepUpBody());
+          await signInMethodChanged(record, 'google_linked');
+        } else if (origin === 'unlink-google') {
+          if (await submitGoogleUnlink(record, currentPassword, stepUpBody(), current)) {
+            await signInMethodChanged(record, 'google_unlinked');
+          }
+        }
+      } finally {
+        if (origin === 'google-link') {
+          setCallback(value => value === callback ? null : value);
+          if (current()) { setStepUpCode(''); setPage('account'); }
+        } else if (current()) setStepUpCode('');
+      }
+    });
+  }
+
   async function submit(event) {
     event.preventDefault();
     await perform(async () => {
@@ -381,16 +452,19 @@ export default function App({ runtime }) {
       case 'login': return submitLogin({ email,password,staySignedIn,acceptPrimaryLogin });
       case 'mfa-login': return submitMFA({ mfaLogin,navigate,mfaFactor,mfaCode,clearProof,acceptSession,setMFACode });
       case 'forgot': return submitForgotPassword({ address,setEmail,cooldown,setPage });
-      case 'change-email-mailbox': return submitMailboxProof({ selectedRef,setPage });
-      case 'change-email-authorize': return submitEmailAuthorization({ emailChangeAuthorization,newEmail,setNewEmail,cooldown,setPage,setNotice,setEmailChangeAuthorization });
-      case 'change-email': return submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode: setStepUpCode });
-      case 'change-email-verify': return submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink });
       case 'profile':
-      case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice });
+      case 'onboarding': {
+        const record = selectedRef.current;
+        const current = () => pageRef.current === page && sameRecord(selectedRef.current, record);
+        const data = await submitProfile(record, { displayName, occupation, username, ...(page==='profile'?{details:profileDetails}:{}) }, current);
+        if (data && current() && applyProfile(record,data)) {
+          setPage(page==='profile'?'profile':'account');
+          setNotice(message('feedback.account-actions.profile_saved'));
+        }
+        return;
+      }
       case 'register-code': return registration.submitCode();
       case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
-      case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode: setStepUpCode,setPage });
-      case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode: setStepUpCode });
       default: break;
       }
     });
@@ -526,9 +600,9 @@ export default function App({ runtime }) {
                deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
                workspaces={()=>navigate('workspaces')} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : ['change-email','change-email-mailbox','change-email-authorize','change-email-verify'].includes(page) ? (
-            <ChangeEmail page={page} user={user} newEmail={newEmail} setNewEmail={setNewEmail} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+            <ChangeEmail key={page+':'+(selection?.id||'')+':'+(selection?.createdAt||'')} page={page} user={user} initialEmail={newEmail} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : ['google-link','unlink-google'].includes(page) ? (
-            <GoogleConnection page={page} user={user} selection={selection} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} busy={busy} session={session} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+            <GoogleConnection key={page+':'+(selection?.id||'')+':'+(selection?.createdAt||'')} page={page} user={user} selection={selection} busy={busy} session={session} changeConnection={changeGoogleConnection} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : (
             <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>{copy.return_to_bdspro}</Button></div>
           )}
