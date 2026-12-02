@@ -562,7 +562,7 @@ export default function App({ runtime }) {
   return (
     <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
-        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
+        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={page} blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
       {expired && <SessionExpiredDialog expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
     </main>
   );

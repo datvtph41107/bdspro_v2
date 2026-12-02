@@ -1,2 +1,3 @@
 .resetHint{background:var(--accent-soft);padding:10px;border-radius:var(--radius);font-size:var(--font-small);line-height:1.5}
 .switch{font-size:var(--font-small);text-align:center;color:var(--muted)}
+.options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}

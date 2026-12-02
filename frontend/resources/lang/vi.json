@@ -289,6 +289,10 @@
   },
   "layout": {
     "AuthLayout": {
+      "signupTitle": "Tại sao nên đăng ký?",
+      "signupIdentity": "Quản lý tài khoản và phương thức đăng nhập.",
+      "signupWorkspace": "Tổ chức không gian làm việc cá nhân.",
+      "signupTeams": "Cộng tác cùng các nhóm của bạn.",
       "b": "B",
       "bdspro": " BDSPro",
       "local_development": "MÔI TRƯỜNG LOCAL",

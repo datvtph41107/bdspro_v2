@@ -11,11 +11,13 @@ export default function SignIn({busy, failure, fieldError, email, onEmailChange,
     {failure && <div className={styles.resetHint}>{copy.if_you_signed_up_with}<Button type="button" variant="link" onClick={forgot}>{copy.reset_your_password}</Button>{copy.first}</div>}
     <AccountEmailField label={copy.username_or_email} type="text" autoComplete="username" email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>
     <label>{common.password}<Input required type="password" maxLength={256} autoComplete="current-password" value={password} onChange={onPasswordChange}/></label>
-    <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
+    <div className={styles.options}>
+      <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
+      <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_password}</Button>
+    </div>
     <Button disabled={busy} type="submit">{busy?common.busy:copy.sign_in}</Button>
     <GoogleSignInButton busy={busy} onClick={google}>{copy.sign_in_with_google}</GoogleSignInButton>
     <Button type="button" variant="link" disabled={busy} onClick={chooseAccount}>{copy.continue_using_bdspro}</Button>
-    <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_password}</Button>
     <p className={styles.switch}>{copy.don_t_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={signUp}>{copy.create_account}</Button></p>
   </form>;
 }

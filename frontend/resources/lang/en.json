@@ -309,6 +309,10 @@
   },
   "layout": {
     "AuthLayout": {
+      "signupTitle": "Why sign up?",
+      "signupIdentity": "Manage your account and sign-in methods.",
+      "signupWorkspace": "Organize your personal workspace.",
+      "signupTeams": "Collaborate with your teams.",
       "b": "B",
       "bdspro": " BDSPro",
       "local_development": "LOCAL DEVELOPMENT",
