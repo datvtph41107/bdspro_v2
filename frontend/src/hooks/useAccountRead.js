@@ -20,7 +20,7 @@ export function useAccountRead({ page, pageRef, selection, selectedRef, enabled,
   invalid.current = onInvalidSession;
   const reader = readers[page];
   const active = Boolean(reader && selection && enabled);
-  const scope = active ? JSON.stringify([page, selection.id, selection.createdAt, selection.user.id, revision]) : null;
+  const scope = active ? JSON.stringify([page, selection.id, selection.createdAt, selection.user.id, selection.mode, revision]) : null;
 
   useEffect(() => {
     setResult(null);

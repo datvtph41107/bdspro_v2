@@ -2,7 +2,7 @@ import { formatCopy } from './core/i18n/format.js';
 import { useResources, message, errorMessage } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
-import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitPasswordReset } from './app/actions/auth-actions.js';
+import { submitRegistration, submitLogin, submitMFA, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
 import { useRegistration } from './hooks/useRegistration.js';
@@ -36,7 +36,7 @@ import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
-import { rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
+import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings/index.js';
 import SignIn from './views/auth/SignIn/index.js';
 import SignUp from './views/auth/SignUp/index.js';
@@ -136,10 +136,11 @@ export default function App({ runtime }) {
 
   useEffect(() => {
     if (!initialResetLink) return;
-    perform(async () => {
-      await authService.validateResetLink({ email: initialResetLink.email, resetToken: initialResetLink.token });
-      setLinkValid(true);
-    });
+    const controller=new AbortController();
+    authService.validateResetLink({email:initialResetLink.email,resetToken:initialResetLink.token},{signal:controller.signal})
+      .then(()=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setLinkValid(true)})
+      .catch(error=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setFailure(errorMessage(error.code||error.message,error.status))});
+    return()=>controller.abort();
   }, []);
 
   useEffect(() => {
@@ -286,7 +287,7 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null);
-    registration.clear(); setResetToken(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); setResetToken(''); setLinkValid(false); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -462,7 +463,7 @@ export default function App({ runtime }) {
     event.preventDefault();
     return perform(async()=>{
       const address=email.trim().toLowerCase();
-      await submitForgotPassword(address);
+      await authService.forgotLink({email:address});
       if(pageRef.current==='forgot'){setEmail(address);cooldown();setPage('email-sent')}
     });
   }
@@ -474,7 +475,7 @@ export default function App({ runtime }) {
       const record=selectedRef.current;
       if(record?.user.email===resetEmail)await checkSelected(record,false,true);
       await verifyCandidates();
-      const saved=remembered.find(account=>account.email===resetEmail);
+      const saved=rememberedAccounts().find(account=>account.email===resetEmail);
       if(saved&&!records().some(item=>item.user.email===resetEmail))rememberAccount(saved,'expired');
       refreshRegistry();publishSessionChange();
       if(pageRef.current==='reset-link'){
@@ -547,12 +548,12 @@ export default function App({ runtime }) {
           ) : page === 'loading' ? (
             <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
           ) : page === 'authorized-apps' ? (
-            <AuthorizedApps methods={methods} busy={busy||accountRead.loading} refresh={accountRead.refresh}
+            <AuthorizedApps methods={methods} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
               password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
               back={() => navigate('account')} />
           ) : page === 'mfa-settings' ? (
-            <MFASettings status={mfaStatus} busy={busy||accountRead.loading} refresh={accountRead.refresh}
+            <MFASettings status={mfaStatus} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               enroll={() => { if (mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled && selection) navigate('mfa-enrollment'); }}
               regenerate={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-regenerate'); }}
               disable={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-disable'); }}
@@ -581,7 +582,7 @@ export default function App({ runtime }) {
             <Workspaces key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
           ) : page === 'sessions' ? (
-            <ActiveSessions sessions={activeSessions} busy={busy||accountRead.loading} refresh={accountRead.refresh}
+            <ActiveSessions sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
               back={() => navigate('account')} />
           ) : page === 'continue' ? (

@@ -21,10 +21,6 @@ export async function submitMFA(proof,{factor,code}) {
   return mfaService.completeMFA({loginProof:proof.loginProof,browserToken:proof.browserToken,factor,code});
 }
 
-export async function submitForgotPassword(address) {
-  return authService.forgotLink({email:address});
-}
-
 export async function submitPasswordReset({ email,resetToken,password }) {
   if (newPasswordIssue(password)) throw new Error('invalid_new_password');
   return authService.reset({email,resetToken,password});

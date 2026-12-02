@@ -19,7 +19,7 @@ function metadata(record) {
       displayName: typeof record.user.displayName === 'string' ? record.user.displayName : record.user.email } };
 }
 export function sameRecord(a,b) {
-  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.user.id === b.user.id);
+  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.mode === b.mode && a.user.id === b.user.id);
 }
 export function matchesSession(record,session) {
   return Boolean(record && session && record.id === session.id &&

@@ -13,7 +13,7 @@ export const authService = {
   reset: body => api.public.post('/auth/password/reset', body),
   reauthenticate: (body, sessionId) => api.session(sessionId).post('/auth/reauth', body),
   forgotLink: body => api.public.post('/auth/password/forgot', body),
-  validateResetLink: body => api.public.post('/auth/password/reset/link/validate', body),
+  validateResetLink: (body, options) => api.public.post('/auth/password/reset/link/validate', body, options),
   googleStart: (intent, sessionId, staySignedIn = false) =>
     (intent === 'link' ? api.session(sessionId) : api.public).post('/auth/google/start', { intent, staySignedIn }),
   googleComplete: (body, sessionId) =>

@@ -19,15 +19,16 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const [securityError,setSecurityError]=useState(false);
   const [revision,setRevision]=useState(0);
   useEffect(()=>{
-    let active=true;
+    const controller=new AbortController();
+    const signal=controller.signal;
     setTeams(null);setSecurity(null);setLoadError(false);setSecurityError(false);
-    workspaceService.workspaces(sessionId).then(data=>{
-      if(active)setTeams(data.workspaces.filter(w=>w.kind==='team'));
-    }).catch(err=>{if(active){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    mfaService.mfaStatus(sessionId).then(data=>{
-      if(active)setSecurity(data);
-    }).catch(err=>{if(active){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    return()=>{active=false};
+    workspaceService.workspaces(sessionId,{signal}).then(data=>{
+      if(!signal.aborted)setTeams(data.workspaces.filter(w=>w.kind==='team'));
+    }).catch(err=>{if(!signal.aborted){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
+    mfaService.mfaStatus(sessionId,{signal}).then(data=>{
+      if(!signal.aborted)setSecurity(data);
+    }).catch(err=>{if(!signal.aborted){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
+    return()=>controller.abort();
   },[sessionId,revision]);
   const nextEmail=email.trim().toLowerCase();
   const teamCount=teams?.length;

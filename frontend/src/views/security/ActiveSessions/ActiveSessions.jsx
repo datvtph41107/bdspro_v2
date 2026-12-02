@@ -13,13 +13,13 @@ function deviceName(agent = '',copy) {
     /Chrome|CriOS/i.test(agent) ? 'Chrome' : /Safari/i.test(agent) ? 'Safari' : copy.unknown_client;
   return os ? formatCopy(copy.deviceName,{browser,os}) : browser;
 }
-export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
+export default function ActiveSessions({sessions,busy,loading,refresh,revoke,revokeOthers,revokeAll}){
   const resources=useResources(),copy=resources.security.ActiveSessions,common=resources.common;
   const formatDate=useDateFormatter();
   const date=value=>formatDate(value,'date')||common.unknown;
   const time=value=>formatDate(value)||common.unknown;
   return <div className={styles.sessions}>
-    {sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
+    {loading?<p role="status">{common.loading}</p>:sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
       <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?copy.current:formatCopy(copy.lastAccessed,{date:date(item.lastSeenAt)})}
         action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>revoke(item.id)}>{copy.revoke}</Button>}>
@@ -32,7 +32,7 @@ export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOther
     <div className={styles.actions}>
       <Button variant="secondary" disabled={busy||!sessions?.some(item=>!item.current)} onClick={revokeOthers}>{copy.revoke_all_other_sessions}</Button>
       <Button variant="secondary" disabled={busy||!sessions?.length} onClick={revokeAll}>{copy.sign_out_everywhere}</Button>
-      <Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button>
+      <Button variant="link" disabled={busy||loading} onClick={refresh}>{copy.refresh}</Button>
     </div>
     <details className={styles.help}><summary>{copy.about_active_sessions}</summary><small>{copy.device_names_are_inferred_from}</small></details>
   </div>;

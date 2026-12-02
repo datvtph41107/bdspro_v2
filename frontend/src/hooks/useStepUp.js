@@ -36,7 +36,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onFailure }) 
       if (isCurrent()) onFailure(message('feedback.stepUp.statusUnavailable'));
     });
     return () => controller.abort();
-  }, [page, selection?.id, selection?.createdAt]);
+  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode]);
 
   function stepUpBody() {
     if (!stepUpReady || pageRef.current !== page || !sameRecord(selectedRef.current, stepUp.record)) {
