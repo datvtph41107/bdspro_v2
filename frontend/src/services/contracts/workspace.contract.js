@@ -1,8 +1,7 @@
-import { decode, isObject, isID, isString } from '../../core/http/contract.js';
+import { decode, isObject, isID, isString, isDate } from '../../core/http/contract.js';
 
 const isRole = value => ['owner', 'editor', 'viewer'].includes(value);
 const isMemberRole = value => ['editor', 'viewer'].includes(value);
-const isDate = value => isString(value) && Number.isFinite(Date.parse(value));
 
 function isWorkspace(value) {
   return isObject(value) && isID(value.id) && isString(value.name) &&

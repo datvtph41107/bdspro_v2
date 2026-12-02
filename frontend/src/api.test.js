@@ -10,7 +10,7 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
   const calls=[];
   globalThis.fetch=async (path,options)=>{
     calls.push({path,...options});
-    return {ok:true,headers:new Headers(),json:async()=>path==='/api/v1/auth/session'?({status:'active',session:{id:'42',createdAt:'2026-01-01T00:00:00Z',mode:'short'}}):({status:'ok'})};
+    return {ok:true,headers:new Headers(),json:async()=>path==='/api/v1/auth/session'?({status:'active',session:{id:'42',createdAt:'2026-01-01T00:00:00Z',mode:'short',authMethod:'password',secondFactor:'',userAgent:'fixture',current:true,idleTimeoutSeconds:1800,authenticatedAt:'2026-01-01T00:00:00Z',lastSeenAt:'2026-01-01T00:00:00Z',idleExpiresAt:'2026-01-01T00:30:00Z',expiresAt:'2026-01-01T12:00:00Z'}}):({status:'ok'})};
   };
   try {
     await authService.login({email:'a@example.invalid',password:'fixture'});

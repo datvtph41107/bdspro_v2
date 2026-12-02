@@ -8,3 +8,4 @@ export const isObject = value => value !== null && typeof value === 'object' && 
 export const isID = value => typeof value === 'string' && /^[1-9][0-9]*$/.test(value);
 export const isBoolean = value => typeof value === 'boolean';
 export const isString = value => typeof value === 'string';
+export const isDate = value => isString(value) && Number.isFinite(Date.parse(value));

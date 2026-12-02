@@ -1,4 +1,4 @@
-import { decode, isID, isString, isBoolean } from '../../core/http/contract.js';
+import { decode, isID, isString, isBoolean, isObject, isDate } from '../../core/http/contract.js';
 
 /** @typedef {{id:string, email:string, displayName:string, username?:string, emailVerified:boolean, hasPassword:boolean}} User */
 /** @typedef {{user:User, occupation:string, onboardingCompleted:boolean, details:ProfileDetails}} ProfileResponse */
@@ -27,11 +27,31 @@ export function decodeSignInMethods(data) {
   return decode(data, value => isBoolean(value?.password?.configured) && isBoolean(value?.google?.connected) &&
     isBoolean(value.google.available) && isBoolean(value.canUnlinkGoogle));
 }
+function isSecurityHistory(events) {
+  return Array.isArray(events) && events.every(event=>isObject(event) &&
+    isString(event.event) && event.event.length>0 && isDate(event.occurredAt));
+}
 export function decodeSecurityHistory(data) {
-  return decode(data, value => Array.isArray(value?.events));
+  return decode(data, value => isSecurityHistory(value?.events));
 }
 export function decodeAccountExport(data) {
-  return decode(data, value => Boolean(value?.data?.account) && Array.isArray(value.recentSecurityEvents));
+  return decode(data, value => isObject(value?.data?.account) && isID(value.data.account.id) &&
+    isString(value.data.account.email) && isDate(value.data.exportedAt) &&
+    isSecurityHistory(value.recentSecurityEvents));
+}
+
+export function decodeEmailChangeRequest(data) {
+  return decode(data, value => value?.status==='email_change_verification_required' &&
+    isString(value.newEmail) && value.newEmail.length>0 &&
+    Number.isInteger(value.expiresIn) && value.expiresIn>=0 &&
+    Number.isInteger(value.retryAfter) && value.retryAfter>=0);
+}
+export function decodeEmailChangeVerification(data) {
+  return decode(data, value => value?.status==='email_changed' && value.signInRequired===true &&
+    isString(value.email) && value.email.length>0);
+}
+export function decodeSignInRequired(data,status) {
+  return decode(data, value => value?.status===status && value.signInRequired===true);
 }
 export function decodeDeletion(data) {
   return decode(data, value => value?.status === 'account_deleted' && value.signInRequired === true);
