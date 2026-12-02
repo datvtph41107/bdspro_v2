@@ -10,7 +10,6 @@ export async function submitMailboxProof({ selectedRef,setPage }) {
   if (!record) throw new Error('invalid_session');
   await accountService.requestEmailChangeReauth(record.id);
   if (sameRecord(selectedRef.current, record)) setPage('change-email-mailbox-sent');
-  return;
 }
 
 export async function submitEmailAuthorization({ emailChangeAuthorization,newEmail,setNewEmail,cooldown,setPage,setNotice,setEmailChangeAuthorization }) {
@@ -28,7 +27,6 @@ export async function submitEmailAuthorization({ emailChangeAuthorization,newEma
     setPage('change-email-sent');
     setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
   } finally { setEmailChangeAuthorization(null); }
-  return;
 }
 
 export async function submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode }) {
@@ -47,7 +45,6 @@ export async function submitEmailChange({ selectedRef,user,currentPassword,stepU
     if (err.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
     throw err;
   } finally { setCurrentPassword(''); setMFACode(''); }
-  return;
 }
 
 export async function submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink }) {
@@ -77,7 +74,6 @@ export async function submitEmailVerification({ emailChangeLink,forgetInvalid,ve
     if (err.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
     throw err;
   } finally { setEmailChangeLink(null); }
-  return;
 }
 
 export async function submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode }) {
@@ -101,7 +97,6 @@ export async function submitPasswordChange({ selectedRef,user,password,confirmPa
   } finally {
     setCurrentPassword(''); setPassword(''); setConfirmPassword(''); setMFACode('');
   }
-  return;
 }
 
 export async function submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice }) {
@@ -115,14 +110,13 @@ export async function submitProfile({ selectedRef,displayName,occupation,usernam
   if (!applyProfile(record, data)) return;
   setPage(page==='profile'?'profile':'account');
   setNotice(message('feedback.account-actions.profile_saved'));
-  return;
 }
 
 export async function submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode }) {
   const record=selectedRef.current;
   if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
   try {
-    const result=await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
+    await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
     for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
     removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
     publishSessionChange();
@@ -130,5 +124,4 @@ export async function submitAccountDeletion({ selectedRef,user,deleteConfirmed,d
       choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
     }else refreshRegistry();
   } finally {setCurrentPassword('');setMFACode('')}
-  return;
 }
