@@ -1,0 +1,9 @@
+# Teams settings
+
+Team remains the existing kind=team workspace, not a parent organization with child workspaces. Migration 32 stores tagline and logo palette; no custom domains, image uploads, public publisher profiles or additional permission groups are implemented.
+
+Routes: /workspaces (list), /workspaces/create, /workspaces/:teamId/settings/profile, /settings/members and /settings/access under that team ID, /workspaces/:teamId/leave, /workspaces/personal. Route IDs are public identifiers, never credentials. Browser back/forward and direct reload use the canonical route registry and selected-session verification. Create and leave use full-width shell; settings uses dedicated team sidebar. Current team is a tab/session-local preference after a server-confirmed grant. A saved preference never grants access.
+
+Team creation uses existing POST /me/workspaces with optional logoColor. Profile update uses existing POST /me/workspaces/{id} action update_team_profile, owner-only. Leave by members uses action leave; sole-owner deletion uses leave_and_delete with exact current team name, password and MFA as applicable, existing transaction/lock and a conditional delete checking no other members. A team owner with members must transfer first. Personal workspaces are never deleted by team leave. Team grants retain original 12-hour policy. Team settings preserve invitation, role, transfer and self-grant revocation features.
+
+Reference dimensions: two-column team cards 102px high, 16px radius, 50px avatar, 154px profile cover, 82px large avatar, 640px leave form, shared workspace tokens. Narrow screens collapse columns. Unimplemented features in Postman are not presented as working. SQLC provisional bindings mirror query source; regenerate before validation. No build, browser verification, migrations or pixel comparison executed.

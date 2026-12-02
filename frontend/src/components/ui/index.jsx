@@ -6,3 +6,5 @@ export { SettingRow } from './Settings/SettingRow.jsx';
 export { Form } from './Form/Form.jsx';
 
 export { Textarea } from './Input/Textarea.jsx';
+
+export { Breadcrumb } from './Breadcrumb/Breadcrumb.jsx';

@@ -7,7 +7,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const [list,setList]=useState(null);
   const [detail,setDetail]=useState(null);
   const [name,setName]=useState('');
-  const [kind,setKind]=useState('personal');
+  const kind='personal';
   const [identifier,setIdentifier]=useState('');
   const [role,setRole]=useState('viewer');
   const [rename,setRename]=useState('');
@@ -20,7 +20,7 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
   const mounted=useRef(false);
   async function load() {
     const result=await workspaceService.workspaces(sessionId);
-    if(mounted.current)setList(result);
+    if(mounted.current)setList({workspaces:result.workspaces.filter(item=>item.kind==='personal'),invitations:[]});
   }
   useEffect(()=>{mounted.current=true;void perform(load);return()=>{mounted.current=false}},[sessionId]);
   async function open(id) {
@@ -129,11 +129,6 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       {w.kind==='team'&&w.role!=='owner'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('Leave this team?'))void perform(async()=>{await workspaceService.changeWorkspace(w.id,{action:'leave'},sessionId);await load()})}}>Leave team</Button>}
       {w.kind==='team'&&<Button variant="secondary" disabled={busy} onClick={()=>{if(window.confirm('Revoke your access to this team on all eligible sessions?'))revokeTeam(w)}}>Revoke my team sessions</Button>}
     </div>)}
-    <small>Team access is limited to 12 hours from sign-in. If expired or revoked, authenticate again.</small>
-    <Button variant="secondary" disabled={busy} onClick={signInAgain}>Sign in again for team access</Button>
-    <h3>Invitations</h3>
-    {list?.invitations.length===0&&<p>No pending invitations.</p>}
-    {list?.invitations.map(i=><div className="workspace-row" key={i.id}><strong>{i.name}</strong><small>{i.role} · expires {new Date(i.expiresAt).toLocaleString()}</small><Button disabled={busy} onClick={()=>respond(i.id,'accept')}>Accept invitation</Button><Button variant="secondary" disabled={busy} onClick={()=>respond(i.id,'decline')}>Decline</Button></div>)}
     <h3>Create workspace</h3>
     <form className="stack" onSubmit={e=>{e.preventDefault();void perform(async()=>{await workspaceService.createWorkspace({name,kind},sessionId);if(mounted.current)setName('');await load()})}}>
       <label>Workspace type<Select value={kind} onChange={e=>setKind(e.target.value)}><option value="personal">Personal</option><option value="team">Team</option></Select></label>
@@ -141,6 +136,6 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
       <Button type="submit" disabled={busy}>Create workspace</Button>
     </form>
     <Button variant="secondary" disabled={busy} onClick={()=>perform(load)}>Refresh</Button>
-    <Button variant="link" disabled={busy} onClick={back}>Back to account</Button>
+    <Button variant="link" disabled={busy} onClick={back}>Back to teams</Button>
   </div>;
 }

@@ -542,7 +542,7 @@ export default function App({ runtime }) {
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}}
               signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
           ) : page === 'personal-workspace' && selection ? (
-            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
+            <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}

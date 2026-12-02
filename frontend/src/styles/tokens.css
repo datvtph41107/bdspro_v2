@@ -45,3 +45,5 @@
   --workspace-checkbox: #3269c8;
   --workspace-cover: #d1f9fe;
 }
+
+:root{--ui-destructive:#db4437;--ui-destructive-hover:#c4362a}

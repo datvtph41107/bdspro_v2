@@ -1,0 +1,86 @@
+import React,{useEffect,useState,useRef} from 'react';
+import { Button,Breadcrumb } from '../../components/ui/index.jsx';
+import { workspaceService } from '../../services/workspaceService.js';
+import { readTeamSelection } from '../../core/session/team-selection.js';
+import { isSessionInvalid } from '../../core/http/error.js';
+import { errors } from '../../config/messages.js';
+import TeamList from './TeamList.jsx';
+import CreateTeam from './CreateTeam.jsx';
+import TeamProfile from './TeamProfile.jsx';
+import TeamMembers from './TeamMembers.jsx';
+import TeamAccess from './TeamAccess.jsx';
+import LeaveTeam from './LeaveTeam.jsx';
+
+async function openTeam(id,sessionId,signal){
+  try{return await workspaceService.workspace(id,sessionId,{signal})}
+  catch(error){
+    if(error.message!=='team_access_required'||signal?.aborted)throw error;
+    await workspaceService.enterWorkspace(id,sessionId);
+    if(signal?.aborted)throw new Error('aborted');
+    return workspaceService.workspace(id,sessionId,{signal});
+  }
+}
+
+export default function TeamRoutes({page,teamId,sessionId,busy,perform,navigate,currentTeam,setCurrentTeam,setRouteTeam,onInvalidSession,signInAgain}){
+  const [list,setList]=useState(null),[detail,setDetail]=useState(null),[loading,setLoading]=useState(true),[failure,setFailure]=useState(''),[revision,setRevision]=useState(0);
+  const active=useRef(false);
+  useEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
+  const back=()=>navigate('workspaces');
+  const refresh=()=>setRevision(value=>value+1);
+  useEffect(()=>{
+    const controller=new AbortController(),signal=controller.signal;
+    setLoading(true);setFailure('');setDetail(null);setRouteTeam(null);
+    async function load(){
+      try{
+        const data=await workspaceService.workspaces(sessionId,{signal});
+        if(signal.aborted)return;
+        setList(data);
+        const teams=data.workspaces.filter(item=>item.kind==='team');
+        const remembered=teams.find(item=>item.id===readTeamSelection(sessionId));
+        if(!remembered)setCurrentTeam(null);
+        else if(page==='workspaces'){
+          // Restore the label only after confirming an active grant; never silently reissue on the list.
+          try{await workspaceService.workspace(remembered.id,sessionId,{signal});if(!signal.aborted)setCurrentTeam(remembered)}
+          catch(error){if(signal.aborted)return;if(isSessionInvalid(error))throw error;setCurrentTeam(null)}
+        }
+        if(teamId){
+          const team=teams.find(item=>item.id===teamId);
+          if(!team)throw new Error('workspace_not_found');
+          setRouteTeam(team);
+          if(page!=='team-leave'||team.role==='owner'){
+            const value=await openTeam(teamId,sessionId,signal);
+            if(signal.aborted)return;
+            if(value.workspace.kind!=='team')throw new Error('workspace_not_found');
+            setDetail(value);
+            if(page!=='team-leave')setCurrentTeam({...value.workspace,role:value.role});
+          }
+        }
+      }catch(error){if(!signal.aborted){if(isSessionInvalid(error))onInvalidSession();setFailure(errors[error.message]||error.message||'Could not load team.')}}
+      finally{if(!signal.aborted)setLoading(false)}
+    }
+    if(page==='team-create'){setLoading(false);return()=>controller.abort()}
+    void load();return()=>controller.abort();
+  },[page,teamId,sessionId,revision]);
+  function switchTeam(id){void perform(async()=>{
+    const result=await openTeam(id,sessionId);
+    if(active.current&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
+  })}
+  function create(body){void perform(async()=>{
+    const result=await workspaceService.createWorkspace(body,sessionId);
+    if(!active.current)return;
+    // Creation is committed even if team access cannot be issued. Return to the list in either case.
+    try{const value=await openTeam(result.id,sessionId);if(active.current)setCurrentTeam({...value.workspace,role:value.role})}
+    finally{if(active.current)back()}
+  })}
+  async function change(body){await workspaceService.changeWorkspace(teamId,body,sessionId);if(active.current)refresh()}
+  async function leave(body){await workspaceService.changeWorkspace(teamId,body,sessionId);if(!active.current)return;if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);back()}
+  const team=list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
+  if(page==='team-create')return <CreateTeam busy={busy} create={create} back={back}/>;
+  if(page==='workspaces')return <>{failure&&<p role="alert" className="error">{failure}</p>}<TeamList {...{list,currentTeam,busy:busy||loading,loading,create:()=>navigate('team-create'),settings:id=>navigate('team-profile',id),switchTeam,leave:id=>navigate('team-leave',id),respond:(id,action)=>perform(async()=>{await workspaceService.respondInvitation(id,{action},sessionId);if(active.current)refresh()}),refresh,personal:()=>navigate('personal-workspace'),signInAgain}}/></>;
+  if(loading||failure||!team||(page!=='team-leave'&&!detail))return <><Breadcrumb busy={busy} items={[{label:'Your team',onClick:back},{label:page==='team-leave'?'Leave team':'Team settings'}]}/><p role={failure?'alert':'status'}>{failure||(loading?'Loading team…':'Team unavailable.')}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>Retry</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>Sign in again</Button></>;
+  if(page==='team-leave')return <LeaveTeam key={teamId+':'+revision} {...{team,detail,sessionId,busy,perform,leave,back,manageMembers:()=>navigate('team-members',teamId)}}/>;
+  if(page==='team-profile')return <TeamProfile key={teamId+':'+revision} detail={detail} busy={busy} save={body=>perform(()=>change(body))} back={back}/>;
+  if(page==='team-members')return <TeamMembers key={teamId} {...{detail,sessionId,busy,perform,change}}/>;
+  if(page==='team-access')return <TeamAccess detail={detail} busy={busy} signInAgain={signInAgain} leave={()=>navigate('team-leave',teamId)} revoke={()=>perform(async()=>{await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);if(active.current){setCurrentTeam(null);back()}})}/>;
+  return null;
+}

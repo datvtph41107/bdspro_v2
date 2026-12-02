@@ -76,3 +76,9 @@
 .workspace-content :global(.notice),.workspace-content :global(.error){max-width:100%}
 @media(max-width:850px){.workspace-content{padding:28px 20px 40px}.workspace-header{grid-template-columns:1fr minmax(130px,260px) 1fr;gap:5px}.workspace-user-label{max-width:80px}}
 @media(max-width:600px){.workspace-header{grid-template-columns:1fr auto}.workspace-search{display:none}.workspace-body{grid-template-columns:1fr}.workspace-sidebar{border-right:0;border-bottom:1px solid var(--border);padding:5px}.workspace-sidebar-identity{display:none}.workspace-sidebar nav{display:flex;overflow-x:auto}.workspace-sidebar .workspace-nav{width:auto;flex:none;white-space:nowrap}.workspace-content{padding:24px 16px}.workspace-user-label{display:none}}
+
+.workspace-body[data-chrome=full]{grid-template-columns:minmax(0,1fr)}
+.workspace-body[data-chrome=full] .workspace-content{padding-top:44px}
+.workspace-user-menu summary>span[aria-hidden=true],.workspace-sidebar-identity>span[aria-hidden=true]{width:24px;height:24px;font-size:13px}
+.team-nav-heading{font-size:12px;color:var(--muted);font-weight:500;padding:6px 5px}
+@media(max-width:600px){.team-nav-heading{display:none}.workspace-body[data-chrome=full] .workspace-content{padding-top:24px}}

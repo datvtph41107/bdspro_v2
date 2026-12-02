@@ -1,0 +1,9 @@
+import React from 'react';
+import { Button } from '../Button/Button.jsx';
+import styles from './Breadcrumb.module.css';
+export function Breadcrumb({items,busy=false}){
+  return <nav aria-label="Breadcrumb" className={styles.breadcrumb}>{items.map((item,index)=><React.Fragment key={item.label}>
+    {index>0&&<span aria-hidden="true">›</span>}
+    {item.onClick?<Button variant="ghost" type="button" disabled={busy} onClick={item.onClick}>{item.label}</Button>:<span aria-current="page">{item.label}</span>}
+  </React.Fragment>)}</nav>;
+}
