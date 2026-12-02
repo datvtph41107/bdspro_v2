@@ -744,6 +744,7 @@
       "update_team_profile": "Cập nhật hồ sơ nhóm"
     },
     "TeamReauthentication": {
+      "statusUnavailable": "Không thể tải trạng thái bảo mật tài khoản. Hãy thử lại để tiếp tục.",
       "checking_account_security": "Đang kiểm tra bảo mật tài khoản…",
       "set_a_bdspro_password_in": "Đặt mật khẩu BDSPro trong Tài khoản trước khi tiếp tục.",
       "current_password_required": "Mật khẩu hiện tại (bắt buộc)",

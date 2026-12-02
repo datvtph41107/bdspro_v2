@@ -2,8 +2,9 @@ import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../..
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button,Input } from '../../../../components/ui/index.jsx';
-export default function TeamReauthentication({security,password,setPassword,factor,setFactor,code,setCode,busy}){
-  const copy=useResources().teams.TeamReauthentication;
+export default function TeamReauthentication({security,password,setPassword,factor,setFactor,code,setCode,busy,securityError,retry}){
+  const resources=useResources(),copy=resources.teams.TeamReauthentication;
+  if(securityError)return <div><p role="alert">{copy.statusUnavailable}</p><Button variant="secondary" disabled={busy} onClick={retry}>{resources.common.retry}</Button></div>;
   if(!security)return <p role="status">{copy.checking_account_security}</p>;
   if(!security.passwordConfigured)return <p>{copy.set_a_bdspro_password_in}</p>;
   return <>

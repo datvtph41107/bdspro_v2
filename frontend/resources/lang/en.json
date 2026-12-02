@@ -850,6 +850,7 @@
       "update_team_profile": "Update Team Profile"
     },
     "TeamReauthentication": {
+      "statusUnavailable": "Could not load account security status. Retry to continue.",
       "checking_account_security": "Checking account security…",
       "set_a_bdspro_password_in": "Set a BDSPro password in Account before continuing.",
       "current_password_required": "Current password (required)",

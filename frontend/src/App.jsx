@@ -573,10 +573,10 @@ export default function App({ runtime }) {
             <Notifications key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
           ) : pages[page]?.feature==='teams' && selection && user ? (
-            <TeamRoutes key={selection.id} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
-              currentTeam={currentTeam} setCurrentTeam={team=>{if(selectedRef.current?.id!==selection.id)return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
-              setRouteTeam={team=>{if(selectedRef.current?.id===selection.id)setRouteTeam(team)}}
-              onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}}
+            <TeamRoutes key={selection.id+':'+selection.createdAt+':'+selection.mode} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
+              currentTeam={currentTeam} setCurrentTeam={team=>{if(!sameRecord(selectedRef.current,selection))return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
+              setRouteTeam={team=>{if(sameRecord(selectedRef.current,selection))setRouteTeam(team)}}
+              onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}
               signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
           ) : page === 'personal-workspace' && selection ? (
             <Workspaces key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
@@ -602,12 +602,12 @@ export default function App({ runtime }) {
           ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
             <div className="stack"><Button type="button" onClick={() => navigate(remembered.length ? 'continue' : 'login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'account' && user && selection ? (
-            <AccountSettings key={selection.id+':'+user.email} user={user} sessionId={selection.id} busy={busy}
+            <AccountSettings key={selection.id+':'+selection.createdAt+':'+selection.mode+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
               changePassword={()=>{if(user.hasPassword)navigate('change-password');else{navigate('forgot');setEmail(user.email)}}}
               securitySettings={()=>{navigate('mfa-settings')}}
               perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
-              onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
+              onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
           ) : (page === 'profile' || page === 'onboarding') && profile && selection ? (
             <Profile key={page+':'+selection.id+':'+selection.createdAt} page={page} profile={profile} busy={busy} saveProfile={saveProfile}/>
           ) : page === 'forgot' ? (
