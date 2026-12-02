@@ -1,4 +1,5 @@
 import React from 'react';
+import {Button} from './ui/index.jsx';
 import './workspace.css';
 
 // Layout only. Authentication, selected-session state and API operations
@@ -39,12 +40,12 @@ export default function WorkspaceShell({page,user,busy,blocked,navigate,logout,s
   return <div className="workspace-shell" inert={blocked}>
     <header className="workspace-header">
       <div className="workspace-header-left">
-        <button className="workspace-home" type="button" aria-label="Account home" title="Account home" disabled={busy} onClick={()=>navigate('account')}><Icon name="home"/></button>
-        <button className="workspace-top-link" type="button" disabled={busy} onClick={()=>navigate('workspaces')}>Workspaces <Icon name="down"/></button>
+        <Button variant="ghost" className="workspace-home" type="button" aria-label="Account home" title="Account home" disabled={busy} onClick={()=>navigate('account')}><Icon name="home"/></Button>
+        <Button variant="ghost" className="workspace-top-link" type="button" disabled={busy} onClick={()=>navigate('workspaces')}>Workspaces <Icon name="down"/></Button>
       </div>
       <div className="workspace-wordmark">BDSPro</div>
       <div className="workspace-header-right">
-        <button className="workspace-home" type="button" aria-label="Account settings" title="Account settings" disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></button>
+        <Button variant="ghost" className="workspace-home" type="button" aria-label="Account settings" title="Account settings" disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></Button>
         <details className="workspace-user-menu">
           <summary><span className="workspace-user-label">{user.username||name}</span><span className="workspace-avatar">{avatar}</span><Icon name="down"/></summary>
           <div className="workspace-menu-content">
@@ -55,7 +56,7 @@ export default function WorkspaceShell({page,user,busy,blocked,navigate,logout,s
               ['Switch account',switchAccount],
               ['Add account',addAccount],
               ['Sign out',logout],
-            ].map(([label,action])=><button key={label} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</button>)}
+            ].map(([label,action])=><Button variant="ghost" key={label} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</Button>)}
           </div>
         </details>
       </div>
@@ -64,7 +65,7 @@ export default function WorkspaceShell({page,user,busy,blocked,navigate,logout,s
       <aside className="workspace-sidebar">
         <div className="workspace-sidebar-identity"><span className="workspace-avatar">{avatar}</span><strong>{user.username||name}</strong></div>
         <nav aria-label="Account settings">
-          {sections.map(([id,label,icon])=><button key={id} type="button" className={selected===id?'workspace-nav active':'workspace-nav'} aria-current={selected===id?'page':undefined} disabled={busy} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></button>)}
+          {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={selected===id?'workspace-nav active':'workspace-nav'} aria-current={selected===id?'page':undefined} disabled={busy} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
         </nav>
       </aside>
       <section className="workspace-content" aria-label="Account settings content">{children}</section>
