@@ -1,7 +1,7 @@
 # FE-03 — Code minimality, canonical ownership and authentication UI
 
 Baseline: FE-02 checkpoint 1de309ff5f80c2506f54fdce4c0e7cd7186bc58a.
-Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 4fff1c16600139a648505fc5ccd4a9e667ad68ac.
+Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: d5d273cfe1bcb3c61e5833d653e7e6c6c150b9fb.
 Scope: frontend only. No changes to backend, dependencies, database, OAuth, session lifetime, cookie transport or MFA verification algorithms.
 
 ## Requirement and acceptance tracker
@@ -130,6 +130,26 @@ Source implemented means that a mechanism exists in the branch; it does not mean
 ### Integration rule
 
 Do not advance dev while any FE-03 or FE-04 required acceptance gate remains open. No force push, no bypass of backend authorization, no claim that every technical debt item is closed. The next work must prioritize integrated execution and repair any observed regressions, then close remaining consumer/contract/accessibility items based on evidence. Use the existing disposable auth gate rather than adding new runtime dependencies.
+
+## Follow-up: contract and security interaction review
+
+Three source commits from e4c91e9 to d5d273c, 25 frontend paths changed. No new dependency, backend, schema or production policy changes.
+
+| Commit | Mechanism / acceptance evidence |
+|---|---|
+| 3824900 | Fix malformed legacy-alias test regex; validate session list items, history events, export identity, email-change results, reauthentication and password mutation statuses against session.go, account_security.go, email_change.go, password_reset_link.go, password_recovery.go, sign_in_methods.go and db/query/security_events.sql. |
+| 50e8df0 | AccountData history is a cancellable read, not a global mutation; export errors are shown inside its dialog and download identity is checked. AccountSettings independently retries membership and security reads. Team transfer/leave uses explicit unavailable/retry status rather than a fabricated password state, with session scope guards. |
+| d5d273c | Step-up reads expose retry and confirm invalid session through the shared session mechanism; session-expired alertdialog is native modal, Escape cannot silently dismiss it; late OAuth start and logout do not affect a different selected account; MFA disable revalidates other candidates instead of removing newly issued sessions without checking. |
+
+### Verification at this checkpoint
+
+- Node 22.16.0: 15 isolated tests passed, 0 failed, using 12 source/test blobs whose Git SHA values match this checkpoint. Suites: account-contract, registration-contract, workspace-contract, password, session-store. Includes regression checks for malformed records, duplicate session IDs, mutation result status, password byte/rune boundaries and session identity.
+- Relative import paths of 22 changed JS/JSX files resolve against exact non-truncated Git tree; both JSON resources parse; 747 EN and 747 VI keys, zero missing keys or interpolation mismatches.
+- These checks do not constitute an exhaustive JSX parse, lint, full npm test, build, browser integration, focus/accessibility or network-trace result. Git checkout is blocked in execution environment by DNS (github.com); Docker unavailable. The existing local acceptance gate remains mandatory.
+
+### Outstanding requirements
+
+FE-03.02.3 is still partial (remaining endpoint contracts, including login/issuance and workspace mutation responses, require separate review and regression). FE-03.05.1 and 05.3 have additional implementation evidence above but are not fully accepted. FE-04.04 has retry, modal and error-feedback improvements; keyboard, visual and cross-session runtime evidence is still open. Do not merge into dev until the full integrated gates and remaining review items pass. No declaration of 100% completion based on source inspection alone.
 
 ## Local gate
 
