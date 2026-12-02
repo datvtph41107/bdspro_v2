@@ -8,14 +8,13 @@ import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-act
 import { emptyProfileDetails } from './services/contracts/account.contract.js';
 import { useRegistration } from './hooks/useRegistration.js';
 import { useStepUp } from './hooks/useStepUp.js';
+import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
 import { useHealth } from './hooks/useHealth.js';
 import { isSessionInvalid } from './core/http/error.js';
 import { sessionService } from './services/sessionService.js';
-import { accountService } from './services/accountService.js';
 import { authService } from './services/authService.js';
-import { mfaService } from './services/mfaService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import ActiveSessions from './views/security/ActiveSessions/index.js';
 import AuthorizedApps from './views/security/AuthorizedApps/index.js';
@@ -62,9 +61,6 @@ export default function App({ runtime }) {
   const restoreTeamId=useRef(initialRecord ? requestedTeamId : null);
   const [currentTeam,setCurrentTeam]=useState(null);
   const [routeTeam,setRouteTeam]=useState(null);
-  const [activeSessions, setActiveSessions] = useState(null);
-  const [methods, setMethods] = useState(null);
-  const [mfaStatus, setMFAStatus] = useState(null);
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
@@ -101,7 +97,7 @@ export default function App({ runtime }) {
     onSelect: nextPage => {
       setMFALogin(null); setMFACode(''); setMFAFactor('totp');
       setDisplayName(''); setUsername(''); setOccupation('');setProfileDetails(emptyProfileDetails());setSavedProfileDetails(emptyProfileDetails());
-      setActiveSessions(null); setMethods(null); setMFAStatus(null); resetStepUp();setCurrentTeam(null);setRouteTeam(null);
+      resetStepUp();setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage);
     },
     onExpire: (record, reason) => {
@@ -240,30 +236,19 @@ export default function App({ runtime }) {
     navigate('login');
   }
 
-  useEffect(() => {
-    if (page === 'mfa-settings' && selection) void perform(loadMFAStatus);
-  }, [page, selection?.id, selection?.createdAt]);
-
-  useEffect(() => {
-    if (!selection || !user) return;
-    if (page === 'sessions') { setActiveSessions(null); void perform(loadSessions); }
-    if (page === 'authorized-apps') { setMethods(null); void perform(loadMethods); }
-  }, [page, selection?.id, user?.id]);
+  const accountRead = useAccountRead({
+    page, pageRef, selection, selectedRef, enabled: Boolean(user),
+    onInvalidSession: record => checkSelected(record, true),
+  });
+  const activeSessions = page === 'sessions' ? accountRead.data?.sessions ?? null : null;
+  const methods = page === 'authorized-apps' ? accountRead.data : null;
+  const mfaStatus = page === 'mfa-settings' ? accountRead.data : null;
 
   const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp,
     factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode } = useStepUp({
     page, pageRef, selection, selectedRef,
     onFailure: setFailure,
   });
-
-  async function loadMFAStatus() {
-    const record = selectedRef.current;
-    setMFAStatus(null);
-    if (!record) throw new Error('invalid_session');
-    const data = await mfaService.mfaStatus(record.id);
-    if (!sameRecord(selectedRef.current, record) || pageRef.current !== 'mfa-settings') return;
-    setMFAStatus(data);
-  }
 
   function afterMFADisabled(sessionId) {
     const record = selectedRef.current;
@@ -281,13 +266,6 @@ export default function App({ runtime }) {
     publishSessionChange();
   }
 
-  async function loadMethods() {
-    const record = selectedRef.current;
-    if (!record) return;
-    const data = await accountService.signInMethods(record.id);
-    if (sameRecord(selectedRef.current, record)) setMethods(data);
-  }
-
   async function signInMethodChanged(record, reason) {
     forgetInvalid(record, reason);
     publishSessionChange();
@@ -298,13 +276,6 @@ export default function App({ runtime }) {
       setEmail(record.user.email);
       clearProof();
     }
-  }
-
-  async function loadSessions() {
-    const record = selectedRef.current;
-    if (!record) return;
-    const data = await sessionService.sessions(record.id);
-    if (sameRecord(selectedRef.current, record)) setActiveSessions(data.sessions);
   }
 
   async function revokeAction(action, id) {
@@ -320,11 +291,15 @@ export default function App({ runtime }) {
       await verifyCandidates();
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
-        if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
-        setNotice(message('app.App.signed_out_everywhere'));
+        if (sameRecord(selectedRef.current, record)) {
+          choose(null, 'continue');
+          setNotice(message('app.App.signed_out_everywhere'));
+        }
       } else {
-        await loadSessions();
-        setNotice(message('app.App.session_revoked'));
+        if (sameRecord(selectedRef.current, record) && pageRef.current === 'sessions') {
+          accountRead.refresh();
+          setNotice(message('app.App.session_revoked'));
+        }
       }
     });
   }
@@ -463,7 +438,7 @@ export default function App({ runtime }) {
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy}/> : null;
   const pageContent = (
-    <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure} connection={connection} selection={selection}>
+    <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
           {page === 'login' ? (
             <SignIn busy={busy} failure={failure} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} password={password} onPasswordChange={e=>setPassword(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit}
@@ -475,27 +450,27 @@ export default function App({ runtime }) {
           ) : page === 'loading' ? (
             <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
           ) : page === 'authorized-apps' ? (
-            <AuthorizedApps methods={methods} busy={busy} refresh={() => perform(loadMethods)}
+            <AuthorizedApps methods={methods} busy={busy||accountRead.loading} refresh={accountRead.refresh}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
               password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
               back={() => navigate('account')} />
           ) : page === 'mfa-settings' ? (
-            <MFASettings status={mfaStatus} busy={busy} refresh={() => perform(loadMFAStatus)}
+            <MFASettings status={mfaStatus} busy={busy||accountRead.loading} refresh={accountRead.refresh}
               enroll={() => { if (mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled && selection) navigate('mfa-enrollment'); }}
               regenerate={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-regenerate'); }}
               disable={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-disable'); }}
-              back={() => { setMFAStatus(null); navigate('account'); }} />
+              back={() => { navigate('account'); }} />
           ) : page === 'mfa-enrollment' && selection ? (
             <MFAEnrollment key={selection.id} sessionId={selection.id} email={user?.email || selection.user.email}
               busy={busy} now={now} perform={perform}
-              activated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
-              back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+              activated={() => { publishSessionChange(); void verifyCandidates(); }}
+              back={() => { navigate('mfa-settings'); }} />
           ) : ['mfa-regenerate','mfa-disable'].includes(page) && selection ? (
             <MFAManagement key={selection.id+':'+page} sessionId={selection.id} action={page === 'mfa-disable' ? 'disable' : 'regenerate'}
               email={user?.email || selection.user.email} busy={busy} perform={perform}
-              regenerated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
+              regenerated={() => { publishSessionChange(); void verifyCandidates(); }}
               disabled={() => afterMFADisabled(selection.id)}
-              back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+              back={() => { navigate('mfa-settings'); }} />
           ) : page === 'notifications' && selection && user ? (
             <Notifications key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
@@ -508,7 +483,7 @@ export default function App({ runtime }) {
           ) : page === 'personal-workspace' && selection ? (
             <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')} />
           ) : page === 'sessions' ? (
-            <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
+            <ActiveSessions sessions={activeSessions} busy={busy||accountRead.loading} refresh={accountRead.refresh}
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
               back={() => navigate('account')} />
           ) : page === 'continue' ? (
@@ -531,7 +506,7 @@ export default function App({ runtime }) {
             <AccountSettings key={selection.id+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
               changePassword={()=>{if(user.hasPassword)navigate('change-password');else{navigate('forgot');setEmail(user.email)}}}
-              securitySettings={()=>{setMFAStatus(null);navigate('mfa-settings')}}
+              securitySettings={()=>{navigate('mfa-settings')}}
               perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
           ) : page === 'profile' || page === 'onboarding' ? (
