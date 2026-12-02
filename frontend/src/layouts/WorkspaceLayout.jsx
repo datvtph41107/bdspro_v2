@@ -47,7 +47,7 @@ export default function WorkspaceLayout({page,user,busy,blocked,navigate,logout,
         <Button variant="ghost" className={styles['workspace-top-link']} type="button" disabled={busy} onClick={()=>navigate('workspaces')}>Workspaces <Icon name="down"/></Button>
       </div>
       <div className={styles['workspace-search']}>
-        <input aria-label="Search settings" placeholder="⌕  Search" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
+        <input aria-label="Search settings" disabled={busy} placeholder="⌕  Search" value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')setSearch('');if(e.key==='Enter'&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
         {search.trim()&&<div className={styles['workspace-search-results']}>{matches.length?matches.map(([id,label])=><Button key={id} variant="ghost" disabled={busy} onClick={()=>{navigate(id);setSearch('')}}>{label}</Button>):<small>No matching settings</small>}</div>}
       </div>
       <div className={styles['workspace-header-right']}>

@@ -4,9 +4,11 @@ import { workspaceService } from '../../services/workspaceService.js';
 import { mfaService } from '../../services/mfaService.js';
 import { Button, Input, SettingGroup, SettingRow } from '../../components/ui/index.jsx';
 import styles from './AccountSettings.module.css';
+import AccountDataDialog from './AccountDataDialog.jsx';
 
-export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,exportData,deleteAccount,viewTeams,onInvalidSession}){
+export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
   const [email,setEmail]=useState(user.email);
+  const [exportOpen,setExportOpen]=useState(false);
   const [teams,setTeams]=useState(null);
   const [security,setSecurity]=useState(null);
   const [loadError,setLoadError]=useState(false);
@@ -45,7 +47,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       <SettingRow title="Two-factor authentication" description={<span role="status">{securityDescription}</span>}
         action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?'Manage 2FA':canEnroll?'Enable 2FA':'View 2FA Settings'}</Button>}/>
       <SettingRow title="Export your data" description="Take offline backups of your account data."
-        action={<Button variant="secondary" disabled={busy} onClick={exportData}>Export Data</Button>}/>
+        action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>Export Data</Button>}/>
       <SettingRow title="Delete your account" description="Permanently delete your BDSPro data."
         action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>Delete Account</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span> You can only delete your account after you leave all your teams. <Button variant="link" disabled={busy} onClick={viewTeams}>View Teams</Button></div>}
@@ -53,5 +55,6 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
         {loadError&&<div className={styles.info} role="status">Could not check team membership. <Button variant="link" disabled={busy} onClick={()=>setRevision(v=>v+1)}>Retry</Button></div>}
       </SettingRow>
     </SettingGroup>
+    {exportOpen&&<AccountDataDialog sessionId={sessionId} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/>}
   </div>;
 }

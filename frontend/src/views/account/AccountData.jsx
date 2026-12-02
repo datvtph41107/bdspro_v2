@@ -29,6 +29,6 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
     {events===null?<p>Activity not loaded.</p>:events.length===0?<p>No recorded activity in the last 30 days.</p>:events.map((event,i)=><div className="workspace-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{new Date(event.occurredAt).toLocaleString()}</small></div>)}
     <small>Recent committed security changes only. Failed attempts and request errors are recorded separately by the server. Historical activity before this feature was enabled is not reconstructed.</small>
     <Button variant="secondary" disabled={busy} onClick={()=>perform(load)}>Refresh activity</Button>
-    <Button variant="link" disabled={busy} onClick={back}>Back to account</Button>
+    <Button variant="link" disabled={busy} onClick={back}>Close</Button>
   </div>;
 }

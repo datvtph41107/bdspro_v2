@@ -15,7 +15,6 @@ export const pages = Object.freeze({
   'google-link': { heading: ['Xác nhận liên kết Google', 'Nhập mật khẩu BDSPro hiện tại để hoàn tất.'], layout: 'workspace', activity: true, },
   'account': { heading: ['Account', ''], layout: 'workspace', activity: true, path: '/account', },
   'profile': { heading: ['Profile', ''], layout: 'workspace', activity: true, path: '/account/profile', },
-  'account-data': { heading: ['Account data and security activity','Review and download your account information.'], layout: 'workspace', activity: true, },
   'workspaces': { heading: ['Teams and workspaces','Manage membership and resource ownership.'], layout: 'workspace', activity: true, path: '/workspaces', },
   'delete-account': { heading: ['Delete account','Permanent account deletion. Leave teams or transfer ownership before continuing.'], layout: 'workspace', activity: true, },
   'sessions': { heading: ['Active sessions', 'The list of devices that have logged into your account. Revoke any sessions that you no longer use or recognize.'], layout: 'workspace', activity: true, path: '/account/sessions', },

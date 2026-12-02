@@ -20,7 +20,6 @@ import MFASettings from './views/security/MFASettings.jsx';
 import MFAEnrollment from './views/security/MFAEnrollment.jsx';
 import MFAManagement from './views/security/MFAManagement.jsx';
 import Workspaces from './views/workspaces/Workspaces.jsx';
-import AccountData from './views/account/AccountData.jsx';
 import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import PageFrame from './layouts/PageFrame.jsx';
@@ -528,8 +527,6 @@ export default function App({ runtime }) {
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
           ) : page === 'notifications' && selection && user ? (
             <Notifications key={selection.id} sessionId={selection.id} busy={busy} perform={perform}/>
-          ) : page === 'account-data' && selection ? (
-            <AccountData key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'workspaces' && selection ? (
             <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'sessions' ? (
@@ -557,7 +554,7 @@ export default function App({ runtime }) {
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
               changePassword={()=>{if(user.hasPassword)navigate('change-password');else{navigate('forgot');setEmail(user.email)}}}
               securitySettings={()=>{setMFAStatus(null);navigate('mfa-settings')}}
-              exportData={()=>navigate('account-data')} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
+              perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
               onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}} />
           ) : (
             <form onSubmit={submit} className="stack">
