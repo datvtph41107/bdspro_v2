@@ -2,18 +2,18 @@ import { useLocale, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect, useRef } from 'react';
 import { localMailbox } from '../../config/runtime.js';
-import { simplePages, pages } from '../../routes/pages.js';
+import { pages } from '../../routes/pages.js';
 export default function PageFrame({page,signedInWorkspace,notice,failure,connection,selection,children,after}) {
   const snapshot=useLocale();
   const copy=snapshot.resources.layout.PageFrame;
   const {title,subtitle}=snapshot.resources.routes[page]??{};
-  const simplePage = simplePages.includes(page);
+  const simplePage = pages[page]?.compact === true;
   const frame=useRef(null),previousPage=useRef(page);
   useEffect(()=>{
     if(previousPage.current!==page){previousPage.current=page;frame.current?.focus({preventScroll:true})}
   },[page]);
-  useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
-  const compactAuth=!signedInWorkspace&&['login','continue','loading'].includes(page);
+  useEffect(() => { document.title = title ? title + ' | BDSPro' : 'BDSPro'; }, [title]);
+  const compactAuth=!signedInWorkspace && pages[page]?.compactFrame === true;
   const card=(
         <div ref={frame} tabIndex={-1} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
           {!signedInWorkspace && !simplePage && !compactAuth && page !== 'onboarding' && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}

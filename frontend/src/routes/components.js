@@ -10,6 +10,9 @@ export function lazyFeature(importModule) {
 }
 
 const features=Object.freeze({
+  AuthRuntime:lazyFeature(()=>import('../app/runtime/AuthRuntime/index.js')),
+  WorkspaceRuntime:lazyFeature(()=>import('../app/runtime/WorkspaceRuntime/index.js')),
+  AuthLayout:lazyFeature(()=>import('../layouts/AuthLayout/index.js')),
   SignIn:lazyFeature(()=>import('../views/auth/SignIn/index.js')),
   ContinueAccount:lazyFeature(()=>import('../views/auth/ContinueAccount/index.js')),
   ActiveSessions:lazyFeature(()=>import('../views/security/ActiveSessions/index.js')),

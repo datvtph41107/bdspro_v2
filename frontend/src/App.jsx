@@ -1,9 +1,7 @@
-import { formatCopy } from './core/i18n/format.js';
-import { useResources, message, errorMessage } from './core/i18n/index.js';
+import { message, errorMessage } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { routeComponents, prepareRoute } from './routes/components.js';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
-import { Button } from './components/ui/Button/index.js';
 import { useRegistration } from './hooks/useRegistration.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
@@ -14,10 +12,6 @@ import { sessionService } from './services/sessionService.js';
 import { authService } from './services/authService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import { pages, canRenderWorkspace } from './routes/pages.js';
-import { writeTeamSelection } from './core/session/team-selection.js';
-import AuthLayout from './layouts/AuthLayout/index.js';
-import PageFrame from './layouts/PageFrame/index.js';
-import { localMailbox } from './config/runtime.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
@@ -25,10 +19,9 @@ import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
-const { SignIn, ContinueAccount, ActiveSessions, AuthorizedApps, Notifications, MFASettings, MFAEnrollment, MFAManagement, PersonalWorkspace, TeamRoutes, WorkspaceLayout, MFALogin, SessionExpiredDialog, AccountSettings, SignUp, Profile, ChangePassword, DeleteAccount, ChangeEmail, GoogleConnection, ForgotPassword, ResetPassword, RegistrationCode, StepUpFields }=routeComponents;
+const { AuthRuntime, WorkspaceRuntime, SessionExpiredDialog } = routeComponents;
 
 export default function App({ runtime }) {
-  const resources=useResources(),copy=resources.app.App;
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, requestedTeamId, initialPage, sessionRuntime } = runtime;
   const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage,prepareRoute);
@@ -470,6 +463,16 @@ export default function App({ runtime }) {
     });
   }
 
+  function resendResetEmail() {
+    return perform(async () => {
+      const address = email;
+      const result = await authService.forgotLink({ email: address });
+      if (pageRef.current !== 'email-sent') return;
+      cooldown(result.retryAfter);
+      setNotice(message('app.App.if_the_account_exists_a'));
+    });
+  }
+
   function resetPassword(password) {
     return perform(async()=>{
       const resetEmail=email;
@@ -544,121 +547,18 @@ export default function App({ runtime }) {
     }
   };
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
-  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy} failed={stepUpFailed} retry={retryStepUp}/> : null;
-  const chooserWaiting=page==='continue'&&!verifiedCandidates.length;
-  const displayPage=chooserWaiting?'loading':page;
-  const signInLinks=page==='login'?<>
-    <Button variant="link" disabled={busy} onClick={()=>navigate('register')}>{resources.auth.SignIn.create_account}</Button>
-    {verifiedCandidates.length>0&&<Button variant="link" disabled={busy} onClick={openAccountChooser}>{resources.auth.SignIn.backToAccounts}</Button>}
-  </>:null;
-  const pageContent = (
-    <PageFrame after={signInLinks} page={displayPage} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
-      <RuntimeBoundary key={JSON.stringify([page,teamId,selectionKey])}>
-          {page === 'login' ? (
-            <SignIn busy={busy} failure={failure} email={email} onEmailChange={e=>setEmail(e.target.value)}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
-              forgot={()=>navigate('forgot')} google={()=>perform(()=>startGoogle('login'))}/>
-          ) : page === 'register' ? (
-            <SignUp busy={busy} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);if(fieldError==='email_already_exists')setFieldError('')}}
-              clearUsernameError={()=>{if(fieldError!=='email_already_exists')setFieldError('')}}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} register={register} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
-          ) : page === 'loading' ? (
-            <div className="stack"><p>{copy.checking_account_information}</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
-          ) : page === 'authorized-apps' ? (
-            <AuthorizedApps methods={methods} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
-              link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
-              password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
-              />
-          ) : page === 'mfa-settings' ? (
-            <MFASettings status={mfaStatus} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
-              enroll={() => { if (mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled && selection) navigate('mfa-enrollment'); }}
-              regenerate={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-regenerate'); }}
-              disable={() => { if (mfaStatus?.managementAvailable === true && selection) navigate('mfa-disable'); }}
-              back={() => { navigate('account'); }} />
-          ) : page === 'mfa-enrollment' && selection ? (
-            <MFAEnrollment key={selectionKey} sessionId={selection.id} email={user?.email || selection.user.email}
-              busy={busy} now={now} perform={perform}
-              activated={() => { publishSessionChange(); void verifyCandidates(); }}
-              back={() => { navigate('mfa-settings'); }} />
-          ) : ['mfa-regenerate','mfa-disable'].includes(page) && selection ? (
-            <MFAManagement key={selectionKey+':'+page} sessionId={selection.id} action={page === 'mfa-disable' ? 'disable' : 'regenerate'}
-              email={user?.email || selection.user.email} busy={busy} perform={perform}
-              regenerated={() => { publishSessionChange(); void verifyCandidates(); }}
-              disabled={() => afterMFADisabled(selection)}
-              back={() => { navigate('mfa-settings'); }} />
-          ) : page === 'notifications' && selection && user ? (
-            <Notifications key={selectionKey} sessionId={selection.id} busy={busy} perform={perform}
-               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
-          ) : pages[page]?.feature==='teams' && selection && user ? (
-            <TeamRoutes key={JSON.stringify([selectionKey,page,teamId])} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
-              currentTeam={currentTeam} setCurrentTeam={team=>{if(!sameRecord(selectedRef.current,selection))return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
-              setRouteTeam={team=>{if(sameRecord(selectedRef.current,selection)&&pageRef.current===page&&teamIdRef.current===teamId)setRouteTeam(team)}}
-              onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}
-              signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
-          ) : page === 'personal-workspace' && selection ? (
-            <PersonalWorkspace key={selectionKey} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('workspaces')}
-               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
-          ) : page === 'sessions' ? (
-            <ActiveSessions key={selectionKey} sessions={activeSessions} busy={busy} loading={accountRead.loading} refresh={accountRead.refresh}
-              revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
-              />
-          ) : page === 'continue' ? (
-            chooserWaiting ? <div className="stack">
-              {candidateUnavailable&&!candidatesPending?<><p role="alert">{copy.the_request_could_not_be}</p><Button disabled={busy} onClick={()=>perform(()=>verifyCandidates())}>{copy.retrySessionCheck}</Button></>:<p role="status">{copy.checkingSessions}</p>}
-              <Button variant="link" disabled={busy} onClick={addAccount}>{copy.return_to_sign_in}</Button>
-            </div> : <ContinueAccount available={verifiedCandidates} busy={busy} select={record=>perform(()=>continueSession(record))} addAccount={addAccount}/>
-          ) : page === 'mfa-login' ? (
-            <MFALogin verifyFactor={verifyFactor} clearFailure={()=>setFailure('')} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
-          ) : page === 'register-link' ? (
-            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
-          ) : page === 'register-verified' ? (
-            <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
-          ) : page === 'email-sent' ? (
-            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { const result=await authService.forgotLink({email}); if(pageRef.current!=='email-sent')return; cooldown(result.retryAfter); setNotice(message('app.App.if_the_account_exists_a')); })}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
-          ) : page === 'change-email-mailbox-sent' ? (
-            <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate('account')}>{copy.return_to_account}</Button></div>
-          ) : page === 'change-email-sent' ? (
-            <div className="stack"><p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p><p>{copy.your_current_email_remains_unchanged}</p><Button type="button" disabled={busy || seconds>0} onClick={() => { const address = newEmail; if (!selectedRef.current) { choose(null, 'continue'); clearProof(); } else { navigate(user?.hasPassword ? 'change-email' : 'change-email-mailbox'); setNewEmail(address); } }}>{seconds>0 ? formatCopy(copy.requestLinkCountdown,{seconds}) : copy.requestNewLink}</Button><Button type="button" variant="link" disabled={busy} onClick={() => selectedRef.current ? navigate('account') : choose(null, 'continue')}>{copy.return_to_account}</Button></div>
-          ) : page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked' ? (
-            <div className="stack"><Button type="button" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
-          ) : page === 'account' && user && selection ? (
-            <AccountSettings key={selectionKey+':'+user.email} user={user} sessionId={selection.id} busy={busy}
-              changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}
-              changePassword={()=>{if(user.hasPassword)navigate('change-password');else{navigate('forgot');setEmail(user.email)}}}
-              securitySettings={()=>{navigate('mfa-settings')}}
-              perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate('delete-account')} viewTeams={()=>navigate('workspaces')}
-              onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}} />
-          ) : (page === 'profile' || page === 'onboarding') && profile && selection ? (
-            <Profile key={page+':'+selectionKey} page={page} profile={profile} busy={busy} saveProfile={saveProfile}/>
-          ) : page === 'forgot' ? (
-            <ForgotPassword email={email} setEmail={setEmail} busy={busy} submit={requestReset} back={backToAccount}/>
-          ) : page === 'reset-link' ? (
-            <ResetPassword validation={resetValidation} retry={()=>{setFailure('');setResetValidationAttempt(value=>value+1)}} busy={busy} resetPassword={resetPassword} back={backToAccount} forgot={()=>navigate('forgot')}/>
-          ) : page === 'register-code' ? (
-            <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
-          ) : page === 'change-password' ? (
-            <ChangePassword key={selectionKey} user={user} busy={busy}
-               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
-               stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
-          ) : page === 'delete-account' ? (
-            <DeleteAccount key={selectionKey} user={user} busy={busy}
-               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
-               workspaces={()=>navigate('workspaces')} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
-          ) : ['change-email','change-email-mailbox','change-email-authorize','change-email-verify'].includes(page) ? (
-            <ChangeEmail key={page+':'+selectionKey} page={page} user={user} initialEmail={newEmail} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
-          ) : ['google-link','unlink-google'].includes(page) ? (
-            <GoogleConnection key={page+':'+selectionKey} page={page} user={user} selection={selection} busy={busy} session={session} changeConnection={changeGoogleConnection} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
-          ) : (
-            <div className="stack"><Button type="button" variant="secondary" disabled={busy} onClick={backToAccount}>{copy.return_to_bdspro}</Button></div>
-          )}
-      </RuntimeBoundary>
-    </PageFrame>
-  );
+  const chooserWaiting = page === 'continue' && !verifiedCandidates.length;
+  const workspacePending = pages[page]?.layout === 'workspace' && !signedInWorkspace;
+  const displayPage = chooserWaiting || workspacePending ? 'loading' : page;
+  const common = { page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired, navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates, now, seconds, saveProfile, backToAccount, available, newEmail, emailChangeAuthorization, emailChangeLink, changeEmail };
+
   return (
-    <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
-      <RuntimeBoundary key={signedInWorkspace?'workspace':'auth'}>
-      {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
-        logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout page={displayPage} blocked={Boolean(expired)}>{pageContent}</AuthLayout>}
+    <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+      <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}>
+        {signedInWorkspace
+          ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
+          : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
+              displayPage, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, resendResetEmail, requestReset, resetValidation, setResetValidationAttempt }}/>}
       </RuntimeBoundary>
       {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>

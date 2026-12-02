@@ -44,3 +44,8 @@ Source changes are not runtime verification. This work does not alter migrations
 The transitional runtime layer has been removed in source. Fresh schema 200001–200022 and SQLC regeneration are prerequisites to backend/frontend review. No tests or production deployment executed.
 
 - [x] Source: GET /me/profile now uses one statement snapshot, not three sequential SQL reads. Public response shape unchanged. No benchmark measured.
+
+## Runtime render ownership
+- [x] Source: App is a session/navigation and mutation coordinator; auth and workspace render trees are separate lazy runtime modules. Workspace presentation mounts only with validated selection/profile. Auth layout is not an App static import.
+- [x] Source: canonical registry prepares runtime, layout and route chunks concurrently. Compact frame policy centralized in route metadata.
+- [ ] Browser and artifact comparison after local build; hook/state ownership further changes require evidence rather than speculative splitting.

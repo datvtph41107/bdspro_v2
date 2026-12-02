@@ -1,8 +1,8 @@
 // Canonical route registry: display metadata, layout, path and activity policy.
 export const pages = Object.freeze({
-  'login': { view: 'SignIn', layout: 'auth', compact: true, path: '/sign-in', },
+  'login': { view: 'SignIn', layout: 'auth', compact: true, compactFrame: true, path: '/sign-in', },
   'mfa-login': { view: 'MFALogin', layout: 'auth', compact: true, },
-  'continue': { view: 'ContinueAccount', layout: 'auth', compact: true, path: '/continue', },
+  'continue': { view: 'ContinueAccount', layout: 'auth', compact: true, compactFrame: true, path: '/continue', },
   'onboarding': { view: 'Profile', layout: 'auth', activity: true, },
   'email-sent': { layout: 'auth', compact: true, },
   'reset-link': { view: 'ResetPassword', layout: 'auth', compact: true, },
@@ -42,7 +42,7 @@ export const pages = Object.freeze({
   'email-changed': { layout: 'auth', },
   'change-password': { view: 'ChangePassword', stepUp: true, layout: 'workspace', activity: true, },
   'password-changed': { layout: 'auth', },
-  'loading': { layout: 'auth', },
+  'loading': { layout: 'auth', compactFrame: true, },
 });
 export const simplePages = Object.keys(pages).filter(id=>pages[id].compact);
 export const workspacePages = Object.keys(pages).filter(id=>pages[id].layout==='workspace');
@@ -58,6 +58,7 @@ export function isActivityPage(page) { return pages[page]?.activity === true; }
 export function routeFeatureNames(page) {
   const meta=pages[page];
   if(!meta)return [];
-  return [...new Set([meta.view,meta.layout==='workspace'?'WorkspaceLayout':null,
+  const shell = meta.layout==='workspace' ? ['WorkspaceRuntime','WorkspaceLayout'] : ['AuthRuntime','AuthLayout'];
+  return [...new Set([...shell,meta.view,
     meta.feature==='teams'?'TeamRoutes':null,meta.stepUp?'StepUpFields':null].filter(Boolean))];
 }

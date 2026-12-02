@@ -4,12 +4,13 @@ import styles from './AuthLayout.module.css';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { useHealth } from '../../hooks/useHealth.js';
 import { localMailbox } from '../../config/runtime.js';
+import { pages } from '../../routes/pages.js';
 
 export default function AuthLayout({ page, blocked, children }) {
   const health=useHealth(localMailbox);
   const resources=useResources(),copy=resources.layout.AuthLayout;
   const registration = page === 'register';
-  const compactBrand=['login','continue','loading'].includes(page);
+  const compactBrand=pages[page]?.compactFrame === true;
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
   return <div className={styles.shell} data-auth-page={page}>
