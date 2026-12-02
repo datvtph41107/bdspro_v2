@@ -1,4 +1,4 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Select, Textarea, Form } from '../../../components/ui/index.jsx';
 import styles from './Profile.module.css';
@@ -6,7 +6,7 @@ import ProfileCover from '../components/ProfileCover/index.js';
 
 
 export default function Profile({page,user,displayName,setDisplayName,username,setUsername,occupation,setOccupation,details,setDetails,savedDetails,busy,submit}){
-  const copy=useCopy('account.Profile');
+  const copy=useResources().account.Profile;
   const occupations=['broker','investor','property_owner','buyer_renter','business','student','other'].map(id=>[id,copy[id]]);
   if(page==='onboarding')return <Form submit={submit} busy={busy} disabled={!occupation} action={copy.continue}>
     <label>{copy.what_is_your_name}<Input required maxLength={100} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label>

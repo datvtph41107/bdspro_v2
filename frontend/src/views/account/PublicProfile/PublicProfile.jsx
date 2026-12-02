@@ -1,11 +1,11 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
 import { accountService } from '../../../services/accountService.js';
 import ProfileCover from '../components/ProfileCover/index.js';
 import styles from './PublicProfile.module.css';
 function safeWebsite(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:''}catch{return ''}}
 export default function PublicProfile({username}){
-  const copy=useCopy('account.PublicProfile');
+  const copy=useResources().account.PublicProfile;
   const [profile,setProfile]=useState(null),[error,setError]=useState('');
   useEffect(()=>{
     const controller=new AbortController();
