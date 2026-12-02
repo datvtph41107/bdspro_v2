@@ -20,6 +20,8 @@ type mailMessage struct {
 	Subject string
 	Body    string
 	HTML    string
+	Language string
+	renderErr error
 }
 
 type mailer struct {
@@ -27,6 +29,8 @@ type mailer struct {
 }
 
 func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
+	if msg.renderErr != nil { return fmt.Errorf("render email: %w", msg.renderErr) }
+	if msg.Language != "" && msg.Language != "en" && msg.Language != "vi" { return errors.New("invalid mail language") }
 	recipient, err := mail.ParseAddress(msg.To)
 	if err != nil || recipient.Address != msg.To ||
 		strings.ContainsAny(msg.To, "\r\n") {
@@ -112,6 +116,7 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		"To: " + recipient.Address + "\r\n" +
 		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject) + "\r\n" +
 		"MIME-Version: 1.0\r\n"
+	if msg.Language != "" { header += "Content-Language: " + msg.Language + "\r\n" }
 	if msg.HTML == "" {
 		if _,err:=writer.Write([]byte(header+"Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n"));err!=nil { return fmt.Errorf("write email header: %w",err) }
 		body:=quotedprintable.NewWriter(writer)

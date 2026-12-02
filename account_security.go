@@ -152,8 +152,5 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 // SMTP is outside the transaction. A delivery failure cannot undo a committed
 // credential change. No password, proof, reset link or bearer in the notice.
 func (a *authService) notifyPasswordChanged(ctx context.Context,email string) {
-	if err:=a.mail.Send(ctx,mailMessage{
-		To:email,Subject:"BDSPro security alert: password updated",
-		Body:"Your BDSPro password was updated. If you did not perform this action, recover your account and review your active sessions. Never share your password or verification codes.",
-	});err!=nil { log.Print("password change notification delivery failed") }
+	if err:=a.mail.Send(ctx,renderMail(ctx,"password_changed",email,mailTemplateData{}));err!=nil { log.Print("password change notification delivery failed") }
 }

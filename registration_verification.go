@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/hmac"
 	"errors"
-	"html"
 	"net/http"
 	"net/url"
 	"time"
@@ -15,16 +14,12 @@ import (
 )
 
 func registrationVerificationMessage(email, code, link string) mailMessage {
-	return mailMessage{
-		To: email, Subject: "BDSPro - Verify your account",
-		Body: "Please use the code to complete your verification and get started with BDSPro.\n\n"+code+"\n\nThis code will expire in 10 minutes. Alternatively, use the link below in the browser where you started registration:\n\n"+link+"\n\nIf you've already verified your account, please ignore this email.",
-		HTML: "<!doctype html><html><body style=\"font-family:Arial,sans-serif;color:#222;max-width:600px;margin:32px auto;padding:24px\"><h2>Verify your account</h2><p>Please use the code to complete your verification and get started with BDSPro.</p><p style=\"font-size:30px;letter-spacing:4px\">"+html.EscapeString(code)+"</p><p>This code will expire in 10 minutes. Alternatively, use the link below in the browser where you started registration.</p><p><a style=\"display:inline-block;background:#17665c;color:white;padding:14px 22px;border-radius:6px;text-decoration:none\" href=\""+html.EscapeString(link)+"\">Verify Email</a></p><p>If you've already verified your account, please ignore this email.</p></body></html>",
-	}
+	return renderMail(context.Background(),"registration",email,mailTemplateData{Code:code,Link:link,Minutes:int(registrationVerificationTTL/time.Minute)})
 }
 
 func (a *authService) deliverRegistrationVerification(ctx context.Context, email, code, token string) error {
 	link := a.frontendURL+"/auth/register/verify#"+url.Values{"email":{email},"token":{token}}.Encode()
-	return a.mail.Send(ctx, registrationVerificationMessage(email,code,link))
+	return a.mail.Send(ctx, renderMail(ctx,"registration",email,mailTemplateData{Code:code,Link:link,Minutes:int(registrationVerificationTTL/time.Minute)}))
 }
 
 func (a *authService) verifyRegistrationLink(w http.ResponseWriter,r *http.Request) {

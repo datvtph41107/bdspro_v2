@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/hmac"
 	"errors"
-	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -18,11 +17,7 @@ import (
 const emailChangeLinkTTL = 10 * time.Minute
 
 func emailChangeVerificationMessage(email,link string) mailMessage {
-	return mailMessage{
-		To:email,Subject:"BDSPro - Verify your new email",
-		Body:"To confirm your new BDSPro email, open this link in the browser where you requested the change and confirm it:\n\n"+link+"\n\nThis link expires within 10 minutes, or sooner if your session expires. If you did not request this change, ignore the link and review your account security.",
-		HTML:"<!doctype html><html><body><h2>Verify your new email</h2><p>Open this link in the browser where you requested the change.</p><p><a href=\""+html.EscapeString(link)+"\">Verify Email</a></p><p>This link expires within 10 minutes, or sooner if your session expires. If you did not request this change, ignore it.</p></body></html>",
-	}
+	return renderMail(context.Background(),"email_verify",email,mailTemplateData{Link:link,Minutes:int(emailChangeLinkTTL/time.Minute)})
 }
 
 // A new address is not reserved while verification is pending. Registration
@@ -89,7 +84,7 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	link:=a.frontendURL+"/auth/email/change/verify#"+url.Values{
 		"session":{strconv.FormatInt(sessionID,10)},"email":{req.NewEmail},"token":{token},
 	}.Encode()
-	if err:=a.mail.Send(r.Context(),emailChangeVerificationMessage(req.NewEmail,link)); err!=nil {
+	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"email_verify",req.NewEmail,mailTemplateData{Link:link,Minutes:int(emailChangeLinkTTL/time.Minute)})); err!=nil {
 		log.Print("email change verification delivery failed")
 		w.Header().Set("Retry-After","60")
 		writeStatus(w,http.StatusServiceUnavailable,"delivery_failed")
@@ -167,10 +162,7 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	notifyCtx,notifyCancel:=context.WithTimeout(r.Context(),a.mail.cfg.Timeout)
 	defer notifyCancel()
 	for _,address:=range []string{user.Email,req.NewEmail} {
-		if err:=a.mail.Send(notifyCtx,mailMessage{
-			To:address,Subject:"BDSPro security alert: email updated",
-			Body:"Your BDSPro sign-in email was changed. All previous sessions ended. If this was not you, contact BDSPro support.",
-		});err!=nil { log.Print("email change notification delivery failed") }
+		if err:=a.mail.Send(notifyCtx,renderMail(notifyCtx,"email_changed",address,mailTemplateData{}));err!=nil { log.Print("email change notification delivery failed") }
 	}
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"email_changed","email":req.NewEmail,"signInRequired":true})

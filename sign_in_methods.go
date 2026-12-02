@@ -116,7 +116,7 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil { authFailure(w,"unlink google",err); return }
 	if status != http.StatusOK { writeStatus(w,status,message); return }
-	a.notifySignInChange(r.Context(),email,"Google sign-in was disconnected from your BDSPro account.")
+	a.notifySignInChange(r.Context(),email,"google_disconnected")
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true,"googleConsentRevoked":false})
 }
@@ -134,9 +134,6 @@ func invalidateSignInChange(ctx context.Context, q *db.Queries, userID int64, re
 	return err
 }
 
-func (a *authService) notifySignInChange(ctx context.Context,email,description string) {
-	if err := a.mail.Send(ctx,mailMessage{
-		To:email,Subject:"BDSPro security alert: sign-in methods updated",
-		Body:description+" All previous BDSPro sessions ended. If this was not you, recover your account and contact BDSPro support.",
-	}); err != nil { log.Print("sign-in method notification delivery failed") }
+func (a *authService) notifySignInChange(ctx context.Context,email,kind string) {
+	if err := a.mail.Send(ctx,renderMail(ctx,kind,email,mailTemplateData{})); err != nil { log.Print("sign-in method notification delivery failed") }
 }

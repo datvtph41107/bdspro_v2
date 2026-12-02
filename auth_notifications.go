@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -10,33 +9,25 @@ import (
 )
 
 func welcomeMessage(email, frontendURL string) mailMessage {
-	return mailMessage{
-		To: email,
-		Subject: "Welcome to BDSPro",
-		Body: "Your BDSPro account has been created successfully.\n\n"+
-			"Sign in and complete your profile to get started:\n"+frontendURL+
-			"\n\nIf you did not create this account, contact BDSPro support.",
-	}
+	return renderMail(context.Background(),"welcome",email,mailTemplateData{Link:frontendURL})
 }
 
 // RemoteAddr identifies the immediate peer only. Never trust forwarding
 // headers without a configured trusted proxy. No guessed city or device ID.
 func signInMessage(r *http.Request, email, method, frontendURL string, issuedAt time.Time) mailMessage {
-	peer := "Unavailable"
+	peer := ""
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		if ip := net.ParseIP(host); ip != nil { peer = ip.String() }
 	}
 	agent := sessionUserAgent(r)
-	if agent == "" { agent = "Unavailable" }
-	return mailMessage{
-		To: email,
-		Subject: "Review new sign-in activity",
-		Body: fmt.Sprintf("We detected a new sign-in for your BDSPro account. If this was you, no further action is needed.\n\nAccount: %s\nDate and time (UTC): %s\nConnection IP (server-validated source): %s\nApplication (reported User-Agent): %s\nSign-in method: %s\n\nDon't recognize this sign-in?\nOpen BDSPro, choose Forgot password, and review your active sessions:\n%s\n", email, issuedAt.UTC().Format(time.RFC3339), peer, agent, method, frontendURL),
-	}
+	
+	return renderMail(r.Context(),"sign_in",email,mailTemplateData{
+		Link:frontendURL,Account:email,Date:issuedAt.UTC().Format(time.RFC3339),IP:peer,Agent:agent,Method:method,
+	})
 }
 
 func (a *authService) notifyWelcome(ctx context.Context, email string) {
-	if err := a.mail.Send(ctx, welcomeMessage(email, a.frontendURL)); err != nil {
+	if err := a.mail.Send(ctx, renderMail(ctx,"welcome",email,mailTemplateData{Link:a.frontendURL})); err != nil {
 		log.Print("welcome notification delivery failed")
 	}
 }

@@ -59,6 +59,7 @@ type attemptWindow struct {
 }
 
 func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
+	if _,err:=loadMailRenderer();err!=nil {return nil,fmt.Errorf("load mail resources: %w",err)}
 	blocklist,err:=loadPasswordBlocklist(cfg.PasswordBlocklistFile)
 	if err!=nil{return nil,err}
 	dummy, err := hashPassword("dummy password, not a credential")
@@ -274,11 +275,10 @@ func (a *authService) emailsTx(ctx context.Context, emails []string, fn func(con
 }
 
 func (a *authService) deliverCode(ctx context.Context, email, code, subject string) error {
-	return a.mail.Send(ctx, mailMessage{
-		To: email,
-		Subject: subject,
-		Body: "Your BDSPro verification code is: " + code + "\n\nThis code expires in 5 minutes. Do not share this code. If you did not request it, ignore this email.",
-	})
+	msg:=renderMail(ctx,"code",email,mailTemplateData{Code:code,Minutes:5})
+	// Preserve the legacy explicit subject for existing callers.
+	if subject!="" {msg.Subject=subject}
+	return a.mail.Send(ctx,msg)
 }
 
 func (a *authService) register(w http.ResponseWriter, r *http.Request) {

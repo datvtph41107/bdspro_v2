@@ -134,10 +134,7 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 	for _,code:=range codes { raw=append(raw,code.Code) }
 	w.Header().Set("Cache-Control","no-store")
 	authJSON(w,status,map[string]any{"status":message,"recoveryCodes":raw})
-	if err:=a.mail.Send(r.Context(),mailMessage{
-		To:email,Subject:"BDSPro security alert: two-factor authentication enabled",
-		Body:"Two-factor authentication was enabled on your BDSPro account. Other sessions ended. If you did not make this change, contact BDSPro support.",
-	});err!=nil { log.Print("MFA activation notification delivery failed") }
+	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"mfa_enabled",email,mailTemplateData{}));err!=nil { log.Print("MFA activation notification delivery failed") }
 }
 
 func (a *authService) cancelTOTPEnrollment(w http.ResponseWriter,r *http.Request) {

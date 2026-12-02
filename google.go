@@ -313,7 +313,7 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	if linkedNow {
 		// One shared notification timeout; do not send a second welcome.
 		ctx,cancel:=context.WithTimeout(r.Context(),a.mail.cfg.Timeout)
-		a.notifySignInChange(ctx,user.Email,"Google sign-in was connected to your BDSPro account during sign-in.")
+		a.notifySignInChange(ctx,user.Email,"google_connected")
 		a.notifySignIn(ctx,r,user.Email,"google",issued.CreatedAt.Time,false)
 		cancel()
 	} else {
@@ -372,7 +372,7 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		return
 	}
 	if status != http.StatusOK { writeStatus(w,status,message); return }
-	a.notifySignInChange(r.Context(),email,"Google sign-in was connected to your BDSPro account.")
+	a.notifySignInChange(r.Context(),email,"google_connected")
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true})
 }

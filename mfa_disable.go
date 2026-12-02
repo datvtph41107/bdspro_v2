@@ -104,10 +104,7 @@ func (a *authService) disableTOTP(w http.ResponseWriter, r *http.Request) {
 	a.clearSelectedSessionCookie(w, r)
 	w.Header().Set("Cache-Control", "no-store")
 	authJSON(w, status, map[string]any{"status": message, "signInRequired": true})
-	if err := a.mail.Send(r.Context(), mailMessage{
-		To: email, Subject: "BDSPro security alert: two-factor authentication disabled",
-		Body: "Two-factor authentication was disabled on your BDSPro account and all previous sessions ended. If you did not make this change, contact BDSPro support.",
-	}); err != nil {
+	if err := a.mail.Send(r.Context(),renderMail(r.Context(),"mfa_disabled",email,mailTemplateData{})); err != nil {
 		log.Print("MFA disable notification delivery failed")
 	}
 }

@@ -46,8 +46,7 @@ func (a *authService) forgotPasswordLink(w http.ResponseWriter,r *http.Request) 
 	if send {
 		// Fragment avoids transmitting the token to the frontend HTTP server.
 		link:=a.frontendURL+"/auth/password/reset#"+url.Values{"email":{req.Email},"token":{token}}.Encode()
-		err=a.mail.Send(r.Context(),mailMessage{To:req.Email,Subject:"BDSPro password reset",
-			Body:"Dear BDSPro user,\n\nWe received a request to reset your password. Open this link to set a new password:\n\n"+link+"\n\nThis link is valid for a single use and expires in 30 minutes. If you did not request this, ignore this email."})
+		err=a.mail.Send(r.Context(),renderMail(r.Context(),"password_reset",req.Email,mailTemplateData{Link:link,Minutes:int(resetLinkTTL/time.Minute)}))
 		if err!=nil { log.Print("password reset link delivery failed") }
 	}
 	authJSON(w,http.StatusAccepted,map[string]any{"status":"recovery_requested","retryAfter":60})

@@ -120,10 +120,7 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	authJSON(w, status, map[string]any{"status": message, "recoveryCodes": raw})
-	if err := a.mail.Send(r.Context(), mailMessage{
-		To: email, Subject: "BDSPro security alert: recovery codes replaced",
-		Body: "Your BDSPro recovery codes were replaced and other sessions ended. If you did not make this change, contact BDSPro support.",
-	}); err != nil {
+	if err := a.mail.Send(r.Context(),renderMail(r.Context(),"recovery_replaced",email,mailTemplateData{})); err != nil {
 		log.Print("recovery regeneration notification delivery failed")
 	}
 }

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"html"
 	"log"
 	"net/http"
 	"net/url"
@@ -62,10 +61,6 @@ func (a *authService) requestEmailChangeReauth(w http.ResponseWriter,r *http.Req
 	link:=a.frontendURL+"/auth/email/change/authorize#"+url.Values{
 		"session":{strconv.FormatInt(sessionID,10)},"token":{token},
 	}.Encode()
-	if err:=a.mail.Send(r.Context(),mailMessage{
-		To:email,Subject:"BDSPro - Confirm your current email",
-		Body:"You requested to change your BDSPro email. Open this link in the browser where you made the request:\n\n"+link+"\n\nExpires within 5 minutes or sooner if the session ends. Ignore this message if you did not request the change.",
-		HTML:"<!doctype html><html><body><h2>Confirm your current email</h2><p>Open this link in the browser where you requested the change.</p><p><a href=\""+html.EscapeString(link)+"\">Continue email change</a></p><p>Expires within 5 minutes or sooner if the session ends. Ignore if unexpected.</p></body></html>",
-	});err!=nil { log.Print("email change mailbox verification delivery failed");writeStatus(w,http.StatusServiceUnavailable,"delivery_failed");return }
+	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"email_authorize",email,mailTemplateData{Link:link,Minutes:int(reauthenticationTTL/time.Minute)}));err!=nil { log.Print("email change mailbox verification delivery failed");writeStatus(w,http.StatusServiceUnavailable,"delivery_failed");return }
 	authJSON(w,status,map[string]any{"status":message,"expiresIn":max(0,int(time.Until(deadline)/time.Second))})
 }
