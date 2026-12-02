@@ -1,10 +1,8 @@
-// IDE-only type contract. No JavaScript import or runtime payload.
+// IDE-only: derive the contract directly from the canonical JSON.
+// Never import a resource at a view's runtime just for type information.
 type Canonical = typeof import('../../../resources/lang/en.json');
-type Aliases = typeof import('../../../resources/lang/aliases.json');
-type Merge<A,B> = A extends object ? B extends object ? {
-  readonly [K in keyof A | keyof B]: K extends keyof A ? K extends keyof B ? Merge<A[K],B[K]> : A[K] : K extends keyof B ? B[K] : never
-} : A : A;
-export type Resources = Merge<Canonical,Aliases>;
+type ReadonlyTree<T> = T extends object ? {readonly [K in keyof T]: ReadonlyTree<T[K]>} : T;
+export type Resources = ReadonlyTree<Canonical>;
 type StringKey<T> = Extract<keyof T,string>;
 type Groups<T> = { [K in StringKey<T>]: T[K] extends object ? K | `${K}.${Groups<T[K]>}` : never }[StringKey<T>];
 export type Namespace = Groups<Resources>;

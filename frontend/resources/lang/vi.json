@@ -280,7 +280,9 @@
     "busy": "Đang xử lý…",
     "back": "Quay lại",
     "unknown": "Không xác định",
-    "unavailable": "Không khả dụng"
+    "unavailable": "Không khả dụng",
+    "show": "Hiện",
+    "hide": "Ẩn"
   },
   "components": {
     "Breadcrumb": {

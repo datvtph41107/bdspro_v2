@@ -60,3 +60,15 @@ test('language resources have a single loading owner',()=>{
     assert.doesNotMatch(source,/from ['"][^'"]*\/content\//,path);
   }
 });
+
+test('styles are owned by a feature or the global foundation',()=>{
+  assert.equal(existsSync(join(root,'styles/patterns.css')),false);
+  assert.equal(existsSync(join(root,'views/teams/Teams.module.css')),false);
+  for(const {file,path,source} of entries){
+    if(!path.endsWith('.jsx'))continue;
+    for(const spec of imports(source).filter(value=>value.endsWith('.module.css'))){
+      // Shared UI controls may share one implementation; feature styles are local.
+      if(/^(views|layouts)\//.test(path))assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+spec);
+    }
+  }
+});

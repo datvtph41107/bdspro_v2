@@ -9,16 +9,15 @@ import { pages } from './routes/pages.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../resources/lang/'+name+'.json',import.meta.url),'utf8'));
 import { flattenResource,compileResource } from './core/i18n/resource.js';
-const en=flattenResource(read('en')),vi=flattenResource(read('vi')),aliases=flattenResource(read('aliases'));
+const enResource=read('en'),viResource=read('vi');
+const en=flattenResource(enResource),vi=flattenResource(viResource);
 const params=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();
 test('language resources have identical keys and placeholders',()=>{
   assert.deepEqual(Object.keys(en).sort(),Object.keys(vi).sort());
   for(const [key,value] of Object.entries(en)){
     assert.equal(typeof value,'string',key);assert.equal(typeof vi[key],'string',key);
     assert.deepEqual(params(value),params(vi[key]),key);
-    assert.ok(!Object.hasOwn(aliases,key),key);
   }
-  for(const [key,ref] of Object.entries(aliases))assert.ok(Object.hasOwn(en,ref),key);
 });
 test('every route has a title and subtitle in the language resources',()=>{
   for(const id of Object.keys(pages)){
@@ -44,7 +43,7 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   await changeLanguage('vi',{persist:false});
   const vietnamese=getSnapshot();
   assert.equal(vietnamese.locale,'vi');
-  assert.equal(getCopy('account.AccountSettings').passwordTitle,'Mật khẩu');
+  assert.equal(getCopy('common').password,'Mật khẩu');
   assert.equal(getCopy('common').password,'Mật khẩu');
   assert.equal(translate('teams.LeaveTeam.deleteTitle',{teamName:'Alpha'}),'Rời và xóa nhóm Alpha?');
   assert.equal(renderMessage(message('feedback.account-actions.profile_saved')),'Đã lưu hồ sơ.');
@@ -59,9 +58,9 @@ test('locale selection, cache, notification and last-request-wins',async()=>{
   await changeLanguage('en',{persist:false});
 });
 
-test('nested resources preserve fallback and canonical aliases',()=>{
-  const result=compileResource(en,Object.create(null),aliases);
-  assert.equal(result.resources.account.AccountSettings.passwordTitle,en['common.password']);
+test('nested resources preserve fallback and identity',()=>{
+  const result=compileResource(enResource,Object.create(null));
+  assert.equal(result.resources.common.password,en['common.password']);
   assert.equal(result.groups['account.AccountSettings'],result.resources.account.AccountSettings);
   assert.throws(()=>flattenResource({'bad.key':'x'}),/invalid_resource_key/);
 });

@@ -1,16 +1,15 @@
 import english from '../../../resources/lang/en.json' with {type:'json'};
-import aliases from '../../../resources/lang/aliases.json' with {type:'json'};
+import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
 
 const loaders={vi:()=>import('../../../resources/lang/vi.json',{with:{type:'json'}}).then(module=>module.default)};
 const listeners=new Set(),cache=new Map(),pending=new Map();
-import { flattenResource,compileResource } from './resource.js';
-const base=flattenResource(english),aliasEntries=flattenResource(aliases);
+
 function build(locale,overlay){
-  return Object.freeze({locale,...compileResource(base,overlay,aliasEntries)});
+  return Object.freeze({locale,...compileResource(english,overlay)});
 }
-let current=build(defaultLocale,base);
+let current=build(defaultLocale,english);
 cache.set(defaultLocale,current);
 let generation=0,initialization,preference='system';
 export function getLanguagePreference(){return preference}
@@ -20,7 +19,7 @@ export function subscribe(listener){listeners.add(listener);return()=>listeners.
 function load(locale){
   if(cache.has(locale))return Promise.resolve(cache.get(locale));
   if(!pending.has(locale)){
-    const promise=loaders[locale]().then(data=>{const value=build(locale,flattenResource(data));cache.set(locale,value);return value}).finally(()=>pending.delete(locale));
+    const promise=loaders[locale]().then(data=>{const value=build(locale,data);cache.set(locale,value);return value}).finally(()=>pending.delete(locale));
     pending.set(locale,promise);
   }
   return pending.get(locale);
@@ -60,8 +59,7 @@ export function namespace(ns){
   const result={};for(const key of Object.keys(getCopy(ns)))Object.defineProperty(result,key,{enumerable:true,get:()=>getCopy(ns)[key]});
   return Object.freeze(result);
 }
-export const routeHeadings=Object.freeze(Object.fromEntries(Object.keys(base).filter(key=>key.startsWith('routes.')&&key.endsWith('.title')).map(key=>{
-  const id=key.slice(7,-6);
+export const routeHeadings=Object.freeze(Object.fromEntries(Object.keys(english.routes).map(id=>{
   const pair=[];for(const [i,field] of ['title','subtitle'].entries())Object.defineProperty(pair,i,{enumerable:true,get:()=>translate('routes.'+id+'.'+field)});
   return [id,Object.freeze(pair)];
 })));

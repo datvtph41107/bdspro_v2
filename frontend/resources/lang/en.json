@@ -280,7 +280,9 @@
     "busy": "Working…",
     "back": "Back",
     "unknown": "Unknown",
-    "unavailable": "Unavailable"
+    "unavailable": "Unavailable",
+    "show": "Show",
+    "hide": "Hide"
   },
   "components": {
     "Breadcrumb": {

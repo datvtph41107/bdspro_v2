@@ -10,7 +10,7 @@ export default function PageFrame({page,signedInWorkspace,notice,failure,connect
   const simplePage = simplePages.includes(page);
   useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
   return (
-        <div className={signedInWorkspace ? styles.workspacePage : [styles.authCard,simplePage?styles.signupCard:page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
+        <div className={signedInWorkspace ? styles.workspacePage : [styles.authCard,page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
           {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
           {pages[page]?.feature!=='teams'&&<><h2>{title}</h2>{subtitle && <p className={styles.subtitle}>{subtitle}</p>}</>}
           {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}
