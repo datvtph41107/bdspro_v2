@@ -2,19 +2,22 @@ import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { useEffect, useState } from 'react';
 import { mfaService } from '../services/mfaService.js';
 import { sameRecord } from '../core/session/session-store.js';
-import { message } from '../core/i18n/index.js';
+import { isSessionInvalid } from '../core/http/error.js';
 
 const sensitivePages = new Set(['change-email', 'change-password', 'google-link', 'unlink-google', 'delete-account']);
 
 // Presentation gate for sensitive forms, not server authorization.
 // The request belongs to this page + selected session and is cancelled on change.
-export function useStepUp({ page, pageRef, selection, selectedRef, onFailure }) {
+export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSession }) {
   const [stepUp, setStepUp] = useState(null);
   const [factor, setFactor] = useState('totp');
   const [code, setCode] = useState('');
+  const [failed,setFailed]=useState(false);
+  const [revision,setRevision]=useState(0);
 
   function resetStepUp() {
     setStepUp(null);
+    setFailed(false);
     setFactor('totp');
     setCode('');
   }
@@ -32,11 +35,13 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onFailure }) 
       pageRef.current === page && sameRecord(selectedRef.current, record);
     mfaService.mfaStatus(record.id, { signal: controller.signal }).then(data => {
       if (isCurrent()) setStepUp({ page, record, enabled: data.enabled });
-    }).catch(() => {
-      if (isCurrent()) onFailure(message('feedback.stepUp.statusUnavailable'));
+    }).catch(error => {
+      if (!isCurrent()) return;
+      setFailed(true);
+      if (isSessionInvalid(error)) void onInvalidSession(record);
     });
     return () => controller.abort();
-  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode]);
+  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode,revision]);
 
   function stepUpBody() {
     if (!stepUpReady || pageRef.current !== page || !sameRecord(selectedRef.current, stepUp.record)) {
@@ -46,5 +51,5 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onFailure }) 
     return stepUp.enabled ? { factor, code } : {};
   }
 
-  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, resetStepUp };
+  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, resetStepUp, failed, retry:()=>setRevision(value=>value+1) };
 }

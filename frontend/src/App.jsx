@@ -227,25 +227,29 @@ export default function App({ runtime }) {
   const mfaStatus = page === 'mfa-settings' ? accountRead.data : null;
 
   const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp,
-    factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode } = useStepUp({
+    factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode, failed:stepUpFailed, retry:retryStepUp } = useStepUp({
     page, pageRef, selection, selectedRef,
-    onFailure: setFailure,
+    onInvalidSession: record=>checkSelected(record,true),
   });
 
-  function afterMFADisabled(sessionId) {
-    const record = selectedRef.current;
-    if (!record || record.id !== sessionId) return;
-    // Only a confirmed disable response reaches this callback. Do not
-    // remove other users' local records; server revocation remains authoritative.
-    for (const candidate of records()) {
-      if (candidate.user.id === record.user.id) forgetInvalid(candidate, 'logout_all');
-    }
-    choose(null, 'login');
-    clearProof();
-    setEmail(record.user.email);
-    setExpired(null);
-    setNotice(message('app.App.two_factor_authentication_was_disabled'));
+  async function afterMFADisabled(record) {
+    // Revalidate other candidates rather than erasing new sessions that may
+    // have been issued after the confirmed server mutation.
+    forgetInvalid(record,'logout_all');
     publishSessionChange();
+    await verifyCandidates();
+    if(sameRecord(selectedRef.current,record)){
+      choose(null,'login');
+      clearProof();
+      setEmail(record.user.email);
+      setExpired(null);
+      setNotice(message('app.App.two_factor_authentication_was_disabled'));
+    }else if(!selectedRef.current&&pageRef.current==='continue'){
+      setExpired(null);
+      navigate('login');
+      setEmail(record.user.email);
+      setNotice(message('app.App.two_factor_authentication_was_disabled'));
+    }
   }
 
   async function signInMethodChanged(record, reason) {
@@ -299,7 +303,9 @@ export default function App({ runtime }) {
       ...(currentPassword === undefined ? {} : { password: currentPassword }) };
   }
   async function startGoogle(intent) {
+    const record=selectedRef.current, origin=pageRef.current;
     const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
+    if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
     const url = new URL(data.authorizationUrl);
     if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
       throw new Error('invalid_google_authorization_url');
@@ -504,9 +510,11 @@ export default function App({ runtime }) {
       await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');
       publishSessionChange();
-      if (sameRecord(selectedRef.current, record)) choose(null, 'continue');
-      clearProof();
-      setNotice(message('app.App.a_ang_xuat'));
+      if (sameRecord(selectedRef.current, record)) {
+        choose(null, 'continue');
+        clearProof();
+        setNotice(message('app.App.a_ang_xuat'));
+      }
     });
   }
 
@@ -534,7 +542,7 @@ export default function App({ runtime }) {
     }
   };
   const backToAccount = () => navigate(session && user ? 'account' : 'login');
-  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy}/> : null;
+  const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={stepUpFactor} mfaCode={stepUpCode} setMFAFactor={setStepUpFactor} setMFACode={setStepUpCode} busy={busy} failed={stepUpFailed} retry={retryStepUp}/> : null;
   const pageContent = (
     <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure||accountRead.failure} connection={connection} selection={selection}>
           {page === 'login' ? (
@@ -567,7 +575,7 @@ export default function App({ runtime }) {
             <MFAManagement key={selection.id+':'+page} sessionId={selection.id} action={page === 'mfa-disable' ? 'disable' : 'regenerate'}
               email={user?.email || selection.user.email} busy={busy} perform={perform}
               regenerated={() => { publishSessionChange(); void verifyCandidates(); }}
-              disabled={() => afterMFADisabled(selection.id)}
+              disabled={() => afterMFADisabled(selection)}
               back={() => { navigate('mfa-settings'); }} />
           ) : page === 'notifications' && selection && user ? (
             <Notifications key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform}

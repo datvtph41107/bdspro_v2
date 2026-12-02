@@ -25,7 +25,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
 
   function submit(event) {
     event.preventDefault();
-    if (!confirmed || !password || !code) return;
+    if (busy || !confirmed || !password || !isValidFactorCode(factor,code)) return;
     void perform(async () => {
       try {
         const request = { currentPassword: password, factor, code };
@@ -36,7 +36,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
               ['session','user','accessToken'].some(key => Object.hasOwn(data,key))) {
             throw new Error('unexpected_response');
           }
-          disabled();
+          await disabled();
         } else {
           const data = await mfaService.regenerateRecoveryCodes(request, sessionId);
           if (!mounted.current) return;
