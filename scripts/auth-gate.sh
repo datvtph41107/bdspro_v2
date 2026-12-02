@@ -33,7 +33,7 @@ unset MAIL_TEST_TO BDS_AUTH_GATE_URL BDS_AUTH_GATE BDS_BROWSER_GATE
 if [[ "$mode" == --frontend-unit ]]; then
     node --version
     (cd frontend && node --test src/*.test.js)
-    echo "PASS: frontend storage unit tests for $sha"
+    echo "PASS: frontend unit tests for $sha"
     echo "NOT RUN: SQLC, Go, database, React build, browser and external integrations."
     exit 0
 fi
@@ -202,7 +202,7 @@ migration up 1
 check mfa_login_empty
 check recovery_retirement_preserved
 # Remove all lab data via a full schema rollback before HTTP tests.
-echo "== Rehearse full rollback and fresh upgrade on disposable lab =="
+echo "== Rehearse legacy IAM rollback through schema 23 on disposable lab =="
 migration down 23
 migration up 23
 check identity_constraints
@@ -217,6 +217,17 @@ check mfa_pending_empty
 check mfa_active_empty
 check mfa_recovery_empty
 check mfa_login_empty
+# The preceding rehearsal intentionally targets the legacy IAM checkpoint.
+# All current migrations must be present before HTTP/browser tests. Never
+# infer the latest schema from a historical, hard-coded migration count.
+migration_files=(db/migrations/*.up.sql)
+latest_file=${migration_files[${#migration_files[@]}-1]##*/}
+latest_version=$((10#${latest_file%%_*}))
+echo "== Upgrade disposable database to current schema version $latest_version =="
+migration up
+schema_state=$(docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 -At -c "SELECT version::text || ':' || dirty::text FROM schema_migrations")
+[[ "$schema_state" == "$latest_version:false" ]] || { echo "FAIL: expected clean schema $latest_version, got $schema_state" >&2; exit 1; }
+echo "PASS: HTTP/browser database at clean current schema $latest_version"
 docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 \
     -c "CREATE TABLE auth_gate_marker (marker text PRIMARY KEY); INSERT INTO auth_gate_marker VALUES ('disposable-auth-gate-v1');" >/dev/null
 export BDS_AUTH_GATE=1
