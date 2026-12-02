@@ -1,6 +1,7 @@
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
+import { newPasswordIssue } from '../../../core/security/password.js';
 import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
 import { Button, Input } from '../../../components/ui/index.jsx';
 import AccountEmailField from '../components/AccountEmailField/index.js';
@@ -10,7 +11,8 @@ export default function SignUp({busy, fieldError, email, onEmailChange, clearUse
   const resources=useResources(),common=resources.common,copy=resources.auth.SignUp;
   const [username,setUsername]=useState('');
   const [password,setPassword]=useState('');
-  function submit(event){event.preventDefault();if(!busy)void register({username,password})}
+  const ready=Boolean(email.trim())&&/^[A-Za-z0-9][A-Za-z0-9_]{2,31}$/.test(username)&&!newPasswordIssue(password);
+  async function submit(event){event.preventDefault();if(busy||!ready)return;const result=await register({username,password});if(result.status==='completed')setPassword('')}
   const usernameError=['invalid_username','username_already_exists'].includes(fieldError) ? resources.errors[fieldError] : '';
   return <form onSubmit={submit} className="stack" aria-busy={busy}>
     <AccountEmailField label={copy.work_email} email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn} busy={busy}/>
@@ -18,7 +20,7 @@ export default function SignUp({busy, fieldError, email, onEmailChange, clearUse
     <NewPasswordField label={common.password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} reveal/>
     <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
-    <Button disabled={busy} type="submit">{busy?common.busy:copy.create_free_account}</Button>
+    <Button disabled={busy||!ready} type="submit">{busy?common.busy:copy.create_free_account}</Button>
     <GoogleSignInButton busy={busy} onClick={google}>{copy.sign_up_with_google}</GoogleSignInButton>
     <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={signIn}>{common.signIn}</Button></p>
   </form>;

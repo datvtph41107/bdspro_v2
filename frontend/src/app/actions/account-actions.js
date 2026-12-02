@@ -2,7 +2,7 @@ import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
 import { sessionService } from '../../services/sessionService.js';
-import { records, matchesSession } from '../../core/session/session-store.js';
+import { recordByID, matchesSession } from '../../core/session/session-store.js';
 
 export async function submitMailboxProof(record) {
   if (!record) throw new Error('invalid_session');
@@ -10,7 +10,7 @@ export async function submitMailboxProof(record) {
 }
 
 export async function submitEmailAuthorization(link, newEmail, isCurrent) {
-  const record = records().find(item => item.id === link?.id);
+  const record = recordByID(link?.id);
   if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
   const status = await sessionService.session(record.id);
   if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_reauth_proof');
@@ -29,7 +29,7 @@ export async function submitEmailChange(record, input, stepUp, isCurrent) {
 
 export async function submitEmailVerification(link, isCurrent) {
   // The fragment selects public metadata. Cookie and server proof authorize the mutation.
-  const record = records().find(item => item.id === link?.id);
+  const record = recordByID(link?.id);
   if (!record || !link.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
   const status = await sessionService.session(record.id);
   if (!matchesSession(record, status.session)) throw new Error('invalid_or_expired_email_change_link');

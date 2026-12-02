@@ -49,7 +49,7 @@ import ForgotPassword from './views/auth/ForgotPassword/index.js';
 import ResetPassword from './views/auth/ResetPassword/index.js';
 import RegistrationCode from './views/auth/RegistrationCode/index.js';
 import StepUpFields from './views/security/components/StepUpFields/index.js';
-import { records, removeRecord, sameRecord, publishSessionChange } from './core/session/session-store.js';
+import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
 export default function App({ runtime }) {
   const copy=useResources().app.App;
@@ -68,7 +68,8 @@ export default function App({ runtime }) {
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
-  const [linkValid, setLinkValid] = useState(false);
+  const [resetValidation, setResetValidation] = useState(initialResetLink ? 'loading' : 'invalid');
+  const [resetValidationAttempt, setResetValidationAttempt] = useState(0);
   const [fieldError, setFieldError] = useState('');
   const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
@@ -135,13 +136,17 @@ export default function App({ runtime }) {
   });
 
   useEffect(() => {
-    if (!initialResetLink) return;
+    if (page !== 'reset-link' || !initialResetLink || !resetToken) return;
+    setResetValidation('loading');
     const controller=new AbortController();
     authService.validateResetLink({email:initialResetLink.email,resetToken:initialResetLink.token},{signal:controller.signal})
-      .then(()=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setLinkValid(true)})
-      .catch(error=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setFailure(errorMessage(error.code||error.message,error.status))});
+      .then(()=>{if(!controller.signal.aborted&&pageRef.current==='reset-link')setResetValidation('valid')})
+      .catch(error=>{if(!controller.signal.aborted&&pageRef.current==='reset-link'){
+        setResetValidation(error.status===400?'invalid':'unavailable');
+        setFailure(errorMessage(error.code||error.message,error.status));
+      }});
     return()=>controller.abort();
-  }, []);
+  }, [page,resetToken,resetValidationAttempt]);
 
   useEffect(() => {
     if (initialRegistrationLink) void registration.verifyLink(email);
@@ -291,7 +296,7 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null);
-    registration.clear(); setResetToken(''); setLinkValid(false); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); setResetToken(''); setResetValidation('invalid'); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -466,8 +471,8 @@ export default function App({ runtime }) {
     event.preventDefault();
     return perform(async()=>{
       const address=email.trim().toLowerCase();
-      await authService.forgotLink({email:address});
-      if(pageRef.current==='forgot'){setEmail(address);cooldown();setPage('email-sent')}
+      const result=await authService.forgotLink({email:address});
+      if(pageRef.current==='forgot'){setEmail(address);cooldown(result.retryAfter);setPage('email-sent')}
     });
   }
 
@@ -518,7 +523,7 @@ export default function App({ runtime }) {
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
-  const selectionKey=selection?JSON.stringify([selection.id,selection.createdAt,selection.mode,selection.user.id]):'';
+  const selectionKey=sessionKey(selection);
   function navigateWorkspace(next,id=null,replace=false) {
     if(next===page&&id===teamId&&!replace)return;
     navigate(next,id,replace);
@@ -600,7 +605,7 @@ export default function App({ runtime }) {
           ) : page === 'register-verified' ? (
             <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
           ) : page === 'email-sent' ? (
-            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { await authService.forgotLink({email}); cooldown(); setNotice(message('app.App.if_the_account_exists_a')); })}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+            <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={() => perform(async () => { const result=await authService.forgotLink({email}); if(pageRef.current!=='email-sent')return; cooldown(result.retryAfter); setNotice(message('app.App.if_the_account_exists_a')); })}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'change-email-mailbox-sent' ? (
             <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate('account')}>{copy.return_to_account}</Button></div>
           ) : page === 'change-email-sent' ? (
@@ -619,7 +624,7 @@ export default function App({ runtime }) {
           ) : page === 'forgot' ? (
             <ForgotPassword email={email} setEmail={setEmail} busy={busy} submit={requestReset} back={backToAccount}/>
           ) : page === 'reset-link' ? (
-            <ResetPassword linkValid={linkValid} busy={busy} resetPassword={resetPassword} back={backToAccount} forgot={()=>navigate('forgot')}/>
+            <ResetPassword validation={resetValidation} retry={()=>{setFailure('');setResetValidationAttempt(value=>value+1)}} busy={busy} resetPassword={resetPassword} back={backToAccount} forgot={()=>navigate('forgot')}/>
           ) : page === 'register-code' ? (
             <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
           ) : page === 'change-password' ? (

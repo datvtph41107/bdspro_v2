@@ -15,7 +15,7 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || stepUpDisabled || !user?.hasPassword || newPasswordIssue(password) || password !== confirmPassword) return;
+    if (busy || stepUpDisabled || !user?.hasPassword || !currentPassword || newPasswordIssue(password) || password !== confirmPassword) return;
     try {
       await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
     } finally {

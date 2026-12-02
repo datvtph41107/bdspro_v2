@@ -22,7 +22,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
     setCode('');
   }
   const sensitivePage = sensitivePages.has(page);
-  const stepUpReady = sensitivePage && stepUp?.page === page && sameRecord(stepUp.record, selection);
+  const stepUpReady = sensitivePage && stepUp?.page === page && stepUp.revision === revision && sameRecord(stepUp.record, selection);
   const stepUpDisabled = sensitivePage && (!stepUpReady ||
     (stepUp.enabled && (!isValidFactorCode(factor, code))));
 
@@ -34,7 +34,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, onInvalidSess
     const isCurrent = () => !controller.signal.aborted &&
       pageRef.current === page && sameRecord(selectedRef.current, record);
     mfaService.mfaStatus(record.id, { signal: controller.signal }).then(data => {
-      if (isCurrent()) setStepUp({ page, record, enabled: data.enabled });
+      if (isCurrent()) setStepUp({ page, record, revision, enabled: data.enabled });
     }).catch(error => {
       if (!isCurrent()) return;
       setFailed(true);

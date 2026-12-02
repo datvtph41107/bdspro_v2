@@ -1,6 +1,6 @@
 import { sessionConfig } from '../../config/session.config.js';
 import { isSessionInvalid } from '../http/error.js';
-import { records, saveRecord, removeRecord, sameRecord, matchesSession, subscribeSessionChanges } from './session-store.js';
+import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, subscribeSessionChanges } from './session-store.js';
 import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
 
 // Inject server operations; the core never imports React, routes or services.
@@ -24,7 +24,7 @@ export function createSessionRuntime({ readSession, sendActivity }) {
   // Invalidation must bypass any pre-existing read; older waiters follow
   // the replacement instead of applying a superseded validation result.
   function inspect(record, { fresh = false } = {}) {
-    const key = JSON.stringify([record.id, record.createdAt, record.mode, record.user.id]);
+    const key = sessionKey(record);
     const previous = inspections.get(key);
     if (previous && !fresh) return previous.promise;
     const entry = { promise: null, supersededBy: null };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { errorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
-import { sameRecord } from '../core/session/session-store.js';
+import { sameRecord, sessionKey } from '../core/session/session-store.js';
 import { accountService } from '../services/accountService.js';
 import { sessionService } from '../services/sessionService.js';
 import { mfaService } from '../services/mfaService.js';
@@ -20,7 +20,7 @@ export function useAccountRead({ page, pageRef, selection, selectedRef, enabled,
   invalid.current = onInvalidSession;
   const reader = readers[page];
   const active = Boolean(reader && selection && enabled);
-  const scope = active ? JSON.stringify([page, selection.id, selection.createdAt, selection.user.id, selection.mode, revision]) : null;
+  const scope = active ? JSON.stringify([page, sessionKey(selection), revision]) : null;
 
   useEffect(() => {
     setResult(null);

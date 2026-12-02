@@ -26,6 +26,9 @@ export function decodeReauthentication(data) {
     isString(value.reauthToken) && value.reauthToken.length>0 &&
     Number.isInteger(value.expiresIn) && value.expiresIn>0);
 }
+export function decodeRecoveryRequest(data) {
+  return decode(data,value=>value?.status==='recovery_requested' && Number.isInteger(value.retryAfter) && value.retryAfter>=0);
+}
 export function decodeResetLink(data) {
   return decode(data, value => value?.status==='reset_link_valid');
 }
