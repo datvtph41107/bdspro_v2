@@ -1,4 +1,6 @@
 import { decode, isDate, isString } from '../../core/http/contract.js';
+import { isSession } from './session.contract.js';
+import { decodeUser } from './account.contract.js';
 
 /** Wire contracts derived from user.go, mfa_login.go and session_transport.go. */
 /** @typedef {{username:string,email:string,password:string}} RegisterRequest */
@@ -29,4 +31,31 @@ export function decodeResetLink(data) {
 }
 export function decodePasswordReset(data) {
   return decode(data, value => value?.status==='password_reset');
+}
+
+// Primary MFA challenges are validated once by mfaLoginChallenge when the
+// caller binds the server proof to its transient browser token.
+export function decodePrimaryLogin(data) {
+  return data?.status==='mfa_required' ? data : decodeCookieLogin(data);
+}
+
+export function decodeCookieLogin(data) {
+  decode(data,value=>value?.transport==='cookie' && isSession(value.session) &&
+    value.session.current && isDate(value.expiresAt) &&
+    Date.parse(value.expiresAt)===Date.parse(value.session.expiresAt) &&
+    !['accessToken','tokenType','loginProof'].some(key=>Object.hasOwn(value,key)));
+  decodeUser(data.user);
+  return data;
+}
+
+export function decodeGoogleStart(data) {
+  decode(data,value=>isString(value?.authorizationUrl) && isString(value.browserToken) &&
+    value.browserToken.length>0 && value.expiresIn==='600');
+  let url;
+  try{url=new URL(data.authorizationUrl)}catch{throw new Error('invalid_google_authorization_url')}
+  if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth'||
+    url.username||url.password||url.hash||!url.searchParams.get('state')){
+    throw new Error('invalid_google_authorization_url');
+  }
+  return data;
 }

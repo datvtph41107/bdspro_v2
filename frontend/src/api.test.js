@@ -5,12 +5,20 @@ import { api } from './core/http/api.js';
 import { authService } from './services/authService.js';
 import { sessionService } from './services/sessionService.js';
 import { mfaService } from './services/mfaService.js';
+const date='2026-01-01T00:00:00Z';
+const fixtureSession={id:'42',createdAt:date,mode:'short',authMethod:'password',secondFactor:'',userAgent:'fixture',current:true,idleTimeoutSeconds:1800,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:'2026-01-01T00:30:00Z',expiresAt:'2026-01-01T12:00:00Z'};
+const fixtureLogin={transport:'cookie',session:fixtureSession,expiresAt:fixtureSession.expiresAt,user:{id:'7',email:'a@example.invalid',displayName:'Fixture',emailVerified:true,hasPassword:true}};
 test('browser uses explicit cookie issuance and selector; never Authorization', async () => {
   const original=globalThis.fetch;
   const calls=[];
   globalThis.fetch=async (path,options)=>{
     calls.push({path,...options});
-    return {ok:true,headers:new Headers(),json:async()=>path==='/api/v1/auth/session'?({status:'active',session:{id:'42',createdAt:'2026-01-01T00:00:00Z',mode:'short',authMethod:'password',secondFactor:'',userAgent:'fixture',current:true,idleTimeoutSeconds:1800,authenticatedAt:'2026-01-01T00:00:00Z',lastSeenAt:'2026-01-01T00:00:00Z',idleExpiresAt:'2026-01-01T00:30:00Z',expiresAt:'2026-01-01T12:00:00Z'}}):({status:'ok'})};
+    const payload=path==='/api/v1/auth/session'?{status:'active',session:fixtureSession}
+      :path==='/api/v1/auth/google/start'?{authorizationUrl:'https://accounts.google.com/o/oauth2/v2/auth?state=fixture',browserToken:'fixture',expiresIn:'600'}
+      :path==='/api/v1/auth/login'?fixtureLogin
+      :path==='/api/v1/auth/google/complete'?(options.headers['X-BDSPro-Session']?{status:'google_linked',signInRequired:true}:fixtureLogin)
+      :{status:'ok'};
+    return {ok:true,headers:new Headers(),json:async()=>payload};
   };
   try {
     await authService.login({email:'a@example.invalid',password:'fixture'});
@@ -54,7 +62,7 @@ test('MFA completion uses cookie issuance without a selected session or bearer',
     assert.equal(options.credentials, 'same-origin');
     assert.equal(options.cache, 'no-store');
     assert.deepEqual(JSON.parse(options.body), body);
-    return { ok: true, headers: new Headers(), json: async () => ({ transport: 'cookie', session: {}, user: {} }) };
+    return { ok: true, headers: new Headers(), json: async () => fixtureLogin };
   };
   try { await mfaService.completeMFA(body); } finally { globalThis.fetch = original; }
 });

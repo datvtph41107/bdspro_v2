@@ -36,3 +36,15 @@ export function decodeWorkspace(data) {
 export function decodeCreatedWorkspace(data) {
   return decode(data, value => value?.status === 'workspace_created' && isID(value.id));
 }
+
+export function decodeWorkspaceAccess(data) {
+  return decode(data,value=>value?.status==='workspace_access_active' &&
+    (value.teamAccessExpiresAt===undefined || isDate(value.teamAccessExpiresAt)));
+}
+export function decodeWorkspaceChange(data,action) {
+  return decode(data,value=>value?.status===(action==='revoke_team_sessions'?'team_sessions_revoked':'workspace_updated'));
+}
+export function decodeInvitationResponse(data,action) {
+  return decode(data,value=>['accept','decline'].includes(action) &&
+    value?.status===(action==='accept'?'invitation_accepted':'invitation_declined'));
+}

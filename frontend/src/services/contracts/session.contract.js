@@ -2,7 +2,7 @@ import { decode, isObject, isID, isString, isBoolean, isDate } from '../../core/
 
 /** @typedef {{id:string,createdAt:string,mode:'short'|'remembered',authMethod:string,secondFactor:string,idleTimeoutSeconds:number,userAgent:string,current:boolean,authenticatedAt:string,lastSeenAt:string,idleExpiresAt:string,expiresAt:string}} Session */
 /** @typedef {{status:'active',session:Session}} SessionResponse */
-function isSession(value) {
+export function isSession(value) {
   return isObject(value) && isID(value.id) &&
     ['short','remembered'].includes(value.mode) &&
     ['authMethod','secondFactor','userAgent'].every(key=>isString(value[key])) &&

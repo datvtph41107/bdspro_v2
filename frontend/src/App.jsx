@@ -307,9 +307,6 @@ export default function App({ runtime }) {
     const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
     if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
     const url = new URL(data.authorizationUrl);
-    if (url.origin !== 'https://accounts.google.com' || !url.searchParams.get('state')) {
-      throw new Error('invalid_google_authorization_url');
-    }
     saveOAuthAttempt({
       intent, browserToken: data.browserToken, state: url.searchParams.get('state'), startedAt: Date.now(),
       staySignedIn: intent === 'login' && staySignedIn, from: page,
