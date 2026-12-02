@@ -1,3 +1,5 @@
+> **Development baseline reset:** current dev source uses canonical schema 100001–100022. The older migration/version instructions below describe the historical baseline and must not be applied to this branch. Do not deploy this development-only schema to production. See [RQ-DB-BASELINE-001](../docs/tasks/RQ-DB-BASELINE-001.md).
+
 # Deployment and operations (code-completion mode, not executed)
 
 - Local: APP_ENV=local, Vite :3000, loopback Go :8080, Mailpit or authenticated SMTP, optional Google. Deployed dev and production: distinct DBs, Google web clients, mail credentials, OTP/MFA keys and HTTPS domains. APP_ENV is not a Git branch.
