@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from './components/ui/index.jsx';
+import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
@@ -21,12 +21,16 @@ import Workspaces from './views/workspaces/Workspaces.jsx';
 import AccountData from './views/account/AccountData.jsx';
 import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
+import PageFrame from './layouts/PageFrame.jsx';
+import ContinueAccount from './views/auth/ContinueAccount.jsx';
+import MFALogin from './views/auth/MFALogin.jsx';
+import SessionExpiredDialog from './views/security/components/SessionExpiredDialog.jsx';
 import { localMailbox } from './config/runtime.js';
-import { errors, sessionReasons } from './config/messages.js';
+import { errors } from './config/messages.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
-import { pageTitles, simplePages, canRenderWorkspace } from './routes/pages.js';
+import { canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { rememberedAccounts, removeRememberedAccounts } from './core/session/remembered-accounts.js';
@@ -454,9 +458,6 @@ export default function App({ runtime }) {
     });
   }
 
-  const [title, subtitle] = pageTitles[page];
-  useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
-  const simplePage = simplePages.includes(page);
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
@@ -487,12 +488,7 @@ export default function App({ runtime }) {
   const stepUpDisabled = sensitivePage && (!stepUpReady || (stepUp.enabled && (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))));
   const stepUpFields = sensitivePage ? <StepUpFields stepUpReady={stepUpReady} stepUp={stepUp} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFAFactor={setMFAFactor} setMFACode={setMFACode} busy={busy}/> : null;
   const pageContent = (
-        <div className={signedInWorkspace ? 'workspace-page' : simplePage ? 'auth-card signup-card' : page === 'onboarding' ? 'auth-card onboarding-card' : 'auth-card'}>
-          {!signedInWorkspace && !simplePage && page !== 'onboarding' && <p className="eyebrow">BDSPro Identity</p>}
-          <h2>{title}</h2>{subtitle && <p className="subtitle">{subtitle}</p>}
-          {notice && <div className="notice" role="status">{notice}</div>}
-          {failure && <div className="error" role="alert">{failure}</div>}
-          {connection === 'unavailable' && selection && <div className="error" role="status">Cannot verify session right now. Check your connection. This is not a sign-out.</div>}
+    <PageFrame page={page} signedInWorkspace={signedInWorkspace} notice={notice} failure={failure} connection={connection} selection={selection}>
           {page === 'login' ? (
             <SignIn busy={busy} failure={failure} fieldError={fieldError} email={email} onEmailChange={e=>{setEmail(e.target.value);setFieldError('')}} password={password} onPasswordChange={e=>setPassword(e.target.value)}
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit}
@@ -534,31 +530,9 @@ export default function App({ runtime }) {
               revoke={id => revokeAction('one',id)} revokeOthers={() => revokeAction('others')} revokeAll={() => revokeAction('all')}
               back={() => navigate('account')} />
           ) : page === 'continue' ? (
-            <div className="stack">
-              {available.map(record => <div className="remembered-row" key={record.id}>
-                <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => perform(() => continueSession(record))}>{record.user.displayName || record.user.email}<small>{record.user.email}</small><small>Continue session #{record.id} — verified on selection</small></Button>
-              </div>)}
-              {remembered.filter(account => !available.some(record => record.user.email === account.email)).map(account => <div className="remembered-row" key={account.email}>
-                <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => { setEmail(account.email); navigate('login'); }}>{account.email}<small>{account.status === 'expired' ? 'Session expired' : account.status === 'signed_out' ? 'Signed out' : 'Sign in to continue'}</small></Button>
-                <Button type="button" variant="link" disabled={busy} aria-label={'Forget ' + account.email} onClick={() => { removeRememberedAccounts(a => a.email === account.email); refreshRegistry(); }}>Remove</Button>
-              </div>)}
-              <Button type="button" variant="secondary" disabled={busy} onClick={addAccount}>Sign in with a different account</Button>
-            </div>
+            <ContinueAccount available={available} remembered={remembered} busy={busy} select={record=>perform(()=>continueSession(record))} signIn={address=>{setEmail(address);navigate('login')}} forget={address=>{removeRememberedAccounts(a=>a.email===address);refreshRegistry()}} addAccount={addAccount}/>
           ) : page === 'mfa-login' ? (
-            <form onSubmit={submit} className="stack">
-              <label>{mfaFactor === 'totp' ? 'Authenticator code' : 'Recovery code'}
-                <Input required type="text" name="mfaCode" autoComplete="one-time-code"
-                  inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
-                  pattern={mfaFactor === 'totp' ? '[0-9]{6}' : undefined}
-                  maxLength={mfaFactor === 'totp' ? 6 : 32}
-                  value={mfaCode} disabled={busy} onChange={e => setMFACode(mfaFactor === 'totp' ? e.target.value.replace(/[^0-9]/g, '') : e.target.value)} />
-              </label>
-              <small>{mfaFactor === 'totp' ? 'Enter the six-digit code from your authenticator app.' : 'Use one of the recovery codes you saved when setting up MFA.'}</small>
-              <Button type="submit" disabled={busy || !mfaLogin || now >= mfaLogin.deadline || (mfaFactor === 'totp' ? mfaCode.length !== 6 : ![26,32].includes(mfaCode.length))}>{busy ? 'Verifying…' : 'Verify and sign in'}</Button>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => { setMFAFactor(mfaFactor === 'totp' ? 'recovery' : 'totp'); setMFACode(''); setFailure(''); }}>{mfaFactor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}</Button>
-              <Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>Cancel and sign in again</Button>
-              <small>Refreshing or leaving this page ends this local verification attempt. Start sign-in again if the proof expires.</small>
-            </form>
+            <MFALogin submit={submit} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFACode={setMFACode} setMFAFactor={setMFAFactor} setFailure={setFailure} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
           ) : page === 'register-link' ? (
             <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={verifyRegistrationLink}>Verify Email</Button><small>If you opened this link in another browser, return to your original registration tab and enter the six-digit code.</small><Button type="button" variant="link" onClick={() => navigate('login')}>Return to sign in</Button></div>
           ) : page === 'register-verified' ? (
@@ -598,15 +572,15 @@ export default function App({ runtime }) {
           ) : ['google-link','unlink-google'].includes(page) ? (
             <GoogleConnection page={page} user={user} selection={selection} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} busy={busy} session={session} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : (
-            <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>Return to BDSPro</Button></div>ain className={signedInWorkspace?'signed-in-app':'auth-app'}>
+            <div className="stack"><Button type="button" variant="secondary" onClick={backToAccount}>Return to BDSPro</Button></div>
+          )}
+    </PageFrame>
+  );
+  return (
+    <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
       {signedInWorkspace ? <WorkspaceLayout page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
-      {expired && <div className="session-overlay"><section className="session-dialog" role="alertdialog" aria-modal="true" aria-labelledby="expired-title">
-        <h3 id="expired-title">Session Expired</h3>
-        <p>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>
-        <strong>{expired.user.displayName || expired.user.email}</strong><p>{expired.user.email}</p>
-        <div className="dialog-actions"><Button type="button" variant="secondary" onClick={() => { setExpired(null); navigate('continue'); }}>Sign Out</Button><Button type="button" autoFocus variant="primary" onClick={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate('login'); }}>Sign In</Button></div>
-      </section></div>}
+      {expired && <SessionExpiredDialog expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
     </main>
   );
 }

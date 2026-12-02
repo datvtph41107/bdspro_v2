@@ -16,3 +16,11 @@
   --ui-control-radius:7px;
   --ui-control-height:34px;
 }
+
+:root {
+  --auth-background: linear-gradient(145deg,#fff8f3 0%,#fdfcfb 48%,#fff0e7 100%);
+  --status-pending:#aa782f;
+  --status-ready:#34845c;
+  --status-error:#b83b36;
+  --sidebar-surface:#fffaf7;
+}
