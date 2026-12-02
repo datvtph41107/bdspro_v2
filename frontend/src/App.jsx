@@ -575,7 +575,7 @@ export default function App({ runtime }) {
               disabled={() => afterMFADisabled(selection)}
               back={() => { navigate('mfa-settings'); }} />
           ) : page === 'notifications' && selection && user ? (
-            <Notifications key={selection.id+':'+selection.createdAt} sessionId={selection.id} busy={busy} perform={perform}
+            <Notifications key={selection.id+':'+selection.createdAt+':'+selection.mode} sessionId={selection.id} busy={busy} perform={perform}
                onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
           ) : pages[page]?.feature==='teams' && selection && user ? (
             <TeamRoutes key={selection.id+':'+selection.createdAt+':'+selection.mode} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}

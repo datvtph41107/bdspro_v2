@@ -80,6 +80,8 @@
       "set_a_bdspro_password_before": "Đặt mật khẩu BDSPro trước khi xóa tài khoản."
     },
     "Notifications": {
+      "saved": "Đã lưu tùy chọn.",
+      "noPreferences": "Không có tùy chọn thông báo khả dụng.",
       "integration_is_not_implemented_yet": "Chưa triển khai tích hợp",
       "slack_notifications": "Thông báo Slack",
       "microsoft_teams_notifications": "Thông báo Microsoft Teams",

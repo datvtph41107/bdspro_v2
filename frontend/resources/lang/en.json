@@ -80,6 +80,8 @@
       "review_teams_and_workspaces": "Review teams and workspaces"
     },
     "Notifications": {
+      "saved": "Preferences saved.",
+      "noPreferences": "No notification preferences are available.",
       "integration_is_not_implemented_yet": "Integration is not implemented yet",
       "slack_notifications": "Slack Notifications",
       "be_informed_about_what_s": "Be informed about what's happening in BDSPro directly in Slack.",

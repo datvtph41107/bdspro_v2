@@ -19,7 +19,7 @@ export default function ActiveSessions({sessions,busy,loading,refresh,revoke,rev
   const date=value=>formatDate(value,'date')||common.unknown;
   const time=value=>formatDate(value)||common.unknown;
   return <div className={styles.sessions}>
-    {loading?<p role="status">{common.loading}</p>:sessions===null?<p role="status">{copy.session_list_not_loaded}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
+    {loading?<p role="status">{common.loading}</p>:sessions===null?<p role="status">{copy.session_list_not_loaded}</p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
       <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?copy.current:formatCopy(copy.lastAccessed,{date:date(item.lastSeenAt)})}
         action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>revoke(item.id)}>{copy.revoke}</Button>}>
