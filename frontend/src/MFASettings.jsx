@@ -1,4 +1,5 @@
 import React from 'react';
+import {Button} from './ui/index.jsx';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, refresh, back, enroll, regenerate, disable }) {
@@ -15,14 +16,14 @@ export default function MFASettings({ status, busy, refresh, back, enroll, regen
       </>}
       {!status.passwordConfigured && <p>Set a BDSPro password before configuring two-factor authentication. Return to Account and select Set Password.</p>}
       {status.enrollmentAvailable === true && !status.enabled && status.passwordConfigured
-        ? <button type="button" disabled={busy} onClick={enroll}>Enable 2FA</button>
+        ? <Button type="button" disabled={busy} onClick={enroll}>Enable 2FA</Button>
         : !status.enabled && status.passwordConfigured && <small>New authenticator setup is currently unavailable for this account or deployment. Contact your administrator to check whether MFA enrollment is enabled and an active encryption key is configured.</small>}
       {status.managementAvailable === true && status.enabled && status.passwordConfigured ? <>
-        <button type="button" className="secondary" disabled={busy} onClick={regenerate}>Regenerate recovery codes</button>
-        <button type="button" className="danger" disabled={busy} onClick={disable}>Disable two-factor authentication</button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={regenerate}>Regenerate recovery codes</Button>
+        <Button type="button" variant="danger" disabled={busy} onClick={disable}>Disable two-factor authentication</Button>
       </> : status.enabled && <small>Recovery code regeneration and disabling MFA are currently unavailable for this account or deployment. Contact your administrator.</small>}
     </>}
-    <button type="button" className="secondary" disabled={busy} onClick={refresh}>Refresh</button>
-    <button type="button" className="link" disabled={busy} onClick={back}>Back to account</button>
+    <Button type="button" variant="secondary" disabled={busy} onClick={refresh}>Refresh</Button>
+    <Button type="button" variant="link" disabled={busy} onClick={back}>Back to account</Button>
   </div>;
 }
