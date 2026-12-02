@@ -99,15 +99,28 @@ export function createSessionRuntime({ readSession, sendActivity }) {
         if (pending && !stopped) { pending = false; void check(true); }
       }
     }
-    const recheck = () => { onRegistryChange(); void check(true); };
+    // Storage, BroadcastChannel and focus/visibility can describe the same event.
+    // Coalesce one burst; a newer invalidation during a read still queues a fresh read.
+    let scheduled=null;
+    const recheck=()=>{
+      if(stopped||scheduled!==null)return;
+      scheduled=setTimeout(()=>{
+        scheduled=null;
+        if(stopped)return;
+        onRegistryChange();
+        void check(true);
+      },0);
+    };
     const timer = setInterval(() => { void check(); }, sessionConfig.pollInterval);
     window.addEventListener('focus', recheck);
     document.addEventListener('visibilitychange', recheck);
     const unsubscribe = subscribeSessionChanges(recheck);
-    void check();
+    // Initial selected-session and chooser reads belong to useSession's
+    // restore/route effects; the monitor handles subsequent invalidation.
     return () => {
       stopped = true;
       clearInterval(timer);
+      if(scheduled!==null)clearTimeout(scheduled);
       window.removeEventListener('focus', recheck);
       document.removeEventListener('visibilitychange', recheck);
       unsubscribe();

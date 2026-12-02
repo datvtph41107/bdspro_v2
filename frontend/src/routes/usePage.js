@@ -1,7 +1,6 @@
 import { useRef,useState,useEffect } from 'react';
-import { readRoute,writePage } from './history.js';
+import { readRoute,writePage,validTeamId } from './history.js';
 import { pagePaths } from './pages.js';
-import { validTeamId } from './history.js';
 export function usePage(initialPage,prepare){
   const [route,setState]=useState(()=>({page:initialPage,teamId:pagePaths[initialPage]?.includes(':teamId')?readRoute().teamId:null}));
   const pageRef=useRef(route.page),teamIdRef=useRef(route.teamId),onBack=useRef(null);

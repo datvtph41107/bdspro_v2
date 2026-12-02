@@ -8,10 +8,23 @@ export function useCountdown(activeClock = false) {
 
   useEffect(() => {
     if (!running) return;
-    const tick = () => setNow(Date.now());
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
+    let timer=null;
+    function tick(){
+      if(document.visibilityState==='hidden')return;
+      setNow(Date.now());
+    }
+    function synchronize(){
+      if(timer!==null){clearInterval(timer);timer=null}
+      if(document.visibilityState==='hidden')return;
+      tick();
+      timer=setInterval(tick,1000);
+    }
+    synchronize();
+    document.addEventListener('visibilitychange',synchronize);
+    return ()=>{
+      if(timer!==null)clearInterval(timer);
+      document.removeEventListener('visibilitychange',synchronize);
+    };
   }, [running]);
 
   function cooldown(value = 60) {

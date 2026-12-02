@@ -44,7 +44,8 @@ export function records() {
     const record = parse(localStorage.getItem(k));
     if (record && k === key(record.id)) result.push(record);
   }
-  return result;
+  // Stable ordering avoids churn when storage enumeration changes.
+  return result.sort((a,b)=>a.id.length-b.id.length || (a.id<b.id?-1:a.id>b.id?1:0));
 }
 export function recordByID(id) {
   if (typeof id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(id)) return null;

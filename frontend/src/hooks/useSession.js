@@ -22,7 +22,11 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   const [connection, setConnection] = useState('online');
 
   function refreshRegistry() {
-    setAvailable(records());
+    const next=records();
+    // Registry reads need not render App again when no visible metadata changed.
+    setAvailable(previous=>previous.length===next.length && previous.every((record,index)=>
+      sameRecord(record,next[index]) && record.user.email===next[index].user.email &&
+      record.user.displayName===next[index].user.displayName) ? previous : next);
   }
 
   // Profile data is authoritative only after a server read for the selected
@@ -88,7 +92,11 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     const origin=pageRef.current;
     const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
-    if(revision===candidateRevision.current&&pageRef.current===origin)setCandidateCheck({page:origin,results});
+    if(revision===candidateRevision.current&&pageRef.current===origin){
+      setCandidateCheck(previous=>previous?.page===origin && previous.results.length===results.length &&
+        previous.results.every((item,index)=>sameRecord(item.record,results[index].record) && item.kind===results[index].kind)
+        ? previous : {page:origin,results});
+    }
   }
 
   useEffect(() => {
@@ -129,7 +137,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
 
   useEffect(() => {
     if (['continue','login'].includes(page)&&!selectedRef.current) void verifyCandidates(false);
-  }, [page]);
+  }, [page,restoreAttempt]);
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
