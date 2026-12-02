@@ -1,16 +1,14 @@
-import React, { lazy } from 'react';
+import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { bootstrap } from './app/bootstrap.js';
-import { prepareRoute } from './routes/components.js';
+import { lazyFeature, prepareRoute } from './routes/components.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
-const loadApp=()=>import('./App.jsx');
-const loadPublicProfile=()=>import('./views/account/PublicProfile/index.js');
-const App=lazy(loadApp);
-const PublicProfile=lazy(loadPublicProfile);
+const {Component:App,load:loadApp}=lazyFeature(()=>import('./App.jsx'));
+const {Component:PublicProfile,load:loadPublicProfile}=lazyFeature(()=>import('./views/account/PublicProfile/index.js'));
 
 const root = createRoot(document.getElementById('root'));
 

@@ -3,41 +3,41 @@ import { routeFeatureNames } from './pages.js';
 
 // One loader per feature. Preloading and rendering share the exact promise.
 // A rejection remains visible to the error boundary; never replay an API operation.
-function feature(importModule) {
+export function lazyFeature(importModule) {
   let promise;
   const load=()=>promise??=importModule();
   return Object.freeze({Component:lazy(load),load});
 }
 
 const features=Object.freeze({
-  ActiveSessions:feature(()=>import('../views/security/ActiveSessions/index.js')),
-  AuthorizedApps:feature(()=>import('../views/security/AuthorizedApps/index.js')),
-  Notifications:feature(()=>import('../views/account/Notifications/index.js')),
-  MFASettings:feature(()=>import('../views/security/MFASettings/index.js')),
-  MFAEnrollment:feature(()=>import('../views/security/MFAEnrollment/index.js')),
-  MFAManagement:feature(()=>import('../views/security/MFAManagement/index.js')),
-  PersonalWorkspace:feature(()=>import('../views/workspaces/PersonalWorkspace/index.js')),
-  TeamRoutes:feature(()=>import('../views/teams/TeamRoutes/index.js')),
-  WorkspaceLayout:feature(()=>import('../layouts/WorkspaceLayout/index.js')),
-  MFALogin:feature(()=>import('../views/auth/MFALogin/index.js')),
-  SessionExpiredDialog:feature(()=>import('../views/security/components/SessionExpiredDialog/index.js')),
-  AccountSettings:feature(()=>import('../views/account/AccountSettings/index.js')),
-  SignUp:feature(()=>import('../views/auth/SignUp/index.js')),
-  Profile:feature(()=>import('../views/account/Profile/index.js')),
-  ChangePassword:feature(()=>import('../views/account/ChangePassword/index.js')),
-  DeleteAccount:feature(()=>import('../views/account/DeleteAccount/index.js')),
-  ChangeEmail:feature(()=>import('../views/account/ChangeEmail/index.js')),
-  GoogleConnection:feature(()=>import('../views/security/GoogleConnection/index.js')),
-  ForgotPassword:feature(()=>import('../views/auth/ForgotPassword/index.js')),
-  ResetPassword:feature(()=>import('../views/auth/ResetPassword/index.js')),
-  RegistrationCode:feature(()=>import('../views/auth/RegistrationCode/index.js')),
-  StepUpFields:feature(()=>import('../views/security/components/StepUpFields/index.js')),
-  TeamList:feature(()=>import('../views/teams/TeamList/index.js')),
-  CreateTeam:feature(()=>import('../views/teams/CreateTeam/index.js')),
-  TeamProfile:feature(()=>import('../views/teams/TeamProfile/index.js')),
-  TeamMembers:feature(()=>import('../views/teams/TeamMembers/index.js')),
-  TeamAccess:feature(()=>import('../views/teams/TeamAccess/index.js')),
-  LeaveTeam:feature(()=>import('../views/teams/LeaveTeam/index.js')),
+  ActiveSessions:lazyFeature(()=>import('../views/security/ActiveSessions/index.js')),
+  AuthorizedApps:lazyFeature(()=>import('../views/security/AuthorizedApps/index.js')),
+  Notifications:lazyFeature(()=>import('../views/account/Notifications/index.js')),
+  MFASettings:lazyFeature(()=>import('../views/security/MFASettings/index.js')),
+  MFAEnrollment:lazyFeature(()=>import('../views/security/MFAEnrollment/index.js')),
+  MFAManagement:lazyFeature(()=>import('../views/security/MFAManagement/index.js')),
+  PersonalWorkspace:lazyFeature(()=>import('../views/workspaces/PersonalWorkspace/index.js')),
+  TeamRoutes:lazyFeature(()=>import('../views/teams/TeamRoutes/index.js')),
+  WorkspaceLayout:lazyFeature(()=>import('../layouts/WorkspaceLayout/index.js')),
+  MFALogin:lazyFeature(()=>import('../views/auth/MFALogin/index.js')),
+  SessionExpiredDialog:lazyFeature(()=>import('../views/security/components/SessionExpiredDialog/index.js')),
+  AccountSettings:lazyFeature(()=>import('../views/account/AccountSettings/index.js')),
+  SignUp:lazyFeature(()=>import('../views/auth/SignUp/index.js')),
+  Profile:lazyFeature(()=>import('../views/account/Profile/index.js')),
+  ChangePassword:lazyFeature(()=>import('../views/account/ChangePassword/index.js')),
+  DeleteAccount:lazyFeature(()=>import('../views/account/DeleteAccount/index.js')),
+  ChangeEmail:lazyFeature(()=>import('../views/account/ChangeEmail/index.js')),
+  GoogleConnection:lazyFeature(()=>import('../views/security/GoogleConnection/index.js')),
+  ForgotPassword:lazyFeature(()=>import('../views/auth/ForgotPassword/index.js')),
+  ResetPassword:lazyFeature(()=>import('../views/auth/ResetPassword/index.js')),
+  RegistrationCode:lazyFeature(()=>import('../views/auth/RegistrationCode/index.js')),
+  StepUpFields:lazyFeature(()=>import('../views/security/components/StepUpFields/index.js')),
+  TeamList:lazyFeature(()=>import('../views/teams/TeamList/index.js')),
+  CreateTeam:lazyFeature(()=>import('../views/teams/CreateTeam/index.js')),
+  TeamProfile:lazyFeature(()=>import('../views/teams/TeamProfile/index.js')),
+  TeamMembers:lazyFeature(()=>import('../views/teams/TeamMembers/index.js')),
+  TeamAccess:lazyFeature(()=>import('../views/teams/TeamAccess/index.js')),
+  LeaveTeam:lazyFeature(()=>import('../views/teams/LeaveTeam/index.js')),
 });
 export const routeComponents=Object.freeze(Object.fromEntries(Object.entries(features).map(([name,value])=>[name,value.Component])));
 

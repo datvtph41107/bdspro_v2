@@ -82,7 +82,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
       if (sameRecord(selectedRef.current, record)) setConnection('online');
       return result.result;
     }
-    if (result.kind === 'invalid' || confirmedUnauthorized) expire(record, result.reason);
+    if (result.kind === 'invalid') expire(record, result.reason);
     else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
     return null;
   }
@@ -119,7 +119,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
           const status = await checkSelected(record, true);
           if (status && sameRecord(selectedRef.current, record)) callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
         }
-        else { setConnection('unavailable'); callbacks.current.onFailure(errorMessage(err.code||err.message,err.status)); }
+        else { callbacks.current.onFailure(errorMessage(err.code||err.message,err.status)); }
       }
     }
     loadProfile();

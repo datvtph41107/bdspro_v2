@@ -159,7 +159,7 @@ func authJSON(w http.ResponseWriter, status int, value any) {
 }
 
 func authFailure(w http.ResponseWriter, operation string, err error) {
-	log.Printf("auth %s: %v", operation, databaseError(err))
+	log.Printf("auth request_id=%s operation=%q: %v", w.Header().Get("X-Request-ID"), operation, databaseError(err))
 	writeStatus(w, http.StatusInternalServerError, "internal_error")
 }
 

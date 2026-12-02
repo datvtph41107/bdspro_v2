@@ -74,6 +74,7 @@ export default function App({ runtime }) {
     },
     onRestore: data => {
       if (pageRef.current === 'loading') {
+        setFailure('');
         const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
         restorePage.current = 'account';
         const id=restoreTeamId.current;restoreTeamId.current=null;

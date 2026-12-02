@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"log"
@@ -23,6 +24,18 @@ func (w *responseStatus) Write(p []byte) (int,error) {
 }
 func (w *responseStatus) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
+// Share the matched pattern across request copies created by middleware.
+type matchedRouteKey struct{}
+
+func captureMatchedRoute(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if route, ok := r.Context().Value(matchedRouteKey{}).(*string); ok {
+			defer func() { *route = r.Pattern }()
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // One explicitly trusted same-host proxy. It must overwrite, not append,
 // forwarding headers. Local mode ignores forwarded client IP entirely.
 func ingress(cfg config,next http.Handler) http.Handler {
@@ -37,10 +50,12 @@ func ingress(cfg config,next http.Handler) http.Handler {
 		w.Header().Set("X-Frame-Options","DENY")
 		sw:=&responseStatus{ResponseWriter:w}
 		started:=time.Now()
+		var matchedRoute string
+		r = r.WithContext(context.WithValue(r.Context(), matchedRouteKey{}, &matchedRoute))
 		defer func(){
 			status:=sw.status;if status==0 {status=200}
 			// Log matched route, not raw URL/query/body/headers or tokens.
-			route:=r.Pattern;if route=="" {route="unmatched"}
+			route:=matchedRoute;if route=="" {route="unmatched"}
 			log.Printf("http request_id=%s method=%s route=%q status=%d duration_ms=%d",requestID,r.Method,route,status,time.Since(started).Milliseconds())
 			if status==401||status==403||status==429 {
 				log.Printf("security event=request_rejected request_id=%s route=%q status=%d",requestID,route,status)

@@ -48,6 +48,18 @@ func run() error {
 
 	log.Print("PostgreSQL connection verified")
 
+	expected, err := expectedSchemaVersion()
+	if err != nil {
+		return err
+	}
+	schemaCtx, cancelSchema := context.WithTimeout(ctx, cfg.DBQueryTimeout)
+	err = verifySchema(schemaCtx, pool, expected)
+	cancelSchema()
+	if err != nil {
+		return err
+	}
+	log.Printf("PostgreSQL schema verified: version=%d", expected)
+
 	if len(os.Args) > 1 {
 		if len(os.Args) == 2 && os.Args[1] == "mfa-rotate" {
 			return rotateMFAKeys(ctx, pool, cfg.TOTPKey)
@@ -198,7 +210,7 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("GET /api/v1/me/security-history",auth.securityHistory)
 	mux.HandleFunc("POST /api/v1/me/data/export",auth.exportAccountData)
 
-	return withMailLocale(auth.sessionTransport(mux))
+	return withMailLocale(auth.sessionTransport(captureMatchedRoute(mux)))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -209,6 +221,7 @@ func readyHandler(
 	pool *pgxpool.Pool,
 	timeout time.Duration,
 ) http.HandlerFunc {
+	expected, schemaErr := expectedSchemaVersion()
 	return func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(
 			r.Context(),
@@ -216,7 +229,7 @@ func readyHandler(
 		)
 		defer cancel()
 
-		if err := pool.Ping(ctx); err != nil {
+		if schemaErr != nil || verifySchema(ctx, pool, expected) != nil {
 			writeStatus(
 				w,
 				http.StatusServiceUnavailable,

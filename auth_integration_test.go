@@ -74,12 +74,10 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT marker FROM auth_gate_marker").Scan(&marker);err!=nil || marker!="disposable-auth-gate-v1" {
 		t.Fatal("missing disposable database marker")
 	}
-	var version int
-	var dirty bool
+	expected, err := expectedSchemaVersion()
+	if err != nil { t.Fatal(err) }
+	if err := verifySchema(ctx, pool, expected); err != nil { t.Fatal(err) }
 	var count int64
-	if err:=pool.QueryRow(ctx,"SELECT version,dirty FROM schema_migrations").Scan(&version,&dirty);err!=nil || version!=23 || dirty {
-		t.Fatal("expected clean schema version 23")
-	}
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
 	}

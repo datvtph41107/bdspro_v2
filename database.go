@@ -72,6 +72,9 @@ func databaseError(err error) error {
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
+		if pgErr.Code == "42703" {
+			return errors.New("PostgreSQL undefined column (SQLSTATE 42703); check migration version and generated query")
+		}
 		return fmt.Errorf(
 			"PostgreSQL rejected operation (SQLSTATE %s)",
 			pgErr.Code,
