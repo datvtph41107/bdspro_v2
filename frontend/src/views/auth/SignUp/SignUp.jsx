@@ -1,10 +1,11 @@
-import { signUpCopy as copy } from '../../../content/auth/SignUp.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
 import AccountEmailField from '../components/AccountEmailField/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 
 export default function SignUp({busy, fieldError, email, onEmailChange, username, onUsernameChange, password, onPasswordChange, showPassword, togglePassword, staySignedIn, onStaySignedInChange, submit, signIn, google}) {
+  const copy=useCopy('auth.SignUp');
   return <form onSubmit={submit} className="stack">
     <AccountEmailField label={copy.work_email} email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>
     <label>{copy.username}<Input name="username" required minLength={3} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_]{2,31}" autoComplete="username" value={username} onChange={onUsernameChange}/><small>{copy.3_32_letters_digits_or}</small></label>

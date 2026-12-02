@@ -1,7 +1,8 @@
-import { mFALoginCopy as copy } from '../../../content/auth/MFALogin.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
 export default function MFALogin({submit,mfaFactor,mfaCode,setMFACode,setMFAFactor,setFailure,busy,mfaLogin,now,navigate}) {
+  const copy=useCopy('auth.MFALogin');
   return <form onSubmit={submit} className="stack">
               <label>{mfaFactor === 'totp' ? copy.authenticator_code : copy.recovery_code}
                 <Input required type="text" name="mfaCode" autoComplete="one-time-code"

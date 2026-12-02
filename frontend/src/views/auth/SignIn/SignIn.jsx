@@ -1,10 +1,11 @@
-import { signInCopy as copy } from '../../../content/auth/SignIn.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input } from '../../../components/ui/index.jsx';
 import AccountEmailField from '../components/AccountEmailField/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 
 export default function SignIn({busy, failure, fieldError, email, onEmailChange, password, onPasswordChange, staySignedIn, onStaySignedInChange, submit, signIn, signUp, forgot, chooseAccount, google}) {
+  const copy=useCopy('auth.SignIn');
   return <form onSubmit={submit} className="stack">
     {failure && <div className="reset-hint">{copy.if_you_signed_up_with}<Button type="button" variant="link" onClick={forgot}>{copy.reset_your_password}</Button>{copy.first}</div>}
     <AccountEmailField label={copy.username_or_email} type="text" autoComplete="username" email={email} onChange={onEmailChange} fieldError={fieldError} signIn={signIn}/>

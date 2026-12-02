@@ -1,7 +1,8 @@
-import { continueAccountCopy as copy } from '../../../content/auth/ContinueAccount.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/index.jsx';
 export default function ContinueAccount({available, remembered, busy, select, signIn, forget, addAccount}) {
+  const copy=useCopy('auth.ContinueAccount');
   return <div className="stack">
               {available.map(record => <div className="remembered-row" key={record.id}>
                 <Button layout="multiline" variant="secondary" type="button" disabled={busy} onClick={() => select(record)}>{record.user.displayName || record.user.email}<small>{record.user.email}</small><small>{copy.continue_session}{record.id}{copy.verified_on_selection}</small></Button>

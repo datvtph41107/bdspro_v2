@@ -1,9 +1,10 @@
 import { formatCopy } from '../../../content/format.js';
-import { registrationCodeCopy as copy } from '../../../content/auth/RegistrationCode.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Form } from '../../../components/ui/index.jsx';
 import { localMailbox } from '../../../config/runtime.js';
 export default function RegistrationCode({challenge,now,code,setCode,busy,seconds,submit,checkRegistration,resend,startOver}) {
+  const copy=useCopy('auth.RegistrationCode');
   return <Form submit={submit} busy={busy} action={copy.verify_account} after={<>
     <Button variant="secondary" type="button" disabled={busy} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
     <p className="verification-resend">{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>
