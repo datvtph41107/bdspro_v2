@@ -91,3 +91,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: usePasswordRecovery owns reset proof, validation/retry, recovery mail requests and reset mutation. App owns only route transitions, notices and reconciliation of revoked sessions after the committed mutation. AuthRuntime consumes the recovery contract instead of individual setters.
 - [x] Source: validation checks revision, route and AbortSignal both before dispatch and before applying a result; retry enters loading synchronously. Reset submission uses the email and token from the same proof, not the mutable sign-in field.
 - [ ] Runtime review: recovery mail, valid/invalid link, retry and session revocation after reset. No build or test run.
+
+## Startup target and mutation scope
+- [x] Source: page/team ID are one startup target associated with the initial selected record; explicit account selection discards the target. Successful reload retains the original deep link, but a replacement account does not inherit it.
+- [x] Source: fresh selection snapshot applies the registry refresh once; recovery send/reset errors from cleared attempts do not overwrite another screen. Successful reset consumes the local proof before session reconciliation, avoiding a repeated submission if reconciliation fails.
+- [ ] Local review of deep-link reload, failed restore followed by another account selection, recovery and reset completion. No runtime verification claimed.

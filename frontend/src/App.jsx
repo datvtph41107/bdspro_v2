@@ -28,8 +28,11 @@ export default function App({ runtime }) {
     const ready = user && sameRecord(selection, selectedRef.current);
     prepareRoute(pages[next]?.layout === 'workspace' && !ready ? 'loading' : next);
   });
-  const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
-  const restoreTeamId=useRef(initialRecord ? requestedTeamId : null);
+  // A deep link is a one-time startup target for the initial session only.
+  // Keep the page and its route parameter together.
+  const restoreTarget = useRef(initialRecord && protectedPages.includes(requestedPage)
+    ? { page: requestedPage, teamId: requestedTeamId }
+    : null);
   const [currentTeam,setCurrentTeam]=useState(null);
   const [routeTeam,setRouteTeam]=useState(null);
   const [expired, setExpired] = useState(null);
@@ -48,6 +51,7 @@ export default function App({ runtime }) {
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
+      restoreTarget.current = null;
       setMFALogin(null);
       resetStepUp();setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
@@ -63,9 +67,10 @@ export default function App({ runtime }) {
     onRestore: data => {
       if (pageRef.current === 'loading') {
         setFailure('');
-        const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
-        restorePage.current = 'account';
-        const id=restoreTeamId.current;restoreTeamId.current=null;
+        const target = restoreTarget.current;
+        restoreTarget.current = null;
+        const next = data.onboardingCompleted ? target?.page ?? 'account' : 'onboarding';
+        const id = data.onboardingCompleted ? target?.teamId ?? null : null;
         // The server snapshot is already valid, even before React commits user state.
         prepareRoute(next);
         setPage(next, true,id);

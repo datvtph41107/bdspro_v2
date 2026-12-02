@@ -56,13 +56,17 @@ export function usePasswordRecovery({
     return perform(async () => {
       const version = revision.current;
       const current = () => revision.current === version && pageRef.current === origin;
-      const { authService } = await import('../services/authService.js');
-      if (!current()) return;
-      const result = await authService.forgotLink({ email: address });
-      if (!current()) return;
-      cooldown(result.retryAfter);
-      if (origin === 'forgot') onSent(address);
-      else onNotice(message('app.App.if_the_account_exists_a'));
+      try {
+        const { authService } = await import('../services/authService.js');
+        if (!current()) return;
+        const result = await authService.forgotLink({ email: address });
+        if (!current()) return;
+        cooldown(result.retryAfter);
+        if (origin === 'forgot') onSent(address);
+        else onNotice(message('app.App.if_the_account_exists_a'));
+      } catch (error) {
+        if (current()) throw error;
+      }
     });
   }
 
@@ -80,10 +84,20 @@ export function usePasswordRecovery({
       if (!proof?.token || validation !== 'valid') return;
       const version = revision.current;
       const current = () => revision.current === version && pageRef.current === 'reset-link';
-      const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
-      if (!current()) return;
-      await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
-      await onReset(proof.email, current);
+      try {
+        const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
+        if (!current()) return;
+        await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
+        // The server consumed the proof. Never offer another submission if
+        // subsequent local session reconciliation fails.
+        if (current()) {
+          setProof(null);
+          setValidation('invalid');
+        }
+        await onReset(proof.email, current);
+      } catch (error) {
+        if (current()) throw error;
+      }
     });
   }
 

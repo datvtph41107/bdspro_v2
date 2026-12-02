@@ -64,8 +64,10 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     setProfile(null);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
-    if (record && snapshot && applyProfile(record, snapshot)) {
-      callbacks.current.onRestore(snapshot);
+    if (record && snapshot) {
+      // applyProfile owns the registry refresh for a successful snapshot.
+      if (applyProfile(record, snapshot)) callbacks.current.onRestore(snapshot);
+      return;
     }
     refreshRegistry();
   }
