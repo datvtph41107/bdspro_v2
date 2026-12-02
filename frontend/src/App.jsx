@@ -1,5 +1,5 @@
 import { formatCopy } from './core/i18n/format.js';
-import { useResources } from './core/i18n/index.js';
+import { useResources, message, errorMessage } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
 import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitPasswordReset } from './app/actions/auth-actions.js';
@@ -25,7 +25,7 @@ import MFAEnrollment from './views/security/MFAEnrollment/index.js';
 import MFAManagement from './views/security/MFAManagement/index.js';
 import Workspaces from './views/workspaces/Workspaces/index.js';
 import TeamRoutes from './views/teams/TeamRoutes/index.js';
-import { pages } from './routes/pages.js';
+import { pages, canRenderWorkspace } from './routes/pages.js';
 import { writeTeamSelection } from './core/session/team-selection.js';
 import WorkspaceLayout from './layouts/WorkspaceLayout/index.js';
 import AuthLayout from './layouts/AuthLayout/index.js';
@@ -34,11 +34,9 @@ import ContinueAccount from './views/auth/ContinueAccount/index.js';
 import MFALogin from './views/auth/MFALogin/index.js';
 import SessionExpiredDialog from './views/security/components/SessionExpiredDialog/index.js';
 import { localMailbox } from './config/runtime.js';
-import { message,errorMessage } from './core/i18n/index.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
-import { canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings/index.js';
@@ -154,12 +152,10 @@ export default function App({ runtime }) {
     onBegin: () => {
       setPassword('');
       setPage('register-code');
-      setNotice(message('app.App.check_your_inbox_for_the'));
     },
     onVerified: address => {
       setEmail(address);
       setPage('register-verified');
-      setNotice(message('app.App.your_account_has_been_successfully'));
     },
     onNotice: setNotice,
   });

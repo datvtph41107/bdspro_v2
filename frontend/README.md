@@ -1,3 +1,13 @@
+# Current frontend development gate (FE-02)
+
+```bash
+npm install          # first checkout / dependency change
+npm run check        # Node tests, then Vite production build
+npm run dev          # local browser integration
+```
+
+See [FE-02 runtime foundation](../docs/engineering/FRONTEND_RUNTIME_FOUNDATION.md) for current requirements, code ownership, isolated verification and pending acceptance. The historical baseline below describes previous checkpoints; it is not proof of the current branch's build or database migration state.
+
 # BDSPro local authentication frontend
 
 Development React/Vite client. Node 22.12+. Backend at 127.0.0.1:8080, Mailpit localhost:8025.

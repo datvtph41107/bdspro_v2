@@ -35,12 +35,14 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
     applyTiming(data, { email: address, browserToken: data.browserToken });
     setCode('');
     onBegin();
+    onNotice(message('feedback.registration.deliveryRequested'));
   }
 
   function finish(address) {
     setCode('');
     setLinkToken('');
     onVerified(address);
+    onNotice(message('feedback.registration.verified'));
   }
 
   async function submitCode() {
@@ -55,8 +57,8 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
       else {
         applyTiming(result, challenge);
         onNotice(message(result.status === 'verification_expired'
-          ? 'app.App.the_verification_code_and_link'
-          : 'app.App.your_account_is_not_verified'));
+          ? 'feedback.registration.verificationExpired'
+          : 'feedback.registration.notVerified'));
       }
     });
   }
@@ -82,7 +84,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
         const result = await authService.resendRegistration(proof());
         applyTiming(result, challenge);
         setCode('');
-        onNotice(message('app.App.a_new_verification_code_has'));
+        onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
         if (error.status === 429 || error.status === 503) cooldown(error.retryAfter || 60);
         if (error.status === 503) {

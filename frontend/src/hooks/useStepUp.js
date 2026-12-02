@@ -25,7 +25,7 @@ export function useStepUp({ page, pageRef, selection, selectedRef, factor, code,
     mfaService.mfaStatus(record.id, { signal: controller.signal }).then(data => {
       if (isCurrent()) setStepUp({ page, record, sessionId: record.id, enabled: data.enabled });
     }).catch(() => {
-      if (isCurrent()) onFailure(message('app.App.cannot_determine_mfa_status_return'));
+      if (isCurrent()) onFailure(message('feedback.stepUp.statusUnavailable'));
     });
     return () => controller.abort();
   }, [page, selection?.id, selection?.createdAt]);

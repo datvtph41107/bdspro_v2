@@ -171,15 +171,9 @@
       "return_to_bdspro": "Quay lại BDSPro",
       "the_request_could_not_be": "Không thể xác thực yêu cầu. Vui lòng thử lại.",
       "session_expired_sign_in_again": "Phiên đã hết hạn. Hãy đăng nhập lại.",
-      "cannot_determine_mfa_status_return": "Không xác định được trạng thái MFA. Quay lại Tài khoản và thử lại.",
       "two_factor_authentication_was_disabled": "Đã tắt xác thực hai yếu tố. Hãy đăng nhập lại.",
       "signed_out_everywhere": "Đã đăng xuất ở mọi nơi.",
       "session_revoked": "Đã thu hồi phiên.",
-      "check_your_inbox_for_the": "Kiểm tra hộp thư để lấy mã xác minh.",
-      "your_account_has_been_successfully": "Tài khoản của bạn đã được xác minh thành công.",
-      "the_verification_code_and_link": "Mã và liên kết xác minh đã hết hạn. Hãy yêu cầu email xác minh mới.",
-      "your_account_is_not_verified": "Tài khoản chưa được xác minh. Nhập mã mới nhất hoặc mở liên kết xác minh.",
-      "a_new_verification_code_has": "Đã gửi mã xác minh mới. Sử dụng email mới nhất.",
       "if_the_account_exists_a": "Nếu tài khoản tồn tại, hệ thống đã yêu cầu liên kết mới.",
       "linkingSessionMissing": "Thiếu phiên liên kết. Hãy đăng nhập và thử liên kết lại.",
       "storageUpgraded": "Bộ lưu trữ phiên đã được nâng cấp. Vui lòng đăng nhập lại.",
@@ -909,6 +903,16 @@
     },
     "useSession": {
       "could_not_load_profile_retry": "Không thể tải hồ sơ. Hãy thử lại."
+    },
+    "registration": {
+      "deliveryRequested": "Kiểm tra hộp thư để lấy mã xác minh.",
+      "verified": "Tài khoản của bạn đã được xác minh thành công.",
+      "verificationExpired": "Mã và liên kết xác minh đã hết hạn. Hãy yêu cầu email xác minh mới.",
+      "notVerified": "Tài khoản chưa được xác minh. Nhập mã mới nhất hoặc mở liên kết xác minh.",
+      "codeResent": "Đã gửi mã xác minh mới. Sử dụng email mới nhất."
+    },
+    "stepUp": {
+      "statusUnavailable": "Không xác định được trạng thái MFA. Quay lại Tài khoản và thử lại."
     }
   },
   "sessionReasons": {
