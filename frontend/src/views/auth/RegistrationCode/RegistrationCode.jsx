@@ -9,7 +9,7 @@ export default function RegistrationCode({challenge,now,code,setCode,busy,second
   const resendExpired=!challenge||now>=challenge.until;
   const codeExpired=!challenge||now>=challenge.expiresAt;
   return <Form submit={submit} busy={busy} disabled={codeExpired||!/^[0-9]{6}$/.test(code)} action={copy.verify_account} after={<>
-    <Button variant="secondary" type="button" disabled={busy||resendExpired} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
+    <Button variant="secondary" type="button" disabled={busy||!challenge} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
     {resendExpired?<p role="status">{copy.resendWindowExpired}</p>:<p className={styles.resend}>{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>}
     {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</a>}
     <Button variant="link" type="button" disabled={busy} onClick={startOver}>{copy.start_over}</Button>
