@@ -30,56 +30,8 @@ type profileDetails struct {
 	GithubUsername string `json:"githubUsername"`
 }
 
-var twitterProfilePattern=regexp.MustCompile(`^[A-Za-z0-9_]{1,15}package main
-
-import (
-	"context"
-	"errors"
-	"net/http"
-	"net/url"
-	"regexp"
-	"strings"
-	"unicode/utf8"
-
-	db "github.com/bdspro/db/sqlc"
-	"github.com/jackc/pgx/v5"
-)
-
-// Occupation is self-reported onboarding information, never an authorization role.
-func validOccupation(value string) bool {
-	switch value {
-	case "broker","investor","property_owner","buyer_renter","business","student","other":
-		return true
-	}
-	return false
-}
-
-)
-var githubProfilePattern=regexp.MustCompile(`^[A-Za-z0-9-]{1,39}package main
-
-import (
-	"context"
-	"errors"
-	"net/http"
-	"net/url"
-	"regexp"
-	"strings"
-	"unicode/utf8"
-
-	db "github.com/bdspro/db/sqlc"
-	"github.com/jackc/pgx/v5"
-)
-
-// Occupation is self-reported onboarding information, never an authorization role.
-func validOccupation(value string) bool {
-	switch value {
-	case "broker","investor","property_owner","buyer_renter","business","student","other":
-		return true
-	}
-	return false
-}
-
-)
+var twitterProfilePattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,15}$`)
+var githubProfilePattern = regexp.MustCompile(`^[A-Za-z0-9-]{1,39}$`)
 
 func validProfileDetails(p *profileDetails) bool {
 	p.Bio=strings.TrimSpace(p.Bio)
