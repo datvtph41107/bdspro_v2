@@ -1,7 +1,7 @@
 # FE-03 — Code minimality, canonical ownership and authentication UI
 
 Baseline: FE-02 checkpoint 1de309ff5f80c2506f54fdce4c0e7cd7186bc58a.
-Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: e8d7804aa7269fcd1de1391d13441c5f292aeb39.
+Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 4fff1c16600139a648505fc5ccd4a9e667ad68ac.
 Scope: frontend only. No changes to backend, dependencies, database, OAuth, session lifetime, cookie transport or MFA verification algorithms.
 
 ## Requirement and acceptance tracker
@@ -14,30 +14,30 @@ IMPLEMENTED means the named source change exists; ISOLATED means only the named 
 | UI.02 | Continue groups by real account email; candidates remain untrusted | IMPLEMENTED: cb0cd30, 09e6031. Browser selection, remembered/expired and empty-state regression OPEN |
 | UI.03 | Sign Up / Sign In / Continue visual parity with reference | IMPLEMENTED: d5533dc responsive signup split layout, shared shell/card, signin controls; browser visual acceptance OPEN |
 | 01.1 | Remove Team-only logic from Personal Workspace | IMPLEMENTED: a51797a. Backend workspace.go prohibits those actions for personal kind; path rename and browser regression OPEN |
-| 01.2 | Remove compatibility exports only after consumer audit | OPEN: complete exact-branch consumer inventory not available |
-| 01.3 | Remove unused symbols/terminal returns | PARTIAL: c9e4ebb; entire frontend audit OPEN |
+| 01.2 | Remove compatibility exports only after consumer audit | IMPLEMENTED: ba69000 exact-ref scan of 176 JS/JSX/TS source files and browser-gate.mjs/vite.config.js; removed unused aliases and config/messages.js |
+| 01.3 | Remove unused symbols/terminal returns | PARTIAL: removed legacy i18n indexes, wrappers, stale setters and obsolete props; exhaustive unused-symbol analysis OPEN |
 | 02.1 | Canonical MFA factor policy | IMPLEMENTED: 4ec41d1 and e8d7804 cover login, step-up, team, personal, management and enrollment input; no server policy change |
 | 02.2 | One invalid-session predicate | IMPLEMENTED: 4dc264a; preserve class compatibility by delegating |
-| 02.3 | Validate request policy and response contracts | PARTIAL: ef5d180 validates ID without allocating policy; 2316fe6 workspace response ISOLATED. Other decoders OPEN |
-| 03.1 | Direct selectedRecord lookup by key | IMPLEMENTED: 8ac373a; full storage test OPEN |
+| 02.3 | Validate request policy and response contracts | PARTIAL: password policy 877e5e8 mirrors Go rune/byte limits and tests pass; workspace contract earlier; remaining contract decoders OPEN |
+| 03.1 | Direct selectedRecord lookup by key | IMPLEMENTED: direct storage lookup 8ac373a; session-store isolated tests pass at 14bbb29 |
 | 03.2 | Batch registry refresh | IMPLEMENTED: 5ea5e9d; cross-tab storage-event behavior OPEN |
 | 03.3 | Share compatible in-flight session checks; fresh checks on invalidation | IMPLEMENTED: 3001aff, 8983cff, e8d7804; Continue now shares inspection, forces fresh read, and distinguishes unavailable from invalid. Integrated tests OPEN |
 | 03.4 | Actual Network trace and request counts | OPEN; no browser trace or benchmark |
-| 04.1 | Local presentation state | PARTIAL: signup visibility local 60127a3/145b2b1; stale setter fixed 4090238 |
+| 04.1 | Local presentation state | IMPLEMENTED for reviewed authentication/profile/account forms: 49b313b, b1f4afd, 4efef58; full runtime regression OPEN |
 | 04.2 | ChangePassword and DeleteAccount own form lifecycle | IMPLEMENTED: 49b313b; form-local state, secret cleanup, identity-keyed component; integrated regression OPEN |
-| 04.3 | Remove large setter-heavy action signatures | PARTIAL: 49b313b migrates password change/deletion to input contracts; email and other actions OPEN |
-| 04.4 | Consistent session state/ref/storage updates | IMPLEMENTED: 3b69036; restore attempt independent of metadata change; React regression OPEN |
-| 05.1 | Separate read loading and mutation busy | IMPLEMENTED for Notifications, Sessions, Sign-in Methods, MFA Settings, Personal Workspace: ef5d180, 5e37b07, 14621d4; other consumer audit OPEN |
+| 04.3 | Remove large setter-heavy action signatures | IMPLEMENTED: 49b313b, b1f4afd, 4efef58 remove React setters from account/security/auth action signatures; App owns navigation and session effects |
+| 04.4 | Consistent session state/ref/storage updates | IMPLEMENTED: 3b69036, 4efef58, 14bbb29; profile canonical in useSession; session mode part of identity; isolated storage tests pass; React regression OPEN |
+| 05.1 | Separate read loading and mutation busy | PARTIAL: scoped account reads, personal workspace, reset proof validation, account-settings cancellation and explicit read feedback; remaining consumer audit OPEN |
 | 05.2 | Remove duplicate local locks | PARTIAL: Notifications ef5d180; perform returns skipped/completed/failed; remaining consumer audit OPEN |
-| 05.3 | Cancellation and stale response protection | PARTIAL: page/session scoped account reads, personal reads and security status, stale error scope and Continue guard; all mutation scope review OPEN |
-| 06.1 | Audit routeHeadings and pageTitles | OPEN: compatibility consumers include content.test.js/routes.test.js; do not delete until full exact-ref audit |
-| 06.2 | Remove unused namespace compatibility | OPEN: config/messages.js still imports namespace; scan incomplete |
-| 06.3 | Reduce redundant i18n subscriptions | PARTIAL: ActiveSessions, Notifications, TeamRoutes; remaining consumers OPEN |
-| 06.4 | Canonical nested language resource | Existing nested resource retained; compatibility cleanup OPEN |
-| 07.1 | Static import/unused symbol review | PARTIAL: 14 changed JS/JSX/JSON files checked against exact tree (12 code files + 2 JSON); no missing relative imports or listed stale App symbols; full frontend audit OPEN |
-| 07.2 | Full npm test and Vite build | OPEN; environment git ls-remote failed DNS, no full checkout |
-| 07.3 | Browser regression and measured request counts | OPEN |
-| 07.4 | Record decisions and commits | IMPLEMENTED by this checkpoint; update as gates pass |
+| 05.3 | Cancellation and stale response protection | PARTIAL: account read/step-up identity scope includes mode, account settings and reset proof read abort, guarded email/profile actions; all async mutations/runtime OPEN |
+| 06.1 | Audit routeHeadings and pageTitles | IMPLEMENTED: ba69000 removes routeHeadings, pageTitles, pages[].heading after full exact-ref named-symbol scan |
+| 06.2 | Remove unused namespace compatibility | IMPLEMENTED: ba69000 removes namespace, getCopy, useCopy, config/messages.js and groups index; no production named consumers found |
+| 06.3 | Reduce redundant i18n subscriptions | PARTIAL: ActiveSessions, Notifications, TeamRoutes, SessionExpiredDialog; remaining subscription audit OPEN |
+| 06.4 | Canonical nested language resource | IMPLEMENTED: ba69000 retains frozen nested resource and message index; 746 EN/VI keys and placeholder parity verified |
+| 07.1 | Static import/unused symbol review | PARTIAL: exact-tree relative-import checks on 44 changed JS/JSX/TS/MJS files, 2 JSON files parsed, named legacy i18n scan across 176 baseline files. No missing paths; full lint/build OPEN |
+| 07.2 | Full npm test and Vite build | OPEN: full checkout blocked by DNS; 7 isolated password/storage tests passed in latest iteration, not full npm check |
+| 07.3 | Browser regression and measured request counts | OPEN: browser gate corrected for actual UI and new validation/viewport assertions, not executed |
+| 07.4 | Record decisions and commits | IMPLEMENTED: current checkpoint and commit evidence |
 
 ## Technical ownership
 
@@ -92,13 +92,44 @@ Review sequence: surface -> root -> mechanism -> impact -> solution -> operation
 
 GitHub compare from f598341 to e8d7804: 5 commits ahead, 0 behind, 16 changed files (all frontend). Exact Git tree was not truncated. All 12 changed JS/JSX files checked for relative import resolution, two changed JSON resources parsed. EN and VI each have 738 leaf keys, zero missing keys and zero placeholder mismatches. App checked for named removed setters/loaders; none found. These are limited source checks, not a JS parser, exhaustive lint, npm tests, browser test or performance measurement. A fresh git ls-remote in the execution environment still fails DNS for github.com; no new test execution claim for this follow-up.
 
-## Next bounded implementation
+## FE-03 / FE-04 follow-up checkpoint
 
-1. Complete exact-branch compatibility inventory (routeHeadings/pageTitles, namespace, getCopy/useCopy and config/messages). Do not delete public interfaces before locating all consumers.
-2. Migrate remaining setter-heavy actions and form owners, especially email change, OAuth link/unlink, profile and recovery; preserve security invariants and proof clearing.
-3. Review remaining read/mutation scopes, duplicate locks, stale response handling and other decoders. Do not use a generic wrapper merely to reduce line count.
-4. Complete visual/browser acceptance against reference screenshots, including footer, desktop/narrow viewport, dark mode and real account flows.
-5. Run npm run check and browser network trace; review exact branch diff before integration. No force push or merge.
+Eight source commits from f85c3d9 to 4fff1c1; 50 changed frontend paths, zero backend/schema/dependency changes. No integration into dev.
+
+| Commit | Evidence |
+|---|---|
+| ba69000 | Complete exact-ref named i18n consumer inventory and remove compatibility aliases/index |
+| 877e5e8 | Shared new-password policy/field aligned to user.go UTF-8 byte and rune limits |
+| ddee4c8 | Accessible field errors, busy controls, empty-account state, account group/menu names |
+| f6f92af | Align existing browser gate with current registration/profile and account UI |
+| b1f4afd | Email and Google forms own secrets; account/security actions return results rather than receiving setters |
+| 4efef58 | Profile and auth feature-local drafts; canonical server profile in useSession; auth action inputs/results |
+| 14bbb29 | Session identity mode, scoped read abort, reset-link validation independent of mutation lock |
+| 4fff1c1 | Loading/error differentiation, confirmation feedback, responsive and invalid-form browser assertions |
+
+### Current verification
+
+- GitHub exact-tree import resolution for 44 changed JS/JSX/TS/MJS files (relative static imports only): zero missing targets. Two JSON resources parsed, 746 EN and 746 VI leaf keys, zero missing keys or placeholder mismatches. No JSX parsing, lint or full build claimed.
+- Node 22.16.0: `node --test src/password.test.js src/session-store.test.js` in isolated directory, 7 tests pass, 0 fail. Git blob SHA verified for password.js 7eeeef94d3b78d4c2fe455e5afd2bfbad27028a0, password.test.js a9b93d2b1a44d82ae33c85f84b3f7213a1e4ffa5, session-store.js 01596797d7d2abc1c48b1b630ae50f05c365cd64, session-store.test.js 4cf0849974e63a87b6dd4b6316e62fd7f30512c8.
+- Earlier isolated MFA/Workspace tests remain historical, not rerun against integrated checkout.
+- `git ls-remote` fails: Could not resolve host: github.com. Existing auth gate and browser gate cannot be executed here without full checkout and dependencies. No external Google OAuth or real mailbox testing.
+- Browser gate selectors updated to named account groups/menu and real onboarding/profile contract; new assertions for 390/1280 viewport overflow and invalid password not sending register request. These assertions are **not yet executed**.
+
+### FE-04 — Implementation and acceptance scope
+
+Source implemented means that a mechanism exists in the branch; it does not mean UI/UX acceptance. Scope is the actual BDSPro account/workspace features, not unimplemented Postman integrations.
+
+| Group | Implemented mechanisms | Outstanding acceptance / development |
+|---|---|---|
+| 04.01 Design system | Shared theme, layout, PageFrame, controls, form busy indication and password field | All-screen visual calibration, light/dark contrast, dialogs/menu keyboard behavior, review unsupported controls |
+| 04.02 Authentication | Continue, SignIn, SignUp, registration verification, reset, OAuth, onboarding, MFA and expired dialog source; feature ownership and inline feedback | Real browser/provider flows, resend/expiry, mobile/desktop screenshot comparison, accessibility and request traces |
+| 04.03 Workspace | Workspace shell, profile, account, notification, personal/team and session/security views exist; canonical profile and scoped reads | Verify every interaction and role, responsive layout, remaining dead-code/consumer and mutation audit |
+| 04.04 Validation & interaction | New password rule, email/username field errors, confirmation mismatch, loading/busy distinction, error descriptions, invalid form guard and scope checks | Remaining field/response contracts, retry and network states, full keyboard/focus, concurrent mutation review |
+| 04.05 Acceptance | Isolated policy/storage tests and named source/import/resource checks | Full npm check, browser gate, full auth gate, visual acceptance, Network trace, provider end-to-end verification |
+
+### Integration rule
+
+Do not advance dev while any FE-03 or FE-04 required acceptance gate remains open. No force push, no bypass of backend authorization, no claim that every technical debt item is closed. The next work must prioritize integrated execution and repair any observed regressions, then close remaining consumer/contract/accessibility items based on evidence. Use the existing disposable auth gate rather than adding new runtime dependencies.
 
 ## Local gate
 
@@ -110,6 +141,15 @@ cd frontend
 npm install
 npm run check
 npm run dev
+```
+
+Existing integrated test gate (from repository root; committed HEAD, disposable fixtures, no working .env):
+
+```bash
+bash scripts/auth-gate.sh --frontend-unit
+bash scripts/auth-gate.sh --browser
+# Full regression including database, backend, and browser:
+bash scripts/auth-gate.sh full
 ```
 
 Browser checks: Continue (valid/expired/signed-out candidate, empty registry, network failure, cross-tab revoke), register/login/reset/Google/MFA, protected step-up flows, profile edit without redundant restore, Notification read while unrelated mutation is busy, Team/Personal operations and malformed response rejection. Preserve backend authority and inspect Network initiator/request ID, not cookies, proof or credential payloads. No force push or merge performed.
