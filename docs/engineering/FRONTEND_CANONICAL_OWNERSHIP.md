@@ -1,7 +1,7 @@
 # FE-03 — Code minimality, canonical ownership and authentication UI
 
 Baseline: FE-02 checkpoint 1de309ff5f80c2506f54fdce4c0e7cd7186bc58a.
-Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: d5d273cfe1bcb3c61e5833d653e7e6c6c150b9fb.
+Topic: refactor/fe-02-runtime-foundation. Do not merge to dev/main until the acceptance gates pass. Source checkpoint for this document: 4ac04c0fa2bc39e4301b48cca839aa23d2274854.
 Scope: frontend only. No changes to backend, dependencies, database, OAuth, session lifetime, cookie transport or MFA verification algorithms.
 
 ## Requirement and acceptance tracker
@@ -150,6 +150,27 @@ Three source commits from e4c91e9 to d5d273c, 25 frontend paths changed. No new 
 ### Outstanding requirements
 
 FE-03.02.3 is still partial (remaining endpoint contracts, including login/issuance and workspace mutation responses, require separate review and regression). FE-03.05.1 and 05.3 have additional implementation evidence above but are not fully accepted. FE-04.04 has retry, modal and error-feedback improvements; keyboard, visual and cross-session runtime evidence is still open. Do not merge into dev until the full integrated gates and remaining review items pass. No declaration of 100% completion based on source inspection alone.
+
+## Follow-up: issuance, session and registration contract review
+
+Four source commits from 8e2c342 to 4ac04c0, 20 changed frontend files. No new runtime dependency, backend, schema or production security policy changes.
+
+| Commit | Evidence |
+|---|---|
+| 589a92f | Cookie issuance validates session/user fields and forbids bearer/proof fields; primary MFA challenge remains bound by existing mfaLoginChallenge. Google start validates the authorization endpoint. Workspace access, mutation and invitation results require their respective server status. |
+| 5b7d8c7 | Cookie acceptance uses canonical fresh inspect, shares concurrent confirmation, distinguishes unavailable from confirmed invalid session. OAuth callback rejects malformed timestamp, missing browser binding and duplicate state/code parameters. |
+| 7e60176 | Registration delivery/status/completion response rules match user.go and registration_verification.go; resend window and code expiry are distinct in the UI, delivery failure is not presented as successful delivery. |
+| 4ac04c0 | Whitelist persisted registration proof, reject malformed metadata, retain explicit completion receipt lookup and test storage boundaries. |
+
+### Verification
+
+- Node 22.16.0: 31 isolated tests passed, 0 failed, on reconstructed exact source/test blobs in /tmp/bds-fe03-contract. Suites: account-contract, issuance-contract, workspace-contract, registration-contract, registration-proof, auth-links, session-inspection, session-store, password. Newly changed contract, session, OAuth and registration proof/test blob hashes were compared against the exact GitHub checkpoint; this is not a full frontend checkout.
+- Static relative import targets resolved for all 18 changed JS/JSX files against the complete Git tree. Both language JSON files parsed; EN/VI each have 748 keys, no missing keys or placeholder mismatch. Not a complete parser/linter/build run.
+- Retried git ls-remote; DNS still cannot resolve github.com in the execution environment. Docker is not available. No full npm test, Vite build, browser/network trace or external OAuth/SMTP acceptance is claimed.
+
+### Remaining gate
+
+FE-03.02.3 has additional evidence for issuance, registration and workspace mutations; do not close the entire contract review before checking remaining MFA management, notification and session mutation responses and their consumers. FE-03.03.3 has isolated deduplication assertions, but 03.4 still requires real browser request counts. FE-04 registration states have source-level implementation, not visual acceptance. Full unused-symbol and lifecycle review and integrated gates remain open. Dev remains unchanged; do not merge until acceptance.
 
 ## Local gate
 
