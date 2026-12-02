@@ -2,8 +2,8 @@ import { message } from '../../core/i18n/index.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
 import { sessionService } from '../../services/sessionService.js';
-import { records, removeRecord, sameRecord, matchesSession, publishSessionChange } from '../../core/session/session-store.js';
-import { rememberAccount, removeRememberedAccounts } from '../../core/session/remembered-accounts.js';
+import { records, sameRecord, matchesSession, publishSessionChange } from '../../core/session/session-store.js';
+import { rememberAccount } from '../../core/session/remembered-accounts.js';
 
 export async function submitMailboxProof({ selectedRef,setPage }) {
   const record = selectedRef.current;
@@ -76,27 +76,13 @@ export async function submitEmailVerification({ emailChangeLink,forgetInvalid,ve
   } finally { setEmailChangeLink(null); }
 }
 
-export async function submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode }) {
-  const record = selectedRef.current;
-  if (!record || !user?.hasPassword) throw new Error('password_not_set');
-  if (password !== confirmPassword) throw new Error('password_confirmation_mismatch');
-  try {
-    const proof = await authService.reauthenticate({ purpose: 'change_password', currentPassword, ...stepUpBody() }, record.id);
-    setCurrentPassword('');
-    if (!sameRecord(selectedRef.current, record)) return;
-    await accountService.changePassword({ reauthToken: proof.reauthToken, newPassword: password, signOutOthers }, record.id);
-    forgetInvalid(record, 'password_changed');
-    publishSessionChange();
-    await verifyCandidates();
-    if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
-      setExpired(null);
-      choose(null, 'password-changed');
-      setEmail(record.user.email);
-      clearProof();
-    }
-  } finally {
-    setCurrentPassword(''); setPassword(''); setConfirmPassword(''); setMFACode('');
-  }
+export async function submitPasswordChange(record, input, stepUp, isCurrent) {
+  if (!record) throw new Error('invalid_session');
+  if (input.password !== input.confirmPassword) throw new Error('password_confirmation_mismatch');
+  const proof = await authService.reauthenticate({ purpose: 'change_password', currentPassword: input.currentPassword, ...stepUp }, record.id);
+  if (!isCurrent(record)) return false;
+  await accountService.changePassword({ reauthToken: proof.reauthToken, newPassword: input.password, signOutOthers: input.signOutOthers }, record.id);
+  return true;
 }
 
 export async function submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice }) {
@@ -112,16 +98,9 @@ export async function submitProfile({ selectedRef,displayName,occupation,usernam
   setNotice(message('feedback.account-actions.profile_saved'));
 }
 
-export async function submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode }) {
-  const record=selectedRef.current;
-  if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
-  try {
-    await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
-    for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
-    removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
-    publishSessionChange();
-    if(sameRecord(selectedRef.current,record)||!selectedRef.current){
-      choose(null,'login');clearProof();setEmail('');setExpired(null);setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
-    }else refreshRegistry();
-  } finally {setCurrentPassword('');setMFACode('')}
+export async function submitAccountDeletion(record, input, stepUp) {
+  if (!record || !input.confirmed || input.email.trim().toLowerCase() !== record.user.email) {
+    throw new Error('confirmation_email_mismatch');
+  }
+  await accountService.deleteAccount({ currentPassword: input.currentPassword, confirmEmail: input.email, ...stepUp }, record.id);
 }

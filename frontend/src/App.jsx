@@ -68,16 +68,12 @@ export default function App({ runtime }) {
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [displayName, setDisplayName] = useState('');
-  const [deleteEmail,setDeleteEmail]=useState('');
-  const [deleteConfirmed,setDeleteConfirmed]=useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [signOutOthers, setSignOutOthers] = useState(true);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
   const [mfaFactor, setMFAFactor] = useState('totp');
@@ -333,9 +329,8 @@ export default function App({ runtime }) {
     });
   }
   function clearProof() {
-    setDeleteEmail(''); setDeleteConfirmed(false);
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); resetStepUp(); clearCountdown();
+    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
@@ -358,6 +353,51 @@ export default function App({ runtime }) {
     });
     location.assign(url.href);
   }
+  function changePassword(input) {
+    return perform(async () => {
+      const record = selectedRef.current;
+      if (!record || !user?.hasPassword) throw new Error('password_not_set');
+      try {
+        if (!await submitPasswordChange(record, input, stepUpBody(), candidate => sameRecord(selectedRef.current, candidate))) return;
+        forgetInvalid(record, 'password_changed');
+        publishSessionChange();
+        await verifyCandidates();
+        if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
+          setExpired(null);
+          choose(null, 'password-changed');
+          setEmail(record.user.email);
+          clearProof();
+        }
+      } finally {
+        if (sameRecord(selectedRef.current, record)) setStepUpCode('');
+      }
+    });
+  }
+
+  function deleteAccount(input) {
+    return perform(async () => {
+      const record = selectedRef.current;
+      if (!record || !user?.hasPassword) throw new Error('password_not_set');
+      try {
+        await submitAccountDeletion(record, input, stepUpBody());
+        for (const candidate of records()) {
+          if (candidate.user.id === record.user.id) forgetInvalid(candidate, 'account_deleted');
+        }
+        removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
+        publishSessionChange();
+        if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
+          choose(null, 'login');
+          clearProof();
+          setEmail('');
+          setExpired(null);
+          setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
+        } else refreshRegistry();
+      } finally {
+        if (sameRecord(selectedRef.current, record)) setStepUpCode('');
+      }
+    });
+  }
+
   async function submit(event) {
     event.preventDefault();
     await perform(async () => {
@@ -371,13 +411,11 @@ export default function App({ runtime }) {
       case 'change-email-authorize': return submitEmailAuthorization({ emailChangeAuthorization,newEmail,setNewEmail,cooldown,setPage,setNotice,setEmailChangeAuthorization });
       case 'change-email': return submitEmailChange({ selectedRef,user,currentPassword,stepUpBody,newEmail,setNewEmail,cooldown,setPage,setNotice,setCurrentPassword,setMFACode: setStepUpCode });
       case 'change-email-verify': return submitEmailVerification({ emailChangeLink,forgetInvalid,verifyCandidates,refreshRegistry,selectedRef,setExpired,choose,setEmail,clearProof,setEmailChangeLink });
-      case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode: setStepUpCode });
       case 'profile':
       case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice });
       case 'register-code': return registration.submitCode();
       case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
       case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode: setStepUpCode,setPage });
-      case 'delete-account': return submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode: setStepUpCode });
       case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode: setStepUpCode });
       default: break;
       }
@@ -505,9 +543,13 @@ export default function App({ runtime }) {
           ) : page === 'register-code' ? (
             <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={submit} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
           ) : page === 'change-password' ? (
-            <ChangePassword user={user} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} signOutOthers={signOutOthers} setSignOutOthers={setSignOutOthers} busy={busy} submit={submit} back={backToAccount} navigate={navigate} setEmail={setEmail} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+            <ChangePassword key={selection?.id+':'+selection?.createdAt} user={user} busy={busy}
+               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
+               stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : page === 'delete-account' ? (
-            <DeleteAccount user={user} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} deleteEmail={deleteEmail} setDeleteEmail={setDeleteEmail} deleteConfirmed={deleteConfirmed} setDeleteConfirmed={setDeleteConfirmed} busy={busy} submit={submit} back={backToAccount} navigate={navigate} setEmail={setEmail} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
+            <DeleteAccount key={selection?.id+':'+selection?.createdAt} user={user} busy={busy}
+               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
+               workspaces={()=>navigate('workspaces')} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : ['change-email','change-email-mailbox','change-email-authorize','change-email-verify'].includes(page) ? (
             <ChangeEmail page={page} user={user} newEmail={newEmail} setNewEmail={setNewEmail} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} submit={submit} back={backToAccount} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : ['google-link','unlink-google'].includes(page) ? (
