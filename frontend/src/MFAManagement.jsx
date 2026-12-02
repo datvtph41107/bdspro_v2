@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {Button, Input} from './ui/index.jsx';
 import { auth } from './api.js';
 import { readRecoverySet } from './mfa-enrollment.js';
 import RecoveryCodes from './RecoveryCodes.jsx';
@@ -57,7 +58,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     done={() => { setCodes(null); back(); }} />;
   if (review) return <div className="stack">
     <p>The outcome could not be confirmed. Check your account security status before trying again. If recovery codes were replaced, the lost response cannot be displayed again.</p>
-    <button type="button" disabled={busy} onClick={back}>Review MFA settings</button>
+    <Button type="button" disabled={busy} onClick={back}>Review MFA settings</Button>
   </div>;
 
   return <form className="stack" onSubmit={submit}>
@@ -65,21 +66,21 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <p>{retiring
       ? 'Disabling two-factor authentication removes your authenticator and recovery codes and signs you out of every session.'
       : 'Generating a new recovery set invalidates all previous recovery codes and signs out your other sessions.'}</p>
-    <label>Current password<input required type="password" autoComplete="current-password" maxLength={256}
+    <label>Current password<Input required type="password" autoComplete="current-password" maxLength={256}
       disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
     <label>{factor === 'totp' ? 'Authenticator code' : 'Recovery code'}
-      <input required type="text" autoComplete="one-time-code" inputMode={factor === 'totp' ? 'numeric' : 'text'}
+      <Input required type="text" autoComplete="one-time-code" inputMode={factor === 'totp' ? 'numeric' : 'text'}
         pattern={factor === 'totp' ? '[0-9]{6}' : undefined} maxLength={factor === 'totp' ? 6 : 32}
         disabled={busy} value={code} onChange={e => setCode(factor === 'totp' ? e.target.value.replace(/[^0-9]/g,'') : e.target.value)} />
     </label>
-    <button type="button" className="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
+    <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
       {factor === 'totp' ? 'Use a recovery code' : 'Use authenticator code'}
-    </button>
-    <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /> I understand the consequences</label>
-    <button type="submit" className={retiring ? 'danger' : undefined}
+    </Button>
+    <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /> I understand the consequences</label>
+    <Button type="submit" variant={retiring ? 'danger' : 'primary'}
       disabled={busy || !confirmed || !password || (factor === 'totp' ? code.length !== 6 : ![26,32].includes(code.length))}>
       {retiring ? 'Disable and sign out' : 'Generate new recovery codes'}
-    </button>
-    <button type="button" className="link" disabled={busy} onClick={back}>Cancel</button>
+    </Button>
+    <Button type="button" variant="link" disabled={busy} onClick={back}>Cancel</Button>
   </form>;
 }
