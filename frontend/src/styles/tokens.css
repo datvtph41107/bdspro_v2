@@ -24,3 +24,24 @@
   --status-error:#b83b36;
   --sidebar-surface:#fffaf7;
 }
+
+/* Account workspace tokens, calibrated to the Postman reference screenshots. */
+:root {
+  --workspace-chrome: #f9f9f9;
+  --workspace-hover: #eeeeee;
+  --workspace-selected: #e7e7e7;
+  --workspace-line: #ebebeb;
+  --workspace-text: #212121;
+  --workspace-muted: #6b6b6b;
+  --workspace-header-height: 44px;
+  --workspace-sidebar-width: clamp(220px, 16vw, 312px);
+  --workspace-content-width: 1140px;
+  --workspace-primary: #ff6c37;
+  --workspace-primary-hover: #e65b28;
+  --workspace-secondary: #f2f2f2;
+  --workspace-secondary-hover: #e7e7e7;
+  --workspace-info: #e6eeff;
+  --workspace-info-text: #274b86;
+  --workspace-checkbox: #3269c8;
+  --workspace-cover: #d1f9fe;
+}

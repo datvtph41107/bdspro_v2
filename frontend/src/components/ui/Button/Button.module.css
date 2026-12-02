@@ -1,15 +1,15 @@
 .button {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-height:var(--ui-control-height);max-width:100%;padding:6px 14px;
+  min-height:var(--ui-control-height);max-width:100%;padding:4px 10px;
   border:1px solid transparent;border-radius:var(--ui-control-radius);
-  font:inherit;font-size:13px;font-weight:550;line-height:1.4;
+  font:inherit;font-size:var(--ui-control-font-size,13px);font-weight:var(--ui-control-font-weight,550);line-height:1.4;
   text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;flex-shrink:0;
   transition:background .15s,border-color .15s,box-shadow .15s;
 }
 .button svg{flex-shrink:0}
-.button[data-variant=primary]{background:var(--ui-primary);color:#fff;box-shadow:0 1px 2px #6b250c18}
+.button[data-variant=primary]{background:var(--ui-primary);color:#fff;box-shadow:none}
 .button[data-variant=primary]:hover:not(:disabled){background:var(--ui-primary-hover)}
-.button[data-variant=secondary]{background:var(--ui-soft);color:#9e3511}
+.button[data-variant=secondary]{background:var(--ui-soft);color:var(--ui-secondary-text,#9e3511)}
 .button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
 .button[data-variant=outline]{background:#fff;color:#34302e;border-color:var(--ui-control-border)}
 .button[data-variant=outline]:hover:not(:disabled){background:#fff8f4;border-color:#dfac91}

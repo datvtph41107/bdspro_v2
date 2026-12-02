@@ -13,7 +13,8 @@ import { authService } from './services/authService.js';
 import { mfaService } from './services/mfaService.js';
 import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import ActiveSessions from './views/security/ActiveSessions.jsx';
-import SignInMethods from './views/security/SignInMethods.jsx';
+import AuthorizedApps from './views/security/AuthorizedApps.jsx';
+import Notifications from './views/account/Notifications.jsx';
 import MFASettings from './views/security/MFASettings.jsx';
 import MFAEnrollment from './views/security/MFAEnrollment.jsx';
 import MFAManagement from './views/security/MFAManagement.jsx';
@@ -231,7 +232,7 @@ export default function App({ runtime }) {
   useEffect(() => {
     if (!selection || !user) return;
     if (page === 'sessions') { setActiveSessions(null); void perform(loadSessions); }
-    if (page === 'sign-in-methods') { setMethods(null); void perform(loadMethods); }
+    if (page === 'authorized-apps') { setMethods(null); void perform(loadMethods); }
   }, [page, selection?.id, user?.id]);
 
   const sensitivePage = ['change-email','change-password','google-link','unlink-google','delete-account'].includes(page);
@@ -499,8 +500,8 @@ export default function App({ runtime }) {
               staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} submit={submit} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
           ) : page === 'loading' ? (
             <div className="stack"><p>Checking account information…</p><Button variant="secondary" disabled={busy} onClick={retrySelection}>Retry</Button><Button variant="link" disabled={busy} onClick={openAccountChooser}>Switch account</Button></div>
-          ) : page === 'sign-in-methods' ? (
-            <SignInMethods methods={methods} busy={busy} refresh={() => perform(loadMethods)}
+          ) : page === 'authorized-apps' ? (
+            <AuthorizedApps methods={methods} busy={busy} refresh={() => perform(loadMethods)}
               link={() => perform(() => startGoogle('link'))} unlink={() => navigate('unlink-google')}
               password={configured => { if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
               back={() => navigate('account')} />
@@ -521,6 +522,8 @@ export default function App({ runtime }) {
               regenerated={() => { setMFAStatus(null); publishSessionChange(); void verifyCandidates(); }}
               disabled={() => afterMFADisabled(selection.id)}
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
+          ) : page === 'notifications' && selection && user ? (
+            <Notifications key={selection.id} sessionId={selection.id} busy={busy} perform={perform}/>
           ) : page === 'account-data' && selection ? (
             <AccountData key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'workspaces' && selection ? (

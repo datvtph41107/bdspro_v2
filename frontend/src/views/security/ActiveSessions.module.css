@@ -1,0 +1,7 @@
+.sessions{width:100%}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+.details{margin-top:5px;font-size:11px;color:var(--muted)}
+.details summary,.help summary{cursor:pointer}
+.details small{display:block;font-size:12px}
+.help{margin-top:18px;color:var(--muted);font-size:12px}
+.sessions :global(.ui-setting-section) p{margin:0}
