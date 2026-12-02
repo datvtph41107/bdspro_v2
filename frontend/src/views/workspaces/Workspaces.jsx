@@ -46,7 +46,6 @@ export default function Workspaces({sessionId,busy,perform,back,signInAgain}) {
     setPendingAction(body);
     void perform(async()=>{
       const result=await mfaService.mfaStatus(sessionId);
-      if(typeof result?.enabled!=='boolean'||typeof result.passwordConfigured!=='boolean')throw new Error('unexpected_response');
       if(mounted.current)setSecurity(result);
     });
   }

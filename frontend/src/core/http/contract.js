@@ -1,0 +1,10 @@
+// A decoder asserts the wire contract, not the user's authorization.
+// Never include response payloads or proofs in validation exceptions.
+export function decode(value, predicate) {
+  if (!predicate(value)) throw new Error('unexpected_response');
+  return value;
+}
+export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+export const isID = value => typeof value === 'string' && /^[1-9][0-9]*$/.test(value);
+export const isBoolean = value => typeof value === 'boolean';
+export const isString = value => typeof value === 'string';

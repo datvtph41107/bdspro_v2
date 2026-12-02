@@ -1,4 +1,5 @@
 import React,{useEffect,useState} from 'react';
+import { isSessionInvalid } from '../../core/http/error.js';
 import styles from './AccountSettings.module.css';
 import { workspaceService } from '../../services/workspaceService.js';
 import { mfaService } from '../../services/mfaService.js';
@@ -17,13 +18,11 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     let active=true;
     setTeams(null);setSecurity(null);setLoadError(false);setSecurityError(false);
     workspaceService.workspaces(sessionId).then(data=>{
-      if(!Array.isArray(data?.workspaces))throw new Error('unexpected_response');
       if(active)setTeams(data.workspaces.filter(w=>w.kind==='team'));
-    }).catch(err=>{if(active){setLoadError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});
+    }).catch(err=>{if(active){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
     mfaService.mfaStatus(sessionId).then(data=>{
-      if(typeof data?.enabled!=='boolean'||typeof data.passwordConfigured!=='boolean'||(data.enrollmentAvailable!==undefined&&typeof data.enrollmentAvailable!=='boolean'))throw new Error('unexpected_response');
       if(active)setSecurity(data);
-    }).catch(err=>{if(active){setSecurityError(true);if(err.status===401&&err.message==='invalid_session')onInvalidSession()}});
+    }).catch(err=>{if(active){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
     return()=>{active=false};
   },[sessionId,revision]);
   const nextEmail=email.trim().toLowerCase();

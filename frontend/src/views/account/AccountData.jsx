@@ -6,7 +6,6 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
   const mounted=useRef(false);
   async function load(){
     const result=await accountService.securityHistory(sessionId);
-    if(!Array.isArray(result?.events))throw new Error('unexpected_response');
     if(mounted.current)setEvents(result.events);
   }
   useEffect(()=>{mounted.current=true;void perform(load);return()=>{mounted.current=false}},[sessionId]);
@@ -14,7 +13,6 @@ export default function AccountData({sessionId,busy,perform,back,signInAgain}) {
     void perform(async()=>{
       const result=await accountService.exportAccountData(sessionId);
       if(!mounted.current)return;
-      if(!result?.data?.account||!Array.isArray(result.recentSecurityEvents))throw new Error('unexpected_response');
       const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
       const link=document.createElement('a');
       try{link.href=url;link.download='bdspro-account-data.json';document.body.appendChild(link);link.click()}

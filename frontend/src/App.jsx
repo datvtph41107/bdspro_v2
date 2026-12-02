@@ -223,7 +223,6 @@ export default function App({ runtime }) {
     let active = true;
     mfaService.mfaStatus(record.id).then(data => {
       if (!active || !sameRecord(selectedRef.current,record)) return;
-      if (typeof data?.enabled !== 'boolean') throw new Error('unexpected_response');
       setStepUp({page,sessionId:record.id,enabled:data.enabled});
     }).catch(err => {
       if (active && sameRecord(selectedRef.current,record)) setFailure('Cannot determine MFA status. Return to Account and retry.');
@@ -242,15 +241,6 @@ export default function App({ runtime }) {
     if (!record) throw new Error('invalid_session');
     const data = await mfaService.mfaStatus(record.id);
     if (!sameRecord(selectedRef.current, record) || pageRef.current !== 'mfa-settings') return;
-    if (typeof data?.enabled !== 'boolean' || typeof data.passwordConfigured !== 'boolean' ||
-        !Number.isInteger(data.recoveryCodesRemaining) || data.recoveryCodesRemaining < 0 ||
-        data.recoveryCodesRemaining > 10 || (!data.enabled && data.recoveryCodesRemaining !== 0) ||
-        (data.enrollmentAvailable !== undefined && typeof data.enrollmentAvailable !== 'boolean') ||
-        (data.enrollmentAvailable === true && (data.enabled || !data.passwordConfigured)) ||
-        (data.managementAvailable !== undefined && typeof data.managementAvailable !== 'boolean') ||
-        (data.managementAvailable === true && (!data.enabled || !data.passwordConfigured))) {
-      throw new Error('unexpected_response');
-    }
     setMFAStatus(data);
   }
 
@@ -597,7 +587,6 @@ export default function App({ runtime }) {
         if(!record||!user?.hasPassword||!deleteConfirmed||deleteEmail.trim().toLowerCase()!==record.user.email) throw new Error('confirmation_email_mismatch');
         try {
           const result=await accountService.deleteAccount({currentPassword,confirmEmail:deleteEmail,...stepUpBody()},record.id);
-          if(result?.status!=='account_deleted'||result.signInRequired!==true) throw new Error('unexpected_response');
           for(const candidate of records()) if(candidate.user.id===record.user.id) removeRecord(candidate);
           removeRememberedAccounts(a=>a.id===record.user.id||a.email===record.user.email);
           publishSessionChange();

@@ -1,12 +1,15 @@
 import { api } from '../core/http/api.js';
 
 export const authService = {
+  /** @param {import('./contracts/auth.contract.js').RegisterRequest} body */
   register: body => api.public.post('/auth/register', body),
   resendRegistration: body => api.public.post('/auth/register/resend', body),
   verifyRegistration: body => api.public.post('/auth/register/verify', body),
   verifyRegistrationLink: body => api.public.post('/auth/register/verify/link', body),
   registrationStatus: body => api.public.post('/auth/register/status', body),
+  /** @param {import('./contracts/auth.contract.js').LoginRequest} body @returns {Promise<import('./contracts/auth.contract.js').LoginResponse>} */
   login: body => api.issuance.post('/auth/login', body),
+  /** @param {import('./contracts/auth.contract.js').ResetPasswordRequest} body */
   reset: body => api.public.post('/auth/password/reset', body),
   reauthenticate: (body, sessionId) => api.session(sessionId).post('/auth/reauth', body),
   forgotLink: body => api.public.post('/auth/password/forgot', body),
