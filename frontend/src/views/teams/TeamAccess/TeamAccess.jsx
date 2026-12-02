@@ -1,9 +1,9 @@
-import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
+import { useResources,useDateFormatter } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button,SettingGroup,SettingRow } from '../../../components/ui/index.jsx';
 export default function TeamAccess({detail,busy,revoke,signInAgain,leave}){
-  const copy=useCopy('teams.TeamAccess');
-  const formatDate=useDateFormatter(),roles=useCopy('roles'),common=useCopy('common');
+  const copy=useResources().teams.TeamAccess;
+  const formatDate=useDateFormatter(),roles=useResources().roles,common=useResources().common;
   return <section><h2>{copy.team_access}</h2><p>{copy.manage_your_access_and_sessions}</p><SettingGroup>
     <SettingRow title={copy.your_role} description={roles[detail.role]||detail.role}/>
     <SettingRow title={copy.team_access_expires} description={formatDate(detail.teamAccessExpiresAt)||common.unavailable} action={<Button variant="secondary" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button>}/>

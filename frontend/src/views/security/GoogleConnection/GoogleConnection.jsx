@@ -1,9 +1,9 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input, Form } from '../../../components/ui/index.jsx';
 
 export default function GoogleConnection({page,user,selection,currentPassword,setCurrentPassword,password,setPassword,busy,session,submit,back,stepUp,stepUpDisabled}) {
-  const copy=useCopy('security.GoogleConnection');
+  const copy=useResources().security.GoogleConnection;
   return <Form submit={submit} busy={busy} disabled={stepUpDisabled || (page==='google-link' && !session)} action={page==='google-link'?copy.xac_nhan_lien_ket:copy.disconnect_google_and_sign_out} back={back}>
     {page==='unlink-google' ? <>
                 <p className="identity">{user?.email || selection?.user.email}</p>

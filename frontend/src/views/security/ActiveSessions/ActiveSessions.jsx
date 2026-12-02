@@ -1,4 +1,4 @@
-import { useCopy,useDateFormatter } from '../../../core/i18n/index.js';
+import { useResources,useDateFormatter } from '../../../core/i18n/index.js';
 import React from 'react';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
@@ -14,7 +14,7 @@ function deviceName(agent = '',copy) {
   return os ? formatCopy(copy.deviceName,{browser,os}) : browser;
 }
 export default function ActiveSessions({sessions,busy,refresh,revoke,revokeOthers,revokeAll}){
-  const copy=useCopy('security.ActiveSessions'),common=useCopy('common');
+  const copy=useResources().security.ActiveSessions,common=useResources().common;
   const formatDate=useDateFormatter();
   const date=value=>formatDate(value,'date')||common.unknown;
   const time=value=>formatDate(value)||common.unknown;

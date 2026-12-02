@@ -1,11 +1,11 @@
-import { useCopy } from '../../../../core/i18n/index.js';
+import { useResources } from '../../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import {Button, Input} from '../../../../components/ui/index.jsx';
 
 // Raw recovery codes are an ephemeral response. Never fetch them again,
 // serialize them into session metadata, or send them to a download service.
 export default function RecoveryCodes({ codes, busy, message, done }) {
-  const copy=useCopy('security.RecoveryCodes');
+  const copy=useResources().security.RecoveryCodes;
   const [saved, setSaved] = useState(false);
 
   function download() {

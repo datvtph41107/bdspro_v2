@@ -1,8 +1,8 @@
-import { useCopy } from '../../../../core/i18n/index.js';
+import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button, Input } from '../../../../components/ui/index.jsx';
 export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMFAFactor,setMFACode,busy}) {
-  const copy=useCopy('security.StepUpFields');
+  const copy=useResources().security.StepUpFields;
   return <>{!stepUpReady ? <small>{copy.reading_account_security_status}</small> : stepUp.enabled && <>
                 <label>{mfaFactor === 'totp' ? copy.authenticator_code : copy.recovery_code}
                   <Input required type="text" autoComplete="one-time-code" inputMode={mfaFactor === 'totp' ? 'numeric' : 'text'}
