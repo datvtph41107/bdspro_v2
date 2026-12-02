@@ -20,6 +20,10 @@ import MFASettings from './views/security/MFASettings.jsx';
 import MFAEnrollment from './views/security/MFAEnrollment.jsx';
 import MFAManagement from './views/security/MFAManagement.jsx';
 import Workspaces from './views/workspaces/Workspaces.jsx';
+import TeamRoutes from './views/teams/TeamRoutes.jsx';
+import { readRoute } from './routes/history.js';
+import { pages } from './routes/pages.js';
+import { writeTeamSelection } from './core/session/team-selection.js';
 import WorkspaceLayout from './layouts/WorkspaceLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 import PageFrame from './layouts/PageFrame.jsx';
@@ -53,8 +57,11 @@ export default function App({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord, requestedPage, sessionRuntime } = runtime;
   const initialPage = initialEmailChangeAuthorization ? 'change-email-authorize' : initialEmailChangeLink ? 'change-email-verify' : initialRegistrationLink ? 'register-link' : initialResetLink ? 'reset-link' : initialCallback?.intent === 'link' && initialRecord ? 'google-link' : initialCallback?.from === 'register' ? 'register' : initialRecord ? 'loading' : requestedPage && !protectedPages.includes(requestedPage) ? requestedPage : rememberedAccounts().length || records().length ? 'continue' : 'login';
-  const { page, pageRef, setPage, onBack } = usePage(initialPage);
+  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = usePage(initialPage);
   const restorePage = useRef(initialRecord && protectedPages.includes(requestedPage) ? requestedPage : 'account');
+  const restoreTeamId=useRef(initialRecord?readRoute().teamId:null);
+  const [currentTeam,setCurrentTeam]=useState(null);
+  const [routeTeam,setRouteTeam]=useState(null);
   const [activeSessions, setActiveSessions] = useState(null);
   const [methods, setMethods] = useState(null);
   const [mfaStatus, setMFAStatus] = useState(null);
@@ -103,7 +110,7 @@ export default function App({ runtime }) {
     onSelect: nextPage => {
       setMFALogin(null); setMFACode(''); setMFAFactor('totp');
       setDisplayName(''); setUsername(''); setOccupation('');setProfileDetails(emptyProfileDetails());setSavedProfileDetails(emptyProfileDetails());
-      setActiveSessions(null); setMethods(null); setMFAStatus(null); setStepUp(null);
+      setActiveSessions(null); setMethods(null); setMFAStatus(null); setStepUp(null);setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage);
     },
     onExpire: (record, reason) => {
@@ -118,7 +125,8 @@ export default function App({ runtime }) {
       if (pageRef.current === 'loading') {
         const next = data.onboardingCompleted ? restorePage.current : 'onboarding';
         restorePage.current = 'account';
-        setPage(next, true);
+        const id=restoreTeamId.current;restoreTeamId.current=null;
+        setPage(next, true,id);
       }
     },
     onFailure: setFailure,
@@ -337,8 +345,8 @@ export default function App({ runtime }) {
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
     setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); clearCountdown();
   }
-  function navigate(next) {
-    clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next);
+  function navigate(next, id=null, replace=false) {
+    clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
   }
@@ -465,24 +473,24 @@ export default function App({ runtime }) {
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
-  function navigateWorkspace(next) {
-    if(next===page)return;
+  function navigateWorkspace(next,id=null,replace=false) {
+    if(next===page&&id===teamId&&!replace)return;
     if(next==='profile'){
       setDisplayName(user?.displayName||'');setUsername(user?.username||'');setProfileDetails(savedProfileDetails);
     }
-    navigate(next);
+    navigate(next,id,replace);
   }
   // Back/forward is an ordinary navigation. Never restore a transient proof.
-  onBack.current = next => {
-    if (inFlight.current || expired) { setPage(pageRef.current, true); return; }
+  onBack.current = (next,id) => {
+    if (inFlight.current || expired) { setPage(pageRef.current, true,teamIdRef.current); return; }
     if (next && protectedPages.includes(next)) {
       if (!selectedRef.current || !user) { setPage('login', true); return; }
-      if (pageRef.current !== next) navigateWorkspace(next);
+      navigateWorkspace(next,id,true);
       return;
     }
     if (next) {
       if (selectedRef.current && next !== 'forgot') choose(null, next);
-      navigate(next);
+      navigate(next,null,true);
     } else {
       if (selectedRef.current && user) navigateWorkspace('account');
       else navigate('login');
@@ -527,7 +535,13 @@ export default function App({ runtime }) {
               back={() => { setMFAStatus(null); navigate('mfa-settings'); }} />
           ) : page === 'notifications' && selection && user ? (
             <Notifications key={selection.id} sessionId={selection.id} busy={busy} perform={perform}/>
-          ) : page === 'workspaces' && selection ? (
+          ) : pages[page]?.feature==='teams' && selection && user ? (
+            <TeamRoutes key={selection.id} page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
+              currentTeam={currentTeam} setCurrentTeam={team=>{if(selectedRef.current?.id!==selection.id)return;setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}
+              setRouteTeam={team=>{if(selectedRef.current?.id===selection.id)setRouteTeam(team)}}
+              onInvalidSession={()=>{const record=selectedRef.current;if(record?.id===selection.id)void checkSelected(record)}}
+              signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}/>
+          ) : page === 'personal-workspace' && selection ? (
             <Workspaces key={selection.id} sessionId={selection.id} busy={busy} perform={perform} back={()=>navigate('account')} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} />
           ) : page === 'sessions' ? (
             <ActiveSessions sessions={activeSessions} busy={busy} refresh={() => perform(loadSessions)}
@@ -579,7 +593,7 @@ export default function App({ runtime }) {
   );
   return (
     <main className={signedInWorkspace?'signed-in-app':'auth-app'}>
-      {signedInWorkspace ? <WorkspaceLayout page={page} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
+      {signedInWorkspace ? <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id===teamId?routeTeam:null} currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
         logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>{pageContent}</WorkspaceLayout> : <AuthLayout blocked={Boolean(expired)} health={health}>{pageContent}</AuthLayout>}
       {expired && <SessionExpiredDialog expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/>}
     </main>

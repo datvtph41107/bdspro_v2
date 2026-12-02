@@ -2,7 +2,7 @@
 INSERT INTO workspaces(owner_user_id,kind,name) VALUES (sqlc.arg(user_id)::bigint,sqlc.arg(kind)::text,sqlc.arg(name)::text) RETURNING id;
 
 -- name: ListUserWorkspaces :many
-SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'role',CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'role',CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
 FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=sqlc.arg(user_id)::bigint
 WHERE w.owner_user_id=sqlc.arg(user_id)::bigint OR m.user_id IS NOT NULL ORDER BY w.id;
 
@@ -17,7 +17,7 @@ FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m
 SELECT kind FROM workspaces WHERE id=sqlc.arg(id)::bigint;
 
 -- name: GetWorkspaceView :one
-SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'ownerID',w.owner_user_id::text) )::jsonb AS data FROM workspaces w WHERE w.id=sqlc.arg(id)::bigint;
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'ownerID',w.owner_user_id::text) )::jsonb AS data FROM workspaces w WHERE w.id=sqlc.arg(id)::bigint;
 
 -- name: ListWorkspaceMembers :many
 SELECT (jsonb_build_object('userID',u.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',x.role) )::jsonb AS data
@@ -76,3 +76,10 @@ DELETE FROM workspaces WHERE id=sqlc.arg(id)::bigint;
 -- name: CountTeamResponsibilities :one
 SELECT count(*) FROM workspaces w WHERE w.kind='team' AND (w.owner_user_id=sqlc.arg(user_id)::bigint OR EXISTS(SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id AND m.user_id=sqlc.arg(user_id)::bigint));
 
+
+-- name: UpdateTeamProfile :execrows
+UPDATE workspaces SET name=sqlc.arg(name)::text, tagline=sqlc.arg(tagline)::text, logo_color=sqlc.arg(logo_color)::text WHERE id=sqlc.arg(id)::bigint AND kind='team';
+
+-- name: DeleteConfirmedEmptyTeam :execrows
+DELETE FROM workspaces w WHERE w.id=sqlc.arg(id)::bigint AND w.kind='team' AND w.name=sqlc.arg(name)::text AND w.owner_user_id=sqlc.arg(owner_user_id)::bigint
+AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id);

@@ -12,6 +12,8 @@ export const sessionReasons = {
   unknown_or_invalid: 'Your session is no longer valid.',
 };
 export const errors = {
+  invalid_team_profile: 'Check team name, tagline and logo color.',
+  team_name_or_membership_changed: 'The team name or membership changed. Return to the team list and try again.',
   invalid_notification_preference: 'Invalid notification preference.',
   invalid_profile_details: 'Please check your bio, website and social usernames.',
   recent_sign_in_required: 'Sign in again before downloading your account data.',

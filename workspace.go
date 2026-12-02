@@ -31,6 +31,13 @@ func workspaceID(value string) (int64,bool) {
 func workspaceName(value string) bool {
 	return value!="" && utf8.ValidString(value) && utf8.RuneCountInString(value)<=100 && strings.IndexFunc(value,unicode.IsControl)==-1
 }
+func validTeamLogo(value string) bool {
+	switch value {case "pink","orange","blue","purple","green":return true}
+	return false
+}
+func validTeamTagline(value string) bool {
+	return utf8.ValidString(value)&&utf8.RuneCountInString(value)<=140&&!strings.ContainsRune(value,0)
+}
 func memberRole(value string) bool {return value=="editor" || value=="viewer"}
 func rawObjects(values [][]byte) []json.RawMessage {
 	out:=make([]json.RawMessage,0,len(values));for _,v:=range values {out=append(out,json.RawMessage(v))};return out
@@ -85,12 +92,18 @@ func (a *authService) listWorkspaces(w http.ResponseWriter,r *http.Request) {
 	})
 }
 func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
-	var req struct {Name string `json:"name"`; Kind string `json:"kind"`}
+	var req struct {Name string `json:"name"`; Kind string `json:"kind"`; LogoColor string `json:"logoColor"`}
 	if !readAuthJSON(w,r,&req){return};req.Name=strings.TrimSpace(req.Name)
-	if !workspaceName(req.Name)||(req.Kind!="personal"&&req.Kind!="team"){writeStatus(w,400,"invalid_workspace");return}
+	if req.LogoColor==""{req.LogoColor="pink"}
+	if !validTeamLogo(req.LogoColor)||!workspaceName(req.Name)||(req.Kind!="personal"&&req.Kind!="team"){writeStatus(w,400,"invalid_workspace");return}
 	a.workspaceRequest(w,r,"workspace_create",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		id,err:=q.CreateWorkspace(ctx,db.CreateWorkspaceParams{UserID:s.UserID,Kind:req.Kind,Name:req.Name})
-		return map[string]string{"id":strconv.FormatInt(id,10),"status":"workspace_created"},err
+		if err!=nil{return nil,err}
+		if req.Kind=="team" {
+			n,err:=q.UpdateTeamProfile(ctx,db.UpdateTeamProfileParams{ID:id,Name:req.Name,LogoColor:req.LogoColor})
+			if err!=nil{return nil,err};if n!=1{return nil,workspaceProblem(409,"workspace_changed")}
+		}
+		return map[string]string{"id":strconv.FormatInt(id,10),"status":"workspace_created"},nil
 	})
 }
 func (a *authService) getWorkspace(w http.ResponseWriter,r *http.Request) {
@@ -116,6 +129,8 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 	var req struct {
 		Action string `json:"action"`
 		Name string `json:"name"`
+		Tagline string `json:"tagline"`
+		LogoColor string `json:"logoColor"`
 		Identifier string `json:"identifier"`
 		Role string `json:"role"`
 		TargetID string `json:"targetID"`
@@ -124,7 +139,7 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 		Code string `json:"code"`
 	}
 	if !readAuthJSON(w,r,&req){return}
-	sensitive:=req.Action=="transfer"||req.Action=="delete"
+	sensitive:=req.Action=="transfer"||req.Action=="delete"||req.Action=="leave_and_delete"
 	var generation []byte
 	if sensitive {
 		hash,ok:=bearerHash(r);if !ok{writeStatus(w,401,"invalid_session");return}
@@ -151,6 +166,10 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 		case "rename":
 			req.Name=strings.TrimSpace(req.Name);if !workspaceName(req.Name){return nil,workspaceProblem(400,"invalid_workspace")}
 			n,err=q.RenameWorkspace(ctx,db.RenameWorkspaceParams{ID:id,Name:req.Name})
+		case "update_team_profile":
+			req.Name=strings.TrimSpace(req.Name);req.Tagline=strings.TrimSpace(req.Tagline)
+			if kind!="team"||!workspaceName(req.Name)||!validTeamTagline(req.Tagline)||!validTeamLogo(req.LogoColor){return nil,workspaceProblem(400,"invalid_team_profile")}
+			n,err=q.UpdateTeamProfile(ctx,db.UpdateTeamProfileParams{ID:id,Name:req.Name,Tagline:req.Tagline,LogoColor:req.LogoColor})
 		case "invite":
 			if kind!="team" || !memberRole(req.Role){return nil,workspaceProblem(400,"invalid_invitation")}
 			identifier:=strings.TrimSpace(req.Identifier)
@@ -196,6 +215,10 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 			if kind!="team"{return nil,workspaceProblem(400,"invalid_workspace_action")}
 			if err:=q.RevokeWorkspaceUserGrants(ctx,db.RevokeWorkspaceUserGrantsParams{WorkspaceID:id,UserID:s.UserID});err!=nil{return nil,err}
 			return map[string]string{"status":"team_sessions_revoked"},nil
+		case "leave_and_delete":
+			if kind!="team"||current!="owner"{return nil,workspaceProblem(403,"workspace_forbidden")}
+			n,err=q.DeleteConfirmedEmptyTeam(ctx,db.DeleteConfirmedEmptyTeamParams{ID:id,Name:req.Name,OwnerUserID:s.UserID})
+			if err==nil&&n!=1{return nil,workspaceProblem(409,"team_name_or_membership_changed")}
 		case "delete":
 			count,e:=q.CountWorkspaceMembers(ctx,id);if e!=nil{return nil,e}
 			if count!=0{return nil,workspaceProblem(409,"workspace_has_members")}

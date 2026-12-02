@@ -20,7 +20,7 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 }
 
 const listUserWorkspaces = `-- name: ListUserWorkspaces :many
-SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'role',CASE WHEN w.owner_user_id=$1::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'role',CASE WHEN w.owner_user_id=$1::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
 FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=$1::bigint
 WHERE w.owner_user_id=$1::bigint OR m.user_id IS NOT NULL ORDER BY w.id
 `
@@ -70,7 +70,7 @@ func (q *Queries) GetWorkspaceKind(ctx context.Context, id int64) (string,error)
 }
 
 const getWorkspaceView = `-- name: GetWorkspaceView :one
-SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'ownerID',w.owner_user_id::text) )::jsonb AS data FROM workspaces w WHERE w.id=$1::bigint
+SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'ownerID',w.owner_user_id::text) )::jsonb AS data FROM workspaces w WHERE w.id=$1::bigint
 `
 
 func (q *Queries) GetWorkspaceView(ctx context.Context, id int64) ([]byte,error) {
@@ -298,3 +298,21 @@ func (q *Queries) CountTeamResponsibilities(ctx context.Context, userId int64) (
 	return result,err
 }
 
+
+const updateTeamProfile = `-- name: UpdateTeamProfile :execrows
+UPDATE workspaces SET name=$1::text, tagline=$2::text, logo_color=$3::text WHERE id=$4::bigint AND kind='team'
+`
+type UpdateTeamProfileParams struct { Name string; Tagline string; LogoColor string; ID int64 }
+func(q *Queries) UpdateTeamProfile(ctx context.Context,arg UpdateTeamProfileParams)(int64,error){
+	tag,err:=q.db.Exec(ctx,updateTeamProfile,arg.Name,arg.Tagline,arg.LogoColor,arg.ID)
+	return tag.RowsAffected(),err
+}
+const deleteConfirmedEmptyTeam = `-- name: DeleteConfirmedEmptyTeam :execrows
+DELETE FROM workspaces w WHERE w.id=$1::bigint AND w.kind='team' AND w.name=$2::text AND w.owner_user_id=$3::bigint
+AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id)
+`
+type DeleteConfirmedEmptyTeamParams struct { ID int64; Name string; OwnerUserID int64 }
+func(q *Queries) DeleteConfirmedEmptyTeam(ctx context.Context,arg DeleteConfirmedEmptyTeamParams)(int64,error){
+	tag,err:=q.db.Exec(ctx,deleteConfirmedEmptyTeam,arg.ID,arg.Name,arg.OwnerUserID)
+	return tag.RowsAffected(),err
+}
