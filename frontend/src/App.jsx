@@ -384,7 +384,7 @@ export default function App({ runtime }) {
           if (result && current()) {
             setNewEmail(result.newEmail);
             cooldown(result.retryAfter || 60);
-            setPage('change-email-sent');
+            setPage(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
             setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
           }
         }

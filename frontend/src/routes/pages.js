@@ -38,6 +38,7 @@ export const pages = Object.freeze({
   'change-email-authorize': { view: 'ChangeEmail', layout: 'auth', },
   'change-email': { view: 'ChangeEmail', stepUp: true, layout: 'workspace', activity: true, },
   'change-email-sent': { layout: 'workspace', activity: true, },
+  'change-email-sent-mailbox': { layout: 'auth', copyFrom: 'change-email-sent', },
   'change-email-verify': { view: 'ChangeEmail', layout: 'auth', },
   'email-changed': { layout: 'auth', },
   'change-password': { view: 'ChangePassword', stepUp: true, layout: 'workspace', activity: true, },

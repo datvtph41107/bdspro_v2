@@ -52,6 +52,13 @@ function AuthPage({ scope, copy }) {
   if (page === 'email-sent') return (
     <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>}<Button type="button" disabled={busy || seconds > 0} onClick={resendResetEmail}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
   );
+  if (page === 'change-email-sent-mailbox') return (
+    <div className="stack">
+      <p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p>
+      <p>{copy.your_current_email_remains_unchanged}</p>
+      <Button type="button" disabled={busy} onClick={openAccountChooser}>{copy.return_to_sign_in}</Button>
+    </div>
+  );
   if (page === 'reset-success' || page === 'password-changed' || page === 'email-changed' || page === 'google-linked' || page === 'google-unlinked') return (
     <div className="stack"><Button type="button" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
   );

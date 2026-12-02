@@ -58,3 +58,7 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [ ] Generate SQLC and run frontend/backend builds on the development workstation. Inspect cold/warm waterfall and verify the Google-link, reload and 500/401 recovery paths. No performance measurements or runtime acceptance claimed.
 
 - [x] Source: simplify session identity reads and active session listing; align complete-token ambiguity rejection across profile, session and sign-in-method queries. This removes redundant lookup layers, not a measured latency result.
+
+## Mailbox proof completion
+- [x] Source: mailbox-authorized email change has a distinct auth confirmation route without selecting a session or mounting a workspace. It reuses the existing translated confirmation title and copy. Password-based email change retains its workspace confirmation. Server proof policy unchanged.
+- [ ] Runtime: open a mailbox authorization link with no selected session, submit new email, verify confirmation and subsequent verification link.

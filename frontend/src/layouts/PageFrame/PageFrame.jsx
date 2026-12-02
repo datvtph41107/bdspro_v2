@@ -6,7 +6,7 @@ import { pages } from '../../routes/pages.js';
 export default function PageFrame({page,signedInWorkspace,notice,failure,connection,selection,children,after}) {
   const snapshot=useLocale();
   const copy=snapshot.resources.layout.PageFrame;
-  const {title,subtitle}=snapshot.resources.routes[page]??{};
+  const {title,subtitle}=snapshot.resources.routes[pages[page]?.copyFrom ?? page]??{};
   const simplePage = pages[page]?.compact === true;
   const frame=useRef(null),previousPage=useRef(page);
   useEffect(()=>{
