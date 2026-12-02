@@ -2,10 +2,11 @@ import { formatCopy } from './core/i18n/format.js';
 import { useResources } from './core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import {Button} from './components/ui/index.jsx';
-import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitRegistrationCode, submitPasswordReset } from './app/actions/auth-actions.js';
+import { submitRegistration, submitLogin, submitMFA, submitForgotPassword, submitPasswordReset } from './app/actions/auth-actions.js';
 import { submitMailboxProof, submitEmailAuthorization, submitEmailChange, submitEmailVerification, submitPasswordChange, submitProfile, submitAccountDeletion } from './app/actions/account-actions.js';
 import { submitGoogleLink, submitGoogleUnlink } from './app/actions/security-actions.js';
 import { emptyProfileDetails } from './services/contracts/account.contract.js';
+import { useRegistration } from './hooks/useRegistration.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
@@ -39,7 +40,6 @@ import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
 import { canRenderWorkspace } from './routes/pages.js';
 import { saveOAuthAttempt } from './core/security/auth-links.js';
-import { pendingRegistration, savePendingRegistration } from './core/security/registration-proof.js';
 import { removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import AccountSettings from './views/account/AccountSettings/index.js';
 import SignIn from './views/auth/SignIn/index.js';
@@ -82,12 +82,9 @@ export default function App({ runtime }) {
   const [signOutOthers, setSignOutOthers] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
-  const [code, setCode] = useState('');
-  const [challenge, setChallenge] = useState(null);
   const [mfaLogin, setMFALogin] = useState(null);
   const [mfaFactor, setMFAFactor] = useState('totp');
   const [mfaCode, setMFACode] = useState('');
-  const [registrationLinkToken, setRegistrationLinkToken] = useState(initialRegistrationLink?.token || '');
   const [resetToken, setResetToken] = useState(initialResetLink?.token || '');
   const [linkValid, setLinkValid] = useState(false);
   const [occupation, setOccupation] = useState('');
@@ -151,6 +148,22 @@ export default function App({ runtime }) {
     },
   });
 
+  const registration = useRegistration({
+    initialToken: initialRegistrationLink?.token,
+    seconds, cooldown, perform,
+    onBegin: () => {
+      setPassword('');
+      setPage('register-code');
+      setNotice(message('app.App.check_your_inbox_for_the'));
+    },
+    onVerified: address => {
+      setEmail(address);
+      setPage('register-verified');
+      setNotice(message('app.App.your_account_has_been_successfully'));
+    },
+    onNotice: setNotice,
+  });
+
   useEffect(() => {
     if (!initialResetLink) return;
     perform(async () => {
@@ -160,7 +173,7 @@ export default function App({ runtime }) {
   }, []);
 
   useEffect(() => {
-    if (initialRegistrationLink) void verifyRegistrationLink();
+    if (initialRegistrationLink) void registration.verifyLink(email);
   }, []);
 
   // Handle the OAuth login callback once. No StrictMode double invocation.
@@ -327,14 +340,13 @@ export default function App({ runtime }) {
   function clearProof() {
     setDeleteEmail(''); setDeleteConfirmed(false);
     setMFALogin(null); setMFACode(''); setMFAFactor('totp');
-    setRegistrationLinkToken(''); setChallenge(null); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); setCode(''); clearCountdown();
+    registration.clear(); setResetToken(''); setPassword(''); setCurrentPassword(''); setConfirmPassword(''); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); setSignOutOthers(true); setShowPassword(false); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
   }
-  const proof = () => ({ email: challenge.email, browserToken: challenge.browserToken });
   function googleBody(c, currentPassword) {
     return { code: c.code, state: c.state, browserToken: c.browserToken,
       ...(currentPassword === undefined ? {} : { password: currentPassword }) };
@@ -351,60 +363,12 @@ export default function App({ runtime }) {
     });
     location.assign(url.href);
   }
-  function updateRegistrationTiming(data,pending) {
-    const expiresAt=Date.parse(data?.expiresAt),until=Date.parse(data?.resendUntil);
-    if (!Number.isFinite(expiresAt)||!Number.isFinite(until)||expiresAt>until) throw new Error('unexpected_response');
-    const next={email:pending.email,browserToken:pending.browserToken,expiresAt,until};
-    savePendingRegistration(next)
-    setChallenge(next);
-    cooldown(Number.isFinite(data.retryAfter)?Math.max(0,data.retryAfter):60);
-  }
-  function beginRegistration(data, address) {
-    if(typeof data?.browserToken!=='string'||!data.browserToken)throw new Error('unexpected_response');
-    updateRegistrationTiming(data,{email:address,browserToken:data.browserToken});
-    setCode(''); setPassword('');
-    setPage('register-code');
-    setNotice(message('app.App.check_your_inbox_for_the'));
-  }
-  function finishRegistration(address) {
-    setEmail(address);
-    setCode('');
-    setRegistrationLinkToken('');
-    setPage('register-verified');
-    setNotice(message('app.App.your_account_has_been_successfully'));
-  }
-  async function checkRegistration() {
-    await perform(async () => {
-      if (!challenge) throw new Error('invalid_challenge');
-      const result = await authService.registrationStatus(proof());
-      if (result.status === 'account_verified') finishRegistration(challenge.email);
-      else {
-        updateRegistrationTiming(result,challenge);
-        if (result.status === 'verification_expired') setNotice(message('app.App.the_verification_code_and_link'));
-        else setNotice(message('app.App.your_account_is_not_verified'));
-      }
-    });
-  }
-  async function verifyRegistrationLink() {
-    await perform(async () => {
-      const pending = pendingRegistration(email);
-      if (!pending || !registrationLinkToken) throw new Error('invalid_or_expired_verification_link');
-      const payload = { email: pending.email, browserToken: pending.browserToken };
-      // A previously completed attempt can show the same success page,
-      // but the old link is never consumed again and never issues a session.
-      const status = await authService.registrationStatus(payload);
-      if (status.status !== 'account_verified') {
-        await authService.verifyRegistrationLink({ ...payload, linkToken: registrationLinkToken });
-      }
-      finishRegistration(pending.email);
-    });
-  }
   async function submit(event) {
     event.preventDefault();
     await perform(async () => {
       const address = email.trim().toLowerCase();
       switch (page) {
-      case 'register': return submitRegistration({ username,address,password,beginRegistration });
+      case 'register': return submitRegistration({ username,address,password,beginRegistration: registration.begin });
       case 'login': return submitLogin({ email,password,staySignedIn,acceptPrimaryLogin });
       case 'mfa-login': return submitMFA({ mfaLogin,navigate,mfaFactor,mfaCode,clearProof,acceptSession,setMFACode });
       case 'forgot': return submitForgotPassword({ address,setEmail,cooldown,setPage });
@@ -415,29 +379,12 @@ export default function App({ runtime }) {
       case 'change-password': return submitPasswordChange({ selectedRef,user,password,confirmPassword,currentPassword,stepUpBody,setCurrentPassword,signOutOthers,forgetInvalid,verifyCandidates,setExpired,choose,setEmail,clearProof,setPassword,setConfirmPassword,setMFACode });
       case 'profile':
       case 'onboarding': return submitProfile({ selectedRef,displayName,occupation,username,profileDetails,applyProfile,setPage,page,setNotice });
-      case 'register-code': return submitRegistrationCode({ proof,code,finishRegistration,challenge });
+      case 'register-code': return registration.submitCode();
       case 'reset-link': return submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate });
       case 'google-link': return submitGoogleLink({ selectedRef,callback,stepUpBody,googleBody,password,signInMethodChanged,setCallback,setPassword,setMFACode,setPage });
       case 'delete-account': return submitAccountDeletion({ selectedRef,user,deleteConfirmed,deleteEmail,currentPassword,stepUpBody,choose,clearProof,setEmail,setExpired,setNotice,refreshRegistry,setCurrentPassword,setMFACode });
       case 'unlink-google': return submitGoogleUnlink({ selectedRef,currentPassword,stepUpBody,signInMethodChanged,setCurrentPassword,setMFACode });
       default: break;
-      }
-    });
-  }
-  async function resend() {
-    await perform(async () => {
-      if (seconds > 0 || !challenge) return;
-      try {
-        const result = await authService.resendRegistration(proof());
-        updateRegistrationTiming(result,challenge);
-        setCode(''); setNotice(message('app.App.a_new_verification_code_has'));
-      } catch (err) {
-        if (err.status === 429 || err.status === 503) cooldown(err.retryAfter || 60);
-        if (err.status === 503) {
-          setCode('');
-          if(err.body?.expiresAt&&err.body?.resendUntil)updateRegistrationTiming(err.body,challenge);
-        }
-        throw err;
       }
     });
   }
@@ -535,7 +482,7 @@ export default function App({ runtime }) {
           ) : page === 'mfa-login' ? (
             <MFALogin submit={submit} mfaFactor={mfaFactor} mfaCode={mfaCode} setMFACode={setMFACode} setMFAFactor={setMFAFactor} setFailure={setFailure} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
           ) : page === 'register-link' ? (
-            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={verifyRegistrationLink}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+            <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
           ) : page === 'register-verified' ? (
             <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
           ) : page === 'email-sent' ? (
@@ -560,7 +507,7 @@ export default function App({ runtime }) {
           ) : page === 'reset-link' ? (
             <ResetPassword password={password} setPassword={setPassword} linkValid={linkValid} busy={busy} submit={submit} back={backToAccount} forgot={()=>navigate('forgot')}/>
           ) : page === 'register-code' ? (
-            <RegistrationCode challenge={challenge} now={now} code={code} setCode={setCode} busy={busy} seconds={seconds} submit={submit} checkRegistration={checkRegistration} resend={resend} startOver={()=>{setEmail(challenge?.email || '');navigate('register')}}/>
+            <RegistrationCode challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={submit} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
           ) : page === 'change-password' ? (
             <ChangePassword user={user} currentPassword={currentPassword} setCurrentPassword={setCurrentPassword} password={password} setPassword={setPassword} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} signOutOthers={signOutOthers} setSignOutOthers={setSignOutOthers} busy={busy} submit={submit} back={backToAccount} navigate={navigate} setEmail={setEmail} stepUp={stepUpFields} stepUpDisabled={stepUpDisabled}/>
           ) : page === 'delete-account' ? (

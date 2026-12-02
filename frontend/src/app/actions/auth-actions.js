@@ -46,12 +46,6 @@ export async function submitForgotPassword({ address,setEmail,cooldown,setPage }
   return;
 }
 
-export async function submitRegistrationCode({ proof,code,finishRegistration,challenge }) {
-  await authService.verifyRegistration({ ...proof(), code });
-  finishRegistration(challenge.email);
-  return;
-}
-
 export async function submitPasswordReset({ email,resetToken,password,selectedRef,checkSelected,verifyCandidates,refreshRegistry,choose,setEmail,navigate }) {
   const resetEmail = email;
   await authService.reset({ email: resetEmail, resetToken, password });

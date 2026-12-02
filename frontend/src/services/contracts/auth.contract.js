@@ -6,4 +6,12 @@
 /** @typedef {CookieLogin|MFAChallenge} LoginResponse */
 /** @typedef {{email:string,browserToken:string,code?:string}} RegistrationProof */
 /** @typedef {{email:string,resetToken:string,password:string}} ResetPasswordRequest */
-export {};
+// The verification deadline and the resend-window end come from the server.
+export function decodeRegistrationTiming(data) {
+  const expiresAt = Date.parse(data?.expiresAt);
+  const until = Date.parse(data?.resendUntil);
+  if (!Number.isFinite(expiresAt) || !Number.isFinite(until) || expiresAt > until) {
+    throw new Error('unexpected_response');
+  }
+  return { expiresAt, until };
+}
