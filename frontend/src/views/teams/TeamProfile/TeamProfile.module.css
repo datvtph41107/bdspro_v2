@@ -1,9 +1,4 @@
 .profile{width:100%}
-.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
-.heading h2,.profile h2{font-size:21px;line-height:1.3;font-weight:600;margin:0 0 5px;letter-spacing:-.35px}
-.heading p{color:var(--muted);margin:0;font-size:14px}
-.heading>:global(.ui-button){font-weight:600}
-.profile h3{font-size:17px;font-weight:600;margin:0 0 12px}
 .profileForm p{margin:0;color:var(--muted);line-height:1.65}
 .cover{position:relative;height:154px;border-radius:6px;background-color:var(--team-cover);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='50'%3E%3Cg fill='none' stroke='%23bba99b' stroke-width='1.4'%3E%3Ccircle cx='25' cy='25' r='10'/%3E%3Ccircle cx='25' cy='25' r='7'/%3E%3Cpath d='M25 10v4m0 22v4M10 25h5m20 0h5'/%3E%3C/g%3E%3C/svg%3E");margin-bottom:50px}
 .coverLogo{position:absolute;bottom:-28px;left:32px}

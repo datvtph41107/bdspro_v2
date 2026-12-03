@@ -10,6 +10,7 @@ import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './LeaveTeam.module.css';
+import teamStyles from '../TeamLayout.module.css';
 export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back,manageMembers,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.teams.LeaveTeam;
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
@@ -29,7 +30,7 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
     <Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:copy.leave_team}]}/>
     <h2>{formatCopy(soleOwner?copy.deleteTitle:copy.leaveTitle,{teamName:team.name})}</h2>
     <p>{formatCopy(copy.confirmDescription,{teamName:team.name})}<Button variant="link" disabled={busy} onClick={back}>{copy.multiple_teams}</Button>{copy.with_the_same_account}</p>
-    {owner&&!soleOwner?<><p>{detail?copy.transfer_ownership_to_another_member:copy.team_membership_must_be_checked}</p><div className={styles.actions}><Button disabled={busy||!detail} onClick={manageMembers}>{copy.manage_members}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div></>:
+    {owner&&!soleOwner?<><p>{detail?copy.transfer_ownership_to_another_member:copy.team_membership_must_be_checked}</p><div className={teamStyles.actions}><Button disabled={busy||!detail} onClick={manageMembers}>{copy.manage_members}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div></>:
     <Form onSubmit={submit}>
       {soleOwner&&<><p>{copy.when_you_leave_the_team}</p>
         <fieldset className={styles.options}><legend>{copy.what_would_you_like_to}</legend>
@@ -38,7 +39,7 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
         </fieldset></>}
       <InputField label={copy.enter_team_name_to_confirm} name="confirmation" required value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={busy} {...form.field('confirmation')}/>
       {soleOwner&&<TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={retry}/>}
-      <div className={styles.actions}><Button type="submit" variant="destructive" disabled={busy||!allowed}>{soleOwner?copy.leave_and_delete_team:copy.leave_team_2}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div>
+      <div className={teamStyles.actions}><Button type="submit" variant="destructive" disabled={busy||!allowed}>{soleOwner?copy.leave_and_delete_team:copy.leave_team_2}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div>
     </Form>}
   </section>;
 }
