@@ -20,7 +20,7 @@
 
 /* Sign-in and account selection use the same compact, centered auth shell. */
 .shell[data-auth-page=login],.shell[data-auth-page=continue],.shell[data-auth-page=loading]{
-  --ui-control-height:32px;--ui-control-radius:6px;--link-action:var(--auth-link);--ui-choice-color:var(--workspace-checkbox);
+  --ui-choice-color:var(--workspace-checkbox);
 }
 .markOnly .brandMark{width:64px;height:64px;font-size:30px;color:var(--accent-brand-text)}
 .shell[data-auth-page=login] .header,.shell[data-auth-page=continue] .header,.shell[data-auth-page=loading] .header{padding-top:clamp(24px,5vh,48px)}

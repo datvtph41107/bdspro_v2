@@ -1,11 +1,11 @@
 :root{
-  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --font-ui:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
   --radius:5px;
-  --font-body:13px;
-  --font-small:12px;
+  --font-body:12px;
+  --font-small:11px;
   --font-title:20px;
-  --ui-control-radius:7px;
-  --ui-control-height:34px;
+  --ui-control-radius:4px;
+  --ui-control-height:32px;
   --ui-control-font-weight:500;
   --ui-control-font-size:var(--font-body);
   --space-1:4px;--space-1-5:5px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;

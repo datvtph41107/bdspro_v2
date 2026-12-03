@@ -22,4 +22,4 @@
 @media(max-width:650px){.cards{grid-template-columns:1fr;margin-top:20px}.card{min-height:200px}.page{gap:22px}}
 
 .settingsHeader{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.tableWrap:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+.tableWrap:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

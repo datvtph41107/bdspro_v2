@@ -9,6 +9,7 @@
 .button svg{flex-shrink:0}
 .button[data-variant=primary]{background:var(--ui-primary);color:var(--ui-on-primary);box-shadow:none}
 .button[data-variant=primary]:hover:not(:disabled){background:var(--ui-primary-hover)}
+.button[data-variant=primary]:disabled{background:var(--ui-primary-disabled);opacity:1}
 .button[data-variant=secondary]{background:var(--ui-soft);color:var(--ui-secondary-text)}
 .button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
 .button[data-variant=outline]{background:var(--surface);color:var(--text);border-color:var(--ui-outline-border)}
@@ -25,11 +26,11 @@
 .button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
 .button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .button[data-layout=multiline] small{display:block;margin-top:3px}
-.button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
 @media(max-width:480px){.button{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.button{transition:none}}
 
-.button[data-variant=destructive]{background:var(--ui-destructive);color:var(--ui-on-primary);font-weight:600;white-space:nowrap}
+.button[data-variant=destructive]{background:var(--ui-destructive);color:var(--ui-on-destructive);font-weight:600;white-space:nowrap}
 .button[data-variant=destructive]:hover:not(:disabled){background:var(--ui-destructive-hover)}
 
 .button[data-size=lg]{min-height:42px;padding:8px 16px;font-size:var(--font-body)}

@@ -39,3 +39,10 @@ Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected
 - Use bright neutral surfaces, subtle structural borders, thinner-looking shadows, shared control typography and a distinct outline-button border. Keep text control borders legible and keyboard focus visible; do not lower text opacity to achieve a thin aesthetic.
 - Remove sign-in-only input radius and choice sizing overrides and duplicate theme shadow defaults. No runtime dependency, routing, backend, test or CI changes.
 - Independent lexical audit at 99593749: all 108 production JSX files scanned for native control ownership, obsolete form/choice/field contracts and unresolved relative import paths; zero findings in those checks. This is not a build, type or browser verification.
+
+## Postman reference — color and control states
+
+- Map the supplied Postman palette onto existing BDSPro semantic tokens. Bright primary #FF6C37, blue interaction #0265D2, light blue focus #74AEF6, red field border #EB2013 and error text #CF2C20. Retain the existing auth background gradient.
+- Deliberate contrast deviations: dark text #151515 on light-theme primary buttons (white on #FF6C37 does not meet 4.5:1); text-control default border #949494 and inner focus edge #4E87CB are stronger than the reference. Preserve white text on destructive buttons and dark-theme primary. No assertion of complete accessibility conformance.
+- Shared text-control focus uses the existing 1px border and a flush 1px shadow, no offset outline. Invalid state overrides focus color; disabled/readonly states use dedicated border tokens. Native choices and keyboard buttons/links retain focus outlines; forced-colors mode restores an outline for text controls.
+- Control radius 4px and base desktop height 32px; shared typography and layout consume foundation tokens. Remove duplicate focus selectors from global text controls and workspace header. No form validation, session or backend change. Browser/build acceptance remains pending.
