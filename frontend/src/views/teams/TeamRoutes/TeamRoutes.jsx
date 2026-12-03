@@ -1,5 +1,6 @@
 import { useLocale, message, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
-import React,{useEffect,useLayoutEffect,useState,useRef} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
+import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -24,9 +25,8 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   const [result,setResult]=useState(null);
   const [revision,setRevision]=useState(0);
   const revisionRef=useRef(0);
-  const active=useRef(false);
+  const active=useMountedRef();
   const [exitTeam,setExitTeam]=useState(null);
-  useLayoutEffect(()=>{active.current=true;return()=>{active.current=false}},[]);
   const current=()=>active.current&&isRouteCurrent();
   const back=()=>{if(current())navigate('workspaces')};
   const refresh=()=>{
@@ -111,7 +111,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
           setExitTeam(candidate||null);
           if(currentTeam?.id===id)setCurrentTeam(null);
         }
-        if(current())throw error;
+        if(current()||isSessionInvalid(error))throw error;
       }
     });
   }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useMountedRef } from '../hooks/useMountedRef.js';
 import { useNavigation, useSession, useFeedback } from '../app/context.js';
 import { sameRecord } from '../core/session/session-store.js';
 
@@ -8,11 +8,7 @@ export function useRouteAction() {
   const { page, pageRef } = useNavigation();
   const { selection, selectedRef } = useSession();
   const { perform } = useFeedback();
-  const mounted = useRef(false);
-  useLayoutEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+  const mounted = useMountedRef();
 
   return operation => perform(async () => {
     const record = selection;
