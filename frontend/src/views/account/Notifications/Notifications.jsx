@@ -1,15 +1,22 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
-import { sameRecord } from '~/core/session/session-store.js';
+import { useSession, useFeedback } from '~/app/context.js';
+import { useAccountScope } from '~/hooks/useAccountScope.js';
 import NotificationsContent from './NotificationsContent.jsx';
 
 export default function Notifications() {
-  const { page, pageRef } = useNavigation();
-  const { selection, selectionKey, selectedRef, checkSelected } = useSession();
-  const { busy, perform } = useFeedback();
-  return (
-    <NotificationsContent key={selectionKey} sessionId={selection.id} busy={busy} perform={perform}
-               isRouteCurrent={()=>pageRef.current===page&&sameRecord(selectedRef.current,selection)}
-               onInvalidSession={()=>{if(sameRecord(selectedRef.current,selection))void checkSelected(selection,true)}}/>
-  );
+    const { selectionKey } = useSession();
+    const { busy, perform } = useFeedback();
+    const scope = useAccountScope();
+
+    return (
+        <NotificationsContent
+            key={selectionKey}
+            sessionId={scope.record.id}
+            scopeKey={scope.key}
+            busy={busy}
+            perform={perform}
+            isRouteCurrent={scope.current}
+            onInvalidSession={scope.onInvalidSession}
+        />
+    );
 }

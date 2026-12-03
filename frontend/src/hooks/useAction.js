@@ -29,7 +29,11 @@ export function useAction({ capture, onStart, onError }) {
             if (value === staleOperation) return { status: 'stale' };
             return { status: 'completed', value };
         } catch (error) {
-            await owner.onError(error, scope);
+            try {
+                await owner.onError(error, scope);
+            } catch {
+                console.warn('BDSPro: operation feedback failed.');
+            }
             return { status: 'failed' };
         } finally {
             inFlight.current = false;

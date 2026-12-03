@@ -16,13 +16,14 @@ import LanguageSetting from '../../../components/preferences/LanguageSetting/ind
 
 const AccountDataDialog = lazy(() => import('../AccountDataDialog/index.js'));
 
-export default function AccountSettings({user,sessionId,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
+export default function AccountSettings({user,sessionId,scopeKey,isRouteCurrent,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.account.AccountSettings;
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});
   const membership=useScopedRead({
-    scopeKey:sessionId || null,
+    scopeKey,
+    isCurrent: isRouteCurrent,
     read:({signal})=>workspaceService.workspaces(sessionId,{signal}),
     onInvalidSession,
   });
@@ -31,6 +32,10 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const nextEmail=email.trim().toLowerCase();
   const form=useFormValidation({newEmail:email,currentEmail:user.email},user.hasPassword?mailboxEmailRules:{});
   const teamCount=teams?.length;
+  const canDelete = !busy && !membership.loading && !membership.failure && teamCount === 0;
+  function requestDeletion() {
+    if (canDelete && membership.isReady()) deleteAccount();
+  }
   const canEnroll=security?.enrollmentAvailable===true&&security.passwordConfigured;
   const securityDescription=securityError?copy.mfaStatusError
     :security===null?copy.mfaStatusLoading
@@ -54,7 +59,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       <SettingRow title={copy.exportTitle} description={copy.exportDescription}
         action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>{copy.exportAction}</Button>}/>
       <SettingRow title={copy.deleteTitle} description={copy.deleteDescription}
-        action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.deleteAction}</Button>}>
+        action={<Button variant="secondary" disabled={!canDelete} onClick={requestDeletion}>{copy.deleteAction}</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.viewTeamsAction}</Button></div>}
         {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
         {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={membership.refresh}>{common.retry}</Button></div>}

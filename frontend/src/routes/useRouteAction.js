@@ -1,25 +1,21 @@
-import { staleOperation } from '../hooks/useAction.js';
-import { useMountedRef } from '../hooks/useMountedRef.js';
-import { useNavigation, useSession, useFeedback } from '../app/context.js';
-import { sameRecord } from '../core/session/session-store.js';
+import { staleOperation } from '~/hooks/useAction.js';
+import { useAccountScope } from '~/hooks/useAccountScope.js';
+import { isSessionInvalid } from '~/core/http/error.js';
+import { useFeedback } from '~/app/context.js';
 
-// A mutation belongs to the mounted route and the selected server-confirmed
-// session. Never replay it, and never apply a result to a replacement screen.
+// The originating account scope must remain current for local effects.
+// A confirmed unauthorized response must still reach session reconciliation.
 export function useRouteAction() {
-  const { page, revision, revisionRef } = useNavigation();
-  const { selection, selectedRef } = useSession();
-  const { perform } = useFeedback();
-  const mounted = useMountedRef();
+    const { perform } = useFeedback();
+    const { record, current, page } = useAccountScope();
 
-  return (operation, intent) => perform(async () => {
-    const record = selection;
-    const current = () => mounted.current && revisionRef.current === revision && sameRecord(selectedRef.current, record);
-    if (!current()) return staleOperation;
-    try {
-      return await operation({ record, current, page });
-    } catch (error) {
-      if (current()) throw error;
-      return staleOperation;
-    }
-  }, intent);
+    return (operation, intent) => perform(async () => {
+        if (!current()) return staleOperation;
+        try {
+            return await operation({ record, current, page });
+        } catch (error) {
+            if (current() || isSessionInvalid(error)) throw error;
+            return staleOperation;
+        }
+    }, intent);
 }

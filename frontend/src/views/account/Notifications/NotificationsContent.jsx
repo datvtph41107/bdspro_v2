@@ -1,8 +1,8 @@
 import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
-import React,{useState} from 'react';
+import React, { useMemo, useState } from 'react';
+import { staleOperation } from '~/hooks/useAction.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';
 import { notificationService } from '../../../services/notificationService.js';
@@ -18,16 +18,15 @@ function IntegrationCard({kind,title,description,copy}){
     <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
   </article>;
 }
-export default function Notifications({sessionId,busy,perform,onInvalidSession,isRouteCurrent}){
+export default function Notifications({sessionId,scopeKey,busy,perform,onInvalidSession,isRouteCurrent}){
   const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
   const t=key=>translate(key,undefined,snapshot);
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
   const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
   const [saved,setSaved]=useState(false);
-  const mounted=useMountedRef();
-  const current=()=>mounted.current&&isRouteCurrent();
+  const current = isRouteCurrent;
   const read=useScopedRead({
-    scopeKey:sessionId || null,
+    scopeKey,
     isCurrent:current,
     read:({signal})=>notificationService.preferences(sessionId,{signal}),
     onInvalidSession,
@@ -40,13 +39,14 @@ export default function Notifications({sessionId,busy,perform,onInvalidSession,i
     read.refresh();
   }
   function update(topic,channel,enabled){
-    if(busy||loading||!data||!current())return;
+    if (busy || !data || !read.isReady()) return;
     return perform(async()=>{
-      if(!current())return;
+      if (!read.isReady()) return staleOperation;
       setSaved(false);
       try{
         const value=await notificationService.update({topic,channel,enabled},sessionId);
-        if(current()&&read.accept(value))setSaved(true);
+        if (!read.accept(value)) return staleOperation;
+        setSaved(true);
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
         // Reconcile by reading, never replay the mutation.
@@ -55,7 +55,15 @@ export default function Notifications({sessionId,busy,perform,onInvalidSession,i
       }
     });
   }
-  const groups=data?Array.from(new Set(data.preferences.map(item=>item.group))):[];
+  // Group once per immutable response, not once per group on every render.
+  const groups = useMemo(() => {
+    const grouped = new Map();
+    for (const item of data?.preferences ?? []) {
+      if (!grouped.has(item.group)) grouped.set(item.group, []);
+      grouped.get(item.group).push(item);
+    }
+    return [...grouped];
+  }, [data]);
   return <div className={styles.page}>
     <section><h3>{copy.notification_chat_integrations}</h3><p>{copy.apps_you_can_connect_bdspro}</p>
       <div className={styles.cards}><IntegrationCard copy={copy} kind="slack" title={copy.slack_notifications} description={copy.be_informed_about_what_s}/><IntegrationCard copy={copy} kind="teams" title={copy.microsoft_teams_notifications} description={copy.be_informed_about_what_s_2}/></div>
@@ -65,8 +73,8 @@ export default function Notifications({sessionId,busy,perform,onInvalidSession,i
       {readError&&<p role="alert">{renderMessage(readError,snapshot)}</p>}
       {data?data.preferences.length===0?<p role="status">{copy.noPreferences}</p>:<div className={styles.tableWrap} tabIndex={0} role="region" aria-label={copy.settings}><table className={styles.table}>
         <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
-        {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
-          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Checkbox aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
+        {groups.map(([group,items],index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
+          {items.map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Checkbox aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
       </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences}</p>}
       {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
     </section>

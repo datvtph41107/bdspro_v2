@@ -38,10 +38,16 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
       } catch(error) {
         if(!current())return;
         setResult({attempt,data:null,failure:requestErrorMessage(error)});
-        if(isSessionInvalid(error))callbacks.current.onInvalidSession?.();
+        if (isSessionInvalid(error)) {
+          // Reconcile through the callback captured at read admission, not a
+          // replacement route/account's callback.
+          await owner.onInvalidSession?.();
+        }
       }
     }
-    void load();
+    void load().catch(() => {
+      if (current()) console.warn('BDSPro: scoped read reconciliation failed.');
+    });
     return ()=>controller.abort();
   },[attempt,scopeKey]);
 
