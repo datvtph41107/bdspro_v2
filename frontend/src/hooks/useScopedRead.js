@@ -2,9 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isSessionInvalid } from '../core/http/error.js';
 import { requestErrorMessage } from '../core/i18n/index.js';
 
-// Read-only request lifecycle. A scope is a stable primitive key or null
+// Scoped snapshot lifecycle. A scope is a stable primitive key or null
 // (disabled). Every scope change/retry creates a new attempt, even A -> B -> A.
-// No cache, polling, mutation replay, or authorization decision.
+// Reads and explicit canonical acknowledgements only. No cache, polling,
+// mutation execution/replay, or authorization decision.
 export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const [revision,setRevision] = useState(0);
   const revisionRef = useRef(0);
