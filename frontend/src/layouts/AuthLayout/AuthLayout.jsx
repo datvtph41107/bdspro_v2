@@ -1,13 +1,14 @@
 import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../core/i18n/index.js';
-import React from 'react';
+import React, { lazy } from 'react';
 import styles from './AuthLayout.module.css';
-import ProductShowcase from './ProductShowcase/index.js';
 import RuntimeBoundary from '../../components/ui/RuntimeBoundary/index.js';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { useHealth } from '../../hooks/useHealth.js';
 import { localMailbox } from '../../config/runtime.js';
 import { pages } from '../../routes/pages.js';
+
+const ProductShowcase = lazy(() => import('./ProductShowcase/index.js'));
 
 export default function AuthLayout({ page, blocked, children }) {
   const health=useHealth(localMailbox);

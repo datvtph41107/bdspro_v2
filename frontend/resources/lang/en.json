@@ -350,15 +350,38 @@
       "preview": "Illustrative product preview",
       "workspace": {
         "title": "Your work, all in one place.",
-        "description": "Organize your personal workspaces and manage their details."
+        "description": "Organize your personal workspaces and manage their details.",
+        "navigation": "Workspace",
+        "heading": "BDSPro / Workspace",
+        "panel": "My workspaces",
+        "personal": "Personal",
+        "workspaceName": "My workspace",
+        "access": "Access",
+        "owner": "Owner",
+        "notice": "Workspace ready",
+        "noticeDetail": "Organize your work"
       },
       "property": {
         "title": "See the bigger picture.",
-        "description": "A concept for exploring property information and locations."
+        "description": "A concept for exploring property information and locations.",
+        "navigation": "Properties",
+        "heading": "BDSPro / Property concept",
+        "panel": "Properties",
+        "parcel": "Land parcel",
+        "noticeDetail": "Location concept"
       },
       "collaboration": {
         "title": "Better work, together.",
-        "description": "Invite teammates and manage access to your shared work."
+        "description": "Invite teammates and manage access to your shared work.",
+        "navigation": "Team",
+        "heading": "BDSPro / Team",
+        "panel": "Team members",
+        "invite": "+ Invite",
+        "owner": "Owner",
+        "editor": "Editor",
+        "pending": "Pending",
+        "notice": "Invitation sent",
+        "noticeDetail": "Manage team access"
       }
     },
     "AuthLayout": {

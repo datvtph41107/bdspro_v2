@@ -330,15 +330,38 @@
       "preview": "Minh họa trải nghiệm sản phẩm",
       "workspace": {
         "title": "Công việc của bạn, trong cùng một nơi.",
-        "description": "Tổ chức không gian làm việc cá nhân và quản lý thông tin."
+        "description": "Tổ chức không gian làm việc cá nhân và quản lý thông tin.",
+        "navigation": "Cá nhân",
+        "heading": "BDSPro / Không gian làm việc",
+        "panel": "Không gian của tôi",
+        "personal": "Cá nhân",
+        "workspaceName": "Không gian của tôi",
+        "access": "Quyền truy cập",
+        "owner": "Chủ sở hữu",
+        "notice": "Đã tạo không gian",
+        "noticeDetail": "Tổ chức công việc"
       },
       "property": {
         "title": "Nhìn thấy bức tranh toàn cảnh.",
-        "description": "Ý tưởng khám phá thông tin và vị trí bất động sản."
+        "description": "Ý tưởng khám phá thông tin và vị trí bất động sản.",
+        "navigation": "Hồ sơ",
+        "heading": "BDSPro / Ý tưởng hồ sơ",
+        "panel": "Hồ sơ",
+        "parcel": "Thửa đất",
+        "noticeDetail": "Minh họa vị trí"
       },
       "collaboration": {
         "title": "Cùng nhau làm việc hiệu quả.",
-        "description": "Mời thành viên và quản lý quyền truy cập công việc chung."
+        "description": "Mời thành viên và quản lý quyền truy cập công việc chung.",
+        "navigation": "Nhóm",
+        "heading": "BDSPro / Nhóm",
+        "panel": "Thành viên",
+        "invite": "+ Mời",
+        "owner": "Chủ sở hữu",
+        "editor": "Chỉnh sửa",
+        "pending": "Đang chờ",
+        "notice": "Đã gửi lời mời",
+        "noticeDetail": "Quản lý quyền truy cập"
       }
     },
     "AuthLayout": {
