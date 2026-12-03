@@ -350,6 +350,7 @@
         "panel": "My workspaces",
         "personal": "Personal",
         "workspaceName": "My workspace",
+        "create": "+ New",
         "access": "Access",
         "notice": "Workspace ready",
         "noticeDetail": "Organize your work"
@@ -373,7 +374,7 @@
         "notice": "Invitation sent",
         "noticeDetail": "Manage team access"
       },
-      "inspect": "Product preview. Hover or focus here to pause; select a scene to continue."
+      "inspect": "Product preview description. Hover or focus here to temporarily stop motion."
     },
     "AuthLayout": {
       "signupTitle": "Why sign up?",

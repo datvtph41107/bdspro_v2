@@ -1,33 +1,42 @@
 .showcase{
   width:100%;text-align:center;
-  --scene-transition:260ms;--scene-enter:200ms;--scene-draw:560ms;
-  --scene-float:2.2s;--scene-stagger:65ms;--scene-easing:cubic-bezier(.22,.75,.25,1);
-  --scene-offset:4px;--scene-play-state:running;
+  --scene-transition:280ms;--scene-easing:cubic-bezier(.22,.8,.25,1);
+  --scene-play-state:running;
 }
 .stage{display:grid;gap:var(--space-2)}
-.stage:focus-visible{outline:2px solid var(--ui-control-focus);outline-offset:4px;border-radius:var(--radius)}
-.artworkStack{display:grid;grid-template-columns:minmax(0,1fr)}
-.artwork{grid-area:1/1;display:block;width:100%;height:auto;overflow:visible}
-.artwork,.sceneCopy{opacity:0;visibility:hidden;transform:translateY(var(--scene-offset));transition:opacity var(--scene-transition) var(--scene-easing),transform var(--scene-transition) var(--scene-easing),visibility 0s linear var(--scene-transition)}
-.artwork[data-active=true],.sceneCopy[data-active=true]{opacity:1;visibility:visible;transform:translateY(0);transition-delay:0s}
+.artwork{display:block;width:100%;height:auto;overflow:visible}
+.backplate{fill:var(--accent-soft);stroke:var(--border)}
 .card{fill:var(--surface);stroke:var(--border)}
 .tile{fill:var(--surface-subtle);stroke:var(--border)}
-.soft{fill:var(--accent-soft)}
+.soft,.navHighlight{fill:var(--accent-soft)}
+.navHighlight{transition:transform 320ms var(--scene-easing)}
 .dot{fill:var(--border)}
 .paper{fill:var(--surface)}
 .brandFill{fill:var(--accent-brand)}
+.onBrandStroke{stroke:var(--accent-brand-text);stroke-width:1}
 .divider{stroke:var(--border)}
 .chart{stroke:var(--accent-brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .success{fill:var(--notice-bg)}
 .successMark{stroke:var(--notice-text);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .map{fill:var(--workspace-cover)}
 .road{stroke:var(--surface);stroke-width:5}
-.parcel{fill:var(--accent-soft);stroke:var(--accent-brand);stroke-width:1.5;stroke-dasharray:3 2}
-.toolbarText,.navText,.detailText{fill:var(--muted);font-size:7px}
-.selectedText{fill:var(--ui-secondary-text);font-size:7px;font-weight:650}
+.parcel{fill:var(--accent-soft);stroke:var(--accent-brand);stroke-width:1.5}
+.propertySelection{fill:var(--accent-soft)}
+.navText,.detailText{fill:var(--muted);font-size:7px}
+.navIcon{stroke:var(--muted);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
+.navItem[data-selected=true] .navText{fill:var(--ui-secondary-text);font-weight:650}
+.navItem[data-selected=true] .navIcon{stroke:var(--accent-brand)}
 .headingText,.noticeText{fill:var(--text);font-size:8px;font-weight:650}
-.onBrandText{fill:var(--accent-brand-text);font-size:6.5px;font-weight:650}
-.copyStack{display:grid;grid-template-columns:minmax(0,1fr)}
+.onBrandText{fill:var(--accent-brand-text);font-size:7px;font-weight:650}
+.cursor{fill:var(--accent-brand);stroke:var(--surface);stroke-width:1.2;stroke-linejoin:round;opacity:0}
+.clickRing,.mapPulse{stroke:var(--accent-brand);stroke-width:1.5;opacity:0}
+.scene,.sceneCopy{
+  opacity:0;visibility:hidden;transform:translateY(4px);
+  transition:opacity var(--scene-transition) var(--scene-easing),transform var(--scene-transition) var(--scene-easing),visibility 0s linear var(--scene-transition);
+}
+.scene[data-active=true],.sceneCopy[data-active=true]{opacity:1;visibility:visible;transform:translateY(0);transition-delay:0s}
+.copyStack{display:grid;grid-template-columns:minmax(0,1fr);border-radius:var(--radius)}
+.copyStack:focus-visible{outline:2px solid var(--ui-control-focus);outline-offset:4px}
 .sceneCopy{grid-area:1/1}
 .sceneCopy h3{font-size:var(--font-heading);font-weight:650;margin:0 0 var(--space-1)}
 .sceneCopy p{font-size:var(--font-small);color:var(--muted);margin:0;overflow-wrap:anywhere}
@@ -38,19 +47,59 @@
 .indicator[aria-current=true] .track{background:var(--accent-soft);outline:1px solid var(--accent-brand)}
 .progress{position:absolute;inset:0;background:var(--accent-brand);transform:scaleX(0);transform-origin:left center}
 .showcase[data-motion=static] .indicator[aria-current=true] .track{background:var(--accent-brand)}
-@media(forced-colors:active){.indicator[aria-current=true] .track{outline:2px solid Highlight}.progress{background:Highlight}}
 .showcase[data-motion=static] .progress{visibility:hidden}
-.showcase[data-motion=static] :is(.artwork,.sceneCopy){transition:none;transform:none}
+.showcase[data-motion=static] :is(.scene,.sceneCopy,.navHighlight){transition:none}
+.showcase[data-motion=static] :is(.scene,.sceneCopy){transform:none}
 .showcase[data-motion=paused]{--scene-play-state:paused}
-.showcase:not([data-motion=static]) .artwork[data-active=true] .floating{animation:float var(--scene-float) ease-in-out infinite}
-.showcase:not([data-motion=static]) .artwork[data-active=true] :is(.enter,.enterLater){animation:scene-in var(--scene-enter) var(--scene-easing) both}
-.showcase:not([data-motion=static]) .artwork[data-active=true] .enterLater{animation-delay:var(--scene-stagger)}
-.showcase:not([data-motion=static]) .artwork[data-active=true] .chart{stroke-dasharray:1;animation:draw var(--scene-draw) var(--scene-easing) both}
-.showcase:not([data-motion=static]) :is(.floating,.enter,.enterLater,.chart){animation-play-state:var(--scene-play-state)}
-@keyframes scene-in{from{opacity:.55;transform:translateY(var(--scene-offset))}to{opacity:1;transform:translateY(0)}}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--scene-offset)))}}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@media(prefers-reduced-motion:reduce){
-  .showcase :is(.artwork,.sceneCopy){transition:none;transform:none}
-  .showcase:not([data-motion=static]) :is(.floating,.enter,.enterLater,.chart){animation:none}
+
+/* All phases use the controller's interval; only active content animates. */
+.showcase:not([data-motion=static]) .scene[data-active=true] :is(.workspaceCard,.accessCard,.activity,.chart,.propertyList,.propertySelection,.mapPanel,.parcel,.pin,.invitedRow,.memberRow,.notice,.action,.cursor,.clickRing,.mapPulse){
+  animation-duration:var(--scene-duration);
+  animation-timing-function:linear;
+  animation-fill-mode:both;
+  animation-play-state:var(--scene-play-state);
+  transform-box:fill-box;
+  transform-origin:center;
 }
+.scene[data-active=true] .workspaceCard{animation-name:workspace-create}
+.scene[data-active=true] .accessCard{animation-name:access-reveal}
+.scene[data-active=true] .activity{animation-name:activity-reveal}
+.scene[data-active=true] .chart{animation-name:chart-draw;stroke-dasharray:1}
+.scene[data-active=true] .propertyList,.scene[data-active=true] .memberRow{animation-name:initial-reveal}
+.scene[data-active=true] .propertySelection{animation-name:select-parcel}
+.scene[data-active=true] .mapPanel{animation-name:map-reveal}
+.scene[data-active=true] .parcel{animation-name:parcel-draw;stroke-dasharray:1}
+.scene[data-active=true] .pin{animation-name:pin-drop}
+.scene[data-active=true] .mapPulse{animation-name:map-pulse}
+.scene[data-active=true] .invitedRow{animation-name:invite-reveal}
+.scene[data-active=true] .notice{animation-name:notice-reveal}
+.scene[data-active=true] .action{animation-name:action-press}
+.scene[data-active=true] .cursor{animation-name:cursor-action}
+.scene[data-active=true] .cursor[data-scene=property]{animation-name:cursor-property}
+.scene[data-active=true] .clickRing{animation-name:click-ripple}
+
+@keyframes initial-reveal{0%{opacity:0;transform:translateY(6px)}10%,100%{opacity:1;transform:translateY(0)}}
+@keyframes workspace-create{0%,29%{opacity:0;transform:translateY(12px) scale(.94)}41%{opacity:1;transform:translateY(-2px) scale(1.02)}49%,100%{opacity:1;transform:none}}
+@keyframes access-reveal{0%,39%{opacity:0;transform:translateX(9px)}53%,100%{opacity:1;transform:none}}
+@keyframes activity-reveal{0%,47%{opacity:0;transform:translateY(6px)}58%,100%{opacity:1;transform:none}}
+@keyframes chart-draw{0%,49%{stroke-dashoffset:1}70%,100%{stroke-dashoffset:0}}
+@keyframes select-parcel{0%,30%{opacity:0}38%,100%{opacity:1}}
+@keyframes map-reveal{0%,31%{opacity:0;transform:scale(.92)}46%,100%{opacity:1;transform:none}}
+@keyframes parcel-draw{0%,43%{opacity:0;stroke-dashoffset:1}57%,100%{opacity:1;stroke-dashoffset:0}}
+@keyframes pin-drop{0%,49%{opacity:0;transform:translateY(-16px) scale(.75)}60%{opacity:1;transform:translateY(2px) scale(1.05)}66%,100%{opacity:1;transform:none}}
+@keyframes map-pulse{0%,58%{opacity:0;transform:scale(.45)}64%{opacity:.8;transform:scale(.7)}80%,100%{opacity:0;transform:scale(1.6)}}
+@keyframes invite-reveal{0%,30%{opacity:0;transform:translateY(-10px) scale(.96)}45%,100%{opacity:1;transform:none}}
+@keyframes notice-reveal{0%,68%{opacity:0;transform:translate(10px,7px) scale(.96)}79%{opacity:1;transform:translate(-1px,-1px)}85%,100%{opacity:1;transform:none}}
+@keyframes action-press{0%,27%,34%,100%{transform:none}30%{transform:scale(.9)}}
+@keyframes cursor-action{0%,6%{opacity:0;transform:translate(-72px,45px)}12%{opacity:1;transform:translate(-64px,39px)}27%{opacity:1;transform:translate(0,0)}30%{opacity:1;transform:scale(.78)}34%{opacity:1;transform:translate(0,0)}57%{opacity:1;transform:translate(-48px,35px)}68%,100%{opacity:0;transform:translate(-48px,35px)}}
+@keyframes cursor-property{0%,6%{opacity:0;transform:translate(42px,53px)}12%{opacity:1;transform:translate(35px,45px)}27%{opacity:1;transform:none}30%{opacity:1;transform:scale(.78)}34%{opacity:1;transform:none}55%{opacity:1;transform:translate(96px,27px)}68%,100%{opacity:0;transform:translate(96px,27px)}}
+@keyframes click-ripple{0%,28%{opacity:0;transform:scale(.45)}31%{opacity:.85;transform:scale(.55)}43%,100%{opacity:0;transform:scale(1.5)}}
+
+/* Static fallback displays completed content, never a half-entered scene. */
+.showcase[data-motion=static] .scene *{animation:none;stroke-dasharray:none}
+@media(prefers-reduced-motion:reduce){
+  .showcase :is(.scene,.sceneCopy,.navHighlight){transition:none}
+  .showcase :is(.scene,.sceneCopy){transform:none}
+  .showcase .scene *{animation:none!important;stroke-dasharray:none}
+}
+@media(forced-colors:active){.indicator[aria-current=true] .track{outline:2px solid Highlight}.progress{background:Highlight}}

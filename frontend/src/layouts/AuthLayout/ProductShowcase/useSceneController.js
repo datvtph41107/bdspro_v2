@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-const duration = 4000;
+export const sceneDuration = 4000;
 const motionPreference = '(prefers-reduced-motion: reduce)';
 
 // The progress animation is the only rotation clock. Selecting a scene
@@ -9,10 +9,11 @@ export function useSceneController(count, blocked) {
   const region = useRef(null);
   const progress = useRef(null);
   const clock = useRef(null);
-  const [active, setActive] = useState(0);
+  const [scene, setScene] = useState({ active: 0, revision: 0 });
+  const { active, revision } = scene;
   const supported = typeof Element.prototype.animate === 'function';
   const [reduced, setReduced] = useState(() => window.matchMedia(motionPreference).matches);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [foreground, setForeground] = useState(() => !document.hidden);
   const [inspecting, setInspecting] = useState(false);
   const rotation = supported && !reduced && count > 1;
@@ -51,47 +52,45 @@ export function useSceneController(count, blocked) {
     if (!rotation || !node) return;
     const animation = node.animate(
       [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-      { duration, fill: 'both', easing: 'linear' },
+      { duration: sceneDuration, fill: 'both', easing: 'linear' },
     );
     animation.pause();
     clock.current = animation;
     animation.onfinish = () => {
       if (clock.current !== animation || animation.playState !== 'finished') return;
-      setActive(index => (index + 1) % count);
+      setScene(previous => previous === scene
+        ? { active: (previous.active + 1) % count, revision: previous.revision + 1 }
+        : previous);
     };
     return () => {
       animation.onfinish = null;
       animation.cancel();
       if (clock.current === animation) clock.current = null;
     };
-  }, [active, count, rotation]);
+  }, [scene, count, rotation]);
 
   useLayoutEffect(() => {
     if (playing) clock.current?.play();
     else clock.current?.pause();
-  }, [active, playing]);
+  }, [scene, playing, rotation]);
 
   function select(index) {
-    if (index === active) {
-      if (clock.current) {
-        clock.current.currentTime = 0;
-        if (playing) clock.current.play();
-      }
-      return;
+    if (!Number.isInteger(index) || index < 0 || index >= count || blocked) return;
+    const animation = clock.current;
+    if (animation) {
+      clock.current = null;
+      animation.onfinish = null;
+      animation.cancel();
     }
-    if (clock.current) {
-      clock.current.onfinish = null;
-      clock.current.pause();
-    }
-    setActive(index);
+    setScene(previous => ({ active: index, revision: previous.revision + 1 }));
   }
 
-  // Inspection is scoped to the artwork/caption, never the scene controls.
+  // Inspection belongs to the caption, not the moving artwork or controls.
   function inspect(value) {
     if (value) clock.current?.pause();
     setInspecting(value);
   }
 
   const motion = !rotation ? 'static' : playing ? 'playing' : 'paused';
-  return { region, progress, active, rotation, motion, select, inspect };
+  return { region, progress, active, revision, rotation, motion, select, inspect };
 }

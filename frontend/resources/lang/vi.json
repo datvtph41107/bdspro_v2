@@ -330,6 +330,7 @@
         "panel": "Không gian của tôi",
         "personal": "Cá nhân",
         "workspaceName": "Không gian của tôi",
+        "create": "+ Tạo",
         "access": "Quyền truy cập",
         "notice": "Đã tạo không gian",
         "noticeDetail": "Tổ chức công việc"
@@ -353,7 +354,7 @@
         "notice": "Đã gửi lời mời",
         "noticeDetail": "Quản lý quyền truy cập"
       },
-      "inspect": "Minh họa sản phẩm. Rê chuột hoặc đặt tiêu điểm tại đây để tạm dừng; chọn cảnh để tiếp tục."
+      "inspect": "Mô tả sản phẩm. Rê chuột hoặc đặt tiêu điểm tại đây để tạm dừng chuyển động."
     },
     "AuthLayout": {
       "signupTitle": "Tại sao nên đăng ký?",
