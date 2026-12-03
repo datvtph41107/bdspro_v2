@@ -44,3 +44,7 @@ See [baseline delivery](../docs/tasks/RQ-IAM-BASELINE-RELEASE.md). Current teste
 ## Frontend engineering standard
 
 See [FE-01](../docs/engineering/FRONTEND_STANDARD.md) for directory ownership, styling, API/session boundaries, naming conventions, and validation limitations.
+
+## UI foundation development showcase
+
+Start the Vite development server with `npm run dev`, then open http://localhost:3000/dev/components/index.html. The showcase uses the real UI primitives and shared theme, without application bootstrap, session or API services. It is intentionally outside src and not imported by the production entry. The standard `npm run build` still produces only the application entry and hashed assets. See [FE-UI-FOUNDATION-001](../docs/tasks/FE-UI-FOUNDATION-001.md).

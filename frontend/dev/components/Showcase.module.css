@@ -1,0 +1,9 @@
+.page{max-width:880px;margin:0 auto;padding:var(--space-6);display:grid;gap:var(--space-5)}
+.page h1,.page h2,.page p{margin:0}
+.page h1{font-size:var(--font-title)}
+.page h2{font-size:var(--font-heading)}
+.page header,.panel{display:grid;gap:var(--space-3)}
+.panel{padding:var(--space-4);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+.row{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.choice{display:inline-flex!important;align-items:center;gap:var(--space-2)}
+.panel fieldset{min-width:0;border:1px solid var(--border);border-radius:var(--radius)}

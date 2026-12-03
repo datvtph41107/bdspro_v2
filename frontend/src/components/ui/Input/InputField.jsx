@@ -30,9 +30,13 @@ export function InputField({
   const generated = useId();
   const fieldId = id ?? generated;
   const Control = controls[as];
-  const describedBy = [props['aria-describedby'], description ? fieldId+'-description' : '',
-    error ? fieldId+'-error' : ''].filter(Boolean).join(' ') || undefined;
-  const hint = description && <small id={fieldId+'-description'}>{description}</small>;
+  const hasDescription = description != null && description !== false && description !== '';
+  const describedBy = [...new Set([
+    ...(props['aria-describedby'] || '').split(/\s+/).filter(Boolean),
+    ...(hasDescription ? [fieldId+'-description'] : []),
+    ...(error ? [fieldId+'-error'] : []),
+  ])].join(' ') || undefined;
+  const hint = hasDescription ? <small id={fieldId+'-description'}>{description}</small> : null;
   return <div className={styles.field}>
     {labelAction ? <div className={styles.fieldHeading}>
       <label htmlFor={fieldId}>{label}</label>{labelAction}

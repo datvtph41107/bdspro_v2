@@ -23,6 +23,12 @@ Reference: Lumi-CT client at e3aa365c82295c44363697e39b97aceb43b08c49. Adopt rea
 - [x] Native anchor contract for existing JSX links.
 - [ ] Full Vite compilation, visual and browser interaction acceptance; editor type diagnostics and dependency lockfile generation. The existing architecture guard is updated to enforce exact native element ownership and reject old form/choice/field aliases. No new test suite or CI and no tests run.
 
-No backend, session TTL, database schema or API change. This is a source refactor; do not infer improved measured render performance or complete runtime verification. A future development-only component showcase is optional and not introduced into the product route graph.
+No backend, session TTL, database schema or API change. This is a source refactor; do not infer improved measured render performance or complete runtime verification. The development-only component showcase lives outside src at frontend/dev/components/index.html. It uses the real public component exports and shared styles, has no application services and is not referenced by the production entry. Vite's default production build remains index.html only. Runtime acceptance remains pending.
 
 Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected for remaining raw control tags and retired consumer APIs. Relative imports checked in all 35 changed JSX files. This is lexical/static review, not a JSX compilation or DOM test.
+
+## Follow-up — developer showcase and accessibility
+
+- [x] Add standalone development component showcase at /dev/components/index.html (Vite dev server only). Inspect button variants, sizes, icons, loading, field errors, native ref/events, choices, native submission and theme states without backend data.
+- [x] Deduplicate aria-describedby ID references and preserve numeric description content; protect case-insensitive _blank targets in Anchor.
+- [ ] Browser interaction and production artifact acceptance; no test or CI changes in this follow-up.
