@@ -36,3 +36,6 @@ Final schema target is migration 27 (team-session grants). Earlier 24–26 hando
 
 ## Final local IAM handoff
 Canonical schema target: migration 29. Read [RQ-IAM-FINAL-HANDOFF](docs/tasks/RQ-IAM-FINAL-HANDOFF.md) before local setup. No CI, build or migration performed for this final source revision. SQLC source is canonical; run make sqlc locally. Do not treat partial business-resource integration or unapproved legal policy as complete.
+
+## Current development database and frontend startup
+Use a new empty database for migrations 000001–000022. `make migrateup`, `make migratev` (22), `make server`; the Makefile uses golang-migrate directly, with no schema-check target or fingerprint wrapper. Do not reuse historical databases at the same numeric version. Run `cd frontend && npm install && npm run dev` (or `npm ci` when a lockfile is present). Earlier migration numbers above are historical.

@@ -136,3 +136,7 @@ The transitional runtime layer has been removed in source. Fresh schema 000001â€
 - [x] Source audit: inspected 55 JSX views/components/layouts; 39 files updated to import owning controls directly and/or select translation resource namespaces. Scoped selection uses the existing useResources(namespace, section) contract, not the retired useCopy alias. Shared global foundations remain intentional. No claim about tree-shaken bundle bytes before build.
 
 - [x] Remove unused shared UI barrel and the external step-up reset setter. Preserve origin page when classifying an asynchronous 401. Source-only review; no test suite or build executed. Remaining: lockfile, actual dependency graph/artifact and render measurements, complete dead-code verification after local build, SQLC and runtime acceptance.
+
+## Direct migration and Vite JSON loading
+- Migration Makefile targets execute golang-migrate directly; custom migration wrapper, fingerprint and table-pair checker are removed. Startup/readiness retain version and dirty checks. A fresh DB is required for the renumbered development baseline.
+- Locale files use Vite's ordinary JSON imports, without native JSON import attributes. Vietnamese remains lazy. Vite/browser build not yet verified; existing direct Node imports of store.js require Vite processing or a separate test adjustment.

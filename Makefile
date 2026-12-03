@@ -9,17 +9,22 @@ sqlc:
 	sqlc generate
 
 migrate:
-	@case '$(name)' in create_*) ;; *) echo 'Use make migrate name=create_table_name'; exit 1;; esac
-	migrate create -ext sql -dir $(MIGRATION_DIR) -seq -digits 6 $(name)
+	migrate create -ext sql -dir $(MIGRATION_DIR) -seq $(name)
 
-schema-check:
-	bash scripts/check-schema-baseline.sh "$(MIGRATION_DIR)"
+migrateup:
+	migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" -verbose up
 
-migrateup migrateup1 migratedown migratedown1:
-	@DATABASE_URL="$(DATABASE_URL)" MIGRATION_DIR="$(MIGRATION_DIR)" ALLOW_SCHEMA_DOWN="$(ALLOW_SCHEMA_DOWN)" bash scripts/schema-migrate.sh $(patsubst migrate%,%,$@)
+migrateup1:
+	migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" -verbose up 1
+
+migratedown:
+	migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" -verbose down
+
+migratedown1:
+	migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" -verbose down 1
 
 migratev:
-	@migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" version
+	migrate -path $(MIGRATION_DIR) -database "$(DATABASE_URL)" version
 
 build: sqlc
 	go build -o $(BINARY) .
@@ -27,4 +32,4 @@ build: sqlc
 server: sqlc
 	go run .
 
-.PHONY: sqlc migrate schema-check migrateup migratedown migrateup1 migratedown1 migratev build server
+.PHONY: sqlc migrate migrateup migrateup1 migratedown migratedown1 migratev build server

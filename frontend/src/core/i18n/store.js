@@ -1,4 +1,4 @@
-import english from '../../../resources/lang/en.json' with {type:'json'};
+import english from '../../../resources/lang/en.json';
 import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
@@ -20,7 +20,7 @@ export function subscribe(listener){listeners.add(listener);return()=>listeners.
 function load(locale){
   if(cache.has(locale))return cache.get(locale);
   if(locale!=='vi')throw new Error('unsupported_locale');
-  return pendingVietnamese??=import('../../../resources/lang/vi.json',{with:{type:'json'}})
+  return pendingVietnamese??=import('../../../resources/lang/vi.json')
     .then(({default:overlay})=>{
       const snapshot=build(locale,overlay);cache.set(locale,snapshot);return snapshot;
     }).catch(error=>{pendingVietnamese=undefined;throw error;});

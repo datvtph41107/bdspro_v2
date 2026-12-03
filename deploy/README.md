@@ -1,4 +1,4 @@
-> **Development baseline reset:** dev uses table-only schema 000001–000022. Historical version instructions below are not valid on this branch. Production is blocked until integrity and operational acceptance are reinstated. See [RQ-DB-BASELINE-001](../docs/tasks/RQ-DB-BASELINE-001.md).
+> **Development baseline reset:** dev uses table-only schema 000001–000022. Use a fresh development database and direct `make migrateup`; no custom migration scripts or fingerprint. Historical version instructions below are not valid on this branch. Production is blocked until integrity and operational acceptance are reinstated. See [RQ-DB-BASELINE-001](../docs/tasks/RQ-DB-BASELINE-001.md).
 
 # Deployment and operations (code-completion mode, not executed)
 
@@ -17,7 +17,7 @@ Migrations 25–26 add workspace ownership and deletion guards. Account removal 
 
 Migration 27 adds non-renewable 12-hour team access grants bound to account authentication, separate from personal remembered sessions. Revoking team grants requires fresh sign-in for access again; global session revocation still invalidates every grant. Grant rows cascade on session/workspace deletion; do not delete revoked markers while a session is eligible to enter.
 
-The running binary requires the latest embedded migration version (currently 32) and a clean migration state at startup and readiness. Stop the old backend, back up, run `make migratev` and `make migrateup` against the intended database, verify the version, then start the matching binary. Do not force a migration version or downgrade to bypass this guard. Migrations 30–32 add notification preferences, user profile details and team profile details. Migrations 28/29 persist session factor and idle policy, add minimal committed security history; registration cleanup retains pending through 24h resend window, not 10m code TTL. Optional PASSWORD_BLOCKLIST_FILE is a vetted local corpus; no external lookup. See docs/tasks/RQ-IAM-FINAL-HANDOFF.md for scope and release blockers. 30d audit retention provisional; legal review required.
+The running binary requires the latest embedded migration version (currently 22) and a clean migration state at startup and readiness. Stop the old backend, back up, run `make migratev` and `make migrateup` against the intended database, verify the version, then start the matching binary. Do not force a migration version or downgrade to bypass this guard. Migrations 30–32 add notification preferences, user profile details and team profile details. Migrations 28/29 persist session factor and idle policy, add minimal committed security history; registration cleanup retains pending through 24h resend window, not 10m code TTL. Optional PASSWORD_BLOCKLIST_FILE is a vetted local corpus; no external lookup. See docs/tasks/RQ-IAM-FINAL-HANDOFF.md for scope and release blockers. 30d audit retention provisional; legal review required.
 
 ## Frontend artifact delivery (FE-05)
 

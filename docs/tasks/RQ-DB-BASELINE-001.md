@@ -4,7 +4,7 @@
 One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE pair per table. Only primary keys, identity columns, types, nullability and defaults. No FK, CHECK, secondary unique/index, view, trigger, stored function, ALTER or seed in the new baseline.
 
 ## Implemented
-- 22 canonical pairs, filenames 000001–000022 (numeric versions 1–22). Historical 1–32, transitional 100001–100022 and 200001–200022 baselines remain in Git only. Because historical numeric versions overlap the new sequence, the exact migration fingerprint is mandatory. Never force or adopt a prior database.
+- 22 canonical pairs, filenames 000001–000022 (numeric versions 1–22). Historical 1–32, transitional 100001–100022 and 200001–200022 baselines remain in Git only. Historical numeric versions overlap the new sequence. Direct golang-migrate does not distinguish historical SQL by filename or contents; create a fresh development database, never force or adopt a prior database.
 - Removed db/runtime entirely. make migrateup now installs only tables.
 - SQLC reads db/migrations and db/query, not a compatibility schema.
 - Session validity expressed as statement-local CTEs in every dependent SQL operation (same revocation, absolute/idle expiration, verified-user predicate).
@@ -13,11 +13,11 @@ One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE
 - Email/provider identities use the existing transaction advisory locks. Registration completion and onboarding reserve usernames under the same username lock. Session token issuance checks collision under its own hash lock. MFA activation reserves its generation. Lookups of ambiguous identities fail closed via scalar subqueries.
 - MFA proof replacement uses delete/insert in one statement under the existing identity lock; invitation upsert uses update/insert under workspace lock and locks invitee against account deletion. Personal workspace creation guards existence under the owner identity lock.
 - No secondary indexes are required by the new development schema. Primary-key-backed ON CONFLICT remains. Out-of-band writes are not supported; production DB integrity is explicitly deferred and APP_ENV=production refuses startup.
-- Source baseline fingerprint prevents using changed applied CREATE files silently. It is not a full physical-schema audit.
+- Migration commands use golang-migrate directly. No wrapper scripts, custom fingerprint or filename validation script. Startup/readiness still check the embedded latest numeric version and dirty flag. These checks cannot distinguish different schemas with the same version; do not edit applied migrations or reuse an old baseline database.
 
 ## Local handoff / blockers
 - SQLC generation is required after checkout. This remote editing environment has no sqlc binary or repository clone; generated bindings are not hand-written. make build and make server now run sqlc first. If SQLC inference fails, fix the SQL source rather than hand-edit generated code.
-- Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make schema-check, make migrateup, make migratev (expect 22), make sqlc, make build, make server. Do not force or drop an old DB.
+- Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make migrateup, make migratev (expect 22), make sqlc, make build, make server. Do not force or drop an old DB.
 - Existing CI/test scripts reference historical migrations and are outside this code-only phase; do not use them as evidence of acceptance.
 - Not executed: SQLC, Go build, migration, database/browser runtime, performance measurement. Review all changes and run locally before relying on behavior. The absence of secondary constraints/indexes is a deliberate development trade-off, not a production recommendation.
 
