@@ -1,4 +1,4 @@
-import { useCopy } from '../../core/i18n/index.js';
+import { useResources } from '../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { pages } from '../../routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
@@ -28,7 +28,7 @@ function activeSection(page){
   return 'account';
 }
 export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
-  const copy=useCopy('layout', 'WorkspaceLayout');
+  const copy=useResources('layout', 'WorkspaceLayout');
   const sections=[
   ['profile',copy.profile,'profile'],
   ['account',copy.account,'account'],

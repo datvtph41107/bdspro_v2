@@ -1,11 +1,11 @@
 import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input } from '../../../components/ui/Input/index.js';
 
 export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,navigate}) {
-  const copy=useCopy('auth', 'MFALogin');
+  const copy=useResources('auth', 'MFALogin');
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
   const disabled=busy||!mfaLogin||now>=mfaLogin.deadline||!isValidFactorCode(factor,code);

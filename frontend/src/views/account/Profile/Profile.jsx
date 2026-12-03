@@ -1,4 +1,4 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input, Textarea } from '../../../components/ui/Input/index.js';
@@ -9,7 +9,7 @@ import ProfileCover from '../components/ProfileCover/index.js';
 
 
 export default function Profile({page,profile,busy,saveProfile}){
-  const copy=useCopy('account', 'Profile');
+  const copy=useResources('account', 'Profile');
   const {user,details:savedDetails}=profile;
   const [displayName,setDisplayName]=useState(user.displayName||'');
   const [username,setUsername]=useState(user.username||'');

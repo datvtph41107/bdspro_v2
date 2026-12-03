@@ -1,11 +1,11 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input } from '../../../components/ui/Input/index.js';
 import { Form } from '../../../components/ui/Form/index.js';
 
 export default function DeleteAccount({ user, busy, deleteAccount, back, forgot, workspaces, stepUp, stepUpDisabled }) {
-  const copy = useCopy('account', 'DeleteAccount');
+  const copy = useResources('account', 'DeleteAccount');
   const [currentPassword, setCurrentPassword] = useState('');
   const [email, setEmail] = useState('');
   const [confirmed, setConfirmed] = useState(false);
