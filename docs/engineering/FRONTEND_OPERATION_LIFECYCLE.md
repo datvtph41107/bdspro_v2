@@ -17,3 +17,16 @@
 ## Verification and scope
 
 No new dependency, CI or test suite. Source review and import-path verification are not a compiler or browser acceptance result. Verify login, OTP and resend (including delivery failure with usable proof), OAuth, recovery links, profile save, session restore/revoke, team switching, A→B→A and history blocking locally. No measured render counts or latency improvement claimed. Context capability split, full public navigation signature migration, form and service contracts, session storage failure policy and complete symbol audit remain open.
+
+## Fixed flow capability contracts (TD-015)
+
+The root AuthContext is the address/remember-preference draft, AccountContext is the new-email draft, and ClockContext owns deadline policy. Their public hook names remain unchanged. FlowContext owns cancellation and startup proof handoff; useFlowControl exposes its existing clearProof operation. No active flow may replace a root context value or extend it with additional methods.
+
+| Hook | Owner / public capability |
+|---|---|
+| useLoginFlow | LoginFlow: primary login, MFA proof/verification, registration actions, Google login start and local now/seconds |
+| useRecoveryFlow | RecoveryFlow: validation, retry, request, resend, reset |
+| useEmailChangeFlow | EmailFlow: link/authorization proofs and changeEmail |
+| useGoogleFlow | GoogleFlow: startGoogle, changeGoogleConnection |
+
+The declaration module imports React only, not the provider implementations. Route policies and lazy flow boundaries are unchanged. Feature cleanup is still internal via useFlowLifecycle; the callback is updated after commit instead of during render. Provider identity is not keyed by individual steps. No credential persistence, API/schema, backend authorization, dependency, CI or test changes. Missing-provider errors deliberately fail closed as programming errors. Runtime acceptance must exercise password/Google login, MFA, registration/verification/resend, recovery, email changes and Google linking/unlinking. This does not yet provide compiler-checked types or measured render improvements.

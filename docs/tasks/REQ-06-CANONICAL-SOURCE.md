@@ -13,7 +13,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | REQ06-03 | Component foundation | PARTIAL | Native primitives; props, shared control styling and contracts remain |
 | REQ06-04 | Form and validation | PARTIAL | Existing controlled validation; choose one form engine and migrate |
 | REQ06-05 | Core and services | PARTIAL | Explicit HTTP scopes/decoders; typed wire and storage contracts remain |
-| REQ06-06 | State and operation lifecycle | PARTIAL | Route revision, shared account scope, stale results and feedback ownership; all callers and capability contexts remain |
+| REQ06-06 | State and operation lifecycle | PARTIAL | Route revision, shared account scope, stale results, feedback and flow capability ownership; remaining caller migration and Session/Feedback context review |
 | REQ06-07 | Authentication | PARTIAL | Preserve flow proofs; inspect remaining guards and form/service bindings |
 | REQ06-08 | Account and security | PARTIAL | Read readiness and sensitive action owner; finish all mutation callsites |
 | REQ06-09 | Team and workspace | PARTIAL | Account scope shared; query/command boundary still mixed |
@@ -39,8 +39,8 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-012 | P1 | Import/export | PARTIAL | Alias configured, old relative imports remain; verify public entries and unused symbols |
 | TD-013 | P1 | Typed route bindings | PARTIAL | Policy/binding parity checked at group load; type checks pending |
 | TD-014 | P1 | Public navigation API | OPEN | Migrate positional navigate/navigateWorkspace/setPage callers to one public contract with private proof transitions |
-| TD-015 | P1 | Capability contexts | OPEN | AuthContext/AccountContext shapes currently vary by flow |
-| TD-016 | P1 | App composition | PARTIAL | Operation feedback extracted; session and navigation ownership still mixed |
+| TD-015 | P1 | Capability contexts | PARTIAL | Auth/Account/Clock root shapes fixed; four dedicated flow capability contexts, 13 consumers migrated; remaining Session/Feedback context breadth and compile-time type contracts |
+| TD-016 | P1 | App composition | PARTIAL | Operation feedback extracted; root draft/clock fixed, proof clearing belongs to flow control; session and navigation ownership still mixed |
 | TD-017 | P1 | Component props | PARTIAL | Native props and JSDoc; type enforcement pending |
 | TD-018 | P1 | Form engine | OPEN | Decide single implementation; no parallel permanent form engines |
 | TD-019 | P1 | Field binding | PARTIAL | Existing form.field pattern; migrate all control consumers |
@@ -79,3 +79,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 This increment does not alter backend API/schema, cookie or OTP policy, dependencies, product theme, CI, or test suite. Source/import checks are not runtime acceptance. Validate storage denied before bootstrap, write quota failure after cookie issuance, invalidated candidate removal, account switch/clear in degraded mode, reload and multi-tab behavior, monitor callback rejection/disposal, A→B→A, snapshot refresh before mutation, session revocation, Google and MFA operations locally. Production startup guard remains in force. No production performance improvement is claimed without measurements.
 
 Current owner references: [component routing](../engineering/FRONTEND_COMPONENT_ROUTING.md), [operation lifecycle](../engineering/FRONTEND_OPERATION_LIFECYCLE.md), [runtime performance](RQ-RUNTIME-PERFORMANCE.md), [security tracker](RQ-IAM-SEC-TRACKER.md). Historical acceptance does not transfer to a changed revision.
+
+## Flow context checkpoint — TD-015 / TD-016
+
+Source revision: `e190df17c9481915556aca91e4f6c6e4080a5cdd`. Root `useAuth()` and `useAccount()` retain their established names but now expose only fixed draft contracts. `useClock()` exposes cooldown deadline operations only. `useFlowControl()` owns flow cancellation/startup and proof clearing. The new declaration-only `app/flows/context.js` exports `useLoginFlow`, `useRecoveryFlow`, `useEmailChangeFlow`, and `useGoogleFlow`. No flow overrides AuthContext, AccountContext or ClockContext. Login clock ticks are local to LoginFlow, and private begin/clear methods are not exported to views. Thirteen view consumers were migrated atomically with providers. Static review matched 15 route bindings using these capabilities to the required flow policy, and checked all 24 Content.jsx modules for legacy root context calls; none found. These are source checks, not a production build or browser acceptance. Session/Feedback subscription boundaries, public navigation signature and TypeScript remain open.
