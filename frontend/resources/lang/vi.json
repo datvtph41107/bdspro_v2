@@ -323,6 +323,24 @@
     }
   },
   "layout": {
+    "ProductShowcase": {
+      "label": "Khám phá BDSPro",
+      "pause": "Tạm dừng",
+      "play": "Tiếp tục",
+      "preview": "Minh họa trải nghiệm sản phẩm",
+      "workspace": {
+        "title": "Công việc của bạn, trong cùng một nơi.",
+        "description": "Tổ chức không gian làm việc cá nhân và quản lý thông tin."
+      },
+      "property": {
+        "title": "Nhìn thấy bức tranh toàn cảnh.",
+        "description": "Ý tưởng khám phá thông tin và vị trí bất động sản."
+      },
+      "collaboration": {
+        "title": "Cùng nhau làm việc hiệu quả.",
+        "description": "Mời thành viên và quản lý quyền truy cập công việc chung."
+      }
+    },
     "AuthLayout": {
       "signupTitle": "Tại sao nên đăng ký?",
       "signupIdentity": "Quản lý tài khoản và phương thức đăng nhập.",

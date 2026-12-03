@@ -2,6 +2,8 @@ import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../core/i18n/index.js';
 import React from 'react';
 import styles from './AuthLayout.module.css';
+import ProductShowcase from './ProductShowcase/index.js';
+import RuntimeBoundary from '../../components/ui/RuntimeBoundary/index.js';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { useHealth } from '../../hooks/useHealth.js';
 import { localMailbox } from '../../config/runtime.js';
@@ -21,19 +23,9 @@ export default function AuthLayout({ page, blocked, children }) {
         {brand}
         <h2>{copy.signupTitle}</h2>
         <ul><li>{copy.signupIdentity}</li><li>{copy.signupWorkspace}</li><li>{copy.signupTeams}</li></ul>
-        <svg className={styles.illustration} viewBox="0 0 320 180" fill="none" aria-hidden="true">
-          <rect x="45" y="24" width="230" height="130" rx="12" fill="var(--surface)" stroke="var(--border)"/>
-          <path d="M45 49h230M91 49v105" stroke="var(--border)"/>
-          <circle cx="60" cy="37" r="3" fill="var(--accent-brand)"/><circle cx="72" cy="37" r="3" fill="var(--border)"/>
-          <rect x="58" y="65" width="21" height="5" rx="2" fill="var(--border)"/>
-          <rect x="58" y="80" width="21" height="5" rx="2" fill="var(--border)"/>
-          <rect x="108" y="64" width="67" height="31" rx="4" fill="var(--accent-soft)" stroke="var(--border)"/>
-          <rect x="189" y="64" width="67" height="31" rx="4" fill="var(--surface-subtle)" stroke="var(--border)"/>
-          <path d="M111 137l35-24 26 14 29-20 44 30" stroke="var(--accent-brand)" strokeWidth="2" strokeLinecap="round"/>
-          <rect x="20" y="112" width="60" height="56" rx="8" fill="var(--surface)" stroke="var(--border)"/>
-          <path d="M34 137l16-13 16 13v18H34z" fill="var(--accent-soft)" stroke="var(--accent-brand)" strokeLinejoin="round"/>
-          <rect x="46" y="143" width="8" height="12" rx="1" fill="var(--accent-brand)"/>
-        </svg>
+        <div className={styles.showcase}>
+          <RuntimeBoundary fallback={null} errorFallback={null}><ProductShowcase blocked={blocked}/></RuntimeBoundary>
+        </div>
       </aside>}
       {children}
     </section>

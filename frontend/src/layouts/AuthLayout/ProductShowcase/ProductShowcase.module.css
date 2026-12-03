@@ -1,0 +1,37 @@
+.showcase{width:100%;text-align:center;--scene-transition:450ms;--scene-enter:300ms;--scene-float:3s;--scene-easing:cubic-bezier(.2,.75,.25,1);--scene-offset:5px}
+.stage{display:grid;gap:var(--space-2)}
+.artwork{display:block;width:100%;height:auto;overflow:visible}
+.card{fill:var(--surface);stroke:var(--border)}
+.tile{fill:var(--surface-subtle);stroke:var(--border)}
+.soft{fill:var(--accent-soft)}
+.dot{fill:var(--border)}
+.paper{fill:var(--surface)}
+.brandFill{fill:var(--accent-brand)}
+.divider{stroke:var(--border)}
+.mutedLine{stroke:var(--muted);stroke-opacity:.35;stroke-width:3;stroke-linecap:round}
+.chart{stroke:var(--accent-brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.success{fill:var(--notice-bg)}
+.successMark{stroke:var(--notice-text);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.map{fill:var(--workspace-cover)}
+.road{stroke:var(--surface);stroke-width:5}
+.parcel{fill:var(--accent-soft);stroke:var(--accent-brand);stroke-width:1.5;stroke-dasharray:3 2}
+.paperLine{stroke:var(--accent-brand-text);stroke-width:1.5;stroke-linecap:round}
+.copyStack{display:grid;grid-template-columns:minmax(0,1fr)}
+.sceneCopy{grid-area:1/1;visibility:hidden}
+.sceneCopy[data-active=true]{visibility:visible}
+.sceneCopy h3{font-size:var(--font-heading);font-weight:650;margin:0 0 var(--space-1)}
+.sceneCopy p{font-size:var(--font-small);color:var(--muted);margin:0}
+.preview{display:block;font-size:var(--font-xs);color:var(--muted);margin-top:var(--space-2)}
+.controls{display:flex;align-items:center;justify-content:center;gap:var(--space-1);margin-top:var(--space-1)}
+.indicator{--ui-ghost-text:var(--muted)}
+.indicator span{display:block;width:17px;height:3px;border-radius:var(--radius);background:var(--muted);opacity:.55}
+.indicator[aria-current=true] span{background:var(--accent-brand);opacity:1}
+.play{--ui-ghost-text:var(--muted)}
+.showcase[data-motion=playing] .artwork{animation:scene-in var(--scene-transition) var(--scene-easing) both}
+.showcase[data-motion=playing] .floating{animation:float var(--scene-float) ease-in-out infinite}
+.showcase[data-motion=playing] .enter{animation:scene-in var(--scene-enter) var(--scene-easing) 150ms both}
+.showcase[data-motion=playing] .chart{stroke-dasharray:1;animation:draw 900ms var(--scene-easing) both}
+@keyframes scene-in{from{opacity:0;transform:translateY(var(--scene-offset))}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--scene-offset)))}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.showcase[data-motion=playing] .artwork,.showcase[data-motion=playing] .floating,.showcase[data-motion=playing] .enter,.showcase[data-motion=playing] .chart{animation:none}}

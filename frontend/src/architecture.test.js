@@ -14,7 +14,7 @@ function sourceFiles(dir) {
 }
 const files=sourceFiles(root);
 const entries=files.map(file=>({file,path:relative(root,file).split(sep).join('/'),source:readFileSync(file,'utf8')}));
-const imports=source=>[...source.matchAll(/(?:\bfrom\s+|\bimport\s*)['"](\.[^'"]+)['"]/g)].map(match=>match[1]);
+const imports=source=>[...source.matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)].map(match=>match[1]);
 
 test('every relative source import resolves',()=>{
   for(const {file,path,source} of entries) for(const spec of imports(source)) assert.ok(existsSync(resolve(dirname(file),spec)),path+' -> '+spec);
@@ -113,9 +113,18 @@ test('every production JavaScript module is reachable from the application entry
     if(visited.has(file)||!graph.has(file))return;
     visited.add(file);
     const {source}=graph.get(file);
-    const dynamic=[...source.matchAll(/\bimport\(\s*['"](\.[^'"]+)['"]\s*\)/g)].map(match=>match[1]);
-    for(const spec of [...imports(source),...dynamic])visit(resolve(dirname(file),spec));
+    for(const spec of imports(source))visit(resolve(dirname(file),spec));
   }
   visit(join(root,'main.jsx'));
   assert.deepEqual(entries.filter(entry=>!visited.has(entry.file)).map(entry=>entry.path),[]);
+});
+
+test('optional signup presentation cannot depend on authentication or transport',()=>{
+  const prefix='layouts/AuthLayout/ProductShowcase/';
+  for(const {file,path,source} of entries.filter(entry=>entry.path.startsWith(prefix))){
+    for(const spec of imports(source)){
+      const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+      assert.ok(target.startsWith(prefix)||target.startsWith('components/ui/')||target.startsWith('core/i18n/'),path+' -> '+target);
+    }
+  }
 });

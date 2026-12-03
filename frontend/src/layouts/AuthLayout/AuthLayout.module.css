@@ -9,13 +9,13 @@
 .intro ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .intro li{display:flex;gap:10px;align-items:baseline}
 .intro li::before{content:'✦';color:var(--accent-brand)}
-.illustration{width:100%;max-width:340px;height:auto;margin-top:clamp(40px,12vh,110px)}
+.showcase{width:100%;max-width:340px;margin-top:clamp(24px,5vh,48px)}
 .footer{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 18px;padding:16px 20px;color:var(--muted);font-size:11px}
 .version{font-size:10px;letter-spacing:.6px;color:var(--muted)}
 .system{display:flex;align-items:center;gap:6px}
 .dot{height:7px;width:7px;border-radius:50%;background:var(--status-pending)}
 .dot.ready{background:var(--status-ready)}.dot.unavailable{background:var(--status-error)}
-@media(max-width:760px){.registration{grid-template-columns:minmax(0,var(--auth-card-width));gap:24px;padding:20px 16px 32px}.intro{align-items:center;padding:0}.intro h2,.intro ul,.illustration{display:none}}
+@media(max-width:760px){.registration{grid-template-columns:minmax(0,var(--auth-card-width));gap:24px;padding:20px 16px 32px}.intro{align-items:center;padding:0}.intro h2,.intro ul,.showcase{display:none}}
 
 /* Route metadata selects compact presentation, not a duplicate page list. */
 .markOnly .brandMark{width:64px;height:64px;font-size:30px}
