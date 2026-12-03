@@ -1,30 +1,39 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { Input } from '../../../components/ui/Input/index.js';
+import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
+import { InputField } from '../../../components/ui/Input/index.js';
 import { Form } from '../../../components/ui/Form/index.js';
 
 export default function ChangeEmail({page,user,initialEmail,emailChangeAuthorization,emailChangeLink,available,busy,changeEmail,back,stepUp,stepUpDisabled}) {
   const copy=useResources('account', 'ChangeEmail');
-  const [newEmail,setNewEmail]=useState(initialEmail);
+  const [newEmail,setNewEmail]=useState(initialEmail || '');
   const [currentPassword,setCurrentPassword]=useState('');
-  const disabled=stepUpDisabled || (page==='change-email-verify' && (!emailChangeLink?.token || !available.some(item=>item.id===emailChangeLink.id))) || (page==='change-email-authorize' && (!newEmail.trim() || !emailChangeAuthorization?.token || !available.some(item=>item.id===emailChangeAuthorization.id))) || (page==='change-email' && (!newEmail.trim() || newEmail.trim().toLowerCase()===user?.email || !currentPassword));
+  const currentEmail = user?.email || available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || '';
+  const rules = page === 'change-email' ? changeEmailRules : page === 'change-email-authorize' ? mailboxEmailRules : {};
+  const form = useFormValidation({ newEmail, currentPassword, currentEmail }, rules);
+  const validation = useResources('auth', 'validation');
+  const error = name => validation[form.issue(name)] || '';
+  const disabled = stepUpDisabled ||
+    (page === 'change-email-verify' && (!emailChangeLink?.token || !available.some(item => item.id === emailChangeLink.id))) ||
+    (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !available.some(item => item.id === emailChangeAuthorization.id)));
   async function submit(event){
     event.preventDefault();
-    if(busy||disabled)return;
+    if(busy||disabled||!form.validate())return;
     try{await changeEmail({newEmail,currentPassword})}
     finally{setCurrentPassword('')}
   }
-  return <Form submit={submit} busy={busy} disabled={disabled}
+  return <Form noValidate submit={submit} busy={busy} disabled={disabled}
     action={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} back={back}>
     {page==='change-email-mailbox' && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
     {page==='change-email-authorize' && <>
                 <p>{copy.account}<strong>{available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || copy.issuingSessionUnavailable}</strong></p>
-                <label>{copy.new_email}<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} disabled={busy} onChange={e => setNewEmail(e.target.value)} /></label>
+                <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} error={error('newEmail')} onBlur={()=>form.touch('newEmail')} onChange={e=>setNewEmail(e.target.value)}/>
               </>}
     {page==='change-email' && <>
                 <p className="identity">{copy.current_email}{user?.email}</p>
-                <label>{copy.new_email}<Input required type="email" autoComplete="email" maxLength={254} value={newEmail} disabled={busy} onChange={e => setNewEmail(e.target.value)} /></label>
-                <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256} value={currentPassword} disabled={busy} onChange={e => setCurrentPassword(e.target.value)} /></label>
+                <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} error={error('newEmail')} onBlur={()=>form.touch('newEmail')} onChange={e=>setNewEmail(e.target.value)}/>
+                <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} error={error('currentPassword')} onBlur={()=>form.touch('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
                 <small>{copy.your_linked_google_identity_stays}</small>
               </>}
     {page==='change-email-verify' && <>

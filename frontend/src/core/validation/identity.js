@@ -43,7 +43,25 @@ export const registrationErrorFields = Object.freeze({
   password_blocked: 'password',
 });
 
-export const signInRules = Object.freeze({ email: identifierIssue, password: passwordIssue });
+export const currentPasswordIssue = value => passwordIssue(value);
+export const signInRules = Object.freeze({ email: identifierIssue, password: currentPasswordIssue });
 export const signUpRules = Object.freeze({ email: emailIssue, username: usernameIssue, password: value => passwordIssue(value, true) });
 export const recoveryRules = Object.freeze({ email: emailIssue });
 export const resetPasswordRules = Object.freeze({ password: signUpRules.password });
+
+export const changePasswordRules = Object.freeze({
+  currentPassword: currentPasswordIssue,
+  password: signUpRules.password,
+  confirmPassword: (value, values) => !value ? 'confirmPasswordRequired' :
+    value !== values.password ? 'passwordMismatch' : null,
+});
+export function changedEmailIssue(value, values) {
+  return emailIssue(value) || (value.trim().toLowerCase() === values.currentEmail?.trim().toLowerCase() ? 'emailUnchanged' : null);
+}
+export const changeEmailRules = Object.freeze({ newEmail: changedEmailIssue, currentPassword: currentPasswordIssue });
+export const mailboxEmailRules = Object.freeze({ newEmail: changedEmailIssue });
+export const deleteAccountRules = Object.freeze({
+  currentPassword: currentPasswordIssue,
+  email: (value, values) => emailIssue(value) || (value.trim().toLowerCase() !== values.currentEmail?.trim().toLowerCase() ? 'emailConfirmationMismatch' : null),
+});
+export const currentPasswordRules = Object.freeze({ password: currentPasswordIssue });

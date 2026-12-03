@@ -5,7 +5,7 @@ import { useState } from 'react';
 export function useFormValidation(values, rules, serverErrors = {}) {
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name])]));
+  const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name], values)]));
 
   function touch(name) {
     setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });

@@ -273,7 +273,11 @@
       "invalid_username": "Vui lòng nhập tên người dùng hợp lệ.",
       "username_already_exists": "Tên người dùng này đã được sử dụng.",
       "invalid_new_password": "Vui lòng nhập mật khẩu đáp ứng yêu cầu.",
-      "password_blocked": "Chọn mật khẩu khác. Mật khẩu này quá phổ biến hoặc dễ đoán."
+      "password_blocked": "Chọn mật khẩu khác. Mật khẩu này quá phổ biến hoặc dễ đoán.",
+      "confirmPasswordRequired": "Vui lòng xác nhận mật khẩu mới.",
+      "passwordMismatch": "Hai mật khẩu mới không khớp.",
+      "emailUnchanged": "Vui lòng nhập địa chỉ email khác.",
+      "emailConfirmationMismatch": "Vui lòng nhập địa chỉ email của tài khoản này."
     }
   },
   "common": {

@@ -273,7 +273,11 @@
       "invalid_username": "Please enter a valid username.",
       "username_already_exists": "This username is already taken.",
       "invalid_new_password": "Use a password that meets the password requirements.",
-      "password_blocked": "Choose a different password. This password is too common or easy to guess."
+      "password_blocked": "Choose a different password. This password is too common or easy to guess.",
+      "confirmPasswordRequired": "Please confirm your new password.",
+      "passwordMismatch": "The new passwords do not match.",
+      "emailUnchanged": "Please enter a different email address.",
+      "emailConfirmationMismatch": "Please enter the email address of this account."
     }
   },
   "common": {
