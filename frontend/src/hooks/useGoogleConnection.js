@@ -12,8 +12,8 @@ function callbackBody(proof, password) {
 // Own the one-time Google callback and redirect lifecycle. The coordinator
 // owns session acceptance and reconciliation after a successful mutation.
 export function useGoogleConnection({
-  initialCallback, pageRef, selectedRef, staySignedIn, perform, stepUpBody,
-  onPrimaryLogin, onConnectionChanged, onLinkFinished, clearStepUpCode,
+  initialCallback, pageRef, selectedRef, staySignedIn, perform,
+  onPrimaryLogin, onConnectionChanged, onLinkFinished,
 }) {
   const callback = useRef(initialCallback);
   const revision = useRef(0);
@@ -74,7 +74,7 @@ export function useGoogleConnection({
     }
   }
 
-  function change(password) {
+  function change(password, stepUp) {
     return perform(async () => {
       const scope = capture();
       const { page, record, current } = scope;
@@ -85,11 +85,12 @@ export function useGoogleConnection({
         if (page === 'google-link') {
           if (proof?.intent !== 'link' || !record) throw new Error('invalid_google_link_session');
           // An attempted completion is never replayed by a stale screen.
+          const body = stepUp.body();
           callback.current = null;
-          await submitGoogleLink(record, callbackBody(proof, password), stepUpBody());
+          await submitGoogleLink(record, callbackBody(proof, password), body);
           await onConnectionChanged(record, 'google_linked', current);
         } else if (page === 'unlink-google') {
-          if (await submitGoogleUnlink(record, password, stepUpBody(), current)) {
+          if (await submitGoogleUnlink(record, password, stepUp.body(), current)) {
             await onConnectionChanged(record, 'google_unlinked', current);
           }
         }
@@ -97,7 +98,7 @@ export function useGoogleConnection({
         if (page === 'google-link') {
           if (callback.current === proof) callback.current = null;
           if (current()) onLinkFinished();
-        } else if (current()) clearStepUpCode();
+        } else if (current()) stepUp?.clearCode();
       }
     });
   }

@@ -119,3 +119,5 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - Source: remove old AuthRuntime/WorkspaceRuntime render dispatchers and named component registry. Each route module connects its own view to relevant context; team route chooses its view through the declaration. Workspace state lives in the workspace shell; account read effects live in the three owning route modules.
 - Limitation: cross-route auth/account proof and action hooks remain in ApplicationProvider, to preserve existing flow state and reconciliation. This is an intermediate architecture; not all feature hooks have route-local lifetimes. Review feature ownership before marking complete.
 - No npm lockfile created (registry DNS unavailable), no Vite build, SQLC, browser runtime or CI executed. Route contract requires local installation and manual verification.
+
+- Source: sensitive forms mount their own step-up read and proof state; mutations receive the scoped proof explicitly, not through a global App step-up object. Existing backend MFA policy unchanged.

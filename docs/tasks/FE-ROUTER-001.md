@@ -18,3 +18,5 @@ Reference: lumi-ct client at e3aa365c82295c44363697e39b97aceb43b08c49. Adopt its
 ## Developer workflow
 New durable route: add a route screen module and one entry in routes/pages.js. No change to App or layout dispatch.
 Run npm install in frontend then npm run build and npm run build:report -- login account profile. Review and commit generated package-lock.json locally. Do not assume runtime verification.
+
+- [x] Step-up status, factor/code and retry are route-owned; protected mutations receive the route proof explicitly. No global step-up hook or factor setters.

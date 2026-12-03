@@ -5,7 +5,7 @@ import { sameRecord } from '../core/session/session-store.js';
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useAccountChanges({
   initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, selectedRef,
-  user, perform, stepUpBody, clearStepUpCode, onMailboxSent, onVerificationSent,
+  user, perform, onMailboxSent, onVerificationSent,
   onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
 }) {
   const [newEmail, setNewEmail] = useState('');
@@ -31,7 +31,7 @@ export function useAccountChanges({
     };
   }
 
-  function changePassword(input) {
+  function changePassword(input, stepUp) {
     return perform(async () => {
       const { page, record, current } = capture();
       if (page !== 'change-password') return;
@@ -39,16 +39,16 @@ export function useAccountChanges({
       try {
         const { submitPasswordChange } = await import('../app/actions/account-actions.js');
         if (!current()) return;
-        if (await submitPasswordChange(record, input, stepUpBody(), current)) {
+        if (await submitPasswordChange(record, input, stepUp.body(), current)) {
           await onPasswordChanged(record, current);
         }
       } finally {
-        if (current()) clearStepUpCode();
+        if (current()) stepUp?.clearCode();
       }
     });
   }
 
-  function deleteAccount(input) {
+  function deleteAccount(input, stepUp) {
     return perform(async () => {
       const { page, record, current } = capture();
       if (page !== 'delete-account') return;
@@ -56,15 +56,15 @@ export function useAccountChanges({
       try {
         const { submitAccountDeletion } = await import('../app/actions/account-actions.js');
         if (!current()) return;
-        await submitAccountDeletion(record, input, stepUpBody());
+        await submitAccountDeletion(record, input, stepUp.body());
         await onAccountDeleted(record, current);
       } finally {
-        if (current()) clearStepUpCode();
+        if (current()) stepUp?.clearCode();
       }
     });
   }
 
-  function changeEmail(input) {
+  function changeEmail(input, stepUp) {
     return perform(async () => {
       const { page, record, current } = capture();
       try {
@@ -85,7 +85,7 @@ export function useAccountChanges({
           result = await actions.submitEmailAuthorization(emailChangeAuthorization, input.newEmail, current);
         } else if (page === 'change-email') {
           if (!record || !user?.hasPassword) throw new Error('password_not_set');
-          result = await actions.submitEmailChange(record, input, stepUpBody(), current);
+          result = await actions.submitEmailChange(record, input, stepUp.body(), current);
         }
         if (result && current()) {
           setNewEmail(result.newEmail);
@@ -102,7 +102,7 @@ export function useAccountChanges({
         if (page === 'change-email-verify') {
           setEmailChangeLink(value => value === emailChangeLink ? null : value);
         }
-        if (current()) clearStepUpCode();
+        if (current()) stepUp?.clearCode();
       }
     });
   }

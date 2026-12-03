@@ -9,7 +9,6 @@ import { usePasswordRecovery } from '../hooks/usePasswordRecovery.js';
 import { useGoogleConnection } from '../hooks/useGoogleConnection.js';
 import { useAccountChanges } from '../hooks/useAccountChanges.js';
 import { usePrimaryLogin } from '../hooks/usePrimaryLogin.js';
-import { useStepUp } from '../hooks/useStepUp.js';
 import { useAction } from '../hooks/useAction.js';
 import { useCountdown } from '../hooks/useCountdown.js';
 import { isSessionInvalid } from '../core/http/error.js';
@@ -48,7 +47,6 @@ export default function ApplicationProvider({ runtime }) {
     onSelect: nextPage => {
       restoreTarget.current = null;
       primaryLogin.clear();
-      resetStepUp();
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {
@@ -202,12 +200,6 @@ export default function ApplicationProvider({ runtime }) {
     navigate('login');
   }
 
-  const { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, resetStepUp,
-    factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode, failed:stepUpFailed, retry:retryStepUp } = useStepUp({
-    page, pageRef, selection, selectedRef, enabled: Boolean(user),
-    onInvalidSession: record=>checkSelected(record,true),
-  });
-
   const primaryLogin = usePrimaryLogin({
     page, pageRef, selectedRef, email, staySignedIn, busy, now, perform,
     onSession: acceptSession,
@@ -220,16 +212,14 @@ export default function ApplicationProvider({ runtime }) {
   });
 
   const google = useGoogleConnection({
-    initialCallback, pageRef, selectedRef, staySignedIn, perform, stepUpBody,
+    initialCallback, pageRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => { setStepUpCode(''); setPage('account'); },
-    clearStepUpCode: () => setStepUpCode(''),
+    onLinkFinished: () => setPage('account'),
   });
 
   const accountChanges = useAccountChanges({
     initialEmailChangeLink, initialEmailChangeAuthorization,
-    pageRef, selectedRef, user, perform, stepUpBody,
-    clearStepUpCode: () => setStepUpCode(''),
+    pageRef, selectedRef, user, perform,
     onMailboxSent: () => setPage('change-email-mailbox-sent'),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);
@@ -342,7 +332,7 @@ export default function ApplicationProvider({ runtime }) {
   }
   function clearProof() {
     primaryLogin.clear();
-    registration.clear(); recovery.clear(); google.clear(); accountChanges.clear(); resetStepUp(); clearCountdown();
+    registration.clear(); recovery.clear(); google.clear(); accountChanges.clear(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     if(next==='continue'&&!records().length)next='login';
@@ -423,9 +413,7 @@ export default function ApplicationProvider({ runtime }) {
     setNewEmail: accountChanges.setNewEmail, changeEmail: accountChanges.changeEmail,
     emailChangeAuthorization: accountChanges.emailChangeAuthorization, emailChangeLink: accountChanges.emailChangeLink,
     changePassword: accountChanges.changePassword, deleteAccount: accountChanges.deleteAccount,
-    changeGoogleConnection: google.change, clearProof,
-    sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode,
-    stepUpFailed, retryStepUp, stepUpDisabled };
+    changeGoogleConnection: google.change, clearProof };
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionState}>
