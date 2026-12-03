@@ -8,14 +8,14 @@
   --muted:#6b6b6b;
   --border:#ededed;
   --accent:#ff6c37;
-  --accent-hover:#e05320;
+  --accent-hover:#ff8559;
   --accent-brand:var(--accent);
   --accent-brand-text:#212121;
   --accent-soft:#fff4ed;
   --focus:#0265d2;
   --ui-primary:var(--accent);
   --ui-primary-hover:var(--accent-hover);
-  --ui-on-primary:#151515;
+  --ui-on-primary:#ffffff;
   --ui-primary-disabled:#ffb091;
   --ui-on-destructive:#ffffff;
   --ui-soft:var(--accent-soft);
