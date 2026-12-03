@@ -1,4 +1,4 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input } from '../../../components/ui/Input/index.js';
@@ -6,7 +6,7 @@ import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { LogoPicker } from '../../../components/team/TeamAvatar/index.js';
 import styles from './CreateTeam.module.css';
 export default function CreateTeam({busy,create,back}){
-  const copy=useCopy('teams', 'CreateTeam');
+  const copy=useResources('teams', 'CreateTeam');
   const [name,setName]=useState(''),[color,setColor]=useState('orange');
   return <section className={styles.create}>
     <Breadcrumb busy={busy} items={[{label:copy.teams,onClick:back},{label:copy.create_team}]}/>

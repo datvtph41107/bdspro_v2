@@ -31,4 +31,4 @@ Run npm install in frontend then npm run build and npm run build:report -- login
 
 - [x] Countdown deadline stays shared; ticking is owned by the active login flow or countdown screen. No once-per-second application provider update. Route action errors now check navigation epoch as well as selected record; security 401 reconciliation is preserved. Flow hooks invalidate asynchronous continuations on unmount. Build report includes the declared lazy flow entry.
 
-- [x] Flow lifetime is outside PageFrame's compact/normal markup, preventing loss of login/MFA or registration state on a layout transition. Async navigation reads the latest route preparation and router callbacks. Resource consumers can subscribe to their stable namespace branch via useCopy.
+- [x] Flow lifetime is outside PageFrame's compact/normal markup, preventing loss of login/MFA or registration state on a layout transition. Async navigation reads the latest route preparation and router callbacks. Resource consumers can subscribe to their stable namespace branch via useResources.

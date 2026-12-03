@@ -1,4 +1,4 @@
-import { useLocale,message,errorMessage,renderMessage } from '../../../core/i18n/index.js';
+import { useLocale, message, errorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';

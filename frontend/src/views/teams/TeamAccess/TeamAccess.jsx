@@ -1,4 +1,4 @@
-import { useLocale,useDateFormatter } from '../../../core/i18n/index.js';
+import { useLocale, useDateFormatter } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
