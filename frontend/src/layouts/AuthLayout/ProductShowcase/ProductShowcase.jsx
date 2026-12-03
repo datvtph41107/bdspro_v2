@@ -98,10 +98,9 @@ const scenes = [
 export default function ProductShowcase({ blocked }) {
   const resources = useResources();
   const copy = resources.layout.ProductShowcase;
-  const { active, playing, rotation, reduced, supported, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
+  const { active, rotation, motion, reduced, supported, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
   const { id, Artwork } = scenes[active];
   const labels = scenes.map(({id}) => ({id,label:copy[id].navigation}));
-  const motion = reduced || !rotation ? 'static' : playing ? 'playing' : 'paused';
   return <section ref={region} aria-label={copy.label} className={styles.showcase}
     data-motion={motion} data-reduced={reduced || !supported}
     onPointerEnter={event=>{if(event.pointerType==='mouse')hover(true)}}

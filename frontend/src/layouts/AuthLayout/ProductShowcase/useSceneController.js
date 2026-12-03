@@ -12,7 +12,9 @@ export function useSceneController(count, blocked) {
   const [active, setActive] = useState(0);
   const supported = typeof Element.prototype.animate === 'function';
   const [reduced, setReduced] = useState(() => window.matchMedia(motionPreference).matches);
-  const [rotation, setRotation] = useState(() => supported && !reduced);
+  // A manual scene is fully rendered; a paused scene retains its animation phase.
+  const [mode, setMode] = useState(() => supported && !reduced ? 'auto' : 'manual');
+  const rotation = mode === 'auto';
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(false);
   const [foreground, setForeground] = useState(() => !document.hidden);
@@ -24,7 +26,7 @@ export function useSceneController(count, blocked) {
       setReduced(media.matches);
       if (media.matches) {
         clock.current?.pause();
-        setRotation(false);
+        setMode('manual');
       }
     }
     function visibility() {
@@ -77,21 +79,23 @@ export function useSceneController(count, blocked) {
 
   function stop() {
     clock.current?.pause();
-    setRotation(false);
+    setMode(previous => previous === 'auto' ? 'paused' : previous);
   }
   function select(index) {
-    stop();
+    clock.current?.pause();
+    setMode('manual');
     if (index === active && clock.current) clock.current.currentTime = 0;
     setActive(index);
   }
   function toggle() {
     if (rotation) stop();
-    else if (supported) setRotation(true);
+    else if (supported) setMode('auto');
   }
   function hover(value) {
     if (value) clock.current?.pause();
     setHovered(value);
   }
 
-  return { region, progress, active, playing, rotation, reduced, supported, select, toggle, hover, stop };
+  const motion = reduced || mode === 'manual' ? 'static' : playing ? 'playing' : 'paused';
+  return { region, progress, active, playing, rotation, motion, reduced, supported, select, toggle, hover, stop };
 }

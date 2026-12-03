@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react';
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
-import { sameRecord, sessionKey } from '../core/session/session-store.js';
 import { pages } from '../routes/pages.js';
-import { useScopedRead } from './useScopedRead.js';
+import { useAccountRead } from './useAccountRead.js';
+
+const readMFAStatus = async () => {
+  const { mfaService } = await import('../services/mfaService.js');
+  return async (sessionId, options) => {
+    const data = await mfaService.mfaStatus(sessionId, options);
+    return {enabled: data.enabled};
+  };
+};
 
 // Presentation gate, not authorization. Status reads share the canonical
 // scoped lifecycle; factor drafts never leave the exact successful snapshot.
 export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onInvalidSession }) {
   const sensitivePage = pages[page]?.stepUp === true;
-  const scopeKey = enabled && sensitivePage && selection
-    ? JSON.stringify([page, sessionKey(selection)]) : null;
-  const current = () => pageRef.current === page && sameRecord(selectedRef.current, selection);
-  const read = useScopedRead({
-    scopeKey,
-    isCurrent: current,
-    read: async ({signal, current: attemptCurrent}) => {
-      const {mfaService} = await import('../services/mfaService.js');
-      if (!attemptCurrent()) return null;
-      const data = await mfaService.mfaStatus(selection.id, {signal});
-      return {enabled: data.enabled};
-    },
-    onInvalidSession: () => onInvalidSession(selection),
+  const read = useAccountRead({
+    page, pageRef, selection, selectedRef,
+    enabled: enabled && sensitivePage,
+    reader: readMFAStatus,
+    onInvalidSession,
   });
 
   const [draft, setDraft] = useState(null);

@@ -107,7 +107,12 @@ export function publishSessionChange() {
   catch { /* A failed hint must not undo a successful server operation. */ }
 }
 export function subscribeSessionChanges(callback) {
-  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
+  // Browser policy can expose the constructor but reject channel creation.
+  // Storage notifications, focus and polling remain available in that case.
+  let channel = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(CHANNEL);
+  } catch { /* Optional cross-tab transport. */ }
   if (channel) channel.onmessage = event => { if (event.data?.type === 'check_sessions') callback(); };
   const storageListener = event => {
     if (event.key === null || event.key === EVENT || event.key?.startsWith(PREFIX)) callback();
