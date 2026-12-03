@@ -1,7 +1,7 @@
 import { isValidFactorCode } from '../../../../core/security/mfa-factor.js';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
-import FactorField from '../../../../components/security/FactorField/index.js';
+import FactorField, { FactorSwitch } from '../../../../components/security/FactorField/index.js';
 import { currentPasswordIssue } from '../../../../core/validation/identity.js';
 import { useFormValidation } from '../../../../hooks/useFormValidation.js';
 import { Button } from '../../../../components/ui/Button/index.js';
@@ -14,7 +14,7 @@ export default function TeamReauthentication({security,password,setPassword,fact
   if(!security.passwordConfigured)return <p>{copy.set_a_bdspro_password_in}</p>;
   return <>
     <InputField label={copy.current_password_required} name="currentPassword" required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} {...form.field('password')}/>
-    {security.enabled&&<><FactorField factor={factor} name="code" label={factor==='totp'?copy.authenticator_code:copy.recovery_code} value={code} onChange={setCode} disabled={busy}/><Button variant="link" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('')}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button></>}
+    {security.enabled&&<><FactorField factor={factor} name="code" value={code} onChange={setCode} disabled={busy}/><FactorSwitch factor={factor} disabled={busy} variant="link" onChange={next=>{setFactor(next);setCode('')}}/></>}
   </>;
 }
 export function canReauthenticate(security,password,factor,code){

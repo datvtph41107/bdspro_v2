@@ -1,4 +1,4 @@
-import FactorField from '../../../../components/security/FactorField/index.js';
+import FactorField, { FactorSwitch } from '../../../../components/security/FactorField/index.js';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../../components/ui/Button/index.js';
@@ -9,10 +9,8 @@ export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMF
   if(!stepUpReady)return <small role="status">{copy.reading_account_security_status}</small>;
   if(!stepUp.enabled)return null;
   return <>
-    <FactorField factor={mfaFactor} label={mfaFactor==='totp'?copy.authenticator_code:copy.recovery_code}
+    <FactorField factor={mfaFactor}
       name="mfaCode" value={mfaCode} disabled={busy} onChange={setMFACode}/>
-    <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setMFAFactor(mfaFactor==='totp'?'recovery':'totp');setMFACode('')}}>
-      {mfaFactor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}
-    </Button>
+    <FactorSwitch factor={mfaFactor} disabled={busy} onChange={next=>{setMFAFactor(next);setMFACode('')}}/>
   </>;
 }

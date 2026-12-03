@@ -207,13 +207,9 @@
     "MFALogin": {
       "cancel_and_sign_in_again": "Cancel and sign in again",
       "refreshing_or_leaving_this_page": "Refreshing or leaving this page ends this local verification attempt. Start sign-in again if the proof expires.",
-      "authenticator_code": "Authenticator code",
-      "recovery_code": "Recovery code",
       "enter_the_six_digit_code": "Enter the six-digit code from your authenticator app.",
       "use_one_of_the_recovery": "Use one of the recovery codes you saved when setting up MFA.",
       "verify_and_sign_in": "Verify and sign in",
-      "use_a_recovery_code": "Use a recovery code",
-      "use_authenticator_code": "Use authenticator code",
       "verifying": "Verifying…"
     },
     "RegistrationCode": {
@@ -770,10 +766,6 @@
       "cancel": "Cancel",
       "disabling_two_factor_authentication_removes": "Disabling two-factor authentication removes your authenticator and recovery codes and signs you out of every session.",
       "generating_a_new_recovery_set": "Generating a new recovery set invalidates all previous recovery codes and signs out your other sessions.",
-      "authenticator_code": "Authenticator code",
-      "recovery_code": "Recovery code",
-      "use_a_recovery_code": "Use a recovery code",
-      "use_authenticator_code": "Use authenticator code",
       "disable_and_sign_out": "Disable and sign out",
       "generate_new_recovery_codes": "Generate new recovery codes",
       "replacedMessage": "Recovery codes were replaced. Previous codes are invalid and other sessions have ended."
@@ -807,12 +799,14 @@
       "sign_out": "Sign Out",
       "sign_in": "Sign In"
     },
-    "StepUpFields": {
-      "reading_account_security_status": "Reading account security status…",
+    "FactorField": {
       "authenticator_code": "Authenticator code",
       "recovery_code": "Recovery code",
       "use_a_recovery_code": "Use a recovery code",
       "use_authenticator_code": "Use authenticator code"
+    },
+    "StepUpFields": {
+      "reading_account_security_status": "Reading account security status…"
     }
   },
   "teams": {
@@ -923,11 +917,7 @@
       "statusUnavailable": "Could not load account security status. Retry to continue.",
       "checking_account_security": "Checking account security…",
       "set_a_bdspro_password_in": "Set a BDSPro password in Account before continuing.",
-      "current_password_required": "Current password (required)",
-      "authenticator_code": "Authenticator code",
-      "recovery_code": "Recovery code",
-      "use_a_recovery_code": "Use a recovery code",
-      "use_authenticator_code": "Use authenticator code"
+      "current_password_required": "Current password (required)"
     },
     "TeamRoutes": {
       "you_can_leave": "You can leave ",
@@ -977,10 +967,6 @@
       "transfer_workspace_ownership": "Transfer workspace ownership",
       "you_will_become_an_editor": "You will become an editor and the selected member will become owner.",
       "this_permanently_deletes_the_empty": "This permanently deletes the empty workspace and its pending invitations.",
-      "authenticator_code": "Authenticator code",
-      "recovery_code": "Recovery code",
-      "use_a_recovery_code": "Use a recovery code",
-      "use_authenticator_code": "Use authenticator code",
       "end_all_your_sessions_for": "End all your sessions for this team? Personal sessions stay active.",
       "remove_this_member": "Remove this member?",
       "leave_this_workspace": "Leave this workspace?",

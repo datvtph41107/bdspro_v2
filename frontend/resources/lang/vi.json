@@ -207,13 +207,9 @@
     "MFALogin": {
       "cancel_and_sign_in_again": "Hủy và đăng nhập lại",
       "refreshing_or_leaving_this_page": "Tải lại hoặc rời trang sẽ kết thúc lần xác minh này. Đăng nhập lại nếu bằng chứng xác minh hết hạn.",
-      "authenticator_code": "Mã xác thực",
-      "recovery_code": "Mã khôi phục",
       "enter_the_six_digit_code": "Nhập mã sáu chữ số từ ứng dụng xác thực.",
       "use_one_of_the_recovery": "Dùng một mã khôi phục đã lưu khi thiết lập MFA.",
       "verify_and_sign_in": "Xác minh và đăng nhập",
-      "use_a_recovery_code": "Dùng mã khôi phục",
-      "use_authenticator_code": "Dùng mã xác thực",
       "verifying": "Đang xác minh…"
     },
     "RegistrationCode": {
@@ -656,10 +652,6 @@
       "current_password": "Mật khẩu hiện tại",
       "i_understand_the_consequences": " Tôi hiểu các hệ quả",
       "cancel": "Hủy",
-      "authenticator_code": "Mã xác thực",
-      "recovery_code": "Mã khôi phục",
-      "use_a_recovery_code": "Dùng mã khôi phục",
-      "use_authenticator_code": "Dùng mã xác thực",
       "disable_and_sign_out": "Tắt và đăng xuất",
       "generate_new_recovery_codes": "Tạo mã khôi phục mới",
       "the_outcome_could_not_be": "Không thể xác nhận kết quả. Kiểm tra trạng thái bảo mật tài khoản trước khi thử lại. Nếu mã khôi phục đã được thay thế, không thể hiển thị lại phản hồi bị mất.",
@@ -696,12 +688,14 @@
       "sign_out": "Đăng xuất",
       "sign_in": "Đăng nhập"
     },
-    "StepUpFields": {
-      "reading_account_security_status": "Đang đọc trạng thái bảo mật tài khoản…",
+    "FactorField": {
       "authenticator_code": "Mã xác thực",
       "recovery_code": "Mã khôi phục",
       "use_a_recovery_code": "Dùng mã khôi phục",
       "use_authenticator_code": "Dùng mã xác thực"
+    },
+    "StepUpFields": {
+      "reading_account_security_status": "Đang đọc trạng thái bảo mật tài khoản…"
     },
     "AuthenticatorQR": {
       "authenticator_setup_qr_code": "Mã QR thiết lập ứng dụng xác thực",
@@ -816,11 +810,7 @@
       "statusUnavailable": "Không thể tải trạng thái bảo mật tài khoản. Hãy thử lại để tiếp tục.",
       "checking_account_security": "Đang kiểm tra bảo mật tài khoản…",
       "set_a_bdspro_password_in": "Đặt mật khẩu BDSPro trong Tài khoản trước khi tiếp tục.",
-      "current_password_required": "Mật khẩu hiện tại (bắt buộc)",
-      "authenticator_code": "Mã xác thực",
-      "recovery_code": "Mã khôi phục",
-      "use_a_recovery_code": "Dùng mã khôi phục",
-      "use_authenticator_code": "Dùng mã xác thực"
+      "current_password_required": "Mật khẩu hiện tại (bắt buộc)"
     },
     "TeamRoutes": {
       "you_can_leave": "Bạn có thể rời ",
@@ -853,10 +843,6 @@
       "delete_workspace": "Xóa không gian làm việc",
       "leave_team": "Rời nhóm",
       "back_to_teams": "Quay lại danh sách nhóm",
-      "authenticator_code": "Mã xác thực",
-      "recovery_code": "Mã khôi phục",
-      "use_a_recovery_code": "Dùng mã khôi phục",
-      "use_authenticator_code": "Dùng mã xác thực",
       "remove_this_member": "Xóa thành viên này?",
       "revoke_your_access_to_this": "Thu hồi quyền truy cập nhóm trên tất cả phiên đủ điều kiện?",
       "account_security_status_unavailable_or": "Trạng thái bảo mật tài khoản không khả dụng hoặc đang tải. Hủy và thử lại nếu không tải được.",

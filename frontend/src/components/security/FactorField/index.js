@@ -1,1 +1,1 @@
-export { default } from './FactorField.jsx';
+export { default, FactorSwitch } from './FactorField.jsx';

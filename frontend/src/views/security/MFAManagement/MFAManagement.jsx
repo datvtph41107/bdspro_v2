@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
-import FactorField from '../../../components/security/FactorField/index.js';
+import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
 import { currentPasswordIssue } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { mfaService } from '../../../services/mfaService.js';
@@ -73,11 +73,9 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       : copy.generating_a_new_recovery_set}</p>
     <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password"
       disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...passwordForm.field('password')}/>
-    <FactorField factor={factor} name="code" label={factor==='totp'?copy.authenticator_code:copy.recovery_code} disabled={busy} value={code} onChange={setCode}
+    <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode}
       {...codeForm.field('code')}/>
-    <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');codeForm.reset();}}>
-      {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
-    </Button>
+    <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');codeForm.reset()}}/>
     <label><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
     <Button type="submit" variant={retiring ? 'danger' : 'primary'}
       disabled={busy || !confirmed}>

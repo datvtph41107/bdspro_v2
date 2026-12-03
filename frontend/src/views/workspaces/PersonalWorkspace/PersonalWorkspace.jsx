@@ -6,7 +6,7 @@ import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import React, {useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
-import FactorField from '../../../components/security/FactorField/index.js';
+import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
 import { workspaceNameIssue } from '../../../core/validation/workspace.js';
 import { currentPasswordIssue } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
@@ -97,8 +97,8 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={securityRead.refresh}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
       <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...sensitiveForm.field('password')}/>
       {security.enabled&&<>
-        <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
-        <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');sensitiveForm.reset()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
+        <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
+        <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');sensitiveForm.reset()}}/>
       </>}
       <label><Checkbox disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{copy.i_understand_the_consequences}</label>
     </>}
