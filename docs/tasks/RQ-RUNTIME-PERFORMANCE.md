@@ -127,3 +127,6 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - Source: consolidate team bindings, make route data readers explicit and use React Router matching for public URL. No new state-management dependency.
 
 - Source: remove application-wide password/delete/profile mutation dispatch, keeping cross-route email proof state in useEmailChange. Public entry renders the matched route rather than a hard-coded PublicProfile. No runtime benchmark claimed.
+
+## Release ownership and retention
+- [x] Source: publish validates original artifacts and served snapshots, locks publication/rollback/prune, atomically switches current; retains recent original builds and their hashed assets instead of copying all prior assets forever. Explicit rollback and manual prune commands; defaults five releases and seven days, current protected. Legacy release roots refused. Caddy allows only GET/HEAD assets and negotiates zstd/gzip. No deployed environment changed; validate Caddy and run release smoke checks locally.
