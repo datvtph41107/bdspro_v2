@@ -1,7 +1,8 @@
 import React, { useId, useState } from 'react';
 import { useResources } from '../../../core/i18n/index.js';
 import { newPasswordIssue } from '../../../core/security/password.js';
-import { Button, Input } from '../../ui/index.jsx';
+import { Button } from '../../ui/Button/index.js';
+import { Input } from '../../ui/Input/index.js';
 import styles from './NewPasswordField.module.css';
 
 export default function NewPasswordField({ label, name, value, onChange, busy, reveal = false }) {
