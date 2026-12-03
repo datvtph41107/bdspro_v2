@@ -19,3 +19,6 @@ Gate: migration 14 added after retained-session rollback exercise, full down/up 
 
 ## OTP and factor validation
 - Shared FactorField and factorIssue cover registration, MFA sign-in, enrollment, management, step-up and team reauthentication. Recovery code format mirrors server uppercase canonical Base32 and exact optional grouping; no token values are persisted. OTP and MFA proof deadlines are still checked before dispatch. Destructive operation confirmations and ready-security gates stay in place.
+
+## Profile and team form foundation
+- Core profile/workspace rules own name, occupation, bio, website, social handle, invitation and team confirmation checks. InputField supports descriptions and multiline presentation. Profile/onboarding, team creation/profile/invite and leave confirmation now display inline feedback. Retain owner checks, exact team-name confirmation, reauthentication, session and proof gates. URL validation is a browser approximation of Go net/url; backend remains authoritative.

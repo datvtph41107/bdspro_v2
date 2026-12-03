@@ -1,8 +1,10 @@
+import { teamConfirmationRules } from '../../../core/validation/workspace.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Input, InputField } from '../../../components/ui/Input/index.js';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { mfaService } from '../../../services/mfaService.js';
@@ -27,6 +29,7 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
     });
     return()=>controller.abort();
   },[soleOwner,sessionId,securityRevision]);
+  const form=useFormValidation({confirmation,teamName:team.name},teamConfirmationRules);
   const allowed=owner?soleOwner&&choice==='delete'&&confirmation===team.name&&canReauthenticate(security,password,factor,code):confirmation===team.name;
   function submit(event){
     event.preventDefault();if(!allowed||busy)return;
@@ -46,7 +49,7 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
           <label><Input type="radio" name="workspace-disposition" value="keep" disabled/><span>{copy.keep_the_team_s_workspaces}<small>{copy.not_available_in_the_current}</small></span></label>
           <label><Input type="radio" name="workspace-disposition" value="delete" checked={choice==='delete'} onChange={()=>setChoice('delete')} disabled={busy}/><span>{copy.delete_workspace}<small>{copy.only_this_team_and_its}</small></span></label>
         </fieldset></>}
-      <label>{copy.enter_team_name_to_confirm}<Input required value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={busy}/></label>
+      <InputField label={copy.enter_team_name_to_confirm} name="confirmation" required value={confirmation} onChange={e=>setConfirmation(e.target.value)} disabled={busy} error={resources.auth.validation[form.issue('confirmation')]||''} onBlur={()=>form.touch('confirmation')}/>
       {soleOwner&&<TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={()=>setSecurityRevision(value=>value+1)}/>}
       <div className={styles.actions}><Button type="submit" variant="destructive" disabled={busy||!allowed}>{soleOwner?copy.leave_and_delete_team:copy.leave_team_2}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div>
     </form>}

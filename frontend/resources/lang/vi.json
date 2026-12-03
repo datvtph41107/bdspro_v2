@@ -281,7 +281,18 @@
       "codeRequired": "Vui lòng nhập mã xác minh.",
       "codeInvalid": "Vui lòng nhập mã xác minh gồm 6 chữ số.",
       "recoveryCodeRequired": "Vui lòng nhập mã khôi phục.",
-      "recoveryCodeInvalid": "Vui lòng nhập mã khôi phục đúng định dạng gốc."
+      "recoveryCodeInvalid": "Vui lòng nhập mã khôi phục đúng định dạng gốc.",
+      "nameRequired": "Vui lòng nhập tên.",
+      "nameLength": "Tên không được vượt quá 100 ký tự.",
+      "nameInvalid": "Vui lòng nhập tên hợp lệ.",
+      "occupationRequired": "Vui lòng chọn vai trò.",
+      "bioInvalid": "Tiểu sử không được vượt quá 140 ký tự.",
+      "websiteInvalid": "Vui lòng nhập địa chỉ website HTTP hoặc HTTPS hợp lệ.",
+      "twitterInvalid": "Sử dụng tối đa 15 chữ cái, chữ số hoặc dấu gạch dưới.",
+      "githubInvalid": "Sử dụng tối đa 39 chữ cái, chữ số hoặc dấu gạch ngang.",
+      "taglineInvalid": "Khẩu hiệu không được vượt quá 140 ký tự.",
+      "teamNameRequired": "Vui lòng nhập tên nhóm.",
+      "teamNameMismatch": "Nhập đúng tên nhóm để xác nhận."
     }
   },
   "common": {
