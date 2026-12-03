@@ -1,4 +1,4 @@
-import { Anchor } from '../../components/ui/Anchor/index.js';
+import { Anchor } from '../../../components/ui/Anchor/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
 import { readPublicProfile } from '../../../services/publicProfileService.js';

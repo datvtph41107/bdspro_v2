@@ -1,4 +1,4 @@
-import { Anchor } from '../components/ui/Anchor/index.js';
+import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../core/i18n/index.js';
 import React from 'react';
 import styles from './AuthLayout.module.css';

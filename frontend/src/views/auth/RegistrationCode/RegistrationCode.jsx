@@ -1,4 +1,4 @@
-import { Anchor } from '../../components/ui/Anchor/index.js';
+import { Anchor } from '../../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { useResources } from '../../../core/i18n/index.js';

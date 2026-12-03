@@ -1,4 +1,4 @@
-import { Anchor } from '../components/ui/Anchor/index.js';
+import { Anchor } from '../../components/ui/Anchor/index.js';
 import React from 'react';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { useNavigation, useFeedback, useAuth, useClock } from '../../app/context.js';
