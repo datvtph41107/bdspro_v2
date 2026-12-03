@@ -224,3 +224,8 @@ Migration 27 adds workspace_session_grants. Team resource reads/writes require a
 ## Final code-only implementation handoff
 
 See [RQ-IAM-FINAL-HANDOFF.md](RQ-IAM-FINAL-HANDOFF.md) for current flow, exact time policy, migration 28/29, security evidence, password policy, data export, registration timing/cleanup fix, outstanding business/legal boundaries and local acceptance. Supersedes older schema-27 handoff descriptions. No new PASS or production/legal claim; no build/test/CI.
+
+## Request deadline and session distinction
+- Browser transport deadline is 30s active time (AbortSignal.timeout), including body read. 408/504 and TimeoutError map to request_timeout, not invalid_session. Only 401 invalid_session or authoritative identity mismatch can remove a session candidate. Browser cancellation is not a rollback guarantee.
+- Primary sign-in/MFA timeout uses a transient guest route with explicit Try Again; no automatic replay, no persisted password/proof, and known session candidates are retained. If a cookie was issued and profile confirmation timed out, Continue may recover it after a fresh check. Other flows keep their existing form and show timeout feedback; session restore keeps the selected candidate for retry. Existing TTLs remain unchanged.
+- No runtime/browser validation performed. The illustration is a local clock glyph, not a copied Postman asset.

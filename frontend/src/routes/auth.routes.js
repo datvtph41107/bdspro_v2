@@ -1,5 +1,13 @@
 // Authentication and transient identity flows.
 export const authPages = {
+  'sign-in-timeout': {
+    compact: true,
+    compactFrame: true,
+    heading: false,
+    access: 'guest',
+    entry: 'src/routes/screens/SignInTimeout.jsx',
+    component: () => import('./screens/SignInTimeout.jsx'),
+  },
   'login': {
     flow: 'login',
     compact: true,

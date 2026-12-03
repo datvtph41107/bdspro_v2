@@ -1,4 +1,5 @@
 import { getSnapshot,translate } from './store.js';
+import { requestErrorCode } from '../http/error.js';
 // State stores message identity, never a snapshot of its translated wording.
 export function message(key,values,status){return {key,values,status}}
 export function errorMessage(code,status){
@@ -10,4 +11,11 @@ export function renderMessage(value,snapshot=getSnapshot()){
   const descriptor=typeof value==='string'?errorMessage(value):value;
   const result=translate(descriptor.key,descriptor.values,snapshot);
   return descriptor.status?result+' ('+descriptor.status+')':result;
+}
+
+// Transport errors are classified before selecting translated feedback.
+// Do not display an invented HTTP status for a browser-side timeout.
+export function requestErrorMessage(error) {
+  const code = requestErrorCode(error);
+  return errorMessage(code, code === 'request_timeout' ? undefined : error?.status);
 }

@@ -458,7 +458,8 @@
     "email_belongs_to_another_account": "This email address already belongs to another account.",
     "invalid_google_authorization_url": "Invalid Google authorization URL.",
     "invalid_google_link_session": "Invalid Google linking session.",
-    "startup_failed": "BDSPro could not start. Reload the page or check that browser storage is available."
+    "startup_failed": "BDSPro could not start. Reload the page or check that browser storage is available.",
+    "request_timeout": "Your request timed out. Please try again."
   },
   "routes": {
     "login": {
@@ -632,6 +633,11 @@
     "loading": {
       "title": "Checking your session",
       "subtitle": ""
+    },
+    "sign-in-timeout": {
+      "title": "Your request timed out",
+      "subtitle": "Please try signing in again.",
+      "tryAgain": "Try Again"
     }
   },
   "security": {

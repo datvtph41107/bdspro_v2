@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useSession } from '../hooks/useSession.js';
 import { message } from '../core/i18n/index.js';
+import { isRequestTimeout } from '../core/http/error.js';
 import { pages, protectedPages } from '../routes/pages.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
@@ -63,6 +64,9 @@ export function useSessionController({
         return result;
       });
     } catch (err) {
+      // The cookie may have been issued even though confirmation timed out.
+      // Keep the candidate and let the active login route show its timeout.
+      if (current() && isRequestTimeout(err)) { refreshRegistry(); throw err; }
       if (current()) { choose(null, 'continue'); throw err; }
       refreshRegistry();
       return;

@@ -6,7 +6,7 @@ import { NavigationContext, SessionContext, FeedbackContext, AuthContext, Accoun
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { useAction } from '../hooks/useAction.js';
 import { useCooldown } from '../hooks/useCountdown.js';
-import { isSessionInvalid } from '../core/http/error.js';
+import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { useNavigation } from '../routes/useNavigation.js';
 import { records, sameRecord } from '../core/session/session-store.js';
@@ -55,11 +55,19 @@ export default function ApplicationProvider({ runtime }) {
       // A late error from a different account must not mutate this account's UI.
       if (!current()) return;
       if (err.retryAfter) cooldown(err.retryAfter);
-      const code = err.code || err.message;
+      const code = requestErrorCode(err);
+      // Only primary authentication gets a restart screen. Timeouts in
+      // recovery, registration and workspace retain the originating form.
+      if (!requestSelection && isRequestTimeout(err) && pageRef.current === scope.page &&
+          (['login','mfa-login'].includes(scope.page) ||
+            (scope.page === 'register' && initialCallback?.intent === 'login'))) {
+        navigate('sign-in-timeout', null, true);
+        return;
+      }
       if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists','invalid_new_password','password_blocked'].includes(code)) { setFieldError(code); return; }
       setFailure(pageRef.current === 'login' && code === 'invalid_credentials'
         ? message('errors.invalid_credentials')
-        : errorMessage(code,err.status));
+        : errorMessage(code,code === 'request_timeout' ? undefined : err.status));
     },
   });
 

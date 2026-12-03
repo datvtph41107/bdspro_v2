@@ -16,3 +16,16 @@ export class ApiError extends Error {
 export function isSessionInvalid(error) {
   return error?.status === 401 && (error.code ?? error.message) === 'invalid_session';
 }
+
+// A deadline is not an authentication decision. In particular, a gateway
+// timeout or an aborted response body says nothing about session validity.
+export function isRequestTimeout(error) {
+  return error?.name === 'TimeoutError' || error?.code === 'request_timeout' ||
+    error?.status === 408 || error?.status === 504;
+}
+
+export function requestErrorCode(error) {
+  if (isRequestTimeout(error)) return 'request_timeout';
+  if (error instanceof TypeError && !error.code) return 'network_error';
+  return error?.code || error?.message || 'network_error';
+}

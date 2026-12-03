@@ -1,0 +1,4 @@
+.status{display:grid;justify-items:center;gap:18px;text-align:center}
+.illustration{width:128px;height:112px}
+.status h2{margin:0}
+.status p{margin:0 0 8px;line-height:1.5;color:var(--text)}

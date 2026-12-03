@@ -1,4 +1,5 @@
-import { message,errorMessage } from '../core/i18n/index.js';
+import { message } from '../core/i18n/index.js';
+import { requestErrorMessage } from '../core/i18n/message.js';
 import { useEffect, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';
@@ -126,7 +127,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
         const err = result.error;
         callbacks.current.onFailure(result.profileInconsistent
           ? message('feedback.useSession.could_not_load_profile_retry')
-          : errorMessage(err?.code || err?.message, err?.status));
+          : requestErrorMessage(err));
         return;
       }
       if (!applyProfile(record, result.result)) return;

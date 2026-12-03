@@ -17,7 +17,7 @@ export default function PageFrame({page,signedInWorkspace,notice,failure,connect
   const card=(
         <div ref={frame} tabIndex={-1} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page==='onboarding'?styles.onboardingCard:''].filter(Boolean).join(' ')}>
           {!signedInWorkspace && !simplePage && !compactAuth && page !== 'onboarding' && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
-          {pages[page]?.feature!=='teams'&&<><h2>{title}</h2>{subtitle && <p className={styles.subtitle}>{subtitle}</p>}</>}
+          {pages[page]?.feature!=='teams'&&pages[page]?.heading!==false&&<><h2>{title}</h2>{subtitle && <p className={styles.subtitle}>{subtitle}</p>}</>}
           {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}
           {failure && <div className="error" role="alert">{renderMessage(failure,snapshot)}</div>}
           {connection === 'unavailable' && selection && <div className="error" role="status">{copy.cannot_verify_session_right_now}</div>}

@@ -526,6 +526,11 @@
     "loading": {
       "title": "Đang kiểm tra phiên",
       "subtitle": ""
+    },
+    "sign-in-timeout": {
+      "title": "Yêu cầu đã hết thời gian chờ",
+      "subtitle": "Vui lòng thử đăng nhập lại.",
+      "tryAgain": "Thử lại"
     }
   },
   "security": {
@@ -922,7 +927,8 @@
     "unexpected_response": "Backend trả dữ liệu không mong đợi. Kiểm tra proxy và server.",
     "invalid_google_authorization_url": "URL xác thực Google không hợp lệ.",
     "invalid_google_link_session": "Phiên liên kết Google không hợp lệ.",
-    "startup_failed": "Không thể khởi động BDSPro. Hãy tải lại trang hoặc kiểm tra quyền lưu trữ của trình duyệt."
+    "startup_failed": "Không thể khởi động BDSPro. Hãy tải lại trang hoặc kiểm tra quyền lưu trữ của trình duyệt.",
+    "request_timeout": "Yêu cầu đã hết thời gian chờ. Vui lòng thử lại."
   },
   "feedback": {
     "account-actions": {

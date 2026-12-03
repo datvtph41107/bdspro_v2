@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage, message } from '../core/i18n/index.js';
+import { message } from '../core/i18n/index.js';
+import { requestErrorMessage } from '../core/i18n/message.js';
 
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
@@ -46,7 +47,7 @@ export function usePasswordRecovery({
       } catch (error) {
         if (!current()) return;
         setValidation(error.status === 400 ? 'invalid' : 'unavailable');
-        onFailure(errorMessage(error.code || error.message, error.status));
+        onFailure(requestErrorMessage(error));
       }
     }
     void validate();
