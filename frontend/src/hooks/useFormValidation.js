@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useResources } from '../core/i18n/index.js';
 
 // One UI lifecycle for small controlled forms. Values and server mutations
 // stay with their feature. Rules return issue keys, never translated strings.
 export function useFormValidation(values, rules, serverErrors = {}) {
+  const messages = useResources('auth', 'validation');
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name], values)]));
@@ -25,5 +27,16 @@ export function useFormValidation(values, rules, serverErrors = {}) {
     setTouched({});
     setSubmitted(false);
   }
-  return { touch, validate, issue, reset };
+  function message(name) {
+    const key = issue(name);
+    return key ? messages[key] || '' : '';
+  }
+
+  // Presentation bindings only; native values, change handlers and submit
+  // policy remain with the consumer.
+  function field(name) {
+    return { error: message(name), onBlur: () => touch(name) };
+  }
+
+  return { touch, validate, issue, message, field, reset };
 }

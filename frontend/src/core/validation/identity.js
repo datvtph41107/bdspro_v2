@@ -1,15 +1,14 @@
-import { newPasswordIssue } from '../security/password.js';
+import { newPasswordIssue, MAX_PASSWORD_BYTES } from '../security/password.js';
+import { utf8Length } from './text.js';
 
 // Presentation checks mirror the current backend limits. Server-side
 // identity, password and email validation remains authoritative.
-const encoder = new TextEncoder();
-const bytes = value => encoder.encode(value).length;
 const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_]*$/;
 
 export function emailIssue(value) {
   const address = value.trim();
   if (!address) return 'emailRequired';
-  if (bytes(address) > 254 || !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+$/.test(address)) return 'emailInvalid';
+  if (utf8Length(address) > 254 || !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+$/.test(address)) return 'emailInvalid';
   return null;
 }
 
@@ -31,7 +30,7 @@ export function identifierIssue(value) {
 export function passwordIssue(value, isNew = false) {
   if (!value) return 'passwordRequired';
   if (isNew) return newPasswordIssue(value);
-  if (bytes(value) > 256) return 'tooLong';
+  if (utf8Length(value) > MAX_PASSWORD_BYTES) return 'tooLong';
   return null;
 }
 

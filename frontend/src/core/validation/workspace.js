@@ -1,14 +1,18 @@
 import { identifierIssue } from './identity.js';
+import { codePointLength } from './text.js';
+
+export const TAGLINE_MAX_LENGTH = 140;
+export const taglineLength = value => codePointLength(value.trim());
 
 export function workspaceNameIssue(value) {
   const name=value.trim();
   if (!name) return 'nameRequired';
-  if (Array.from(name).length>100) return 'nameLength';
+  if (codePointLength(name)>100) return 'nameLength';
   return /[\u0000-\u001f\u007f-\u009f]/.test(name) || !name.isWellFormed() ? 'nameInvalid' : null;
 }
 export function taglineIssue(value) {
   const tagline=value.trim();
-  return Array.from(tagline).length>140 || tagline.includes('\u0000') || !tagline.isWellFormed() ? 'taglineInvalid' : null;
+  return taglineLength(value)>TAGLINE_MAX_LENGTH || tagline.includes('\u0000') || !tagline.isWellFormed() ? 'taglineInvalid' : null;
 }
 export const createTeamRules=Object.freeze({name:workspaceNameIssue});
 export const teamProfileRules=Object.freeze({name:workspaceNameIssue,tagline:taglineIssue});

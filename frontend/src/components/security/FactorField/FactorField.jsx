@@ -1,18 +1,22 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { InputField } from '../../ui/Input/index.js';
-import { useResources } from '../../../core/i18n/index.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { factorInput, factorIssue, normalizeFactorCode } from '../../../core/security/mfa-factor.js';
 
-// Controlled format feedback only; server verification and proof consumption
-// remain with the flow. A factor switch remounts this field's touched state.
-function Field({ factor, value, onChange, error, onBlur, ...props }) {
-  const [touched, setTouched] = useState(false);
-  const copy = useResources('auth', 'validation');
-  const feedback = error ?? (touched ? copy[factorIssue(factor, value)] || '' : '');
+function Field({ factor, value, onChange, ...props }) {
   return <InputField {...props} {...factorInput(factor)} type="text" required autoComplete="one-time-code"
-    value={value} error={feedback} onBlur={event=>{setTouched(true);onBlur?.(event);}}
-    onChange={event=>onChange(normalizeFactorCode(factor,event.target.value))}/>;
+    value={value} onChange={event=>onChange(normalizeFactorCode(factor,event.target.value))}/>;
+}
+
+// Controlled feedback belongs to the form; standalone feedback uses the
+// same validation lifecycle and resets when the factor changes.
+function LocalFeedback({ factor, value, onBlur, error, ...props }) {
+  const form = useFormValidation({value},{value:current=>factorIssue(factor,current)});
+  return <Field {...props} factor={factor} value={value} error={form.message('value')}
+    onBlur={event=>{form.touch('value');onBlur?.(event)}}/>;
 }
 export default function FactorField(props) {
-  return <Field key={props.factor} {...props}/>;
+  return props.error == null
+    ? <LocalFeedback key={props.factor} {...props}/>
+    : <Field {...props}/>;
 }
