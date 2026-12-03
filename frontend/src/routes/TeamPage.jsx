@@ -12,13 +12,14 @@ export default function TeamPage({ children }) {
   const { busy, perform } = useFeedback();
   const { setEmail } = useAuth();
   const { currentTeam, setCurrentTeam, setRouteTeam } = useWorkspace();
-  const current = () => sameRecord(selectedRef.current, selection);
+  const sessionCurrent = () => sameRecord(selectedRef.current, selection);
+  const routeCurrent = () => sessionCurrent() && pageRef.current===page && teamIdRef.current===teamId;
   return <TeamRoutes key={JSON.stringify([selectionKey,page,teamId])}
     page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
-    currentTeam={currentTeam}
-    setCurrentTeam={team=>{if(current()){setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}}
-    setRouteTeam={team=>{if(current()&&pageRef.current===page&&teamIdRef.current===teamId)setRouteTeam(team)}}
-    onInvalidSession={()=>{if(current())void checkSelected(selection,true)}}
+    currentTeam={currentTeam} isRouteCurrent={routeCurrent}
+    setCurrentTeam={team=>{if(routeCurrent()){setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}}
+    setRouteTeam={team=>{if(routeCurrent())setRouteTeam(team)}}
+    onInvalidSession={()=>{if(sessionCurrent())void checkSelected(selection,true)}}
     signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}}>
     {children}
   </TeamRoutes>;
