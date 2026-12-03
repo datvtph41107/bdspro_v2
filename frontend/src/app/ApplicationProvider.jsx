@@ -47,7 +47,7 @@ export default function ApplicationProvider({ runtime }) {
   }, [clearProof, setPage]);
 
   const sessionState = useSessionController({
-    runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform: action => perform(action),
+    runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform: (action, intent, options) => perform(action, intent, options),
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });

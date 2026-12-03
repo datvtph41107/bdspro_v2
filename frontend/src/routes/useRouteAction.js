@@ -17,5 +17,5 @@ export function useRouteAction() {
             if (current() || isSessionInvalid(error)) throw error;
             return staleOperation;
         }
-    }, intent);
+    }, intent, { isCurrent: current });
 }

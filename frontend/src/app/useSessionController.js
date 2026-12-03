@@ -88,30 +88,38 @@ export function useSessionController({
     setNotice('');
   }
 
-  async function continueSession(record) {
-    const origin = revisionRef.current;
-    const current = () => revisionRef.current === origin && pageRef.current === 'continue' && !selectedRef.current;
-    const result = await sessionRuntime.inspectProfile(record);
-    if (result.kind === 'unavailable') {
-      if (!current()) return staleOperation;
-      if (result.profileInconsistent) {
-        setFailure(message('feedback.useSession.could_not_load_profile_retry'));
+  const currentChooser = () => revisionRef.current === revision && pageRef.current === 'continue' && !selectedRef.current;
+
+  function retryCandidateCheck() {
+    return perform(verifyCandidates, undefined, { isCurrent: currentChooser });
+  }
+
+  function continueSession(record) {
+    const current = currentChooser;
+    const isCurrent = () => current() && verifiedCandidates.some(candidate => sameRecord(candidate, record));
+    return perform(async () => {
+      const result = await sessionRuntime.inspectProfile(record);
+      if (result.kind === 'unavailable') {
+        if (!current()) return staleOperation;
+        if (result.profileInconsistent) {
+          setFailure(message('feedback.useSession.could_not_load_profile_retry'));
+          return;
+        }
+        throw result.error;
+      }
+      if (result.kind === 'invalid') {
+        forgetInvalid(record, result.reason);
+        if (!current()) return staleOperation;
+        setEmail(record.user.email);
+        navigate('login');
+        setNotice(message('app.App.session_expired_sign_in_again'));
         return;
       }
-      throw result.error;
-    }
-    if (result.kind === 'invalid') {
-      forgetInvalid(record, result.reason);
       if (!current()) return staleOperation;
-      setEmail(record.user.email);
-      navigate('login');
-      setNotice(message('app.App.session_expired_sign_in_again'));
-      return;
-    }
-    if (!current()) return staleOperation;
-    clearProof();
-    setExpired(null);
-    choose(record, 'loading', result.result);
+      clearProof();
+      setExpired(null);
+      choose(record, 'loading', result.result);
+    }, undefined, { isCurrent });
   }
 
   function openAccountChooser() {
@@ -161,11 +169,9 @@ export function useSessionController({
   }
 
   async function revokeAction(action, id, refresh) {
-    const record = selectedRef.current;
-    if (!record) return;
-    const origin = revisionRef.current;
-    const current = () => revisionRef.current === origin && pageRef.current === 'sessions' && sameRecord(selectedRef.current, record);
-    await perform(async () => {
+    const record = selection;
+    const current = () => revisionRef.current === revision && pageRef.current === 'sessions' && sameRecord(selectedRef.current, record);
+    return perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
       if (!current()) return staleOperation;
       if (action === 'all') await sessionService.revokeAll(record.id);
@@ -185,15 +191,15 @@ export function useSessionController({
           setNotice(message('app.App.session_revoked'));
         }
       }
-    });
+    }, undefined, { isCurrent: current });
   }
 
   async function logout() {
-    await perform(async () => {
-      const record = selectedRef.current;
-      if (!record) return;
+    const record = selection;
+    const current = () => revisionRef.current === revision && sameRecord(selectedRef.current, record);
+    return perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
-      if (!sameRecord(selectedRef.current, record)) return;
+      if (!current()) return staleOperation;
       await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');
       publishSessionChange();
@@ -202,7 +208,7 @@ export function useSessionController({
         clearProof();
         setNotice(message('app.App.a_ang_xuat'));
       }
-    });
+    }, undefined, { isCurrent: current });
   }
 
 
@@ -278,7 +284,7 @@ export function useSessionController({
     selection, selectionKey: sessionKey(selection), selectedRef, user, profile, session, available,
     verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, connection, expired, setExpired,
     choose, checkSelected, verifyCandidates, retrySelection, openAccountChooser, addAccount,
-    continueSession, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
+    continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
 }

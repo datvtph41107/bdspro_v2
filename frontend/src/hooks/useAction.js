@@ -14,7 +14,10 @@ export function useAction({ capture, onStart, onError }) {
         handlers.current = { capture, onStart, onError };
     }, [capture, onStart, onError]);
 
-    const perform = useCallback(async (action, intent) => {
+    const perform = useCallback(async (action, intent, { isCurrent } = {}) => {
+        // Reject a superseded caller before claiming admission or clearing feedback.
+        // The caller must still guard continuation after any await.
+        if (isCurrent && !isCurrent()) return { status: 'stale' };
         if (inFlight.current) return { status: 'skipped' };
 
         inFlight.current = true;

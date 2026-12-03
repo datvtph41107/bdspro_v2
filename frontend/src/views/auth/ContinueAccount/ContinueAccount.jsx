@@ -5,13 +5,13 @@ import { Button } from '~/components/ui/Button/index.js';
 import ContinueAccountContent from './ContinueAccountContent.jsx';
 
 export default function ContinueAccount() {
-  const { available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, verifyCandidates, addAccount, continueSession } = useSession();
-  const { busy, perform } = useFeedback();
+  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, retryCandidateCheck, addAccount, continueSession } = useSession();
+  const { busy } = useFeedback();
   const copy = useResources().app.App;
   return (
     chooserWaiting ? <div className="stack">
-              {candidateUnavailable&&!candidatesPending?<><p role="alert">{copy.the_request_could_not_be}</p><Button disabled={busy} onClick={()=>perform(()=>verifyCandidates())}>{copy.retrySessionCheck}</Button></>:<p role="status">{copy.checkingSessions}</p>}
+              {candidateUnavailable&&!candidatesPending?<><p role="alert">{copy.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{copy.retrySessionCheck}</Button></>:<p role="status">{copy.checkingSessions}</p>}
               <Button variant="link" disabled={busy} onClick={addAccount}>{copy.return_to_sign_in}</Button>
-            </div> : <ContinueAccountContent available={verifiedCandidates} busy={busy} select={record=>perform(()=>continueSession(record))} addAccount={addAccount}/>
+            </div> : <ContinueAccountContent available={verifiedCandidates} busy={busy} select={continueSession} addAccount={addAccount}/>
   );
 }
