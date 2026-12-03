@@ -1,5 +1,5 @@
-import { authPages } from './auth.routes.js';
-import { workspacePages as workspaceDeclarations } from './workspace.routes.js';
+import { authPages } from './auth.policy.js';
+import { workspacePages as workspaceDeclarations } from './workspace.policy.js';
 
 // All route policy, layout and component metadata comes from the declarations.
 export const pages = Object.freeze(Object.fromEntries([

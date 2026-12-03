@@ -1,0 +1,142 @@
+// Verified workspace routes.
+export const workspacePages = {
+  'google-link': {
+    navSection: 'authorized-apps',
+    flow: 'google',
+    stepUp: true,
+    activity: true,
+    access: 'session',
+  },
+  'account': {
+    activity: true,
+    path: '/account',
+    access: 'session',
+  },
+  'profile': {
+    navSection: 'profile',
+    activity: true,
+    path: '/account/profile',
+    access: 'session',
+  },
+  'workspaces': {
+    activity: true,
+    path: '/workspaces',
+    feature: 'teams',
+    access: 'session',
+  },
+  'team-create': {
+    activity: true,
+    path: '/workspaces/create',
+    feature: 'teams',
+    chrome: 'full',
+    access: 'session',
+  },
+  'team-profile': {
+    activity: true,
+    path: '/workspaces/:teamId/settings/profile',
+    feature: 'teams',
+    chrome: 'team',
+    access: 'session',
+  },
+  'team-members': {
+    activity: true,
+    path: '/workspaces/:teamId/settings/members',
+    feature: 'teams',
+    chrome: 'team',
+    access: 'session',
+  },
+  'team-access': {
+    activity: true,
+    path: '/workspaces/:teamId/settings/access',
+    feature: 'teams',
+    chrome: 'team',
+    access: 'session',
+  },
+  'team-leave': {
+    activity: true,
+    path: '/workspaces/:teamId/leave',
+    feature: 'teams',
+    chrome: 'full',
+    access: 'session',
+  },
+  'personal-workspace': {
+    navSection: 'workspaces',
+    activity: true,
+    path: '/workspaces/personal',
+    access: 'session',
+  },
+  'delete-account': {
+    stepUp: true,
+    activity: true,
+    access: 'session',
+  },
+  'sessions': {
+    navSection: 'sessions',
+    activity: true,
+    path: '/account/sessions',
+    access: 'session',
+  },
+  'authorized-apps': {
+    navSection: 'authorized-apps',
+    flow: 'google',
+    activity: true,
+    path: '/account/authorized-apps',
+    access: 'session',
+  },
+  'notifications': {
+    navSection: 'notifications',
+    activity: true,
+    path: '/account/notifications',
+    access: 'session',
+  },
+  'mfa-settings': {
+    activity: true,
+    path: '/account/security',
+    access: 'session',
+  },
+  'mfa-enrollment': {
+    activity: true,
+    access: 'session',
+  },
+  'mfa-regenerate': {
+    activity: true,
+    access: 'session',
+  },
+  'mfa-disable': {
+    activity: true,
+    access: 'session',
+  },
+  'unlink-google': {
+    navSection: 'authorized-apps',
+    flow: 'google',
+    stepUp: true,
+    activity: true,
+    access: 'session',
+  },
+  'change-email-mailbox': {
+    flow: 'email',
+    activity: true,
+    access: 'session',
+  },
+  'change-email-mailbox-sent': {
+    flow: 'email',
+    activity: true,
+    access: 'session',
+  },
+  'change-email': {
+    flow: 'email',
+    stepUp: true,
+    activity: true,
+    access: 'session',
+  },
+  'change-email-sent': {
+    flow: 'email',
+    activity: true,
+    access: 'session',
+  },
+  'change-password': {
+    stepUp: true,
+    activity: true,
+    access: 'session',
+  },
+};

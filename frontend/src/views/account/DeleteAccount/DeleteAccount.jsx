@@ -1,43 +1,30 @@
-import { useResources } from '../../../core/i18n/index.js';
-import React, { useState } from 'react';
-import { deleteAccountRules } from '../../../core/validation/identity.js';
-import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { Button } from '../../../components/ui/Button/index.js';
-import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
-import { Form, FormActions } from '../../../components/ui/Form/index.js';
+import React from 'react';
+import { useRouteAction } from '~/routes/useRouteAction.js';
+import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
+import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import DeleteAccountContent from './DeleteAccountContent.jsx';
 
-export default function DeleteAccount({ user, busy, deleteAccount, back, forgot, workspaces, stepUp, stepUpDisabled }) {
-  const copy = useResources('account', 'DeleteAccount');
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [email, setEmail] = useState('');
-  const [confirmed, setConfirmed] = useState(false);
-
-  const form = useFormValidation({ currentPassword, email, currentEmail: user?.email }, deleteAccountRules);
-
-  const allowed = Boolean(user?.hasPassword && confirmed && !stepUpDisabled);
-
-  async function submit(event) {
-    event.preventDefault();
-    if (busy || !allowed || !form.validate()) return;
+export default function DeleteAccount() {
+  const { navigate, backToAccount } = useNavigation();
+  const { selectionKey, user, onAccountDeleted } = useSession();
+  const { busy } = useFeedback();
+  const { setEmail } = useAuth();
+  const stepUp = useSensitiveAction();
+  const run = useRouteAction();
+  const deleteAccount = input => run(async ({record, current}) => {
+    if (!user?.hasPassword) throw new Error('password_not_set');
     try {
-      await deleteAccount({ currentPassword, email, confirmed });
+      const { submitAccountDeletion } = await import('~/app/actions/account-actions.js');
+      if (!current()) return;
+      await submitAccountDeletion(record, input, stepUp.proof.body());
+      await onAccountDeleted(record, current);
     } finally {
-      setCurrentPassword('');
+      if (current()) stepUp.proof.clearCode();
     }
-  }
-
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <p>{copy.account}{user?.email}{copy.this_permanently_deletes_your_profile}</p>
-    {!user?.hasPassword ? <>
-      <p>{copy.set_a_bdspro_password_before}</p>
-      <Button type="button" variant="secondary" disabled={busy} onClick={forgot}>{copy.set_password}</Button>
-    </> : <>
-      <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
-      <InputField label={copy.type_your_email_to_confirm} name="email" required type="email" value={email} disabled={busy} {...form.field('email')} onChange={e=>setEmail(e.target.value)}/>
-      <label className="choice-label"><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_this_cannot_be}</label>
-      <Button type="button" variant="secondary" disabled={busy} onClick={workspaces}>{copy.review_teams_and_workspaces}</Button>
-      {stepUp}
-    </>}
-    <FormActions submitLabel={copy.permanently_delete_account} variant="danger" busy={busy} disabled={!allowed} onBack={back}/>
-  </Form>;
+  });
+  return (
+    <DeleteAccountContent key={selectionKey} user={user} busy={busy}
+               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
+               workspaces={()=>navigate('workspaces')} stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
+  );
 }

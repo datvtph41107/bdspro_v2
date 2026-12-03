@@ -1,44 +1,31 @@
-import { useResources } from '../../../core/i18n/index.js';
-import React, { useState } from 'react';
-import { changePasswordRules } from '../../../core/validation/identity.js';
-import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
-import { Button } from '../../../components/ui/Button/index.js';
-import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
-import { Form, FormActions } from '../../../components/ui/Form/index.js';
+import React from 'react';
+import { useRouteAction } from '~/routes/useRouteAction.js';
+import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
+import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import ChangePasswordContent from './ChangePasswordContent.jsx';
 
-export default function ChangePassword({ user, busy, changePassword, back, forgot, stepUp, stepUpDisabled }) {
-  const resources=useResources();
-  const copy=resources.account.ChangePassword;
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [signOutOthers, setSignOutOthers] = useState(true);
-  const form = useFormValidation({ currentPassword, password, confirmPassword }, changePasswordRules);
-
-
-  async function submit(event) {
-    event.preventDefault();
-    if (busy || stepUpDisabled || !user?.hasPassword || !form.validate()) return;
+export default function ChangePassword() {
+  const { navigate, backToAccount } = useNavigation();
+  const { selectionKey, user, onPasswordChanged } = useSession();
+  const { busy } = useFeedback();
+  const { setEmail } = useAuth();
+  const stepUp = useSensitiveAction();
+  const run = useRouteAction();
+  const changePassword = input => run(async ({record, current}) => {
+    if (!user?.hasPassword) throw new Error('password_not_set');
     try {
-      await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
+      const { submitPasswordChange } = await import('~/app/actions/account-actions.js');
+      if (!current()) return;
+      if (await submitPasswordChange(record, input, stepUp.proof.body(), current)) {
+        await onPasswordChanged(record, current);
+      }
     } finally {
-      setCurrentPassword('');
-      setPassword('');
-      setConfirmPassword('');
-      form.reset();
+      if (current()) stepUp.proof.clearCode();
     }
-  }
-
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <p className="identity">{user?.email}</p>
-    <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
-    <NewPasswordField label={copy.new_password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} {...form.field('password')} reveal/>
-    <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} {...form.field('confirmPassword')} onChange={e=>setConfirmPassword(e.target.value)}/>
-    <label className="choice-label"><Checkbox checked={signOutOthers} disabled={busy} onChange={e => setSignOutOthers(e.target.checked)} />{copy.sign_out_from_all_other}</label>
-    <small>{copy.your_current_session_will_always}</small>
-    <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_current_password}</Button>
-    {stepUp}
-    <FormActions submitLabel={copy.update_password} busy={busy} disabled={stepUpDisabled || !user?.hasPassword} onBack={back}/>
-  </Form>;
+  });
+  return (
+    <ChangePasswordContent key={selectionKey} user={user} busy={busy}
+               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
+               stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
+  );
 }

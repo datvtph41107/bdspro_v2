@@ -12,6 +12,7 @@ const proxy = {
 
 export default defineConfig({
   root,
+  resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Only imported, built assets are public. No automatic copy of arbitrary files.
   publicDir: false,
   build: {

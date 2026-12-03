@@ -1,0 +1,23 @@
+import React from 'react';
+import { useNavigation, useFeedback } from '~/app/context.js';
+import { useResources } from '~/core/i18n/index.js';
+import { Button } from '~/components/ui/Button/index.js';
+import styles from './SignInTimeout.module.css';
+
+export default function SignInTimeout() {
+  const { navigate } = useNavigation();
+  const { busy } = useFeedback();
+  const copy = useResources('routes', 'sign-in-timeout');
+  return <section className={styles.status}>
+    <svg className={styles.illustration} viewBox="0 0 128 112" fill="none" aria-hidden="true">
+      <ellipse cx="64" cy="101" rx="34" ry="5" fill="var(--surface-subtle)"/>
+      <circle cx="64" cy="54" r="37" fill="var(--surface)" stroke="var(--muted)" strokeWidth="2"/>
+      <path d="M64 33v23l15 9M53 9h22M64 9v8M92 21l7-7" stroke="var(--muted)" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="64" cy="54" r="4" fill="var(--ui-primary)"/>
+      <path d="M18 39h10M12 49h12M100 78h13" stroke="var(--ui-primary)" strokeWidth="2" strokeLinecap="round"/>
+    </svg>
+    <h2>{copy.title}</h2>
+    <p>{copy.subtitle}</p>
+    <Button block disabled={busy} onClick={() => navigate('login', null, true)}>{copy.tryAgain}</Button>
+  </section>;
+}

@@ -15,10 +15,16 @@ function sourceFiles(dir) {
 const files=sourceFiles(root);
 const entries=files.map(file=>({file,path:relative(root,file).split(sep).join('/'),source:readFileSync(file,'utf8')}));
 // JSDoc import() refers to IDE-only type contracts, not runtime modules.
-const imports=source=>[...source.replace(/\/\*\*[\s\S]*?\*\//g,'').matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)].map(match=>match[1]);
+const imports=source=>[...source.replace(/\/\*\*[\s\S]*?\*\//g,'').matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"]((?:\.|~\/)[^'"]+)['"]/g)].map(match=>match[1]);
 
-test('every relative source import resolves',()=>{
-  for(const {file,path,source} of entries) for(const spec of imports(source)) assert.ok(existsSync(resolve(dirname(file),spec)),path+' -> '+spec);
+function resolveImport(file, spec) {
+  const target = spec.startsWith('~/') ? resolve(root, spec.slice(2)) : resolve(dirname(file), spec);
+  if (existsSync(target) && !/\.[a-z]+$/i.test(target)) return join(target, 'index.js');
+  return target;
+}
+
+test('every local source import resolves',()=>{
+  for(const {file,path,source} of entries) for(const spec of imports(source)) assert.ok(existsSync(resolveImport(file,spec)),path+' -> '+spec);
 });
 test('native controls, fetch and browser storage have explicit owners',()=>{
   for(const {path,source} of entries){
@@ -44,7 +50,7 @@ test('native controls, fetch and browser storage have explicit owners',()=>{
 test('shared UI, core and API service dependencies point inward',()=>{
   for(const {file,path,source} of entries){
     for(const spec of imports(source)){
-      const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+      const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/')||target.startsWith('core/i18n/'),path+' -> '+target);
       if(path.startsWith('core/')) assert.ok(target.startsWith('core/')||target.startsWith('config/')||(path==='core/i18n/store.js'&&target.startsWith('../resources/lang/')),path+' -> '+target);
       if(path.startsWith('services/')) assert.ok(target.startsWith('core/')||target.startsWith('services/contracts/'),path+' -> '+target);
@@ -56,15 +62,15 @@ test('React module files match their owner and expose an index',()=>{
   for(const {file,path} of entries){
     if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!path.endsWith('.jsx'))continue;
     const name=path.split('/').at(-1).slice(0,-4);
-    assert.equal(path.split('/').at(-2),name,path);
+    assert.ok(existsSync(join(dirname(file), path.split('/').at(-2)+'.jsx')),path);
     assert.ok(existsSync(join(dirname(file),'index.js')),path);
   }
 });
 test('external React feature imports use the module public entry',()=>{
   for(const {file,path,source} of entries)for(const spec of imports(source)){
-    const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+    const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
     if(/^(views|layouts|components\/(?:team|preferences|security))\//.test(target)&&target.endsWith('.jsx'))
-      assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+target);
+      assert.equal(dirname(resolveImport(file,spec)),dirname(file),path+' -> '+target);
   }
 });
 
@@ -82,7 +88,7 @@ test('styles are owned by a feature or the global foundation',()=>{
     if(!path.endsWith('.jsx'))continue;
     for(const spec of imports(source).filter(value=>value.endsWith('.module.css'))){
       // Shared UI controls may share one implementation; feature styles are local.
-      if(/^(views|layouts)\//.test(path))assert.equal(dirname(resolve(dirname(file),spec)),dirname(file),path+' -> '+spec);
+      if(/^(views|layouts)\//.test(path))assert.equal(dirname(resolveImport(file,spec)),dirname(file),path+' -> '+spec);
     }
   }
 });
@@ -90,7 +96,7 @@ test('styles are owned by a feature or the global foundation',()=>{
 test('transport internals and application bootstrap have a single caller boundary',()=>{
   for(const {file,path,source} of entries){
     for(const spec of imports(source)){
-      const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+      const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       if(target==='core/http/request.js')assert.equal(path,'core/http/api.js',path);
       if(target==='core/http/policy.js')assert.ok(['core/http/api.js','core/http/request.js'].includes(path),path);
       if(target==='app/bootstrap.js')assert.equal(path,'main.jsx',path);
@@ -114,7 +120,7 @@ test('every production JavaScript module is reachable from the application entry
     if(visited.has(file)||!graph.has(file))return;
     visited.add(file);
     const {source}=graph.get(file);
-    for(const spec of imports(source))visit(resolve(dirname(file),spec));
+    for(const spec of imports(source))visit(resolveImport(file,spec));
   }
   visit(join(root,'main.jsx'));
   assert.deepEqual(entries.filter(entry=>!visited.has(entry.file)).map(entry=>entry.path),[]);
@@ -124,7 +130,7 @@ test('optional signup presentation cannot depend on authentication or transport'
   const prefix='layouts/AuthLayout/ProductShowcase/';
   for(const {file,path,source} of entries.filter(entry=>entry.path.startsWith(prefix))){
     for(const spec of imports(source)){
-      const target=relative(root,resolve(dirname(file),spec)).split(sep).join('/');
+      const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       assert.ok(target.startsWith(prefix)||target.startsWith('components/ui/')||target.startsWith('core/i18n/'),path+' -> '+target);
     }
   }

@@ -1,30 +1,13 @@
-import { Form } from '../../../components/ui/Form/index.js';
-import { factorIssue } from '../../../core/security/mfa-factor.js';
-import { useResources } from '../../../core/i18n/index.js';
-import React, { useState } from 'react';
-import { Button } from '../../../components/ui/Button/index.js';
-import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
-import { useFormValidation } from '../../../hooks/useFormValidation.js';
+import React from 'react';
+import { useNavigation, useFeedback, useAuth, useClock } from '~/app/context.js';
+import MFALoginContent from './MFALoginContent.jsx';
 
-export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,navigate}) {
-  const copy=useResources('auth', 'MFALogin');
-  const [factor,setFactor]=useState('totp');
-  const [code,setCode]=useState('');
-
-  const form=useFormValidation({code},{code:value=>factorIssue(factor,value)});
-  const disabled=busy||!mfaLogin||now>=mfaLogin.deadline;
-  async function submit(event){
-    event.preventDefault();
-    if(disabled||Date.now()>=mfaLogin.deadline||!form.validate())return;
-    try{await verifyFactor({factor,code})}finally{setCode('')}
-  }
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <FactorField factor={factor} name="mfaCode"
-      value={code} disabled={busy} onChange={setCode} {...form.field('code')}/>
-    <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
-    <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
-    <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');form.reset();clearFailure()}}/>
-    <Button type="button" variant="link" disabled={busy} onClick={()=>navigate('login')}>{copy.cancel_and_sign_in_again}</Button>
-    <small>{copy.refreshing_or_leaving_this_page}</small>
-  </Form>;
+export default function MFALogin() {
+  const { navigate } = useNavigation();
+  const { busy, setFailure } = useFeedback();
+  const { verifyFactor, mfaLogin } = useAuth();
+  const { now } = useClock();
+  return (
+    <MFALoginContent verifyFactor={verifyFactor} clearFailure={()=>setFailure('')} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
+  );
 }

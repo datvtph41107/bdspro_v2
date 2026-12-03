@@ -1,0 +1,14 @@
+import React from 'react';
+import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useResources } from '~/core/i18n/index.js';
+import { Button } from '~/components/ui/Button/index.js';
+
+export default function RegistrationLink() {
+  const { navigate } = useNavigation();
+  const { busy } = useFeedback();
+  const { email, registration } = useAuth();
+  const copy = useResources().app.App;
+  return (
+    <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+  );
+}

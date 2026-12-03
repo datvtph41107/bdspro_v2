@@ -1,26 +1,12 @@
-import { useResources } from '../../../core/i18n/index.js';
-import React, { useState } from 'react';
-import { resetPasswordRules } from '../../../core/validation/identity.js';
-import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
-import { Button } from '../../../components/ui/Button/index.js';
-import { Form, FormActions } from '../../../components/ui/Form/index.js';
+import React from 'react';
+import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import ResetPasswordContent from './ResetPasswordContent.jsx';
 
-export default function ResetPassword({validation,retry,busy,resetPassword,back,forgot,serverErrors,clearFieldError}) {
-  const resources=useResources(),copy=resources.auth.ResetPassword,common=resources.common;
-  const linkValid=validation==='valid';
-  const [password,setPassword]=useState('');
-  const form = useFormValidation({ password }, resetPasswordRules, serverErrors, clearFieldError);
-  async function submit(event) {
-    event.preventDefault();
-    if (busy || !linkValid || !form.validate()) return;
-    const result = await resetPassword(password);
-    if (result?.status === 'completed') setPassword('');
-  }
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <NewPasswordField label={copy.new_password} value={password} busy={busy||!linkValid} {...form.field('password', e=>setPassword(e.target.value))}/>
-    <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={back}>
-      {validation==='loading'?<p role="status">{common.loading}</p>:validation==='unavailable'?<Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button>:validation==='invalid'?<Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.request_a_new_reset_link}</Button>:null}
-    </FormActions>
-  </Form>;
+export default function ResetPassword() {
+  const { navigate, backToAccount } = useNavigation();
+  const { busy, serverErrors, clearFieldError } = useFeedback();
+  const { recovery } = useAuth();
+  return (
+    <ResetPasswordContent serverErrors={serverErrors} clearFieldError={clearFieldError} validation={recovery.validation} retry={recovery.retry} busy={busy} resetPassword={recovery.reset} back={backToAccount} forgot={()=>navigate('forgot')}/>
+  );
 }

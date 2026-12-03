@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { pages } from '../src/routes/pages.js';
+import { routeGroups } from '../src/routes/route-groups.js';
 import { flows } from '../src/routes/flows.js';
 import { publicRoutes } from '../src/routes/public.routes.js';
 
@@ -62,7 +63,7 @@ try {
     ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
     ...publicRoutes.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
-      pages[page].layout === 'workspace' ? 'src/routes/WorkspaceShell.jsx' : 'src/routes/AuthShell.jsx', pages[page].entry,
+      routeGroups[pages[page].layout].entry,
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
