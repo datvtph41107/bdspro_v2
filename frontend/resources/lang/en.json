@@ -357,7 +357,6 @@
         "personal": "Personal",
         "workspaceName": "My workspace",
         "access": "Access",
-        "owner": "Owner",
         "notice": "Workspace ready",
         "noticeDetail": "Organize your work"
       },
@@ -375,10 +374,7 @@
         "description": "Invite teammates and manage access to your shared work.",
         "navigation": "Team",
         "heading": "BDSPro / Team",
-        "panel": "Team members",
         "invite": "+ Invite",
-        "owner": "Owner",
-        "editor": "Editor",
         "pending": "Pending",
         "notice": "Invitation sent",
         "noticeDetail": "Manage team access"

@@ -59,6 +59,7 @@ export const authPages = {
     component: () => import('./screens/ReturnToSignIn.jsx'),
   },
   'register': {
+    signupIntro: true,
     flow: 'login',
     compact: true,
     path: '/sign-up',

@@ -1,6 +1,7 @@
 // Verified workspace routes.
 export const workspacePages = {
   'google-link': {
+    navSection: 'authorized-apps',
     flow: 'google',
     stepUp: true,
     activity: true,
@@ -16,6 +17,7 @@ export const workspacePages = {
     component: () => import('./screens/AccountSettings.jsx'),
   },
   'profile': {
+    navSection: 'profile',
     activity: true,
     path: '/account/profile',
     access: 'session',
@@ -76,6 +78,7 @@ export const workspacePages = {
     component: () => import('./screens/LeaveTeam.jsx'),
   },
   'personal-workspace': {
+    navSection: 'workspaces',
     activity: true,
     path: '/workspaces/personal',
     access: 'session',
@@ -90,6 +93,7 @@ export const workspacePages = {
     component: () => import('./screens/DeleteAccount.jsx'),
   },
   'sessions': {
+    navSection: 'sessions',
     activity: true,
     path: '/account/sessions',
     access: 'session',
@@ -97,6 +101,7 @@ export const workspacePages = {
     component: () => import('./screens/ActiveSessions.jsx'),
   },
   'authorized-apps': {
+    navSection: 'authorized-apps',
     flow: 'google',
     activity: true,
     path: '/account/authorized-apps',
@@ -105,6 +110,7 @@ export const workspacePages = {
     component: () => import('./screens/AuthorizedApps.jsx'),
   },
   'notifications': {
+    navSection: 'notifications',
     activity: true,
     path: '/account/notifications',
     access: 'session',
@@ -137,6 +143,7 @@ export const workspacePages = {
     component: () => import('./screens/MFAManagement.jsx'),
   },
   'unlink-google': {
+    navSection: 'authorized-apps',
     flow: 'google',
     stepUp: true,
     activity: true,

@@ -337,7 +337,6 @@
         "personal": "Cá nhân",
         "workspaceName": "Không gian của tôi",
         "access": "Quyền truy cập",
-        "owner": "Chủ sở hữu",
         "notice": "Đã tạo không gian",
         "noticeDetail": "Tổ chức công việc"
       },
@@ -355,10 +354,7 @@
         "description": "Mời thành viên và quản lý quyền truy cập công việc chung.",
         "navigation": "Nhóm",
         "heading": "BDSPro / Nhóm",
-        "panel": "Thành viên",
         "invite": "+ Mời",
-        "owner": "Chủ sở hữu",
-        "editor": "Chỉnh sửa",
         "pending": "Đang chờ",
         "notice": "Đã gửi lời mời",
         "noticeDetail": "Quản lý quyền truy cập"

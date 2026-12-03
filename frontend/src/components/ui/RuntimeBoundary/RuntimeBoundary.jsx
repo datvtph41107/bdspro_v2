@@ -20,6 +20,7 @@ function RuntimeFeedback({failed=false}) {
 export default class RuntimeBoundary extends React.Component {
   state={failed:false};
   static getDerivedStateFromError() { return {failed:true}; }
+  componentDidCatch() { this.props.onFailure?.(); }
 
   render() {
     const { children, fallback = <RuntimeFeedback/>, errorFallback = <RuntimeFeedback failed/> } = this.props;

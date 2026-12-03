@@ -11,26 +11,28 @@ function ArtworkFrame({ heading, navigation, selected, children }) {
     <circle className={styles.brandFill} cx="42" cy="25" r="3"/>
     <circle className={styles.dot} cx="52" cy="25" r="3"/>
     <text className={styles.toolbarText} x="62" y="28">{heading}</text>
-    {navigation.map((label, index) => <g key={index}>
-      {index === selected && <rect className={styles.soft} x="35" y={43+index*20} width="51" height="17" rx="3"/>}
-      <text className={index===selected?styles.selectedText:styles.navText} x="39" y={54+index*20}>{label}</text>
+    {navigation.map(({id,label}, index) => <g key={id}>
+      {id === selected && <rect className={styles.soft} x="35" y={43+index*20} width="51" height="17" rx="3"/>}
+      <text className={id===selected?styles.selectedText:styles.navText} x="39" y={54+index*20}>{label}</text>
     </g>)}
     {children}
   </>;
 }
 
-function Notice({ children, label }) {
-  return <g className={styles.floating}>
+function Notice({ children, label, location = false }) {
+  return <g className={location?styles.enter:styles.floating}>
     <rect className={styles.card} x="166" y="133" width="142" height="34" rx="7"/>
-    <circle className={styles.success} cx="178" cy="150" r="7"/>
-    <path className={styles.successMark} d="m175 150 2 2 4-5"/>
+    {location?<circle className={styles.brandFill} cx="178" cy="150" r="5"/>:<>
+      <circle className={styles.success} cx="178" cy="150" r="7"/>
+      <path className={styles.successMark} d="m175 150 2 2 4-5"/>
+    </>}
     <text className={styles.noticeText} x="190" y="147">{children}</text>
     <text className={styles.detailText} x="190" y="157">{label}</text>
   </g>;
 }
 
-function WorkspaceArtwork({ copy, labels }) {
-  return <ArtworkFrame heading={copy.heading} navigation={labels} selected={0}>
+function WorkspaceArtwork({ copy, labels, roles }) {
+  return <ArtworkFrame heading={copy.heading} navigation={labels} selected="workspace">
     <text className={styles.headingText} x="101" y="49">{copy.panel}</text>
     <g className={styles.enter}>
       <rect className={styles.soft} x="101" y="56" width="86" height="33" rx="4"/>
@@ -40,7 +42,7 @@ function WorkspaceArtwork({ copy, labels }) {
     <g className={styles.enterLater}>
       <rect className={styles.tile} x="193" y="56" width="89" height="33" rx="4"/>
       <text className={styles.detailText} x="201" y="68">{copy.access}</text>
-      <text className={styles.headingText} x="201" y="81">{copy.owner}</text>
+      <text className={styles.headingText} x="201" y="81">{roles.owner}</text>
     </g>
     <path className={styles.soft} d="M103 132l29-18 26 8 25-21 27 12 68-22v41Z"/>
     <path className={styles.chart} pathLength="1" d="M103 132l29-18 26 8 25-21 27 12 68-22"/>
@@ -49,7 +51,7 @@ function WorkspaceArtwork({ copy, labels }) {
 }
 
 function PropertyArtwork({ copy, labels }) {
-  return <ArtworkFrame heading={copy.heading} navigation={labels} selected={1}>
+  return <ArtworkFrame heading={copy.heading} navigation={labels} selected="property">
     <text className={styles.headingText} x="101" y="49">{copy.panel}</text>
     <rect className={styles.soft} x="101" y="56" width="58" height="25" rx="4"/>
     <text className={styles.selectedText} x="106" y="66">A-102</text>
@@ -61,22 +63,18 @@ function PropertyArtwork({ copy, labels }) {
     <path className={styles.road} d="M188 56l-12 76m39-76 25 76m-73-52 114-15m-114 50 114-20"/>
     <path className={styles.parcel} d="m192 88 28-8 13 21-45 8Z"/>
     <g className={styles.floating}><path className={styles.brandFill} d="M212 91c-3-5-11-12-11-20a11 11 0 0 1 22 0c0 8-8 15-11 20Z"/><circle className={styles.paper} cx="212" cy="71" r="4"/></g>
-    <g className={styles.enter}><rect className={styles.card} x="166" y="133" width="142" height="34" rx="7"/>
-      <circle className={styles.brandFill} cx="178" cy="150" r="5"/>
-      <text className={styles.noticeText} x="190" y="147">A-102</text>
-      <text className={styles.detailText} x="190" y="157">{copy.noticeDetail}</text>
-    </g>
+    <Notice location label={copy.noticeDetail}>A-102</Notice>
   </ArtworkFrame>;
 }
 
-function CollaborationArtwork({ copy, labels }) {
+function CollaborationArtwork({ copy, labels, roles, membersLabel }) {
   const rows = [
-    { name: 'Alex', role: copy.owner, initial: 'A' },
-    { name: 'Minh', role: copy.editor, initial: 'M' },
+    { name: 'Alex', role: roles.owner, initial: 'A' },
+    { name: 'Minh', role: roles.editor, initial: 'M' },
     { name: 'Linh', role: copy.pending, initial: 'L' },
   ];
-  return <ArtworkFrame heading={copy.heading} navigation={labels} selected={2}>
-    <text className={styles.headingText} x="101" y="49">{copy.panel}</text>
+  return <ArtworkFrame heading={copy.heading} navigation={labels} selected="collaboration">
+    <text className={styles.headingText} x="101" y="49">{membersLabel}</text>
     <rect className={styles.brandFill} x="240" y="40" width="42" height="14" rx="3"/>
     <text className={styles.onBrandText} x="261" y="49.5" textAnchor="middle">{copy.invite}</text>
     {rows.map(({name, role, initial}, index) => <g key={name} className={index===2?styles.enterLater:undefined}>
@@ -98,10 +96,11 @@ const scenes = [
 ];
 
 export default function ProductShowcase({ blocked }) {
-  const copy = useResources('layout', 'ProductShowcase');
+  const resources = useResources();
+  const copy = resources.layout.ProductShowcase;
   const { active, playing, rotation, reduced, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
   const { id, Artwork } = scenes[active];
-  const labels = scenes.map(scene => copy[scene.id].navigation);
+  const labels = scenes.map(({id}) => ({id,label:copy[id].navigation}));
   const motion = reduced || !rotation ? 'static' : playing ? 'playing' : 'paused';
   return <section ref={region} aria-label={copy.label} className={styles.showcase}
     data-motion={motion} data-reduced={reduced}
@@ -111,7 +110,7 @@ export default function ProductShowcase({ blocked }) {
     onFocusCapture={event=>{if(event.target.matches(':focus-visible')&&!event.currentTarget.contains(event.relatedTarget))stop()}}>
     <div className={styles.stage}>
       <svg key={id} className={styles.artwork} viewBox="0 0 320 174" fill="none" aria-hidden="true">
-        <Artwork copy={copy[id]} labels={labels}/>
+        <Artwork copy={copy[id]} labels={labels} roles={resources.roles} membersLabel={resources.teams.TeamMembers.members}/>
       </svg>
       <div className={styles.copyStack} aria-live={rotation?'off':'polite'}>
         {scenes.map(scene=><div key={scene.id} className={styles.sceneCopy} data-active={scene.id===id} aria-hidden={scene.id!==id}>

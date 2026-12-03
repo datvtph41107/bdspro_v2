@@ -22,11 +22,6 @@ const paths={
   down:<path d="m6 9 6 6 6-6"/>,
 };
 function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
-function activeSection(page){
-  if(['profile','notifications','sessions','workspaces','authorized-apps'].includes(page))return page;
-  if(['google-link','unlink-google'].includes(page))return 'authorized-apps';
-  return 'account';
-}
 export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
   const copy=useResources('layout', 'WorkspaceLayout');
   const sections=[
@@ -40,8 +35,9 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
 ];
   const name=user.displayName||user.username||user.email;
   const avatar=(name.trim()[0]||'B').toUpperCase();
-  const selected=pages[page]?.feature==='teams'||page==='personal-workspace'?'workspaces':activeSection(page);
-  const chrome=pages[page]?.chrome;
+  const route=pages[page];
+  const selected=route?.feature==='teams'?'workspaces':route?.navSection??'account';
+  const chrome=route?.chrome;
   const teamSections=[['team-members',copy.members,'teams'],['team-profile',copy.team_profile,'profile'],['team-access',copy.team_access,'shield']];
   const [search,setSearch]=useState('');
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
@@ -73,14 +69,14 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
           <div className={styles['workspace-menu-content']}>
             <div className={styles['workspace-menu-identity']}><strong>{name}</strong><span>{user.email}</span></div>
             {[
-              [copy.profile,()=>navigate('profile')],
-              [copy.account_settings,()=>navigate('account')],
-              ...(currentTeam?[[copy.team_settings,()=>navigate('team-profile',currentTeam.id)]]:[]),
-              [copy.teams,()=>navigate('workspaces')],
-              [copy.switch_account,switchAccount],
-              [copy.add_account,addAccount],
-              [copy.sign_out,logout],
-            ].map(([label,action])=><Button variant="ghost" key={label} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</Button>)}
+              ['profile',copy.profile,()=>navigate('profile')],
+              ['account',copy.account_settings,()=>navigate('account')],
+              ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate('team-profile',currentTeam.id)]]:[]),
+              ['teams',copy.teams,()=>navigate('workspaces')],
+              ['switch',copy.switch_account,switchAccount],
+              ['add',copy.add_account,addAccount],
+              ['logout',copy.sign_out,logout],
+            ].map(([id,label,action])=><Button variant="ghost" key={id} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</Button>)}
           </div>
         </details>
       </div>

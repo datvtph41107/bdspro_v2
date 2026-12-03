@@ -10,11 +10,17 @@ import { pages } from '../../routes/pages.js';
 
 const ProductShowcase = lazy(() => import('./ProductShowcase/index.js'));
 
+function reportShowcaseFailure() {
+  // Static diagnostic only; never log form values, route URLs or exception payloads.
+  console.warn('[BDSPro] Signup product showcase unavailable');
+}
+
 export default function AuthLayout({ page, blocked, children }) {
   const health=useHealth(localMailbox);
   const resources=useResources(),copy=resources.layout.AuthLayout;
-  const registration = page === 'register';
-  const compactBrand=pages[page]?.compactFrame === true;
+  const route=pages[page];
+  const registration = route?.signupIntro === true;
+  const compactBrand=route?.compactFrame === true;
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
   return <div className={styles.shell} data-auth-page={page} data-auth-frame={compactBrand?'compact':'standard'}>
@@ -25,7 +31,7 @@ export default function AuthLayout({ page, blocked, children }) {
         <h2>{copy.signupTitle}</h2>
         <ul><li>{copy.signupIdentity}</li><li>{copy.signupWorkspace}</li><li>{copy.signupTeams}</li></ul>
         <div className={styles.showcase}>
-          <RuntimeBoundary fallback={null} errorFallback={null}><ProductShowcase blocked={blocked}/></RuntimeBoundary>
+          <RuntimeBoundary fallback={null} errorFallback={null} onFailure={reportShowcaseFailure}><ProductShowcase blocked={blocked}/></RuntimeBoundary>
         </div>
       </aside>}
       {children}
