@@ -1,6 +1,7 @@
 import { useLocale, message, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { workspaceService } from '../../../services/workspaceService.js';
@@ -30,7 +31,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   const current=()=>active.current&&isRouteCurrent();
   const back=()=>{if(current())navigate('workspaces')};
   const refresh=()=>{
-    if(!current())return;
+    if(!current()||revisionRef.current!==revision)return;
     const next=++revisionRef.current;
     setRevision(next);
   };
@@ -97,27 +98,38 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
     return()=>controller.abort();
   },[page,teamId,sessionId,revision]);
 
+  // Only the ready attempt that rendered the command may admit it.
+  // Refresh invalidates the attempt synchronously, before React renders.
+  const isReady=()=>current()&&revisionRef.current===revision&&
+    (page==='team-create'||Boolean(snapshotResult&&!failure));
+  const run=operation=>perform(async()=>{
+    if(!isReady())return staleOperation;
+    try{return await operation()}
+    catch(error){
+      if(isReady()||isSessionInvalid(error))throw error;
+      return staleOperation;
+    }
+  },undefined,{isCurrent:isReady});
+
   function switchTeam(id){
-    if(busy||loading||!current())return;
-    setExitTeam(null);
-    void perform(async()=>{
-      if(!current())return;
+    return run(async()=>{
+      if(!list?.workspaces.some(item=>item.id===id&&item.kind==='team'))return staleOperation;
+      setExitTeam(null);
       try{
-        const result=await openTeam(id,sessionId,{current});
-        if(current()&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
+        const result=await openTeam(id,sessionId,{current:isReady});
+        if(isReady()&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
       }catch(error){
-        if(current()&&['team_access_expired','team_access_required'].includes(error.message)){
+        if(isReady()&&['team_access_expired','team_access_required'].includes(error.message)){
           const candidate=list?.workspaces.find(item=>item.id===id&&item.kind==='team'&&item.role!=='owner');
           setExitTeam(candidate||null);
           if(currentTeam?.id===id)setCurrentTeam(null);
         }
-        if(current()||isSessionInvalid(error))throw error;
+        throw error;
       }
     });
   }
   function create(body){
-    void perform(async()=>{
-      if(!current())return;
+    return run(async()=>{
       const result=await workspaceService.createWorkspace(body,sessionId);
       if(!current())return;
       // Creation is committed even if team access cannot be issued.
@@ -127,24 +139,33 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
       }finally{back()}
     });
   }
-  async function change(body){
-    if(!current())return;
-    await workspaceService.changeWorkspace(teamId,body,sessionId);
-    refresh();
+  function change(body){
+    return run(async()=>{
+      await workspaceService.changeWorkspace(teamId,body,sessionId);
+      if(isReady())refresh();
+    });
   }
-  async function leave(body){
-    if(!current())return;
-    await workspaceService.changeWorkspace(teamId,body,sessionId);
-    if(!current())return;
-    if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
-    back();
+  function leave(body){
+    return run(async()=>{
+      await workspaceService.changeWorkspace(teamId,body,sessionId);
+      if(!current())return;
+      if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
+      back();
+    });
   }
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
   const model = {
     page, teamId, team, detail, list, currentTeam, busy, loading, sessionId, revision,
-    perform, navigate, create, switchTeam, change, leave, back, refresh, onInvalidSession, signInAgain,
-    respond: (id,action) => perform(async()=>{if(!current())return;await workspaceService.respondInvitation(id,{action},sessionId);refresh()}),
-    revoke: () => perform(async()=>{if(!current())return;await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);if(current()){setCurrentTeam(null);back()}}),
+    navigate, create, switchTeam, change, leave, back, refresh, onInvalidSession, signInAgain,
+    respond: (id,action) => run(async()=>{
+      if(!list?.invitations.some(item=>item.id===id))return staleOperation;
+      await workspaceService.respondInvitation(id,{action},sessionId);
+      if(isReady())refresh();
+    }),
+    revoke: () => run(async()=>{
+      await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);
+      if(current()){setCurrentTeam(null);back()}
+    }),
   };
   // This boundary owns data readiness and operation scope, not page selection.
   if(page==='team-create')return children(model);

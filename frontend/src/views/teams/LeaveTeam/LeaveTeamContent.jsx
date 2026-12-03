@@ -10,7 +10,7 @@ import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './LeaveTeam.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';
-export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back,manageMembers,onInvalidSession}){
+export default function LeaveTeam({team,detail,sessionId,busy,leave,back,manageMembers,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.teams.LeaveTeam;
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
   const [confirmation,setConfirmation]=useState(''),[choice,setChoice]=useState('');
@@ -18,12 +18,10 @@ export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back
   const {security,securityError,retry}=useMFAStatus({sessionId,enabled:soleOwner,scopeKey:team.id,onInvalidSession});
   const form=useFormValidation({confirmation,teamName:team.name},teamConfirmationRules);
   const allowed=owner?soleOwner&&choice==='delete'&&form.valid&&canReauthenticate(security,password,factor,code):form.valid;
-  function submit(event){
+  async function submit(event){
     event.preventDefault();if(!allowed||busy)return;
-    void perform(async()=>{
-      try{await leave(owner?{action:'leave_and_delete',name:confirmation,currentPassword:password,...(security.enabled?{factor,code}:{})}:{action:'leave'})}
-      finally{setPassword('');setCode('')}
-    });
+    const result=await leave(owner?{action:'leave_and_delete',name:confirmation,currentPassword:password,...(security.enabled?{factor,code}:{})}:{action:'leave'});
+    if(result.status==='completed'||result.status==='failed'){setPassword('');setCode('')}
   }
   return <section className={styles.leave}>
     <Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:copy.leave_team}]}/>

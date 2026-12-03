@@ -48,7 +48,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-021 | P1 | Email OTP versus MFA | OPEN | Remove cross-domain factor naming dependency without changing proof policy |
 | TD-022 | P1 | Content component review | PARTIAL | 24 Content.jsx at inventory checkpoint; retain only justified state/presentation owners |
 | TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
-| TD-024 | P1 | Workspace query/command | OPEN | TeamRoutes still mixes access grants, reads and mutations |
+| TD-024 | P1 | Workspace query/command | PARTIAL | TeamRoutes owns command admission and view contract; query/command implementation still colocated |
 | TD-025 | P1 | Service input/output | OPEN | Replace ambiguous positional signatures with typed operation contract |
 | TD-026 | P1 | Wire decoder ownership | PARTIAL | Existing decoders; registration delivery/errors and raw responses remain |
 | TD-027 | P1 | Operation result migration | PARTIAL | Explicit stale marker exists; remaining business guards and reconciliation |
@@ -87,3 +87,7 @@ Source revision: `e190df17c9481915556aca91e4f6c6e4080a5cdd`. Root `useAuth()` an
 ## Scoped admission checkpoint — TD-004 / TD-005
 
 Continue Account selection/retry, logout, revoke session(s), and shared route actions now reject superseded callers before claiming operation admission or clearing feedback. The session controller owns chooser commands; logout and revoke recheck the original rendered session/route after deferred transport import. This is a source change only; TD-004 and TD-005 remain PARTIAL until remaining callers are audited and manual acceptance is recorded. See [operation lifecycle](../engineering/FRONTEND_OPERATION_LIFECYCLE.md).
+
+## Team command admission checkpoint — TD-005 / TD-006 / TD-024
+
+TeamRoutes now owns command admission for create, switch, invitation response, change, leave and revoke. Commands require the originating ready read attempt (except create), and refresh invalidates it synchronously. TeamProfile, TeamMembers and LeaveTeam no longer receive raw perform; form cleanup uses the returned operation status. Backend team access and reconciliation rules are unchanged. TD-005/006 remain PARTIAL; TD-024 is PARTIAL because reads and commands still live in the same owner, with no independent query/command module extraction yet. Manual acceptance remains pending.
