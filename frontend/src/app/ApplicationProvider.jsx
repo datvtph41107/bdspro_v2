@@ -17,7 +17,7 @@ const SessionExpiredDialog = expiredFeature.Component;
 
 export default function ApplicationProvider({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialCallback, initialRecord, legacyDiscarded, initialPage } = runtime;
-  const { page, teamId, pageRef, teamIdRef, setPage, onBack } = useNavigation(initialPage, next => {
+  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, onBack } = useNavigation(initialPage, next => {
     // A committed workspace navigation may preload code only after restore.
     const ready = user && sameRecord(selection, selectedRef.current);
     prepareRoute(pages[next]?.access === 'session' && !ready ? 'loading' : next);
@@ -34,15 +34,21 @@ export default function ApplicationProvider({ runtime }) {
   const flowControl = useRef({ cancel: { current: null }, startup: { current: runtime } }).current;
   const clock = useCooldown();
   const { cooldown, clearCountdown } = clock;
-  const navigationEpoch = useRef(0);
   const clearProof = useCallback(() => {
     flowControl.cancel.current?.();
     flowControl.startup.current = {};
     setNewEmail('');
     clearCountdown();
   }, [flowControl, clearCountdown]);
+  const navigate = useCallback((next, id=null, replace=false) => {
+    if(next==='continue'&&!records().length)next='login';
+    clearProof(); setFieldIssue(null); setFailure(''); setNotice(''); setPage(next, replace, id, { restart: true });
+    setStaySignedIn(next === 'register');
+    if (next === 'forgot') setEmail(value => value.includes('@') ? value : '');
+  }, [clearProof, setPage]);
+
   const sessionState = useSessionController({
-    runtime, page, pageRef, setPage, navigate, perform: action => perform(action),
+    runtime, page, pageRef, revisionRef, setPage, navigate, perform: action => perform(action),
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
@@ -51,11 +57,11 @@ export default function ApplicationProvider({ runtime }) {
     checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useAction({
-    capture: intent => ({ record: selectedRef.current, page: pageRef.current, epoch: navigationEpoch.current, intent }),
+    capture: intent => ({ record: selectedRef.current, page: pageRef.current, epoch: revisionRef.current, intent }),
     onStart: () => { setFailure(''); setFieldIssue(null); setNotice(''); },
     onError: async (err, scope) => {
       const requestSelection = scope?.record;
-      const current = () => scope?.epoch === navigationEpoch.current &&
+      const current = () => scope?.epoch === revisionRef.current &&
         (!requestSelection && !selectedRef.current || sameRecord(selectedRef.current, requestSelection));
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, scope.page !== 'google-link');
@@ -87,19 +93,12 @@ export default function ApplicationProvider({ runtime }) {
     if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))setPage('login',true);
   },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
 
-  function navigate(next, id=null, replace=false) {
-    navigationEpoch.current++;
-    if(next==='continue'&&!records().length)next='login';
-    clearProof(); setFieldIssue(null); setFailure(''); setNotice(''); setPage(next,replace,id);
-    setStaySignedIn(next === 'register');
-    if (next === 'forgot' && !email.includes('@')) setEmail('');
-  }
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
-  function navigateWorkspace(next,id=null,replace=false) {
-    if(next===page&&id===teamId&&!replace)return;
-    navigate(next,id,replace);
-  }
+  const navigateWorkspace = useCallback((next, id=null, replace=false) => {
+    if (next === pageRef.current && id === teamIdRef.current && !replace) return;
+    navigate(next, id, replace);
+  }, [navigate, pageRef, teamIdRef]);
   // Back/forward is an ordinary navigation. Never restore a transient proof.
   onBack.current = (next,id) => {
     if (inFlight.current || expired) { setPage(pageRef.current, true,teamIdRef.current); return; }
@@ -116,22 +115,24 @@ export default function ApplicationProvider({ runtime }) {
       else navigate('login');
     }
   };
-  const backToAccount = () => navigate(session && user ? 'account' : 'login');
+  const backToAccount = useCallback(() => navigate(session && user ? 'account' : 'login'), [navigate, session, user]);
   const chooserWaiting = sessionState.chooserWaiting;
   const sessionPending = pages[page]?.access === 'session' && !(selection && user);
   const viewPage = sessionPending ? 'loading' : page;
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
-  const navigation = { page, teamId, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage };
-  // Stable state-only context values. Session/navigation/action callbacks
-  // retain their existing captures; do not memoize them with incomplete deps.
+  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage }),
+    [page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage]);
+  // Context values change only when their declared inputs change. Session
+  // callbacks still retain their own existing captures.
   const visibleFieldIssue = fieldIssue && fieldIssue.scope.page === page &&
-    fieldIssue.scope.epoch === navigationEpoch.current &&
+    fieldIssue.scope.epoch === revisionRef.current &&
     (fieldIssue.scope.record ? sameRecord(selection,fieldIssue.scope.record) : !selection)
     ? fieldIssue : null;
   const serverErrors = useMemo(() => visibleFieldIssue
     ? {[visibleFieldIssue.field]:visibleFieldIssue.code} : emptyServerErrors,
     [visibleFieldIssue]);
-  const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice, serverErrors, clearFieldError };
+  const feedback = useMemo(() => ({ busy, failure, notice, connection, expired, perform, setFailure, setNotice, serverErrors, clearFieldError }),
+    [busy, failure, notice, connection, expired, perform, serverErrors, clearFieldError]);
   const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }),
     [email, staySignedIn]);
   const account = useMemo(() => ({ newEmail, setNewEmail, clearProof }),

@@ -1,27 +1,41 @@
-import { useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-// An exclusive UI operation, not an HTTP retry mechanism.
-// Capture the operation's scope before the first await.
+// Explicit cancellation outcome for a scoped operation that could not continue.
+// It is not a server rollback or authorization decision.
+export const staleOperation = Symbol('staleOperation');
+
+// A single exclusive UI operation, never an HTTP retry mechanism.
 export function useAction({ capture, onStart, onError }) {
-  const inFlight = useRef(false);
-  const [busy, setBusy] = useState(false);
-  async function perform(action, intent) {
-    if (inFlight.current) return { status: 'skipped' };
-    inFlight.current = true;
-    let scope;
-    try {
-      scope = capture(intent);
-      setBusy(true);
-      onStart();
-      const value = await action();
-      return { status: 'completed', value };
-    } catch (error) {
-      await onError(error, scope);
-      return { status: 'failed' };
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }
-  return { busy, inFlight, perform };
+    const inFlight = useRef(false);
+    const [busy, setBusy] = useState(false);
+    const handlers = useRef({ capture, onStart, onError });
+
+    useLayoutEffect(() => {
+        handlers.current = { capture, onStart, onError };
+    }, [capture, onStart, onError]);
+
+    const perform = useCallback(async (action, intent) => {
+        if (inFlight.current) return { status: 'skipped' };
+
+        inFlight.current = true;
+        const owner = handlers.current;
+        let scope;
+        try {
+            scope = owner.capture(intent);
+            setBusy(true);
+            owner.onStart();
+
+            const value = await action();
+            if (value === staleOperation) return { status: 'stale' };
+            return { status: 'completed', value };
+        } catch (error) {
+            await owner.onError(error, scope);
+            return { status: 'failed' };
+        } finally {
+            inFlight.current = false;
+            setBusy(false);
+        }
+    }, []);
+
+    return { busy, inFlight, perform };
 }

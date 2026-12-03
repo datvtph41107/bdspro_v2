@@ -1,4 +1,4 @@
-import { useRef, useState, useLayoutEffect } from 'react';
+import { useCallback, useRef, useState, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { readRoute, pagePath, validTeamId } from './location.js';
 import { pages } from './pages.js';
@@ -11,28 +11,30 @@ export function useNavigation(initialPage, prepare) {
   const navigate = useNavigate();
   const [route,setRoute] = useState(() => ({
     page: initialPage,
+    revision: 0,
     teamId: pages[initialPage]?.path?.includes(':teamId') ? readRoute().teamId : null,
   }));
   const pageRef = useRef(route.page), teamIdRef = useRef(route.teamId), onBack = useRef(null);
+  const revisionRef = useRef(0);
   const seenLocation = useRef(browserLocation.key);
   const latest = useRef({ prepare, navigate });
   latest.current = { prepare, navigate };
-  function setPage(next, replace = false, teamId = null) {
+  const setPage = useCallback((next, replace = false, teamId = null, { restart = false } = {}) => {
     if (!pages[next]) next = 'login';
     if (pages[next]?.path?.includes(':teamId')) {
       if (!validTeamId(teamId)) { next = 'workspaces'; teamId = null; }
     } else teamId = null;
-    if (next !== pageRef.current || teamId !== teamIdRef.current) {
+    if (restart || next !== pageRef.current || teamId !== teamIdRef.current) {
       latest.current.prepare(next);
       pageRef.current = next;
       teamIdRef.current = teamId;
-      setRoute({ page: next, teamId });
+      setRoute({ page: next, teamId, revision: ++revisionRef.current });
     }
     const path = pagePath(next, teamId);
     if (location.pathname !== path || location.search || location.hash) {
       latest.current.navigate(path, { replace });
     }
-  }
+  }, []);
   useLayoutEffect(() => {
     // Preserve a requested deep link while the initial selected session is restoring.
     if (pageRef.current !== 'loading') setPage(pageRef.current, true, teamIdRef.current);
@@ -44,5 +46,5 @@ export function useNavigation(initialPage, prepare) {
     const next = readRoute(browserLocation.pathname);
     onBack.current?.(next.page, next.teamId);
   }, [browserLocation.key, navigationType]);
-  return { ...route, pageRef, teamIdRef, setPage, onBack };
+  return { ...route, pageRef, teamIdRef, revisionRef, setPage, onBack };
 }

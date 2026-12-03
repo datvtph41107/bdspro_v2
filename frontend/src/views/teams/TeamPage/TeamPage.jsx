@@ -7,14 +7,14 @@ import TeamRoutes from '~/views/teams/TeamRoutes';
 
 // Bind the selected account and workspace label once for every team route.
 export default function TeamPage({ children }) {
-  const { page, pageRef, teamId, teamIdRef, navigateWorkspace } = useNavigation();
+  const { page, pageRef, teamId, teamIdRef, revision, revisionRef, navigateWorkspace } = useNavigation();
   const { selection, selectionKey, selectedRef, checkSelected, addAccount } = useSession();
   const { busy, perform } = useFeedback();
   const { setEmail } = useAuth();
   const { currentTeam, setCurrentTeam, setRouteTeam } = useWorkspace();
   const sessionCurrent = () => sameRecord(selectedRef.current, selection);
-  const routeCurrent = () => sessionCurrent() && pageRef.current===page && teamIdRef.current===teamId;
-  return <TeamRoutes key={JSON.stringify([selectionKey,page,teamId])}
+  const routeCurrent = () => sessionCurrent() && revisionRef.current === revision && pageRef.current===page && teamIdRef.current===teamId;
+  return <TeamRoutes key={JSON.stringify([selectionKey,page,teamId,revision])}
     page={page} teamId={teamId} sessionId={selection.id} busy={busy} perform={perform} navigate={navigateWorkspace}
     currentTeam={currentTeam} isRouteCurrent={routeCurrent}
     setCurrentTeam={team=>{if(routeCurrent()){setCurrentTeam(team);writeTeamSelection(selection.id,team?.id)}}}

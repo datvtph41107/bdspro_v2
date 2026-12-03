@@ -10,7 +10,7 @@ import { useNavigation, useSession, useFeedback } from '~/app/context.js';
 
 export default function AuthLayout() {
   const resources = useResources();
-  const { viewPage: page, displayPage, navigate } = useNavigation();
+  const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const { selectionKey, selection, verifiedCandidates, openAccountChooser } = useSession();
   const { notice, failure, connection, expired, busy } = useFeedback();
   const links = page === 'login' ? <>
@@ -20,7 +20,7 @@ export default function AuthLayout() {
   return <AuthLayoutContent page={displayPage} blocked={Boolean(expired)}>
     <FlowBoundary><PageFrame after={links} page={displayPage} signedInWorkspace={false} notice={notice}
       failure={failure} connection={connection} selection={selection}>
-      <RuntimeBoundary key={JSON.stringify([page, selectionKey])}><Outlet/></RuntimeBoundary>
+      <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])}><Outlet/></RuntimeBoundary>
     </PageFrame></FlowBoundary>
   </AuthLayoutContent>;
 }

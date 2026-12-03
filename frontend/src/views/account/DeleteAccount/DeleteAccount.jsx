@@ -1,4 +1,5 @@
 import React from 'react';
+import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
 import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
 import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
@@ -15,7 +16,7 @@ export default function DeleteAccount() {
     if (!user?.hasPassword) throw new Error('password_not_set');
     try {
       const { submitAccountDeletion } = await import('~/app/actions/account-actions.js');
-      if (!current()) return;
+      if (!current()) return staleOperation;
       await submitAccountDeletion(record, input, stepUp.proof.body());
       await onAccountDeleted(record, current);
     } finally {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
 import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
 import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
@@ -15,10 +16,10 @@ export default function ChangePassword() {
     if (!user?.hasPassword) throw new Error('password_not_set');
     try {
       const { submitPasswordChange } = await import('~/app/actions/account-actions.js');
-      if (!current()) return;
+      if (!current()) return staleOperation;
       if (await submitPasswordChange(record, input, stepUp.proof.body(), current)) {
         await onPasswordChanged(record, current);
-      }
+      } else return staleOperation;
     } finally {
       if (current()) stepUp.proof.clearCode();
     }

@@ -1,5 +1,5 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -7,7 +7,7 @@ import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
-export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...handlers }) {
+export function useSession({ initialRecord, sessionRuntime, page, pageRef, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
   callbacks.current = handlers;
   const [selection, setSelection] = useState(initialRecord);
@@ -98,12 +98,13 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   async function verifyCandidates(fresh = true) {
     const revision=++candidateRevision.current;
     const origin=pageRef.current;
+    const routeRevision=revisionRef.current;
     const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
-    if(revision===candidateRevision.current&&pageRef.current===origin){
-      setCandidateCheck(previous=>previous?.page===origin && previous.results.length===results.length &&
+    if(revision===candidateRevision.current&&revisionRef.current===routeRevision&&pageRef.current===origin){
+      setCandidateCheck(previous=>previous?.page===origin && previous.routeRevision===routeRevision && previous.results.length===results.length &&
         previous.results.every((item,index)=>sameRecord(item.record,results[index].record) && item.kind===results[index].kind)
-        ? previous : {page:origin,results});
+        ? previous : {page:origin,routeRevision,results});
     }
   }
 
@@ -150,7 +151,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
 
   useEffect(() => {
     if (inspectsCandidates(page)&&!selectedRef.current) void verifyCandidates(false);
-  }, [page,restoreAttempt]);
+  }, [page,restoreAttempt,revisionRef.current]);
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
@@ -162,10 +163,16 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   }), []);
 
 
-  const inspected=candidateCheck?.page===page?candidateCheck.results:[];
-  const verifiedCandidates=available.filter(record=>inspected.some(item=>item.kind==='valid'&&sameRecord(item.record,record)));
-  const candidateUnavailable=available.some(record=>inspected.some(item=>item.kind==='unavailable'&&sameRecord(item.record,record)));
-  const candidatesPending=available.some(record=>!inspected.some(item=>sameRecord(item.record,record)));
+  const routeRevision = revisionRef.current;
+  const { verifiedCandidates, candidateUnavailable, candidatesPending } = useMemo(() => {
+    const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === routeRevision
+      ? candidateCheck.results : [];
+    return {
+      verifiedCandidates: available.filter(record => inspected.some(item => item.kind === 'valid' && sameRecord(item.record, record))),
+      candidateUnavailable: available.some(record => inspected.some(item => item.kind === 'unavailable' && sameRecord(item.record, record))),
+      candidatesPending: available.some(record => !inspected.some(item => sameRecord(item.record, record))),
+    };
+  }, [available, candidateCheck, page, routeRevision]);
   return { selection, selectedRef, session: selection?.id || '', user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {

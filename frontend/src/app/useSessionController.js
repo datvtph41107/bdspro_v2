@@ -10,7 +10,7 @@ import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } f
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
-  runtime, page, pageRef, setPage, navigate, perform,
+  runtime, page, pageRef, revisionRef, setPage, navigate, perform,
   clearProof, setEmail, setStaySignedIn, setNotice, setFailure,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
@@ -22,7 +22,7 @@ export function useSessionController({
   const [expired, setExpired] = useState(null);
   const { selection, selectedRef, session, user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
-    initialRecord, sessionRuntime, page, pageRef,
+    initialRecord, sessionRuntime, page, pageRef, revisionRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
       if (!preservesProofOnSessionChange(nextPage)) clearProof();
@@ -84,8 +84,11 @@ export function useSessionController({
   }
 
   async function continueSession(record) {
+    const origin = revisionRef.current;
+    const current = () => revisionRef.current === origin && pageRef.current === 'continue' && !selectedRef.current;
     const result = await sessionRuntime.inspectProfile(record);
     if (result.kind === 'unavailable') {
+      if (!current()) return;
       if (result.profileInconsistent) {
         setFailure(message('feedback.useSession.could_not_load_profile_retry'));
         return;
@@ -94,13 +97,13 @@ export function useSessionController({
     }
     if (result.kind === 'invalid') {
       forgetInvalid(record, result.reason);
-      if (pageRef.current !== 'continue' || selectedRef.current) return;
+      if (!current()) return;
       setEmail(record.user.email);
       navigate('login');
       setNotice(message('app.App.session_expired_sign_in_again'));
       return;
     }
-    if (pageRef.current !== 'continue' || selectedRef.current) return;
+    if (!current()) return;
     clearProof();
     setExpired(null);
     choose(record, 'loading', result.result);
@@ -155,9 +158,11 @@ export function useSessionController({
   async function revokeAction(action, id, refresh) {
     const record = selectedRef.current;
     if (!record) return;
+    const origin = revisionRef.current;
+    const current = () => revisionRef.current === origin && pageRef.current === 'sessions' && sameRecord(selectedRef.current, record);
     await perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
-      if (pageRef.current !== 'sessions' || !sameRecord(selectedRef.current, record)) return;
+      if (!current()) return;
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
       else await sessionService.revokeSession(id, record.id);
@@ -170,7 +175,7 @@ export function useSessionController({
           setNotice(message('app.App.signed_out_everywhere'));
         }
       } else {
-        if (sameRecord(selectedRef.current, record) && pageRef.current === 'sessions') {
+        if (current()) {
           refresh?.();
           setNotice(message('app.App.session_revoked'));
         }
