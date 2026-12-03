@@ -14,7 +14,8 @@ function sourceFiles(dir) {
 }
 const files=sourceFiles(root);
 const entries=files.map(file=>({file,path:relative(root,file).split(sep).join('/'),source:readFileSync(file,'utf8')}));
-const imports=source=>[...source.matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)].map(match=>match[1]);
+// JSDoc import() refers to IDE-only type contracts, not runtime modules.
+const imports=source=>[...source.replace(/\/\*\*[\s\S]*?\*\//g,'').matchAll(/(?:\bfrom\s+|\bimport\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)].map(match=>match[1]);
 
 test('every relative source import resolves',()=>{
   for(const {file,path,source} of entries) for(const spec of imports(source)) assert.ok(existsSync(resolve(dirname(file),spec)),path+' -> '+spec);
