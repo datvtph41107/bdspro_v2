@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
-import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
+import RuntimeBoundary from './components/ui/RuntimeBoundary/index.js';
 import { consumeAuthProofs } from './core/security/auth-links.js';
 import { lazyFeature } from './routes/lazy-feature.js';
 import { matchPublicRoute } from './routes/public.routes.js';

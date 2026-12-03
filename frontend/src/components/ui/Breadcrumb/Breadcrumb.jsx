@@ -1,7 +1,8 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
-import { Button } from '../Button/Button.jsx';
+import { Button } from '../Button/index.js';
 import styles from './Breadcrumb.module.css';
+/** @param {{items: Array<{label: string, onClick?: import('react').MouseEventHandler<HTMLButtonElement>}>, busy?: boolean}} props */
 export function Breadcrumb({items,busy=false}){
   const copy=useResources('components', 'Breadcrumb');
   return <nav aria-label={copy.breadcrumb} className={styles.breadcrumb}>{items.map((item,index)=><React.Fragment key={item.label}>

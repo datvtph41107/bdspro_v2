@@ -1,0 +1,14 @@
+.dialog {
+  width:min(420px,calc(100vw - 32px));
+  max-height:calc(100dvh - 32px);
+  overflow:auto;
+  margin:auto;
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:var(--space-6);
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:var(--shadow-dialog);
+}
+.dialog::backdrop{background:var(--backdrop)}
+@media(max-width:480px){.dialog{padding:var(--space-5)}}

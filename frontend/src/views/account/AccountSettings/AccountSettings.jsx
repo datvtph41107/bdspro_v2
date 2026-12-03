@@ -1,7 +1,7 @@
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, {lazy,useEffect,useState} from 'react';
-import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
+import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';

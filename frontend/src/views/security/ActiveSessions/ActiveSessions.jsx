@@ -3,7 +3,7 @@ import React,{useState} from 'react';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
-import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/ConfirmDialog.jsx';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
 import styles from './ActiveSessions.module.css';
 
 function deviceName(agent = '',copy) {
