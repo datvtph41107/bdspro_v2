@@ -20,7 +20,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
   const [confirmed, setConfirmed] = useState(false);
   const [codes, setCodes] = useState(null);
   const [review, setReview] = useState(false);
-  const validation=useResources('auth','validation');
+
   const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
   const codeForm=useFormValidation({code},{code:value=>factorIssue(factor,value)});
   const mounted = useRef(false);
@@ -75,9 +75,9 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       ? copy.disabling_two_factor_authentication_removes
       : copy.generating_a_new_recovery_set}</p>
     <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password"
-      disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} error={validation[passwordForm.issue('password')]||''} onBlur={()=>passwordForm.touch('password')}/>
+      disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...passwordForm.field('password')}/>
     <FactorField factor={factor} name="code" label={factor==='totp'?copy.authenticator_code:copy.recovery_code} disabled={busy} value={code} onChange={setCode}
-      error={validation[codeForm.issue('code')]||''} onBlur={()=>codeForm.touch('code')}/>
+      {...codeForm.field('code')}/>
     <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');codeForm.reset();}}>
       {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>

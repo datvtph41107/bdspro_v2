@@ -1,5 +1,5 @@
 import { Form } from '../../../components/ui/Form/index.js';
-import { teamProfileRules } from '../../../core/validation/workspace.js';
+import { teamProfileRules, taglineLength, TAGLINE_MAX_LENGTH } from '../../../core/validation/workspace.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
@@ -12,7 +12,7 @@ export default function TeamProfile({detail,busy,save,back}){
   const team=detail.workspace;
   const [name,setName]=useState(team.name),[tagline,setTagline]=useState(team.tagline||''),[color,setColor]=useState(team.logoColor||'pink');
   const owner=detail.role==='owner';
-  const validation=useResources('auth','validation');
+
   const form=useFormValidation({name,tagline},teamProfileRules);
   const changed=name.trim()!==team.name||tagline.trim()!==(team.tagline||'')||color!==(team.logoColor||'pink');
   return <section className={styles.profile}>
@@ -20,8 +20,8 @@ export default function TeamProfile({detail,busy,save,back}){
     <h3>{copy.profile_and_cover_photo}</h3><div className={styles.cover}><div className={styles.coverLogo}><LogoPicker name={name} color={color} onChange={setColor} busy={busy||!owner}/></div></div>
     <Form noValidate className={styles.profileForm} onSubmit={e=>{e.preventDefault();if(!busy&&owner&&changed&&form.validate())save({action:'update_team_profile',name:name.trim(),tagline:tagline.trim(),logoColor:color})}}>
       <h3>{copy.profile_details}</h3>
-      <InputField label={copy.team_name} description={copy.your_team_name_as_you} name="name" required value={name} onChange={e=>setName(e.target.value)} disabled={busy||!owner} error={validation[form.issue('name')]||''} onBlur={()=>form.touch('name')}/>
-      <InputField as="textarea" label={copy.tagline} description={<span className={styles.fieldHeading}>{copy.add_a_tagline_to_help}<span>{Array.from(tagline).length}/140</span></span>} name="tagline" value={tagline} onChange={e=>setTagline(e.target.value)} disabled={busy||!owner} placeholder={copy.example_manage_your_real_estate} error={validation[form.issue('tagline')]||''} onBlur={()=>form.touch('tagline')}/>
+      <InputField label={copy.team_name} description={copy.your_team_name_as_you} name="name" required value={name} onChange={e=>setName(e.target.value)} disabled={busy||!owner} {...form.field('name')}/>
+      <InputField as="textarea" label={copy.tagline} description={<span className={styles.fieldHeading}>{copy.add_a_tagline_to_help}<span>{taglineLength(tagline)}/{TAGLINE_MAX_LENGTH}</span></span>} name="tagline" value={tagline} onChange={e=>setTagline(e.target.value)} disabled={busy||!owner} placeholder={copy.example_manage_your_real_estate} {...form.field('tagline')}/>
       <InputField label={copy.team_url} description={copy.use_this_address_to_access} readOnly value={location.origin+'/workspaces/'+team.id+'/settings/profile'}/>
       <div className={styles.unavailableControl}><span>{copy.favicon}</span><small>{copy.custom_favicon_upload_is_not}</small><Button variant="outline" disabled>{copy.upload}</Button></div>
       {!owner&&<p>{copy.only_the_team_owner_can}</p>}
