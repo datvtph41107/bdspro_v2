@@ -1,4 +1,4 @@
-import { message, errorMessage } from '../core/i18n/index.js';
+import { message, errorMessage, requestErrorMessage } from '../core/i18n/index.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
@@ -11,7 +11,7 @@ import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { useNavigation } from '../routes/useNavigation.js';
 import { records, sameRecord } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
-import { registrationErrorFields } from '../core/validation/identity.js';
+import { emptyServerErrors, serverFieldIssue } from '../core/validation/server-errors.js';
 
 const SessionExpiredDialog = expiredFeature.Component;
 
@@ -24,7 +24,10 @@ export default function ApplicationProvider({ runtime }) {
   });
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
-  const [fieldError, setFieldError] = useState('');
+  const [fieldIssue, setFieldIssue] = useState(null);
+  const clearFieldError = useCallback(field => {
+    setFieldIssue(previous => previous?.field === field ? null : previous);
+  }, []);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const [newEmail, setNewEmail] = useState('');
@@ -49,7 +52,7 @@ export default function ApplicationProvider({ runtime }) {
 
   const { busy, inFlight, perform } = useAction({
     capture: intent => ({ record: selectedRef.current, page: pageRef.current, epoch: navigationEpoch.current, intent }),
-    onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
+    onStart: () => { setFailure(''); setFieldIssue(null); setNotice(''); },
     onError: async (err, scope) => {
       const requestSelection = scope?.record;
       const current = () => scope?.epoch === navigationEpoch.current &&
@@ -71,10 +74,11 @@ export default function ApplicationProvider({ runtime }) {
         navigate('sign-in-timeout', null, true);
         return;
       }
-      if (pageRef.current === 'register' && Object.hasOwn(registrationErrorFields, code)) { setFieldError(code); return; }
+      const issue = serverFieldIssue(scope,pageRef.current,code);
+      if (issue) { setFieldIssue(issue); return; }
       setFailure(pageRef.current === 'login' && code === 'invalid_credentials'
         ? message('errors.invalid_credentials')
-        : errorMessage(code,code === 'request_timeout' ? undefined : err.status));
+        : requestErrorMessage(err));
     },
   });
 
@@ -86,7 +90,7 @@ export default function ApplicationProvider({ runtime }) {
   function navigate(next, id=null, replace=false) {
     navigationEpoch.current++;
     if(next==='continue'&&!records().length)next='login';
-    clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
+    clearProof(); setFieldIssue(null); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
   }
@@ -121,8 +125,15 @@ export default function ApplicationProvider({ runtime }) {
   const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice };
   // Stable state-only context values. Session/navigation/action callbacks
   // retain their existing captures; do not memoize them with incomplete deps.
-  const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn, fieldError, setFieldError }),
-    [email, staySignedIn, fieldError]);
+  const visibleFieldIssue = fieldIssue && fieldIssue.scope.page === page &&
+    fieldIssue.scope.epoch === navigationEpoch.current &&
+    (fieldIssue.scope.record ? sameRecord(selection,fieldIssue.scope.record) : !selection)
+    ? fieldIssue : null;
+  const serverErrors = useMemo(() => visibleFieldIssue
+    ? {[visibleFieldIssue.field]:visibleFieldIssue.code} : emptyServerErrors,
+    [visibleFieldIssue]);
+  const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn, serverErrors, clearFieldError }),
+    [email, staySignedIn, serverErrors, clearFieldError]);
   const account = useMemo(() => ({ newEmail, setNewEmail, clearProof }),
     [newEmail, clearProof]);
 

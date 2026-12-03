@@ -6,17 +6,15 @@ import NewPasswordField from '../../../components/security/NewPasswordField/inde
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
-import { signUpRules, registrationErrorFields } from '../../../core/validation/identity.js';
+import { signUpRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
-export default function SignUp({busy, fieldError, clearFieldError, email, onEmailChange, staySignedIn, onStaySignedInChange, register, signIn, google}) {
+export default function SignUp({busy, serverErrors, clearFieldError, email, onEmailChange, staySignedIn, onStaySignedInChange, register, signIn, google}) {
   const { common, auth } = useResources();
   const copy = auth.SignUp;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const serverField = registrationErrorFields[fieldError];
-  const form = useFormValidation({ email, username, password }, signUpRules,
-    serverField ? { [serverField]: fieldError } : {});
+  const form = useFormValidation({ email, username, password }, signUpRules, serverErrors);
 
 
   async function submit(event) {

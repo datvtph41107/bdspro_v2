@@ -5,8 +5,8 @@ import ResetPassword from '../../views/auth/ResetPassword/index.js';
 export default function ResetPasswordRoute() {
   const { navigate, backToAccount } = useNavigation();
   const { busy } = useFeedback();
-  const { recovery } = useAuth();
+  const { recovery, serverErrors, clearFieldError } = useAuth();
   return (
-    <ResetPassword validation={recovery.validation} retry={recovery.retry} busy={busy} resetPassword={recovery.reset} back={backToAccount} forgot={()=>navigate('forgot')}/>
+    <ResetPassword serverErrors={serverErrors} clearFieldError={clearFieldError} validation={recovery.validation} retry={recovery.retry} busy={busy} resetPassword={recovery.reset} back={backToAccount} forgot={()=>navigate('forgot')}/>
   );
 }

@@ -1,4 +1,4 @@
-import { useLocale, useDateFormatter, errorMessage, renderMessage } from '../../../core/i18n/index.js';
+import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
@@ -31,7 +31,7 @@ export default function AccountData({sessionId,userId,busy,perform,back,signInAg
         finally{link.remove();URL.revokeObjectURL(url)}
       }catch(error){
         if(isSessionInvalid(error))throw error;
-        if(mounted.current)setDownloadError(errorMessage(error.code||error.message,error.status));
+        if(mounted.current)setDownloadError(requestErrorMessage(error));
       }
     });
   }

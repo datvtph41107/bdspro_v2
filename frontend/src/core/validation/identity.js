@@ -34,14 +34,6 @@ export function passwordIssue(value, isNew = false) {
   return null;
 }
 
-export const registrationErrorFields = Object.freeze({
-  email_already_exists: 'email',
-  invalid_username: 'username',
-  username_already_exists: 'username',
-  invalid_new_password: 'password',
-  password_blocked: 'password',
-});
-
 export const currentPasswordIssue = value => passwordIssue(value);
 export const signInRules = Object.freeze({ email: identifierIssue, password: currentPasswordIssue });
 export const signUpRules = Object.freeze({ email: emailIssue, username: usernameIssue, password: value => passwordIssue(value, true) });

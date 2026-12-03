@@ -99,7 +99,7 @@ export function usePasswordRecovery({
       } catch (error) {
         if (current()) throw error;
       }
-    });
+    }, 'reset-password');
   }
 
   return { validation, retry, clear, request, resend, reset };

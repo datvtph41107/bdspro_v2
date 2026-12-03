@@ -67,7 +67,7 @@ export default function LoginFlow({ children, startup }) {
         if(pageRef.current==='register'&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
         throw error;
       }
-    });
+    }, 'register');
   }
 
 
