@@ -10,12 +10,13 @@ export function useSceneController(count, blocked) {
   const progress = useRef(null);
   const clock = useRef(null);
   const [active, setActive] = useState(0);
+  const supported = typeof Element.prototype.animate === 'function';
   const [reduced, setReduced] = useState(() => window.matchMedia(motionPreference).matches);
-  const [rotation, setRotation] = useState(() => !reduced);
+  const [rotation, setRotation] = useState(() => supported && !reduced);
   const [hovered, setHovered] = useState(false);
   const [visible, setVisible] = useState(false);
   const [foreground, setForeground] = useState(() => !document.hidden);
-  const playing = rotation && !blocked && visible && foreground && !hovered;
+  const playing = supported && rotation && !blocked && visible && foreground && !hovered;
 
   useEffect(() => {
     const media = window.matchMedia(motionPreference);
@@ -32,16 +33,17 @@ export function useSceneController(count, blocked) {
     }
     media.addEventListener('change', preference);
     document.addEventListener('visibilitychange', visibility);
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => {
       const inView = entry.isIntersecting && entry.intersectionRatio > 0;
       if (!inView) clock.current?.pause();
       setVisible(inView);
-    });
-    if (region.current) observer.observe(region.current);
+    }) : null;
+    if (region.current && observer) observer.observe(region.current);
+    else if (!observer) setVisible(true);
     if (media.matches !== reduced) preference();
     visibility();
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       media.removeEventListener('change', preference);
       document.removeEventListener('visibilitychange', visibility);
     };
@@ -50,7 +52,7 @@ export function useSceneController(count, blocked) {
 
   useLayoutEffect(() => {
     const node = progress.current;
-    if (!node || count < 2) return;
+    if (!supported || !node || count < 2) return;
     const animation = node.animate(
       [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
       { duration, fill: 'both', easing: 'linear' },
@@ -66,7 +68,7 @@ export function useSceneController(count, blocked) {
       animation.cancel();
       if (clock.current === animation) clock.current = null;
     };
-  }, [active, count]);
+  }, [active, count, supported]);
 
   useLayoutEffect(() => {
     if (playing) clock.current?.play();
@@ -84,12 +86,12 @@ export function useSceneController(count, blocked) {
   }
   function toggle() {
     if (rotation) stop();
-    else setRotation(true);
+    else if (supported) setRotation(true);
   }
   function hover(value) {
     if (value) clock.current?.pause();
     setHovered(value);
   }
 
-  return { region, progress, active, playing, rotation, reduced, select, toggle, hover, stop };
+  return { region, progress, active, playing, rotation, reduced, supported, select, toggle, hover, stop };
 }

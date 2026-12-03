@@ -98,12 +98,12 @@ const scenes = [
 export default function ProductShowcase({ blocked }) {
   const resources = useResources();
   const copy = resources.layout.ProductShowcase;
-  const { active, playing, rotation, reduced, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
+  const { active, playing, rotation, reduced, supported, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
   const { id, Artwork } = scenes[active];
   const labels = scenes.map(({id}) => ({id,label:copy[id].navigation}));
   const motion = reduced || !rotation ? 'static' : playing ? 'playing' : 'paused';
   return <section ref={region} aria-label={copy.label} className={styles.showcase}
-    data-motion={motion} data-reduced={reduced}
+    data-motion={motion} data-reduced={reduced || !supported}
     onPointerEnter={event=>{if(event.pointerType==='mouse')hover(true)}}
     onPointerLeave={()=>hover(false)}
     onPointerCancel={()=>hover(false)}
@@ -127,7 +127,7 @@ export default function ProductShowcase({ blocked }) {
           {active===index&&<span ref={progress} className={styles.progress}/>}
         </span>
       </Button>)}
-      <Button variant="ghost" size="sm" className={styles.play} onClick={toggle}>{rotation?copy.pause:copy.play}</Button>
+      {supported&&<Button variant="ghost" size="sm" className={styles.play} onClick={toggle}>{rotation?copy.pause:copy.play}</Button>}
     </div>
   </section>;
 }

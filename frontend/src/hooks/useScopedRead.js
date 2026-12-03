@@ -49,12 +49,15 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const refresh = useCallback(()=>setRevision(++revisionRef.current),[]);
   // Accept a canonical response returned by a feature-owned mutation only
   // for the ready read attempt that initiated it. Never replay a write.
+  function isReady() {
+    return Boolean(scopeKey !== null && value && !value.failure && committed.current === attempt &&
+      revisionRef.current === attempt.revision && (isCurrent?.() ?? true));
+  }
   function accept(data) {
-    if (scopeKey === null || !value || value.failure || committed.current !== attempt ||
-        revisionRef.current !== attempt.revision || !(isCurrent?.() ?? true)) return false;
+    if (!isReady()) return false;
     setResult({attempt,data,failure:null});
     return true;
   }
   return {data:value?.data ?? null,loading:scopeKey !== null && !value,
-    failure:value?.failure ?? null,refresh,accept};
+    failure:value?.failure ?? null,refresh,accept,isReady};
 }

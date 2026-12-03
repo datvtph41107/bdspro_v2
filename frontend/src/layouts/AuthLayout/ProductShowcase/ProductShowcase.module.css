@@ -35,6 +35,8 @@
 .indicator[aria-current=true] .track{background:var(--accent-soft);outline:1px solid var(--accent-brand)}
 .progress{position:absolute;inset:0;background:var(--accent-brand);transform:scaleX(0);transform-origin:left center}
 .showcase[data-reduced=true] .indicator[aria-current=true] .track{background:var(--accent-brand)}
+.showcase[data-motion=static] .indicator[aria-current=true] .track{background:var(--accent-brand)}
+@media(forced-colors:active){.indicator[aria-current=true] .track{outline:2px solid Highlight}.progress{background:Highlight}}
 .showcase[data-reduced=true] .progress{visibility:hidden}
 .showcase[data-motion=paused]{--scene-play-state:paused}
 .showcase:not([data-motion=static]) .artwork{animation:scene-in var(--scene-transition) var(--scene-easing) both}

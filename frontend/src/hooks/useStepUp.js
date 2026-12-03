@@ -1,54 +1,60 @@
+import { useState } from 'react';
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
-import { useEffect, useState } from 'react';
-import { sameRecord } from '../core/session/session-store.js';
-import { isSessionInvalid } from '../core/http/error.js';
-
+import { sameRecord, sessionKey } from '../core/session/session-store.js';
 import { pages } from '../routes/pages.js';
+import { useScopedRead } from './useScopedRead.js';
 
-// Presentation gate for sensitive forms, not server authorization.
-// The request belongs to this page + selected session and is cancelled on change.
+// Presentation gate, not authorization. Status reads share the canonical
+// scoped lifecycle; factor drafts never leave the exact successful snapshot.
 export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onInvalidSession }) {
-  const [stepUp, setStepUp] = useState(null);
-  const [factor, setFactor] = useState('totp');
-  const [code, setCode] = useState('');
-  const [failed,setFailed]=useState(false);
-  const [revision,setRevision]=useState(0);
+  const sensitivePage = pages[page]?.stepUp === true;
+  const scopeKey = enabled && sensitivePage && selection
+    ? JSON.stringify([page, sessionKey(selection)]) : null;
+  const current = () => pageRef.current === page && sameRecord(selectedRef.current, selection);
+  const read = useScopedRead({
+    scopeKey,
+    isCurrent: current,
+    read: async ({signal, current: attemptCurrent}) => {
+      const {mfaService} = await import('../services/mfaService.js');
+      if (!attemptCurrent()) return null;
+      const data = await mfaService.mfaStatus(selection.id, {signal});
+      return {enabled: data.enabled};
+    },
+    onInvalidSession: () => onInvalidSession(selection),
+  });
 
-  function resetStepUp() {
-    setStepUp(null);
-    setFailed(false);
-    setFactor('totp');
-    setCode('');
+  const [draft, setDraft] = useState(null);
+  const stepUp = read.data;
+  const stepUpReady = Boolean(stepUp);
+  const activeDraft = stepUp && draft?.snapshot === stepUp ? draft : null;
+  const factor = activeDraft?.factor ?? 'totp';
+  const code = activeDraft?.code ?? '';
+  function setFactor(value) {
+    if (!read.isReady()) return;
+    setDraft({snapshot: stepUp, factor: value, code: ''});
   }
-  const sensitivePage = pages[page]?.stepUp===true;
-  const stepUpReady = enabled && sensitivePage && stepUp?.page === page && stepUp.revision === revision && sameRecord(stepUp.record, selection);
-  const stepUpDisabled = sensitivePage && (!stepUpReady ||
-    (stepUp.enabled && (!isValidFactorCode(factor, code))));
-
-  useEffect(() => {
-    resetStepUp();
-    if (!enabled || !sensitivePage || !selection) return;
-    const record = selection;
-    const controller = new AbortController();
-    const isCurrent = () => !controller.signal.aborted &&
-      pageRef.current === page && sameRecord(selectedRef.current, record);
-    import('../services/mfaService.js').then(({mfaService})=>isCurrent()?mfaService.mfaStatus(record.id,{signal:controller.signal}):null).then(data => {
-      if (isCurrent()) setStepUp({ page, record, revision, enabled: data.enabled });
-    }).catch(error => {
-      if (!isCurrent()) return;
-      setFailed(true);
-      if (isSessionInvalid(error)) void onInvalidSession(record);
-    });
-    return () => controller.abort();
-  }, [page, selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, enabled, revision]);
+  function setCode(value) {
+    if (!read.isReady()) return;
+    setDraft(previous => ({
+      snapshot: stepUp,
+      factor: previous?.snapshot === stepUp ? previous.factor : 'totp',
+      code: value,
+    }));
+  }
+  function retry() {
+    setDraft(null);
+    read.refresh();
+  }
 
   function stepUpBody() {
-    if (!stepUpReady || pageRef.current !== page || !sameRecord(selectedRef.current, stepUp.record)) {
-      throw new Error('mfa_status_unavailable');
-    }
+    if (!stepUpReady || !read.isReady()) throw new Error('mfa_status_unavailable');
     if (stepUp.enabled && !isValidFactorCode(factor, code)) throw new Error('invalid_mfa_code');
-    return stepUp.enabled ? { factor, code } : {};
+    return stepUp.enabled ? {factor, code} : {};
   }
 
-  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, failed, retry:()=>setRevision(value=>value+1) };
+  return {
+    sensitivePage, stepUp, stepUpReady,
+    stepUpDisabled: sensitivePage && (!stepUpReady || (stepUp.enabled && !isValidFactorCode(factor, code))),
+    stepUpBody, factor, setFactor, code, setCode, failed: Boolean(read.failure), retry,
+  };
 }

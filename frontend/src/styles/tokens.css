@@ -17,4 +17,13 @@
   --auth-onboarding-width:590px;
   --radius-lg:8px;--radius-xl:12px;
   --font-xs:11px;--font-label:14px;--font-heading:15px;
+  /* Shared semantic aliases resolve against the active theme on :root. */
+  --ui-soft:var(--accent-soft);
+  --outline-hover:var(--surface-subtle);
+  --ui-focus-ring:0 0 0 1px var(--ui-control-focus);
+  --ui-error-ring:0 0 0 1px var(--ui-danger-border);
+  --error-bg:var(--ui-danger-soft);
+  --ui-on-primary:#ffffff;
+  --ui-on-destructive:#ffffff;
+  --accent-brand-text:#ffffff;
 }
