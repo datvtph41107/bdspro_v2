@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { requestErrorMessage } from '../core/i18n/index.js';
+import { isSessionInvalid } from '../core/http/error.js';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
 import { staleOperation } from './useAction.js';
 import { captureAuthFlowScope } from './authFlowScope.js';
@@ -14,7 +16,7 @@ function callbackBody(proof, password) {
 // owns session acceptance and reconciliation after a successful mutation.
 export function useGoogleConnection({
   initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
-  onPrimaryLogin, onConnectionChanged, onLinkFinished,
+  onPrimaryLogin, onConnectionChanged, onLinkFinished, onFailure,
 }) {
   const callback = useRef(initialCallback);
   const revision = useRef(0);
@@ -87,10 +89,17 @@ export function useGoogleConnection({
           await submitGoogleLink(record, callbackBody(proof, password), body);
           await onConnectionChanged(record, 'google_linked', current);
         } else if (page === 'unlink-google') {
-          if (await submitGoogleUnlink(record, password, stepUp.body(), current)) {
-            await onConnectionChanged(record, 'google_unlinked', current);
-          }
+          if (!await submitGoogleUnlink(record, password, stepUp.body(), current)) return staleOperation;
+          await onConnectionChanged(record, 'google_unlinked', current);
         }
+      } catch (error) {
+        // Link completion intentionally returns to account even on failure.
+        // Transfer feedback before that transition; invalid sessions still
+        // go through the session reconciliation policy.
+        if (page === 'google-link' && current() && !isSessionInvalid(error)) {
+          onFailure(requestErrorMessage(error));
+        }
+        throw error;
       } finally {
         if (page === 'google-link') {
           if (callback.current === proof) callback.current = null;

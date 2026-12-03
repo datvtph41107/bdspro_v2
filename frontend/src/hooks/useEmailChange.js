@@ -33,12 +33,14 @@ export function useEmailChange({
         if (!current()) return staleOperation;
         if (page === 'change-email-mailbox') {
           await actions.submitMailboxProof(record);
-          if (current()) onMailboxSent();
+          if (!current()) return staleOperation;
+          onMailboxSent();
           return;
         }
         if (page === 'change-email-verify') {
           const result = await actions.submitEmailVerification(emailChangeLink, current);
-          if (result) await onEmailChanged(result, current);
+          if (!result) return staleOperation;
+          await onEmailChanged(result, current);
           return;
         }
         let result;
@@ -49,10 +51,8 @@ export function useEmailChange({
           result = await actions.submitEmailChange(record, input, stepUp.body(), current);
         }
         if (!result || !current()) return staleOperation;
-        {
-          setNewEmail(result.newEmail);
-          onVerificationSent(result, page);
-        }
+        setNewEmail(result.newEmail);
+        onVerificationSent(result, page);
       } catch (error) {
         if (!current()) return staleOperation;
         if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');

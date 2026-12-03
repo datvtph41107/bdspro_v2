@@ -10,13 +10,13 @@ export default function GoogleFlow({ children, startup }) {
   const sessionState = useSession();
   const { selectedRef } = sessionState;
   const { staySignedIn } = auth;
-  const { perform } = useFeedback();
+  const { perform, setFailure } = useFeedback();
   const google = useGoogleConnection({
     initialCallback: startup.initialCallback?.intent === 'link' ? startup.initialCallback : null,
     pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: sessionState.signInMethodChanged,
-    onLinkFinished: () => setPage('account'),
+    onLinkFinished: () => setPage('account'), onFailure: setFailure,
   });
   useFlowLifecycle(google.clear);
   return <AuthContext.Provider value={{ ...auth, startGoogle: google.start }}>

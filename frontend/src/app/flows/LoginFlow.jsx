@@ -53,7 +53,7 @@ export default function LoginFlow({ children, startup }) {
   const google = useGoogleConnection({
     initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: sessionState.signInMethodChanged,
-    onLinkFinished: () => setPage('account'),
+    onLinkFinished: () => setPage('account'), onFailure: setFailure,
   });
 
   function register(input) {
