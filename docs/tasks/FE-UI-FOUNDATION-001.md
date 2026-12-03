@@ -16,11 +16,13 @@ Reference: Lumi-CT client at e3aa365c82295c44363697e39b97aceb43b08c49. Adopt rea
 
 - [x] Inspect 107 existing frontend/src JSX files for raw button/input/textarea/select/form/anchor tags, old Form and choice input usage.
 - [x] Button, Input/Checkbox/Radio, Textarea, Select, Form and Anchor native contract.
-- [x] Replace 8 old Form action configurations and 15 direct form tags; preserve native onSubmit, handlers, layout classes, proof/authorization gates and noValidate where already used.
+- [x] Replace 8 old Form action configurations and 16 direct form tags; preserve native onSubmit, handlers, layout classes, proof/authorization gates and noValidate where already used.
 - [x] Replace 9 checkbox and 3 radio JSX callsites with named primitives, keep label/group semantics.
-- [x] Canonicalize select fields and multiline InputField; remove duplicate AccountEmailField and NewPasswordField presentation CSS.
+- [x] Canonicalize select fields and multiline InputField; remove duplicate AccountEmailField, NewPasswordField presentation CSS and unused password hint/error locale branch.
 - [x] Use Button loading and icon slots in actual consumers; remove sign-in-only spinner styling.
 - [x] Native anchor contract for existing JSX links.
-- [ ] Full Vite compilation, visual and browser interaction acceptance; editor type diagnostics and dependency lockfile generation. No CI/test suite changes in this pass. Existing test contracts may need updating.
+- [ ] Full Vite compilation, visual and browser interaction acceptance; editor type diagnostics and dependency lockfile generation. The existing architecture guard is updated to enforce exact native element ownership and reject old form/choice/field aliases. No new test suite or CI and no tests run.
 
 No backend, session TTL, database schema or API change. This is a source refactor; do not infer improved measured render performance or complete runtime verification. A future development-only component showcase is optional and not introduced into the product route graph.
+
+Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected for remaining raw control tags and retired consumer APIs. Relative imports checked in all 35 changed JSX files. This is lexical/static review, not a JSX compilation or DOM test.

@@ -553,12 +553,6 @@
     }
   },
   "security": {
-    "NewPasswordField": {
-      "hint": "Ít nhất 15 ký tự và tối đa 256 byte UTF-8.",
-      "tooShort": "Nhập ít nhất 15 ký tự.",
-      "tooLong": "Nhập tối đa 256 byte UTF-8.",
-      "invalidUnicode": "Nhập mật khẩu hợp lệ."
-    },
     "ActiveSessions": {
       "session_list_not_loaded": "Chưa tải danh sách phiên. ",
       "refresh": "Làm mới",

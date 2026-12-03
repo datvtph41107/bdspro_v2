@@ -21,7 +21,20 @@ test('every relative source import resolves',()=>{
 });
 test('native controls, fetch and browser storage have explicit owners',()=>{
   for(const {path,source} of entries){
-    if(!path.startsWith('components/ui/')) assert.doesNotMatch(source,/<(?:button|input|select|textarea)\b/,path);
+    const owners = {
+      button: 'components/ui/Button/Button.jsx',
+      input: 'components/ui/Input/Input.jsx',
+      select: 'components/ui/Select/Select.jsx',
+      textarea: 'components/ui/Input/Textarea.jsx',
+      form: 'components/ui/Form/Form.jsx',
+      a: 'components/ui/Anchor/Anchor.jsx',
+    };
+    for(const match of source.matchAll(/<(button|input|select|textarea|form|a)(?=[\s/>])/g))
+      assert.equal(path,owners[match[1]],path+' -> '+match[1]);
+    if(path!=='components/ui/Input/Input.jsx')
+      assert.doesNotMatch(source,/<Input\b[^>]*\btype=["'](?:checkbox|radio)["']/,path);
+    assert.doesNotMatch(source,/<Form\b[^>]*\bsubmit=/,path);
+    assert.doesNotMatch(source,/<InputField\b[^>]*\bmultiline\b/,path);
     if(path!=='core/http/request.js') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
     if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')&&path!=='core/i18n/locale.js'&&path!=='core/preferences/store.js') assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
     assert.doesNotMatch(source,/document\s*\.\s*cookie\b/,path);
