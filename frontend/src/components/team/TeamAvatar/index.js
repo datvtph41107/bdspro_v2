@@ -1,1 +1,1 @@
-export { TeamAvatar, LogoPicker, teamLogoColors } from './TeamAvatar.jsx';
+export { TeamAvatar, LogoPicker } from './TeamAvatar.jsx';

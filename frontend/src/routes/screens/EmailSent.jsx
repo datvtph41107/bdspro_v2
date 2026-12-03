@@ -1,9 +1,8 @@
 import React from 'react';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { useNavigation, useSession, useFeedback, useAccount, useClock } from '../../app/context.js';
-import { useResources } from '../../core/i18n/index.js';
+import { formatCopy, useResources } from '../../core/i18n/index.js';
 import { Button } from '../../components/ui/Button/index.js';
-import { formatCopy } from '../../core/i18n/format.js';
 
 export default function EmailSentRoute() {
   const { navigate } = useNavigation();

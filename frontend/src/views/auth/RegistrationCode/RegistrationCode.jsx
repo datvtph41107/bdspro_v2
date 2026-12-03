@@ -7,7 +7,7 @@ import FactorField from '../../../components/security/FactorField/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
-import { localMailbox } from '../../../config/runtime.js';
+import { localMailbox, localMailboxURL } from '../../../config/runtime.js';
 export default function RegistrationCode({challenge,now,code,setCode,busy,seconds,submit,checkRegistration,resend,startOver}) {
   const copy=useResources('auth', 'RegistrationCode');
   const resendExpired=!challenge||now>=challenge.until;
@@ -25,7 +25,7 @@ export default function RegistrationCode({challenge,now,code,setCode,busy,second
 
     <Button variant="secondary" type="button" disabled={busy||!challenge} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
     {resendExpired?<p role="status">{copy.resendWindowExpired}</p>:<p className={styles.resend}>{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>}
-    {localMailbox && <Anchor href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</Anchor>}
+    {localMailbox && <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</Anchor>}
     <Button variant="link" type="button" disabled={busy} onClick={startOver}>{copy.start_over}</Button>
     </FormActions>
   </Form>;

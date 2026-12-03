@@ -3,10 +3,10 @@ import React from 'react';
 import { Button } from '../../ui/Button/index.js';
 import styles from './TeamAvatar.module.css';
 
-export const teamLogoColors=Object.freeze(['pink','orange','blue','purple','green']);
-export function TeamAvatar({name,color='pink',size='md',large=false}){
+const teamLogoColors=Object.freeze(['pink','orange','blue','purple','green']);
+export function TeamAvatar({name,color='pink',size='md'}){
   const letter=(name?.trim()[0]||'T').toUpperCase();
-  return <span aria-hidden="true" className={'team-avatar '+styles.avatar} data-color={teamLogoColors.includes(color)?color:'pink'} data-size={large?'lg':size}>{letter}</span>;
+  return <span aria-hidden="true" className={'team-avatar '+styles.avatar} data-color={teamLogoColors.includes(color)?color:'pink'} data-size={size}>{letter}</span>;
 }
 export function LogoPicker({name,color,onChange,busy}){
   const resources=useResources(),copy=resources.components.TeamAvatar,colors=resources.colors;

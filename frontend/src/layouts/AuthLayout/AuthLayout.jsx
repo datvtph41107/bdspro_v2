@@ -5,7 +5,7 @@ import styles from './AuthLayout.module.css';
 import RuntimeBoundary from '../../components/ui/RuntimeBoundary/index.js';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { useHealth } from '../../hooks/useHealth.js';
-import { localMailbox } from '../../config/runtime.js';
+import { localMailbox, localMailboxURL } from '../../config/runtime.js';
 import { pages } from '../../routes/pages.js';
 
 const ProductShowcase = lazy(() => import('./ProductShowcase/index.js'));
@@ -41,7 +41,7 @@ export default function AuthLayout({ page, blocked, children }) {
       <span>{copy.bdspro_2}</span>
       {localMailbox && <><span className={styles.version}>{copy.local_development}</span>
         <div className={styles.system}><span className={[styles.dot,styles[health]].filter(Boolean).join(' ')}></span>{copy.backend}{health === 'ready' ? copy.ready : health === 'checking' ? copy.checking : copy.unavailable}</div>
-        <Anchor href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
+        <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
     </footer>
   </div>;
 }
