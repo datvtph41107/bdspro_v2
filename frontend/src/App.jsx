@@ -4,6 +4,7 @@ import { routeComponents, prepareRoute } from './routes/components.js';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { useRegistration } from './hooks/useRegistration.js';
 import { usePasswordRecovery } from './hooks/usePasswordRecovery.js';
+import { useGoogleConnection } from './hooks/useGoogleConnection.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
@@ -14,7 +15,6 @@ import { pages, canRenderWorkspace } from './routes/pages.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
 import { useSession } from './hooks/useSession.js';
-import { saveOAuthAttempt } from './core/security/auth-links.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from './core/session/remembered-accounts.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from './core/session/session-store.js';
 
@@ -43,7 +43,6 @@ export default function App({ runtime }) {
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
   const [fieldError, setFieldError] = useState('');
-  const [callback, setCallback] = useState(initialCallback);
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
@@ -61,7 +60,7 @@ export default function App({ runtime }) {
       const recovery = ['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(previousPage);
       choose(null, recovery ? previousPage : 'continue');
       if (!recovery) {
-        clearProof(); setCallback(null); setExpired({ user: record.user, reason });
+        clearProof(); setExpired({ user: record.user, reason });
       }
     },
     onRestore: data => {
@@ -146,27 +145,13 @@ export default function App({ runtime }) {
     if (initialRegistrationLink) void registration.verifyLink(email);
   }, []);
 
-  // Handle the OAuth login callback once. No StrictMode double invocation.
-  useEffect(() => {
-    if (initialCallback?.intent === 'login') {
-      perform(async () => {
-        const origin = pageRef.current;
-        try {
-          const { authService } = await import('./services/authService.js');
-          if (pageRef.current !== origin || selectedRef.current) return;
-          const data = await authService.googleComplete(googleBody(initialCallback));
-          await acceptPrimaryLogin(data, initialCallback.browserToken);
-        } finally { setCallback(null); }
-      });
-    }
-  }, []);
-
-  async function acceptPrimaryLogin(data, browserToken) {
+  async function acceptPrimaryLogin(data, browserToken, current = () => true) {
     const pending = mfaLoginChallenge(data, browserToken);
     if (!pending) {
-      await acceptSession(data);
+      await acceptSession(data, current);
       return;
     }
+    if (!current()) return;
     // Do not persist proof/browser token, and never enter the session registry.
     // Other registered accounts are untouched.
     clearProof();
@@ -180,7 +165,7 @@ export default function App({ runtime }) {
     setFailure(errorMessage('invalid_or_expired_mfa_proof'));
   }, [page, busy, mfaLogin, now]);
 
-  async function acceptSession(data) {
+  async function acceptSession(data, current = () => true) {
     let record, snapshot;
     try {
       record = await sessionRuntime.accept(data, async candidate => {
@@ -188,7 +173,14 @@ export default function App({ runtime }) {
         if (result.kind === 'valid') snapshot = result.result;
         return result;
       });
-    } catch (err) { choose(null, 'continue'); throw err; }
+    } catch (err) {
+      if (current()) { choose(null, 'continue'); throw err; }
+      refreshRegistry();
+      return;
+    }
+    // A server-issued cookie may survive a route change. Register its metadata,
+    // but never switch the user's current selection from a superseded operation.
+    if (!current()) { refreshRegistry(); return; }
     clearProof();
     setStaySignedIn(false);
     setExpired(null);
@@ -246,6 +238,13 @@ export default function App({ runtime }) {
     factor: stepUpFactor, setFactor: setStepUpFactor, code: stepUpCode, setCode: setStepUpCode, failed:stepUpFailed, retry:retryStepUp } = useStepUp({
     page, pageRef, selection, selectedRef, enabled: Boolean(user),
     onInvalidSession: record=>checkSelected(record,true),
+  });
+
+  const google = useGoogleConnection({
+    initialCallback, pageRef, selectedRef, staySignedIn, perform, stepUpBody,
+    onPrimaryLogin: acceptPrimaryLogin, onConnectionChanged: signInMethodChanged,
+    onLinkFinished: () => { setStepUpCode(''); setPage('account'); },
+    clearStepUpCode: () => setStepUpCode(''),
   });
 
   async function afterMFADisabled(record) {
@@ -307,30 +306,13 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null);
-    registration.clear(); recovery.clear(); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); recovery.clear(); google.clear(); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     if(next==='continue'&&!records().length)next='login';
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
-  }
-  function googleBody(c, currentPassword) {
-    return { code: c.code, state: c.state, browserToken: c.browserToken,
-      ...(currentPassword === undefined ? {} : { password: currentPassword }) };
-  }
-  async function startGoogle(intent) {
-    const record=selectedRef.current, origin=pageRef.current;
-    const { authService } = await import('./services/authService.js');
-    if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
-    const data = await authService.googleStart(intent, intent === 'link' ? session : undefined, intent === 'login' && staySignedIn);
-    if(pageRef.current!==origin||(record?!sameRecord(selectedRef.current,record):Boolean(selectedRef.current)))return;
-    const url = new URL(data.authorizationUrl);
-    saveOAuthAttempt({
-      intent, browserToken: data.browserToken, state: url.searchParams.get('state'), startedAt: Date.now(),
-      staySignedIn: intent === 'login' && staySignedIn, from: page,
-    });
-    location.assign(url.href);
   }
   function changePassword(input) {
     return perform(async () => {
@@ -427,32 +409,6 @@ export default function App({ runtime }) {
         if (origin === 'change-email-authorize') setEmailChangeAuthorization(value => value === emailChangeAuthorization ? null : value);
         if (origin === 'change-email-verify') setEmailChangeLink(value => value === emailChangeLink ? null : value);
         if (current()) setStepUpCode('');
-      }
-    });
-  }
-
-  function changeGoogleConnection(currentPassword) {
-    return perform(async () => {
-      const record = selectedRef.current;
-      const origin = page;
-      const current = () => pageRef.current === origin && sameRecord(selectedRef.current, record);
-      try {
-        const {submitGoogleLink,submitGoogleUnlink}=await import('./app/actions/security-actions.js');
-        if (!current()) return;
-        if (origin === 'google-link') {
-          if (!callback || !record) throw new Error('invalid_google_link_session');
-          await submitGoogleLink(record, googleBody(callback, currentPassword), stepUpBody());
-          await signInMethodChanged(record, 'google_linked');
-        } else if (origin === 'unlink-google') {
-          if (await submitGoogleUnlink(record, currentPassword, stepUpBody(), current)) {
-            await signInMethodChanged(record, 'google_unlinked');
-          }
-        }
-      } finally {
-        if (origin === 'google-link') {
-          setCallback(value => value === callback ? null : value);
-          if (current()) { setStepUpCode(''); setPage('account'); }
-        } else if (current()) setStepUpCode('');
       }
     });
   }
@@ -558,7 +514,7 @@ export default function App({ runtime }) {
   const displayPage = chooserWaiting || workspacePending ? 'loading' : page;
   const common = {
     page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired,
-    navigate, perform, startGoogle, setEmail, addAccount, openAccountChooser, verifyCandidates,
+    navigate, perform, startGoogle: google.start, setEmail, addAccount, openAccountChooser, verifyCandidates,
     now, seconds, saveProfile, backToAccount, available, newEmail, changeEmail,
   };
 
@@ -566,7 +522,7 @@ export default function App({ runtime }) {
     <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
       <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}>
         {signedInWorkspace
-          ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
+          ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection: google.change, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
           : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
               displayPage, emailChangeAuthorization, emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery }}/>}
       </RuntimeBoundary>

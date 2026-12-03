@@ -96,3 +96,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: page/team ID are one startup target associated with the initial selected record; explicit account selection discards the target. Successful reload retains the original deep link, but a replacement account does not inherit it.
 - [x] Source: fresh selection snapshot applies the registry refresh once; recovery send/reset errors from cleared attempts do not overwrite another screen. Successful reset consumes the local proof before session reconciliation, avoiding a repeated submission if reconciliation fails.
 - [ ] Local review of deep-link reload, failed restore followed by another account selection, recovery and reset completion. No runtime verification claimed.
+
+## Google OAuth ownership
+- [x] Source: useGoogleConnection owns callback consumption, OAuth start/redirect and Google link/unlink dispatch; App retains session acceptance and mutation reconciliation. Navigation clears the callback and invalidates the active revision.
+- [x] Source: capture route, selected session and revision before dynamic import; check before dispatch and redirect. A superseded primary login response may register a server-issued session candidate but cannot replace the selected account.
+- [ ] Verify Google login/register/link/unlink and MFA continuation locally, including callback failure. No runtime/CI/test execution.
