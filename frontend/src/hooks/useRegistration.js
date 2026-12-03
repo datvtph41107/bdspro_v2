@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
+import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { message } from '../core/i18n/index.js';
 
 // One registration attempt. Proofs stay within the existing browser-proof policy.
@@ -51,7 +52,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   }
 
   async function submitCode() {
-    if(!challenge||Date.now()>=challenge.expiresAt||!/^[0-9]{6}$/.test(code))return;
+    if(!challenge||Date.now()>=challenge.expiresAt||!isValidFactorCode('totp', code))return;
     const attempt = revision.current;
     const payload = { ...proof(), code };
     try {

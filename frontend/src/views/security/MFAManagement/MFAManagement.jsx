@@ -1,8 +1,11 @@
-import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
+import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Input, InputField } from '../../../components/ui/Input/index.js';
+import FactorField from '../../../components/security/FactorField/index.js';
+import { currentPasswordIssue } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
@@ -16,6 +19,9 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
   const [confirmed, setConfirmed] = useState(false);
   const [codes, setCodes] = useState(null);
   const [review, setReview] = useState(false);
+  const validation=useResources('auth','validation');
+  const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
+  const codeForm=useFormValidation({code},{code:value=>factorIssue(factor,value)});
   const mounted = useRef(false);
   const retiring = action === 'disable';
   useEffect(() => {
@@ -25,7 +31,9 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
 
   function submit(event) {
     event.preventDefault();
-    if (busy || !confirmed || !password || !isValidFactorCode(factor,code)) return;
+    if (busy || !confirmed) return;
+    const validPassword=passwordForm.validate(),validCode=codeForm.validate();
+    if (!validPassword || !validCode) return;
     void perform(async () => {
       try {
         const request = { currentPassword: password, factor, code };
@@ -60,24 +68,21 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 
-  return <form className="stack" aria-busy={busy} onSubmit={submit}>
+  return <form noValidate className="stack" aria-busy={busy} onSubmit={submit}>
     <p className="identity">{email}</p>
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
       : copy.generating_a_new_recovery_set}</p>
-    <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256}
-      disabled={busy} value={password} onChange={e => setPassword(e.target.value)} /></label>
-    <label>{factor === 'totp' ? copy.authenticator_code : copy.recovery_code}
-      <Input required type="text" autoComplete="one-time-code" {...factorInput(factor)}
-         
-        disabled={busy} value={code} onChange={e => setCode(normalizeFactorCode(factor, e.target.value))} />
-    </label>
+    <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password"
+      disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} error={validation[passwordForm.issue('password')]||''} onBlur={()=>passwordForm.touch('password')}/>
+    <FactorField factor={factor} name="code" label={factor==='totp'?copy.authenticator_code:copy.recovery_code} disabled={busy} value={code} onChange={setCode}
+      error={validation[codeForm.issue('code')]||''} onBlur={()=>codeForm.touch('code')}/>
     <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
       {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>
     <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
     <Button type="submit" variant={retiring ? 'danger' : 'primary'}
-      disabled={busy || !confirmed || !password || (!isValidFactorCode(factor, code))}>
+      disabled={busy || !confirmed}>
       {retiring ? copy.disable_and_sign_out : copy.generate_new_recovery_codes}
     </Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel}</Button>

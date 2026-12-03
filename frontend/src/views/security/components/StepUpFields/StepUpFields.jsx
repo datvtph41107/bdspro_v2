@@ -1,8 +1,7 @@
-import { factorInput, normalizeFactorCode } from '../../../../core/security/mfa-factor.js';
+import FactorField from '../../../../components/security/FactorField/index.js';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../../components/ui/Button/index.js';
-import { Input } from '../../../../components/ui/Input/index.js';
 
 export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMFAFactor,setMFACode,busy,failed,retry}) {
   const resources=useResources(),copy=resources.security.StepUpFields;
@@ -10,10 +9,8 @@ export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMF
   if(!stepUpReady)return <small role="status">{copy.reading_account_security_status}</small>;
   if(!stepUp.enabled)return null;
   return <>
-    <label>{mfaFactor==='totp'?copy.authenticator_code:copy.recovery_code}
-      <Input required type="text" autoComplete="one-time-code" {...factorInput(mfaFactor)}
-        value={mfaCode} disabled={busy} onChange={e=>setMFACode(normalizeFactorCode(mfaFactor,e.target.value))}/>
-    </label>
+    <FactorField factor={mfaFactor} label={mfaFactor==='totp'?copy.authenticator_code:copy.recovery_code}
+      name="mfaCode" value={mfaCode} disabled={busy} onChange={setMFACode}/>
     <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setMFAFactor(mfaFactor==='totp'?'recovery':'totp');setMFACode('')}}>
       {mfaFactor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}
     </Button>

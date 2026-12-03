@@ -1,8 +1,11 @@
-import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
+import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Input, InputField } from '../../../components/ui/Input/index.js';
+import FactorField from '../../../components/security/FactorField/index.js';
+import { currentPasswordIssue } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
@@ -14,6 +17,9 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState(null);
+  const validation=useResources('auth','validation');
+  const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
+  const codeForm=useFormValidation({code},{code:value=>factorIssue('totp',value)});
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -27,7 +33,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
 
   function start(event) {
     event.preventDefault();
-    if(busy||!password)return;
+    if(busy||!passwordForm.validate())return;
     void perform(async () => {
       try {
         const next = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
@@ -37,7 +43,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
   }
   function confirm(event) {
     event.preventDefault();
-    if (busy || !pending || Date.now() >= pending.deadline || !isValidFactorCode('totp',code)) return;
+    if (busy || !pending || Date.now() >= pending.deadline || !codeForm.validate()) return;
     void perform(async () => {
       try {
         const issued = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
@@ -65,24 +71,24 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
 
-  if (step === 'password') return <form className="stack" aria-busy={busy} onSubmit={start}>
+  if (step === 'password') return <form noValidate className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
-    <label>{copy.current_password}<Input type="password" required autoComplete="current-password" value={password}
-      disabled={busy} onChange={e => setPassword(e.target.value)} /></label>
-    <Button type="submit" disabled={busy || !password}>{copy.continue_to_setup}</Button>
+    <InputField label={copy.current_password} name="password" type="password" required autoComplete="current-password" value={password}
+      disabled={busy} onChange={e=>setPassword(e.target.value)} error={validation[passwordForm.issue('password')]||''} onBlur={()=>passwordForm.touch('password')}/>
+    <Button type="submit" disabled={busy}>{copy.continue_to_setup}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
   </form>;
 
-  if (step === 'setup' && pending) return <form className="stack" aria-busy={busy} onSubmit={confirm}>
+  if (step === 'setup' && pending) return <form noValidate className="stack" aria-busy={busy} onSubmit={confirm}>
     <p>{copy.in_your_authenticator_app_add}{email}{copy.scan_the_qr_or_enter}</p>
     <AuthenticatorQR uri={pending.uri} />
     <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
     <small>{copy.time_based_sha_1_6}</small>
     <small>{copy.setup_expires_in}{Math.max(0,Math.ceil((pending.deadline-now)/1000))}{copy.seconds}</small>
-    <label>{copy.authenticator_code}<Input type="text" required autoComplete="one-time-code" {...factorInput('totp')}
-      disabled={busy} value={code} onChange={e => setCode(normalizeFactorCode('totp', e.target.value))} /></label>
-    <Button type="submit" disabled={busy || !isValidFactorCode('totp', code) || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
+    <FactorField factor="totp" label={copy.authenticator_code} name="code" disabled={busy} value={code} onChange={setCode}
+      error={validation[codeForm.issue('code')]||''} onBlur={()=>codeForm.touch('code')}/>
+    <Button type="submit" disabled={busy || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>
   </form>;
 

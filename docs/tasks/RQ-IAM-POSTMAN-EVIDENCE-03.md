@@ -16,3 +16,6 @@ Gate: migration 14 added after retained-session rollback exercise, full down/up 
 
 ## Account validation follow-up
 - Shared form rules receive (value, values) for cross-field comparisons. Current password uses a distinct unary validator; new-password policy is not applied to existing credentials. Change password, email, delete account and Google connection use inline feedback. Explicit confirmation, verified-session and step-up gates remain intact. Passwords continue to be cleared after attempted sensitive mutations; no server error is treated as proof of rollback.
+
+## OTP and factor validation
+- Shared FactorField and factorIssue cover registration, MFA sign-in, enrollment, management, step-up and team reauthentication. Recovery code format mirrors server uppercase canonical Base32 and exact optional grouping; no token values are persisted. OTP and MFA proof deadlines are still checked before dispatch. Destructive operation confirmations and ready-security gates stay in place.

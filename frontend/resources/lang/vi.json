@@ -277,7 +277,11 @@
       "confirmPasswordRequired": "Vui lòng xác nhận mật khẩu mới.",
       "passwordMismatch": "Hai mật khẩu mới không khớp.",
       "emailUnchanged": "Vui lòng nhập địa chỉ email khác.",
-      "emailConfirmationMismatch": "Vui lòng nhập địa chỉ email của tài khoản này."
+      "emailConfirmationMismatch": "Vui lòng nhập địa chỉ email của tài khoản này.",
+      "codeRequired": "Vui lòng nhập mã xác minh.",
+      "codeInvalid": "Vui lòng nhập mã xác minh gồm 6 chữ số.",
+      "recoveryCodeRequired": "Vui lòng nhập mã khôi phục.",
+      "recoveryCodeInvalid": "Vui lòng nhập mã khôi phục đúng định dạng gốc."
     }
   },
   "common": {

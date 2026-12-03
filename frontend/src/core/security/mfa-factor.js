@@ -1,6 +1,9 @@
 // UI format only; the server verifies and consumes the factor.
 const totp = Object.freeze({ inputMode: 'numeric', pattern: '[0-9]{6}', maxLength: 6 });
 const recovery = Object.freeze({ inputMode: 'text', maxLength: 32 });
+const totpPattern = /^[0-9]{6}$/;
+const recoveryPattern = /^[A-Z2-7]{25}[AEIMQUY4]$/;
+const groupedRecoveryPattern = /^(?:[A-Z2-7]{4}-){6}[A-Z2-7][AEIMQUY4]$/;
 
 export function factorInput(factor) {
   if (factor === 'totp') return totp;
@@ -9,12 +12,17 @@ export function factorInput(factor) {
 }
 
 export function normalizeFactorCode(factor, code) {
-  return factor === 'totp' ? code.replace(/[^0-9]/g, '') : code;
+  return factor === 'totp' ? code.replace(/[^0-9]/g, '').slice(0, 6) : code;
 }
 
 export function isValidFactorCode(factor, code) {
   if (typeof code !== 'string') return false;
-  if (factor === 'totp') return /^[0-9]{6}$/.test(code);
-  if (factor === 'recovery') return [26, 32].includes(code.length);
+  if (factor === 'totp') return totpPattern.test(code);
+  if (factor === 'recovery') return recoveryPattern.test(code) || groupedRecoveryPattern.test(code);
   return false;
+}
+
+export function factorIssue(factor, code) {
+  if (!code) return factor === 'recovery' ? 'recoveryCodeRequired' : 'codeRequired';
+  return isValidFactorCode(factor, code) ? null : factor === 'recovery' ? 'recoveryCodeInvalid' : 'codeInvalid';
 }

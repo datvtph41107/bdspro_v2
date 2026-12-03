@@ -277,7 +277,11 @@
       "confirmPasswordRequired": "Please confirm your new password.",
       "passwordMismatch": "The new passwords do not match.",
       "emailUnchanged": "Please enter a different email address.",
-      "emailConfirmationMismatch": "Please enter the email address of this account."
+      "emailConfirmationMismatch": "Please enter the email address of this account.",
+      "codeRequired": "Please enter a verification code.",
+      "codeInvalid": "Enter a 6-digit verification code.",
+      "recoveryCodeRequired": "Please enter a recovery code.",
+      "recoveryCodeInvalid": "Enter a valid recovery code in its original format."
     }
   },
   "common": {
