@@ -1,6 +1,9 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useState,useEffect} from 'react';
-import { Button,Input,Select,ConfirmDialog } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
+import { Select } from '../../../components/ui/Select/index.js';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/ConfirmDialog.jsx';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';

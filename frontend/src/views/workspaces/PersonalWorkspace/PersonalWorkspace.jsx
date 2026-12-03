@@ -2,7 +2,8 @@ import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../co
 import { useLocale, errorMessage, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import React, {useEffect,useRef,useState} from 'react';
-import {Button, Input} from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.

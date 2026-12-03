@@ -1,7 +1,8 @@
 import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../../core/security/mfa-factor.js';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
-import { Button,Input } from '../../../../components/ui/index.jsx';
+import { Button } from '../../../../components/ui/Button/index.js';
+import { Input } from '../../../../components/ui/Input/index.js';
 export default function TeamReauthentication({security,password,setPassword,factor,setFactor,code,setCode,busy,securityError,retry}){
   const resources=useResources(),copy=resources.teams.TeamReauthentication;
   if(securityError)return <div><p role="alert">{copy.statusUnavailable}</p><Button variant="secondary" disabled={busy} onClick={retry}>{resources.common.retry}</Button></div>;

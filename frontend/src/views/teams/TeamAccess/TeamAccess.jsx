@@ -1,6 +1,8 @@
 import { useLocale,useDateFormatter } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
-import { Button,SettingGroup,SettingRow,ConfirmDialog } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/ConfirmDialog.jsx';
 export default function TeamAccess({detail,busy,revoke,signInAgain,leave}){
   const {locale,resources}=useLocale(),copy=resources.teams.TeamAccess;
   const formatDate=useDateFormatter(locale),roles=resources.roles,common=resources.common;
