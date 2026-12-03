@@ -1,7 +1,5 @@
 .form{gap:16px}
 .form label{font-size:12px;font-weight:500}
-.form :global(.ui-input){border-radius:4px}
-.form :global(.ui-choice){width:14px;height:14px}
 .options{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
 .options label{font-weight:400}
 .options :global(.ui-button){font-size:12px}

@@ -15,7 +15,6 @@
   --ui-control-radius: 6px;
   --ui-choice-color: var(--workspace-checkbox);
   --ui-control-font-size: 14px;
-  --ui-control-font-weight: 400;
   --font-body: 14px;
   --font-small: 14px;
   min-height:100vh; min-height:100dvh;
@@ -61,7 +60,7 @@
 }
 .workspace-nav svg{flex:none;width:17px;height:17px;color:var(--muted)}
 .workspace-sidebar .workspace-nav:hover:not(:disabled){background:var(--workspace-hover)}
-.workspace-sidebar .workspace-nav.active{background:var(--workspace-selected);color:var(--text);font-weight:400}
+.workspace-sidebar .workspace-nav.active{background:var(--workspace-selected);color:var(--text);font-weight:500}
 .workspace-sidebar .workspace-nav.active svg{color:var(--text)}
 .workspace-nav:disabled{opacity:.5;cursor:not-allowed}
 .workspace-content{width:100%;min-width:0;padding:44px clamp(24px,4vw,72px) 56px;overflow-wrap:anywhere}
@@ -70,7 +69,7 @@
 .workspace-content :global(.stack)>:global(.ui-button)[data-block=true]{justify-self:stretch}
 .workspace-content :global(.stack) label{font-size:14px}
 .workspace-content :global(.stack) small{color:var(--muted)}
-.workspace-content :global(.surface-row){border:1px solid var(--border);padding:14px;border-radius:6px}
+.workspace-content :global(.surface-row){border:1px solid var(--border);padding:14px;border-radius:var(--radius-lg)}
 .workspace-content :global(.notice),.workspace-content :global(.error){max-width:100%}
 @media(max-width:850px){.workspace-content{padding:28px 20px 40px}.workspace-header{grid-template-columns:1fr minmax(130px,260px) 1fr;gap:5px}.workspace-user-label{max-width:80px}}
 @media(max-width:600px){.workspace-header{grid-template-columns:1fr auto} .workspace-header{height:auto;min-height:var(--workspace-header-height);padding:5px 8px;row-gap:5px}.workspace-search{grid-row:2;grid-column:1/-1;padding-bottom:4px}.workspace-header-left,.workspace-header-right{gap:2px}.workspace-header :global(.ui-button){padding:4px 5px}.workspace-body{grid-template-columns:1fr}.workspace-sidebar{border-right:0;border-bottom:1px solid var(--border);padding:5px}.workspace-sidebar-identity{display:none}.workspace-sidebar nav{display:flex;overflow-x:auto}.workspace-sidebar .workspace-nav{width:auto;flex:none;white-space:nowrap}.workspace-content{padding:24px 16px}.workspace-user-label{display:none}}

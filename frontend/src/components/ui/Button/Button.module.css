@@ -2,7 +2,7 @@
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:var(--ui-control-height);max-width:100%;padding:var(--space-1) 10px;
   border:1px solid transparent;border-radius:var(--ui-control-radius);
-  font:inherit;font-size:var(--ui-control-font-size,13px);font-weight:var(--ui-control-font-weight,550);line-height:1.4;
+  font:inherit;font-size:var(--ui-control-font-size);font-weight:var(--ui-control-font-weight);line-height:1.4;
   text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer;flex-shrink:0;
   transition:background .15s,border-color .15s,box-shadow .15s;
 }
@@ -11,7 +11,7 @@
 .button[data-variant=primary]:hover:not(:disabled){background:var(--ui-primary-hover)}
 .button[data-variant=secondary]{background:var(--ui-soft);color:var(--ui-secondary-text)}
 .button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
-.button[data-variant=outline]{background:var(--surface);color:var(--text);border-color:var(--ui-control-border)}
+.button[data-variant=outline]{background:var(--surface);color:var(--text);border-color:var(--ui-outline-border)}
 .button[data-variant=outline]:hover:not(:disabled){background:var(--outline-hover);border-color:var(--outline-hover-border)}
 .button[data-variant=danger]{background:var(--ui-danger-soft);color:var(--ui-danger)}
 .button[data-variant=danger]:hover:not(:disabled){background:var(--ui-danger-hover)}

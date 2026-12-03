@@ -32,3 +32,10 @@ Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected
 - [x] Add standalone development component showcase at /dev/components/index.html (Vite dev server only). Inspect button variants, sizes, icons, loading, field errors, native ref/events, choices, native submission and theme states without backend data.
 - [x] Deduplicate aria-describedby ID references and preserve numeric description content; protect case-insensitive _blank targets in Anchor.
 - [ ] Browser interaction and production artifact acceptance; no test or CI changes in this follow-up.
+
+## Visual refinement — preserve original brand
+
+- Restore the original primary #CE481B, hover #AF3913, brand orange #FF6C37 and blue auth link #1769AA. Keep the original auth gradient endpoints #F9F9F9 and #FAE8BF with a later transition and a light cream intermediate stop. Restore original team identity hues.
+- Use bright neutral surfaces, subtle structural borders, thinner-looking shadows, shared control typography and a distinct outline-button border. Keep text control borders legible and keyboard focus visible; do not lower text opacity to achieve a thin aesthetic.
+- Remove sign-in-only input radius and choice sizing overrides and duplicate theme shadow defaults. No runtime dependency, routing, backend, test or CI changes.
+- Independent lexical audit at 99593749: all 108 production JSX files scanned for native control ownership, obsolete form/choice/field contracts and unresolved relative import paths; zero findings in those checks. This is not a build, type or browser verification.

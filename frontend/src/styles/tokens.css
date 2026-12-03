@@ -6,8 +6,9 @@
   --font-title:20px;
   --ui-control-radius:7px;
   --ui-control-height:34px;
+  --ui-control-font-weight:500;
+  --ui-control-font-size:var(--font-body);
   --space-1:4px;--space-1-5:5px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
   --radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;
   --font-xs:11px;--font-label:14px;--font-heading:15px;
-  --shadow-panel:0 8px 32px #4d2b1610;--shadow-dialog:0 12px 40px #0003;
 }
