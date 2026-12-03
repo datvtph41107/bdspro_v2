@@ -87,10 +87,10 @@ export function useGoogleConnection({
           // An attempted completion is never replayed by a stale screen.
           callback.current = null;
           await submitGoogleLink(record, callbackBody(proof, password), stepUpBody());
-          await onConnectionChanged(record, 'google_linked');
+          await onConnectionChanged(record, 'google_linked', current);
         } else if (page === 'unlink-google') {
           if (await submitGoogleUnlink(record, password, stepUpBody(), current)) {
-            await onConnectionChanged(record, 'google_unlinked');
+            await onConnectionChanged(record, 'google_unlinked', current);
           }
         }
       } finally {

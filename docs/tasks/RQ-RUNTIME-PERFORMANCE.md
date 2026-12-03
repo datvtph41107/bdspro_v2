@@ -101,3 +101,9 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: useGoogleConnection owns callback consumption, OAuth start/redirect and Google link/unlink dispatch; App retains session acceptance and mutation reconciliation. Navigation clears the callback and invalidates the active revision.
 - [x] Source: capture route, selected session and revision before dynamic import; check before dispatch and redirect. A superseded primary login response may register a server-issued session candidate but cannot replace the selected account.
 - [ ] Verify Google login/register/link/unlink and MFA continuation locally, including callback failure. No runtime/CI/test execution.
+
+## Account mutation ownership
+- [x] Source: useAccountChanges owns email proof/form state and password, email, deletion and profile dispatch. App keeps explicit callbacks for session registry reconciliation and navigation, not request implementation.
+- [x] Source: each mutation captures page, selected record and proof revision before import; step-up remains required for existing sensitive operations. Mailbox reads reuse matchesProfile rather than duplicate session and user identity comparisons.
+- [x] Source: successful password/email/Google mutations transition the originating UI before broadcasting/rechecking other sessions; a superseded screen cannot trigger a later selection change. Backend authorization remains unchanged.
+- [ ] Runtime review: email mailbox and password flows, profile save, deletion, Google connection, cross-tab revocation and failure handling. No build or tests executed.

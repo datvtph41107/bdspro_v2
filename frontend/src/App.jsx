@@ -5,6 +5,7 @@ import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx
 import { useRegistration } from './hooks/useRegistration.js';
 import { usePasswordRecovery } from './hooks/usePasswordRecovery.js';
 import { useGoogleConnection } from './hooks/useGoogleConnection.js';
+import { useAccountChanges } from './hooks/useAccountChanges.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
@@ -37,9 +38,6 @@ export default function App({ runtime }) {
   const [routeTeam,setRouteTeam]=useState(null);
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
-  const [newEmail, setNewEmail] = useState('');
-  const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
-  const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
   const [mfaLogin, setMFALogin] = useState(null);
   const [fieldError, setFieldError] = useState('');
@@ -247,6 +245,63 @@ export default function App({ runtime }) {
     clearStepUpCode: () => setStepUpCode(''),
   });
 
+  const accountChanges = useAccountChanges({
+    initialEmailChangeLink, initialEmailChangeAuthorization,
+    pageRef, selectedRef, user, perform, stepUpBody,
+    clearStepUpCode: () => setStepUpCode(''),
+    onMailboxSent: () => setPage('change-email-mailbox-sent'),
+    onVerificationSent: (result, origin) => {
+      cooldown(result.retryAfter || 60);
+      setPage(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
+      setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
+    },
+    onPasswordChanged: async (record, current) => {
+      forgetInvalid(record, 'password_changed');
+      if (current()) {
+        setExpired(null);
+        choose(null, 'password-changed');
+        setEmail(record.user.email);
+        clearProof();
+      }
+      publishSessionChange();
+      await verifyCandidates();
+    },
+    onAccountDeleted: (record, current) => {
+      for (const candidate of records()) {
+        if (candidate.user.id === record.user.id) removeRecord(candidate);
+      }
+      removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
+      if (current()) {
+        choose(null, 'login');
+        clearProof();
+        setEmail('');
+        setExpired(null);
+        setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
+      } else refreshRegistry();
+      publishSessionChange();
+    },
+    onEmailChanged: async (result, current) => {
+      forgetInvalid(result.record, 'email_changed');
+      if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
+        setExpired(null);
+        choose(null, 'email-changed');
+        setEmail(result.email);
+        clearProof();
+      }
+      publishSessionChange();
+      await verifyCandidates();
+      const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
+      rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
+      refreshRegistry();
+    },
+    onProfileSaved: (record, data, origin) => {
+      if (!applyProfile(record, data)) return;
+      setPage(origin === 'profile' ? 'profile' : 'account');
+      setNotice(message('feedback.account-actions.profile_saved'));
+      return data;
+    },
+  });
+
   async function afterMFADisabled(record) {
     // Revalidate other candidates rather than erasing new sessions that may
     // have been issued after the confirmed server mutation.
@@ -267,16 +322,16 @@ export default function App({ runtime }) {
     }
   }
 
-  async function signInMethodChanged(record, reason) {
+  async function signInMethodChanged(record, reason, current) {
     forgetInvalid(record, reason);
-    publishSessionChange();
-    await verifyCandidates();
-    if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
+    if (current()) {
       setExpired(null);
       choose(null, reason === 'google_linked' ? 'google-linked' : 'google-unlinked');
       setEmail(record.user.email);
       clearProof();
     }
+    publishSessionChange();
+    await verifyCandidates();
   }
 
   async function revokeAction(action, id) {
@@ -306,7 +361,7 @@ export default function App({ runtime }) {
   }
   function clearProof() {
     setMFALogin(null);
-    registration.clear(); recovery.clear(); google.clear(); setNewEmail(''); setEmailChangeLink(null); setEmailChangeAuthorization(null); resetStepUp(); clearCountdown();
+    registration.clear(); recovery.clear(); google.clear(); accountChanges.clear(); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
     if(next==='continue'&&!records().length)next='login';
@@ -314,105 +369,6 @@ export default function App({ runtime }) {
     setStaySignedIn(next === 'register');
     if (next === 'forgot' && !email.includes('@')) setEmail('');
   }
-  function changePassword(input) {
-    return perform(async () => {
-      const record = selectedRef.current;
-      if (!record || !user?.hasPassword) throw new Error('password_not_set');
-      try {
-        const {submitPasswordChange}=await import('./app/actions/account-actions.js');
-        if (pageRef.current !== 'change-password' || !sameRecord(selectedRef.current,record)) return;
-        if (!await submitPasswordChange(record, input, stepUpBody(), candidate => pageRef.current === 'change-password' && sameRecord(selectedRef.current, candidate))) return;
-        forgetInvalid(record, 'password_changed');
-        publishSessionChange();
-        await verifyCandidates();
-        if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
-          setExpired(null);
-          choose(null, 'password-changed');
-          setEmail(record.user.email);
-          clearProof();
-        }
-      } finally {
-        if (sameRecord(selectedRef.current, record)) setStepUpCode('');
-      }
-    });
-  }
-
-  function deleteAccount(input) {
-    return perform(async () => {
-      const record = selectedRef.current;
-      if (!record || !user?.hasPassword) throw new Error('password_not_set');
-      try {
-        const {submitAccountDeletion}=await import('./app/actions/account-actions.js');
-        if (pageRef.current !== 'delete-account' || !sameRecord(selectedRef.current,record)) return;
-        await submitAccountDeletion(record, input, stepUpBody());
-        for (const candidate of records()) {
-          if (candidate.user.id === record.user.id) removeRecord(candidate);
-        }
-        removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
-        publishSessionChange();
-        if (sameRecord(selectedRef.current, record) || !selectedRef.current) {
-          choose(null, 'login');
-          clearProof();
-          setEmail('');
-          setExpired(null);
-          setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
-        } else refreshRegistry();
-      } finally {
-        if (sameRecord(selectedRef.current, record)) setStepUpCode('');
-      }
-    });
-  }
-
-  function changeEmail(input) {
-    return perform(async () => {
-      const record = selectedRef.current;
-      const origin = page;
-      const current = () => pageRef.current === origin &&
-        (record ? sameRecord(selectedRef.current, record) : !selectedRef.current);
-      try {
-        const {submitMailboxProof,submitEmailVerification,submitEmailAuthorization,submitEmailChange}=await import('./app/actions/account-actions.js');
-        if (!current()) return;
-        if (origin === 'change-email-mailbox') {
-          await submitMailboxProof(record);
-          if (current()) setPage('change-email-mailbox-sent');
-        } else if (origin === 'change-email-verify') {
-          const result = await submitEmailVerification(emailChangeLink, current);
-          if (!result) return;
-          forgetInvalid(result.record, 'email_changed');
-          publishSessionChange();
-          await verifyCandidates();
-          const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
-          rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
-          refreshRegistry();
-          if (sameRecord(selectedRef.current, result.record) || !selectedRef.current) {
-            setExpired(null); choose(null, 'email-changed'); setEmail(result.email); clearProof();
-          }
-        } else {
-          let result;
-          if (origin === 'change-email-authorize') {
-            result = await submitEmailAuthorization(emailChangeAuthorization, input.newEmail, current);
-          } else if (origin === 'change-email') {
-            if (!record || !user?.hasPassword) throw new Error('password_not_set');
-            result = await submitEmailChange(record, input, stepUpBody(), current);
-          }
-          if (result && current()) {
-            setNewEmail(result.newEmail);
-            cooldown(result.retryAfter || 60);
-            setPage(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
-            setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
-          }
-        }
-      } catch (error) {
-        if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
-        throw error;
-      } finally {
-        if (origin === 'change-email-authorize') setEmailChangeAuthorization(value => value === emailChangeAuthorization ? null : value);
-        if (origin === 'change-email-verify') setEmailChangeLink(value => value === emailChangeLink ? null : value);
-        if (current()) setStepUpCode('');
-      }
-    });
-  }
-
   function register(input) {
     return perform(async () => {
       const address=email.trim().toLowerCase();
@@ -447,22 +403,6 @@ export default function App({ runtime }) {
       }catch(error){
         if(error.message==='invalid_or_expired_mfa_proof')navigate('login');
         throw error;
-      }
-    });
-  }
-
-  function saveProfile(input) {
-    return perform(async()=>{
-      const record=selectedRef.current;
-      const current=()=>pageRef.current===page&&sameRecord(selectedRef.current,record);
-      const {submitProfile}=await import('./app/actions/account-actions.js');
-      if(!record)throw new Error('invalid_session');
-      if(!current())return;
-      const data=await submitProfile(record,input,current);
-      if(data&&current()&&applyProfile(record,data)){
-        setPage(page==='profile'?'profile':'account');
-        setNotice(message('feedback.account-actions.profile_saved'));
-        return data;
       }
     });
   }
@@ -515,16 +455,17 @@ export default function App({ runtime }) {
   const common = {
     page, selectionKey, selection, user, profile, busy, failure, notice, connection, expired,
     navigate, perform, startGoogle: google.start, setEmail, addAccount, openAccountChooser, verifyCandidates,
-    now, seconds, saveProfile, backToAccount, available, newEmail, changeEmail,
+    now, seconds, saveProfile: accountChanges.saveProfile, backToAccount, available,
+    newEmail: accountChanges.newEmail, changeEmail: accountChanges.changeEmail,
   };
 
   return (
     <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
       <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}>
         {signedInWorkspace
-          ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail, changePassword, deleteAccount, session, changeGoogleConnection: google.change, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
+          ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail: accountChanges.setNewEmail, changePassword: accountChanges.changePassword, deleteAccount: accountChanges.deleteAccount, session, changeGoogleConnection: google.change, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
           : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
-              displayPage, emailChangeAuthorization, emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery }}/>}
+              displayPage, emailChangeAuthorization: accountChanges.emailChangeAuthorization, emailChangeLink: accountChanges.emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery }}/>}
       </RuntimeBoundary>
       {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>
