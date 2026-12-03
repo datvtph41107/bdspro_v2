@@ -1,8 +1,8 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
-import { isID } from '../core/http/contract.js';
+import { isBoundedID } from '../core/http/contract.js';
 import { pages, durableRoutes, aliases, routePath } from './pages.js';
 export { protectedPages } from './pages.js';
-export const validTeamId = id => isID(id, 19);
+export const validTeamId = isBoundedID;
 const browserRoutes = [...durableRoutes, ...aliases];
 
 export function readRoute(pathname = location.pathname) {

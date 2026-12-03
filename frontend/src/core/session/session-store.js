@@ -1,4 +1,4 @@
-import { isID } from '../http/contract.js';
+import { isID, isBoundedID } from '../http/contract.js';
 
 // Public account metadata only. Session credentials live in HttpOnly cookies.
 // A registry entry is a candidate, never evidence of authentication.
@@ -10,7 +10,7 @@ const EVENT = 'bdspro.local.session-change';
 const CHANNEL = 'bdspro-auth-v3';
 
 function metadata(record) {
-  if (!record || !isID(record.id, 19) ||
+  if (!record || !isBoundedID(record.id) ||
       typeof record.createdAt !== 'string' || !Number.isFinite(Date.parse(record.createdAt)) ||
       !['short','remembered'].includes(record.mode) ||
       !isID(record.user?.id) ||
@@ -55,7 +55,7 @@ export function records() {
   return result.sort((a,b)=>a.id.length-b.id.length || (a.id<b.id?-1:a.id>b.id?1:0));
 }
 export function recordByID(id) {
-  if (!isID(id, 19)) return null;
+  if (!isBoundedID(id)) return null;
   const record = parse(localStorage.getItem(key(id)));
   return record?.id === id ? record : null;
 }

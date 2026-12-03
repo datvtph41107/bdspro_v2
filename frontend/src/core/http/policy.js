@@ -1,12 +1,12 @@
 import { httpConfig } from '../../config/http.config.js';
-import { isID } from './contract.js';
+import { isBoundedID } from './contract.js';
 
 /** @typedef {{kind:'public'}|{kind:'issuance'}|{kind:'session',sessionId:string}} RequestPolicy */
 export const publicPolicy = Object.freeze({ kind: 'public' });
 export const issuancePolicy = Object.freeze({ kind: 'issuance' });
 
 function validateSessionId(sessionId) {
-  if (!isID(sessionId, 19)) {
+  if (!isBoundedID(sessionId)) {
     throw new Error('invalid_session_id');
   }
   return sessionId;
