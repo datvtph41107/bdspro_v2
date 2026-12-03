@@ -90,13 +90,13 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor}/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
-          {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={[styles['workspace-nav'],page===id?styles.active:''].filter(Boolean).join(' ')} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id,teamId)}><Icon name={icon}/><span>{label}</span></Button>)}
+          {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id,teamId)}><Icon name={icon}/><span>{label}</span></Button>)}
           <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate('workspaces')}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
         </nav>
       </aside>:chrome!=='full'&&(<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><span className={styles['workspace-avatar']}>{avatar}</span><strong>{user.username||name}</strong></div>
         <nav aria-label={copy.account_settings}>
-          {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={[styles['workspace-nav'], selected===id ? styles.active : ''].filter(Boolean).join(' ')} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
+          {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
         </nav>
       </aside>)}
       <section className={styles['workspace-content']} aria-label={copy.account_settings_content}>{children}</section>

@@ -19,6 +19,10 @@ export default defineConfig({
     // The developer showcase is served by Vite dev only, never a build entry.
     rollupOptions: { input: entry },
   },
-  server: { host: 'localhost', port: 3000, strictPort: true, proxy },
+  server: {
+    host: 'localhost', port: 3000, strictPort: true, proxy,
+    // Do not extend development file serving to the parent repository.
+    fs: { strict: true, allow: [root] },
+  },
   preview: { host: 'localhost', port: 3000, strictPort: true, proxy },
 });

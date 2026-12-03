@@ -16,8 +16,8 @@
 .button[data-variant=outline]:hover:not(:disabled){background:var(--outline-hover);border-color:var(--outline-hover-border)}
 .button[data-variant=danger]{background:var(--ui-danger-soft);color:var(--ui-danger)}
 .button[data-variant=danger]:hover:not(:disabled){background:var(--ui-danger-hover)}
-.button[data-variant=ghost]{background:transparent;color:var(--link-action)}
-.button[data-variant=ghost]:hover:not(:disabled){background:var(--ui-soft)}
+.button[data-variant=ghost]{background:transparent;color:var(--ui-ghost-text,var(--link-action))}
+.button[data-variant=ghost]:hover:not(:disabled){background:var(--ui-ghost-hover,var(--ui-soft))}
 .button[data-variant=link]{background:transparent;color:var(--link-action);padding:0;min-height:0;line-height:inherit;font-size:inherit}
 .button[data-variant=link]:hover:not(:disabled){text-decoration:underline}
 .button[data-size=sm]{min-height:28px;padding:4px 10px;font-size:12px}
@@ -29,7 +29,7 @@
 
 @media(prefers-reduced-motion:reduce){.button{transition:none}}
 
-.button[data-variant=destructive]{background:var(--ui-destructive);color:var(--ui-on-destructive);font-weight:600;white-space:nowrap}
+.button[data-variant=destructive]{background:var(--ui-destructive);color:var(--ui-on-destructive);font-weight:600}
 .button[data-variant=destructive]:hover:not(:disabled){background:var(--ui-destructive-hover)}
 
 .button[data-size=lg]{min-height:42px;padding:8px 16px;font-size:var(--font-body)}

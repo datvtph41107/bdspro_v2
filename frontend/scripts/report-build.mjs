@@ -54,7 +54,7 @@ function summarize(files){
 }
 
 try {
-  await build({root,build:{outDir:dist,manifest:true,emptyOutDir:true}});
+  await build({root,configFile:join(root,'vite.config.js'),build:{outDir:dist,manifest:true,emptyOutDir:true}});
   const manifest=JSON.parse(readFileSync(join(dist,'.vite','manifest.json'),'utf8'));
   const localeRoots=locale==='vi'?Object.keys(manifest).filter(key=>key.endsWith('/lang/vi.json')):[];
   if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
