@@ -341,8 +341,6 @@
   "layout": {
     "ProductShowcase": {
       "label": "Discover BDSPro",
-      "pause": "Pause",
-      "play": "Play",
       "preview": "Illustrative product preview",
       "workspace": {
         "title": "Your work, all in one place.",
@@ -374,7 +372,8 @@
         "pending": "Pending",
         "notice": "Invitation sent",
         "noticeDetail": "Manage team access"
-      }
+      },
+      "inspect": "Product preview. Hover or focus here to pause; select a scene to continue."
     },
     "AuthLayout": {
       "signupTitle": "Why sign up?",

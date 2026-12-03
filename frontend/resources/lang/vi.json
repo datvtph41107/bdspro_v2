@@ -321,8 +321,6 @@
   "layout": {
     "ProductShowcase": {
       "label": "Khám phá BDSPro",
-      "pause": "Tạm dừng",
-      "play": "Tiếp tục",
       "preview": "Minh họa trải nghiệm sản phẩm",
       "workspace": {
         "title": "Công việc của bạn, trong cùng một nơi.",
@@ -354,7 +352,8 @@
         "pending": "Đang chờ",
         "notice": "Đã gửi lời mời",
         "noticeDetail": "Quản lý quyền truy cập"
-      }
+      },
+      "inspect": "Minh họa sản phẩm. Rê chuột hoặc đặt tiêu điểm tại đây để tạm dừng; chọn cảnh để tiếp tục."
     },
     "AuthLayout": {
       "signupTitle": "Tại sao nên đăng ký?",

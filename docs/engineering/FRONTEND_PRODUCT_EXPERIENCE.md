@@ -7,7 +7,7 @@ Status: source implementation integrated into `dev`; visual/runtime acceptance d
 - Keep Sign Up logo, “Why sign up?” and its three benefits, authentication form, existing background and brand tokens. Replace the static illustration only with the three-scene ProductShowcase.
 - Workspace, property concept and collaboration are local SVG previews, not authenticated workspace data. Property is explicitly illustrative, not a promise of a released feature. No backend request, remote artwork, new package or alternate translation store.
 - AuthLayout owns the registration intro. The optional lazy-loaded showcase has a local error boundary and fixed diagnostic without request or credential data.
-- The controller owns rotation, selected scene and motion mode. One Web Animations clock drives progress and advancement (7 seconds per scene); CSS owns artwork motion. Pause keeps the clock and artwork phase; manual selection renders a complete still scene. Visibility, hover, focus, blocked state and reduced-motion preference are observed; listeners and animation are released at unmount. No animation-frame React state updates.
+- The controller owns the selected scene and derives motion from runtime conditions. One Web Animations clock drives progress and advancement (4 seconds per scene); CSS crossfades artwork and captions in 260ms. No Pause/Play buttons: selecting any scene restarts its interval and keeps autoplay enabled. Artwork-only hover/focus permits temporary inspection without stopping the indicator controls; hidden/offscreen/blocked states suspend rotation, and reduced motion disables it. Listeners and animation are released at unmount. No animation-frame React state updates.
 - English/Vietnamese content uses the existing resource store; the illustration is decorative for assistive technology, while controls and captions remain accessible. Narrow-screen layout gives registration precedence.
 
 ## Canonical ownership
@@ -66,4 +66,4 @@ npm run dev
 npm run build
 ```
 
-Next acceptance phase: inspect desktop/mobile and EN/VI, reduced motion and pause/resume, navigation away and cleanup, browser Network initiators, sign-up and existing auth flows, production build and bundle sizes. Do not treat source inspection as executed runtime evidence.
+Next acceptance phase: inspect desktop/mobile and EN/VI, reduced motion, inspection pause and automatic rotation after manual selection, navigation away and cleanup, browser Network initiators, sign-up and existing auth flows, production build and bundle sizes. Do not treat source inspection as executed runtime evidence.

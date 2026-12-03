@@ -1,11 +1,15 @@
 .showcase{
   width:100%;text-align:center;
-  --scene-transition:450ms;--scene-enter:300ms;--scene-draw:900ms;
-  --scene-float:3s;--scene-stagger:100ms;--scene-easing:cubic-bezier(.2,.75,.25,1);
-  --scene-offset:5px;--scene-play-state:running;
+  --scene-transition:260ms;--scene-enter:200ms;--scene-draw:560ms;
+  --scene-float:2.2s;--scene-stagger:65ms;--scene-easing:cubic-bezier(.22,.75,.25,1);
+  --scene-offset:4px;--scene-play-state:running;
 }
 .stage{display:grid;gap:var(--space-2)}
-.artwork{display:block;width:100%;height:auto;overflow:visible}
+.stage:focus-visible{outline:2px solid var(--ui-control-focus);outline-offset:4px;border-radius:var(--radius)}
+.artworkStack{display:grid;grid-template-columns:minmax(0,1fr)}
+.artwork{grid-area:1/1;display:block;width:100%;height:auto;overflow:visible}
+.artwork,.sceneCopy{opacity:0;visibility:hidden;transform:translateY(var(--scene-offset));transition:opacity var(--scene-transition) var(--scene-easing),transform var(--scene-transition) var(--scene-easing),visibility 0s linear var(--scene-transition)}
+.artwork[data-active=true],.sceneCopy[data-active=true]{opacity:1;visibility:visible;transform:translateY(0);transition-delay:0s}
 .card{fill:var(--surface);stroke:var(--border)}
 .tile{fill:var(--surface-subtle);stroke:var(--border)}
 .soft{fill:var(--accent-soft)}
@@ -24,27 +28,29 @@
 .headingText,.noticeText{fill:var(--text);font-size:8px;font-weight:650}
 .onBrandText{fill:var(--accent-brand-text);font-size:6.5px;font-weight:650}
 .copyStack{display:grid;grid-template-columns:minmax(0,1fr)}
-.sceneCopy{grid-area:1/1;visibility:hidden}
-.sceneCopy[data-active=true]{visibility:visible}
+.sceneCopy{grid-area:1/1}
 .sceneCopy h3{font-size:var(--font-heading);font-weight:650;margin:0 0 var(--space-1)}
 .sceneCopy p{font-size:var(--font-small);color:var(--muted);margin:0;overflow-wrap:anywhere}
 .preview{display:block;font-size:var(--font-xs);color:var(--muted);margin-top:var(--space-2)}
 .controls{display:flex;align-items:center;justify-content:center;gap:var(--space-1);margin-top:var(--space-1)}
-.indicator,.play{--ui-ghost-text:var(--muted)}
-.track{display:block;position:relative;width:18px;height:3px;border-radius:var(--radius);background:var(--border);overflow:hidden}
+.indicator{--ui-ghost-text:var(--muted)}
+.track{display:block;position:relative;width:22px;height:3px;border-radius:var(--radius);background:var(--border);overflow:hidden}
 .indicator[aria-current=true] .track{background:var(--accent-soft);outline:1px solid var(--accent-brand)}
 .progress{position:absolute;inset:0;background:var(--accent-brand);transform:scaleX(0);transform-origin:left center}
-.showcase:is([data-reduced=true],[data-motion=static]) .indicator[aria-current=true] .track{background:var(--accent-brand)}
+.showcase[data-motion=static] .indicator[aria-current=true] .track{background:var(--accent-brand)}
 @media(forced-colors:active){.indicator[aria-current=true] .track{outline:2px solid Highlight}.progress{background:Highlight}}
-.showcase[data-reduced=true] .progress{visibility:hidden}
+.showcase[data-motion=static] .progress{visibility:hidden}
+.showcase[data-motion=static] :is(.artwork,.sceneCopy){transition:none;transform:none}
 .showcase[data-motion=paused]{--scene-play-state:paused}
-.showcase:not([data-motion=static]) .artwork{animation:scene-in var(--scene-transition) var(--scene-easing) both}
-.showcase:not([data-motion=static]) .floating{animation:float var(--scene-float) ease-in-out infinite}
-.showcase:not([data-motion=static]) :is(.enter,.enterLater){animation:scene-in var(--scene-enter) var(--scene-easing) both}
-.showcase:not([data-motion=static]) .enterLater{animation-delay:var(--scene-stagger)}
-.showcase:not([data-motion=static]) .chart{stroke-dasharray:1;animation:draw var(--scene-draw) var(--scene-easing) both}
-.showcase:not([data-motion=static]) :is(.artwork,.floating,.enter,.enterLater,.chart){animation-play-state:var(--scene-play-state)}
+.showcase:not([data-motion=static]) .artwork[data-active=true] .floating{animation:float var(--scene-float) ease-in-out infinite}
+.showcase:not([data-motion=static]) .artwork[data-active=true] :is(.enter,.enterLater){animation:scene-in var(--scene-enter) var(--scene-easing) both}
+.showcase:not([data-motion=static]) .artwork[data-active=true] .enterLater{animation-delay:var(--scene-stagger)}
+.showcase:not([data-motion=static]) .artwork[data-active=true] .chart{stroke-dasharray:1;animation:draw var(--scene-draw) var(--scene-easing) both}
+.showcase:not([data-motion=static]) :is(.floating,.enter,.enterLater,.chart){animation-play-state:var(--scene-play-state)}
 @keyframes scene-in{from{opacity:.55;transform:translateY(var(--scene-offset))}to{opacity:1;transform:translateY(0)}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--scene-offset)))}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-@media(prefers-reduced-motion:reduce){.showcase:not([data-motion=static]) :is(.artwork,.floating,.enter,.enterLater,.chart){animation:none}}
+@media(prefers-reduced-motion:reduce){
+  .showcase :is(.artwork,.sceneCopy){transition:none;transform:none}
+  .showcase:not([data-motion=static]) :is(.floating,.enter,.enterLater,.chart){animation:none}
+}

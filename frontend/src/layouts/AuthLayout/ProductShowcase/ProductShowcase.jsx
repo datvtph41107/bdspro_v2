@@ -98,19 +98,22 @@ const scenes = Object.freeze([
 export default function ProductShowcase({ blocked }) {
   const resources = useResources();
   const copy = resources.layout.ProductShowcase;
-  const { active, rotation, motion, reduced, supported, region, progress, select, toggle, hover, stop } = useSceneController(scenes.length, blocked);
-  const { id, Artwork } = scenes[active];
+  const { active, rotation, motion, region, progress, select, inspect } = useSceneController(scenes.length, blocked);
+  const { id } = scenes[active];
   const labels = scenes.map(({id}) => ({id,label:copy[id].navigation}));
-  return <section ref={region} aria-label={copy.label} className={styles.showcase}
-    data-motion={motion} data-reduced={reduced || !supported}
-    onPointerEnter={event=>{if(event.pointerType==='mouse')hover(true)}}
-    onPointerLeave={()=>hover(false)}
-    onPointerCancel={()=>hover(false)}
-    onFocusCapture={event=>{if(event.target.matches(':focus-visible')&&!event.currentTarget.contains(event.relatedTarget))stop()}}>
-    <div className={styles.stage}>
-      <svg key={id} className={styles.artwork} viewBox="0 0 320 174" fill="none" aria-hidden="true">
-        <Artwork copy={copy[id]} labels={labels} roles={resources.roles} membersLabel={resources.teams.TeamMembers.members}/>
-      </svg>
+  return <section ref={region} aria-label={copy.label} className={styles.showcase} data-motion={motion}>
+    <div className={styles.stage} tabIndex={rotation ? 0 : undefined} aria-label={copy.inspect}
+      onPointerEnter={event=>{if(event.pointerType==='mouse')inspect(true)}}
+      onPointerLeave={event=>{if(!event.currentTarget.contains(document.activeElement))inspect(false)}}
+      onPointerCancel={event=>{if(!event.currentTarget.contains(document.activeElement))inspect(false)}}
+      onFocus={()=>inspect(true)}
+      onBlur={event=>{if(!event.currentTarget.matches(':hover'))inspect(false)}}>
+      <div className={styles.artworkStack}>
+        {scenes.map(({id:sceneId, Artwork})=><svg key={sceneId} className={styles.artwork}
+          data-active={sceneId===id} viewBox="0 0 320 174" fill="none" aria-hidden="true">
+          <Artwork copy={copy[sceneId]} labels={labels} roles={resources.roles} membersLabel={resources.teams.TeamMembers.members}/>
+        </svg>)}
+      </div>
       <div className={styles.copyStack} aria-live={rotation?'off':'polite'}>
         {scenes.map(scene=><div key={scene.id} className={styles.sceneCopy} data-active={scene.id===id} aria-hidden={scene.id!==id}>
           <h3>{copy[scene.id].title}</h3>
@@ -121,12 +124,11 @@ export default function ProductShowcase({ blocked }) {
     <small className={styles.preview}>{copy.preview}</small>
     <div className={styles.controls}>
       {scenes.map((scene,index)=><Button key={scene.id} type="button" disabled={blocked} size="icon" variant="ghost" className={styles.indicator}
-        aria-label={copy[scene.id].title} aria-current={active===index?'true':undefined} onClick={()=>select(index)}>
+        aria-label={copy[scene.id].title} aria-current={active===index?'true':undefined} onClick={()=>{inspect(false);select(index)}}>
         <span className={styles.track} aria-hidden="true">
           {active===index&&<span ref={progress} className={styles.progress}/>}
         </span>
       </Button>)}
-      {supported&&<Button type="button" disabled={blocked} variant="ghost" size="sm" className={styles.play} onClick={toggle}>{rotation?copy.pause:copy.play}</Button>}
     </div>
   </section>;
 }
