@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { captureFlowRevision } from './authFlowScope.js';
+import { staleOperation } from './useAction.js';
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
 export function usePasswordRecovery({
-  initialLink, page, pageRef, revisionRef, email, perform, cooldown,
+  initialLink, page, pageRef, routeRevision, revisionRef, email, perform, cooldown,
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
@@ -30,10 +32,8 @@ export function usePasswordRecovery({
   useEffect(() => {
     if (page !== 'reset-link' || !proof?.token) return;
     const controller = new AbortController();
-    const version = revision.current;
-    const routeRevision = revisionRef.current;
-    const current = () => !controller.signal.aborted &&
-      revision.current === version && revisionRef.current === routeRevision && pageRef.current === 'reset-link';
+    const currentRevision = captureFlowRevision({ revision, revisionRef });
+    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === 'reset-link';
     setValidation('loading');
     async function validate() {
       try {
@@ -52,23 +52,23 @@ export function usePasswordRecovery({
     }
     void validate();
     return () => controller.abort();
-  }, [page, proof, attempt]);
+  }, [page, proof, attempt, routeRevision]);
 
   function send(origin, address) {
     return perform(async () => {
-      const version = revision.current;
-      const routeRevision = revisionRef.current;
-      const current = () => revision.current === version && revisionRef.current === routeRevision && pageRef.current === origin;
+      const currentRevision = captureFlowRevision({ revision, revisionRef });
+      const current = () => currentRevision() && pageRef.current === origin;
       try {
         const { authService } = await import('../services/authService.js');
-        if (!current()) return;
+        if (!current()) return staleOperation;
         const result = await authService.forgotLink({ email: address });
-        if (!current()) return;
+        if (!current()) return staleOperation;
         cooldown(result.retryAfter);
         if (origin === 'forgot') onSent(address);
         else onNotice(message('app.App.if_the_account_exists_a'));
       } catch (error) {
         if (current()) throw error;
+        return staleOperation;
       }
     });
   }
@@ -85,12 +85,11 @@ export function usePasswordRecovery({
   function reset(password) {
     return perform(async () => {
       if (!proof?.token || validation !== 'valid') return;
-      const version = revision.current;
-      const routeRevision = revisionRef.current;
-      const current = () => revision.current === version && revisionRef.current === routeRevision && pageRef.current === 'reset-link';
+      const currentRevision = captureFlowRevision({ revision, revisionRef });
+      const current = () => currentRevision() && pageRef.current === 'reset-link';
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
-        if (!current()) return;
+        if (!current()) return staleOperation;
         await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
         // The server consumed the proof. Never offer another submission if
         // subsequent local session reconciliation fails.
@@ -101,6 +100,7 @@ export function usePasswordRecovery({
         await onReset(proof.email, current);
       } catch (error) {
         if (current()) throw error;
+        return staleOperation;
       }
     }, 'reset-password');
   }

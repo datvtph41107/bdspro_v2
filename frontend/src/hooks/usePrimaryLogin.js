@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfa-login.js';
+import { staleOperation } from './useAction.js';
 import { captureAuthFlowScope } from './authFlowScope.js';
 
 // Both password and Google login feed the same primary authentication result.
@@ -28,7 +29,7 @@ export function usePrimaryLogin({
       // the originating screen is obsolete, but cannot select them then.
       return onSession(data, current);
     }
-    if (!current()) return;
+    if (!current()) return staleOperation;
     onMFARequired();
     setProof(pending);
   }
@@ -42,7 +43,7 @@ export function usePrimaryLogin({
     return perform(async () => {
       const current = capture('login');
       const { submitLogin } = await import('../app/actions/auth-actions.js');
-      if (!current()) return;
+      if (!current()) return staleOperation;
       const { data, browserToken } = await submitLogin({ email, password, staySignedIn });
       return accept(data, browserToken, current);
     });
@@ -54,14 +55,14 @@ export function usePrimaryLogin({
       let data;
       try {
         const { submitMFA } = await import('../app/actions/auth-actions.js');
-        if (!current()) return;
+        if (!current()) return staleOperation;
         data = await submitMFA(proof, input, current);
       } catch (error) {
-        if (!current()) return;
+        if (!current()) return staleOperation;
         if (error.message === 'invalid_or_expired_mfa_proof') onInvalidProof();
         throw error;
       }
-      if (!data) return;
+      if (!data) return staleOperation;
       // Backend has consumed this proof. Do not permit another submission
       // even if session confirmation subsequently fails.
       if (current()) setProof(null);

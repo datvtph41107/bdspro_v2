@@ -3,7 +3,8 @@ import { AuthContext, ClockContext, useAuth, useAccount, useNavigation, useSessi
 import { useFlowLifecycle } from './lifecycle.js';
 import { useEffect } from 'react';
 import { useLocalClock } from '../../hooks/useCountdown.js';
-import { message, errorMessage } from '../../core/i18n/index.js';
+import { message, errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
+import { staleOperation } from '../../hooks/useAction.js';
 import { useRegistration } from '../../hooks/useRegistration.js';
 import { usePrimaryLogin } from '../../hooks/usePrimaryLogin.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
@@ -62,11 +63,17 @@ export default function LoginFlow({ children, startup }) {
       const address=email.trim().toLowerCase();
       try {
         const {submitRegistration}=await import('../actions/auth-actions.js');
-        if(!current())return;
+        if(!current())return staleOperation;
         const data=await submitRegistration({...input,address});
-        if(current())registration.begin(data,address);
+        if (!current()) return staleOperation;
+        registration.begin(data,address);
       } catch(error) {
-        if(current()&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
+        if (!current()) return staleOperation;
+        if (error.status === 503 && error.body?.browserToken) {
+          registration.begin(error.body, address);
+          // The proof is usable on the new OTP screen; this feedback belongs there.
+          setFailure(requestErrorMessage(error));
+        }
         throw error;
       }
     }, 'register');

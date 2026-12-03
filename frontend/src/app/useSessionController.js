@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { staleOperation } from '../hooks/useAction.js';
 import { useSession } from '../hooks/useSession.js';
-import { message } from '../core/i18n/index.js';
+import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.js';
 import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/pages.js';
 import { prepareRoute } from '../routes/load.js';
@@ -67,13 +68,17 @@ export function useSessionController({
       // The cookie may have been issued even though confirmation timed out.
       // Keep the candidate and let the active login route show its timeout.
       if (current() && isRequestTimeout(err)) { refreshRegistry(); throw err; }
-      if (current()) { choose(null, 'continue'); throw err; }
+      if (current()) {
+        choose(null, 'continue');
+        setFailure(requestErrorMessage(err));
+        throw err;
+      }
       refreshRegistry();
-      return;
+      return staleOperation;
     }
     // A server-issued cookie may survive a route change. Register its metadata,
     // but never switch the user's current selection from a superseded operation.
-    if (!current()) { refreshRegistry(); return; }
+    if (!current()) { refreshRegistry(); return staleOperation; }
     clearProof();
     setStaySignedIn(false);
     setExpired(null);
@@ -88,7 +93,7 @@ export function useSessionController({
     const current = () => revisionRef.current === origin && pageRef.current === 'continue' && !selectedRef.current;
     const result = await sessionRuntime.inspectProfile(record);
     if (result.kind === 'unavailable') {
-      if (!current()) return;
+      if (!current()) return staleOperation;
       if (result.profileInconsistent) {
         setFailure(message('feedback.useSession.could_not_load_profile_retry'));
         return;
@@ -97,13 +102,13 @@ export function useSessionController({
     }
     if (result.kind === 'invalid') {
       forgetInvalid(record, result.reason);
-      if (!current()) return;
+      if (!current()) return staleOperation;
       setEmail(record.user.email);
       navigate('login');
       setNotice(message('app.App.session_expired_sign_in_again'));
       return;
     }
-    if (!current()) return;
+    if (!current()) return staleOperation;
     clearProof();
     setExpired(null);
     choose(record, 'loading', result.result);
@@ -162,7 +167,7 @@ export function useSessionController({
     const current = () => revisionRef.current === origin && pageRef.current === 'sessions' && sameRecord(selectedRef.current, record);
     await perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
-      if (!current()) return;
+      if (!current()) return staleOperation;
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
       else await sessionService.revokeSession(id, record.id);

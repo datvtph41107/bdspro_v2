@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { staleOperation } from './useAction.js';
 import { captureAuthFlowScope } from './authFlowScope.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
@@ -29,7 +30,7 @@ export function useEmailChange({
       const { page, record, current } = capture();
       try {
         const actions = await import('../app/actions/account-actions.js');
-        if (!current()) return;
+        if (!current()) return staleOperation;
         if (page === 'change-email-mailbox') {
           await actions.submitMailboxProof(record);
           if (current()) onMailboxSent();
@@ -47,12 +48,13 @@ export function useEmailChange({
           if (!record || !user?.hasPassword) throw new Error('password_not_set');
           result = await actions.submitEmailChange(record, input, stepUp.body(), current);
         }
-        if (result && current()) {
+        if (!result || !current()) return staleOperation;
+        {
           setNewEmail(result.newEmail);
           onVerificationSent(result, page);
         }
       } catch (error) {
-        if (!current()) return;
+        if (!current()) return staleOperation;
         if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
         throw error;
       } finally {

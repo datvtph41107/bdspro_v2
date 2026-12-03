@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
+import { staleOperation } from './useAction.js';
 import { captureAuthFlowScope } from './authFlowScope.js';
 
 function callbackBody(proof, password) {
@@ -37,11 +38,12 @@ export function useGoogleConnection({
     void perform(async () => {
       try {
         const { authService } = await import('../services/authService.js');
-        if (!scope.current() || scope.record) return;
+        if (!scope.current() || scope.record) return staleOperation;
         const result = await authService.googleComplete(callbackBody(proof));
         return onPrimaryLogin(result, proof.browserToken, scope.current);
       } catch (error) {
         if (scope.current()) throw error;
+        return staleOperation;
       }
     }, 'primary-auth');
   }, []);
@@ -52,11 +54,11 @@ export function useGoogleConnection({
     const remembered = intent === 'login' && staySignedIn;
     try {
       const { authService } = await import('../services/authService.js');
-      if (!scope.current()) return;
+      if (!scope.current()) return staleOperation;
       const result = await authService.googleStart(
         intent, intent === 'link' ? scope.record.id : undefined, remembered,
       );
-      if (!scope.current()) return;
+      if (!scope.current()) return staleOperation;
       const url = new URL(result.authorizationUrl);
       saveOAuthAttempt({
         intent, browserToken: result.browserToken, state: url.searchParams.get('state'),
@@ -65,6 +67,7 @@ export function useGoogleConnection({
       location.assign(url.href);
     } catch (error) {
       if (scope.current()) throw error;
+      return staleOperation;
     }
   }
 
@@ -75,7 +78,7 @@ export function useGoogleConnection({
       const proof = callback.current;
       try {
         const { submitGoogleLink, submitGoogleUnlink } = await import('../app/actions/security-actions.js');
-        if (!current()) return;
+        if (!current()) return staleOperation;
         if (page === 'google-link') {
           if (proof?.intent !== 'link' || !record) throw new Error('invalid_google_link_session');
           // An attempted completion is never replayed by a stale screen.
