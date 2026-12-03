@@ -14,7 +14,7 @@ export default function MFASettings({ status, busy, loading, refresh, back, enro
         </div>
       </div>
       {status.enabled && <>
-        <dl><dt>{copy.unused_recovery_codes}</dt><dd>{status.recoveryCodesRemaining}</dd></dl>
+        <dl className={styles.recoveryCount}><dt>{copy.unused_recovery_codes}</dt><dd>{status.recoveryCodesRemaining}</dd></dl>
         {status.recoveryCodesRemaining === 0 && <p className="notice">{copy.no_unused_recovery_codes_remain}</p>}
       </>}
       {!status.passwordConfigured && <p>{copy.set_a_bdspro_password_before}</p>}

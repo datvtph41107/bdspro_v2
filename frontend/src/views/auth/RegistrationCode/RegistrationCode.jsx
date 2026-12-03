@@ -1,7 +1,6 @@
 import { Anchor } from '../../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
-import { formatCopy } from '../../../core/i18n/format.js';
-import { useResources } from '../../../core/i18n/index.js';
+import { formatCopy, useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';

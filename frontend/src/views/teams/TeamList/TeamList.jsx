@@ -1,5 +1,4 @@
-import { useLocale, useDateFormatter } from '../../../core/i18n/index.js';
-import { formatCopy } from '../../../core/i18n/format.js';
+import { formatCopy, useLocale, useDateFormatter } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';

@@ -1,7 +1,6 @@
-.sessionRow dl{margin:0;background:var(--surface-subtle);border-radius:var(--radius);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;font-size:var(--font-body)}
-.sessionRow dt{color:var(--muted)}.sessionRow dd{margin:0;overflow-wrap:anywhere;font-weight:550}
+.recoveryCount{margin:0;background:var(--surface-subtle);border-radius:var(--radius);padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;font-size:var(--font-body)}
+.recoveryCount dt{color:var(--muted)}.recoveryCount dd{margin:0;overflow-wrap:anywhere;font-weight:550}
 .sessionRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--border)}
 .sessionRow strong{display:block;font-size:var(--font-body)}
 .sessionRow small{display:block;margin-top:3px;font-size:var(--font-small)}
-.sessionRow button{flex:none}
 @media(max-width:480px){.sessionRow{flex-wrap:wrap}}

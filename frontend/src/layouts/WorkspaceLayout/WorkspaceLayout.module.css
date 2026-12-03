@@ -7,6 +7,9 @@
   --ui-soft-hover: var(--workspace-secondary-hover);
   --ui-secondary-text: var(--text);
   --ui-control-height: 30px;
+  /* Derived control tokens must resolve in this scope, not on :root. */
+  --ui-input-height: var(--ui-control-height);
+  --ui-input-font-size: var(--font-body);
   --ui-choice-color: var(--workspace-checkbox);
   --ui-control-font-size: var(--font-label);
   --font-body: var(--font-label);
