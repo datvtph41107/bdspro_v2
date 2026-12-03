@@ -6,6 +6,7 @@ import styles from './ConfirmDialog.module.css';
 
 // Native modality traps keyboard focus and restores the invoking control.
 // The feature owns the target identity and performs the server mutation.
+/** @param {{title: import('react').ReactNode, description?: import('react').ReactNode, action: import('react').ReactNode, busy?: boolean, cancel: () => void, confirm: () => void}} props */
 export function ConfirmDialog({title,description,action,busy,cancel,confirm}){
   const {common}=useResources();
   const id=useId();

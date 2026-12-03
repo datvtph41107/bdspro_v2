@@ -52,7 +52,7 @@ export default function Profile({page,profile,busy,saveProfile}){
         {!savedDetails.isPublic&&<small>{copy.save_your_public_profile_to}</small>}
       </section>
       <section><h3>{copy.tell_people_more_about_you}</h3><p>{copy.let_people_know_who_you}</p>
-        <InputField as="textarea" label={<span className={styles.fieldHeading}>{copy.bio}<small>{bioLength(details.bio)}/{BIO_MAX_LENGTH}</small></span>} name="bio" value={details.bio} rows={4} disabled={busy} onChange={e=>field('bio',e.target.value)} {...form.field('bio')}/>
+        <InputField as="textarea" label={copy.bio} counter={`${bioLength(details.bio)}/${BIO_MAX_LENGTH}`} name="bio" value={details.bio} rows={4} disabled={busy} onChange={e=>field('bio',e.target.value)} {...form.field('bio')}/>
         <InputField label={copy.website} name="website" type="url" placeholder={copy.https} value={details.website} disabled={busy} onChange={e=>field('website',e.target.value)} {...form.field('website')}/>
         <InputField label={copy.twitter_username} name="twitterUsername" value={details.twitterUsername} disabled={busy} onChange={e=>field('twitterUsername',e.target.value)} {...form.field('twitterUsername')}/>
         <InputField label={copy.github_username} name="githubUsername" value={details.githubUsername} disabled={busy} onChange={e=>field('githubUsername',e.target.value)} {...form.field('githubUsername')}/>

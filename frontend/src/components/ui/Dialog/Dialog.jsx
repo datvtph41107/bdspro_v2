@@ -4,9 +4,9 @@ import styles from './Dialog.module.css';
 /**
  * Mounted dialogs are modal until unmounted. Escape defaults to blocked;
  * the caller decides whether to dismiss, including while a mutation runs.
- * @param {Omit<import('react').ComponentPropsWithoutRef<'dialog'>, 'open'>} props
+ * @param {Omit<import('react').ComponentPropsWithoutRef<'dialog'>, 'open'> & {open?: never}} props
  */
-export function Dialog({className='',onCancel,...props}){
+export function Dialog({className='',onCancel,open: _open,...props}){
   const dialog=useRef(null);
   useEffect(()=>{
     const element=dialog.current;

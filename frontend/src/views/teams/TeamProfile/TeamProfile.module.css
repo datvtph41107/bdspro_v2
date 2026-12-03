@@ -9,7 +9,6 @@
 .unavailableControl{display:grid;gap:var(--space-1)}
 .unavailableControl>span{font-weight:500;color:var(--muted)}
 .unavailableControl>small{color:var(--muted);font-size:var(--font-small)}
-.fieldHeading{display:flex;justify-content:space-between;gap:10px}
 @media(max-width:600px){
 .profileForm{padding:0}
 }

@@ -23,7 +23,9 @@
 .field>label,.fieldHeading>label{font-size:var(--font-body);font-weight:500;color:var(--muted)}
 .field small{font-size:var(--font-small);line-height:1.5;font-weight:400;color:var(--muted)}
 .fieldError{font-size:var(--font-small);color:var(--ui-danger);line-height:1.5;font-weight:400;overflow-wrap:anywhere}
-.fieldHeading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.fieldHeading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-width:0}
+.fieldHeading>small:last-child{flex-shrink:0}
+.fieldHeading>small:first-child{min-width:0;flex-shrink:1}
 @media(max-width:480px){.input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.input{transition:none}}
 @media(forced-colors:active){.input:focus{outline:2px solid Highlight;outline-offset:0}}

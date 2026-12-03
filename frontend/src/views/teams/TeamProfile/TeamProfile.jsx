@@ -22,7 +22,7 @@ export default function TeamProfile({detail,busy,save,back}){
     <Form noValidate className={styles.profileForm} onSubmit={e=>{e.preventDefault();if(!busy&&owner&&changed&&form.validate())save({action:'update_team_profile',name:name.trim(),tagline:tagline.trim(),logoColor:color})}}>
       <h3 className={teamStyles.sectionTitle}>{copy.profile_details}</h3>
       <InputField label={copy.team_name} description={copy.your_team_name_as_you} name="name" required value={name} onChange={e=>setName(e.target.value)} disabled={busy||!owner} {...form.field('name')}/>
-      <InputField as="textarea" label={copy.tagline} description={<span className={styles.fieldHeading}>{copy.add_a_tagline_to_help}<span>{taglineLength(tagline)}/{TAGLINE_MAX_LENGTH}</span></span>} name="tagline" value={tagline} onChange={e=>setTagline(e.target.value)} disabled={busy||!owner} placeholder={copy.example_manage_your_real_estate} {...form.field('tagline')}/>
+      <InputField as="textarea" label={copy.tagline} description={copy.add_a_tagline_to_help} counter={`${taglineLength(tagline)}/${TAGLINE_MAX_LENGTH}`} name="tagline" value={tagline} onChange={e=>setTagline(e.target.value)} disabled={busy||!owner} placeholder={copy.example_manage_your_real_estate} {...form.field('tagline')}/>
       <InputField label={copy.team_url} description={copy.use_this_address_to_access} readOnly value={location.origin+'/workspaces/'+team.id+'/settings/profile'}/>
       <div className={styles.unavailableControl}><span>{copy.favicon}</span><small>{copy.custom_favicon_upload_is_not}</small><Button variant="outline" disabled>{copy.upload}</Button></div>
       {!owner&&<p>{copy.only_the_team_owner_can}</p>}
