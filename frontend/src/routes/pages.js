@@ -21,8 +21,6 @@ export function preservesProofOnSessionChange(page) { return pages[page]?.preser
 export function inspectsCandidates(page) { return pages[page]?.inspectCandidates === true; }
 
 // Browser paths are resumable; flow paths exist only in the in-memory render location.
-export const authRoutes = Object.entries(pages).filter(([,route]) => route.layout === 'auth');
-export const workspaceRoutes = Object.entries(pages).filter(([,route]) => route.layout === 'workspace');
 export const durableRoutes = Object.entries(pages).filter(([,route]) => route.path)
   .map(([id,route]) => ({ id, path: route.path, caseSensitive: true }));
 export const aliases = Object.freeze([

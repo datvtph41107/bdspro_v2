@@ -5,7 +5,7 @@ import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useNavigation, useSession, useFeedback } from '~/app/context.js';
-import { WorkspaceContext } from '~/routes/workspace-context.js';
+import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
   const { page, teamId, navigateWorkspace } = useNavigation();

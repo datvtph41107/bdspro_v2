@@ -1,9 +1,9 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback, useAuth } from '../app/context.js';
-import { useWorkspace } from './workspace-context.js';
-import { sameRecord } from '../core/session/session-store.js';
-import { writeTeamSelection } from '../core/session/team-selection.js';
-import TeamRoutes from '../views/teams/TeamRoutes/index.js';
+import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
+import { sameRecord } from '~/core/session/session-store.js';
+import { writeTeamSelection } from '~/core/session/team-selection.js';
+import TeamRoutes from '~/views/teams/TeamRoutes';
 
 // Bind the selected account and workspace label once for every team route.
 export default function TeamPage({ children }) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import TeamPage from '~/routes/TeamPage.jsx';
+import TeamPage from '~/views/teams/TeamPage';
 import TeamMembersContent from './TeamMembersContent.jsx';
 
 export default function TeamMembers() {

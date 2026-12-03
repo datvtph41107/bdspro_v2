@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
-import ReadFailure from '~/routes/ReadFailure.jsx';
+import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
 import AuthorizedAppsContent from './AuthorizedAppsContent.jsx';
 

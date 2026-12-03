@@ -1,5 +1,5 @@
 import React from 'react';
-import TeamPage from '~/routes/TeamPage.jsx';
+import TeamPage from '~/views/teams/TeamPage';
 import { pagePath } from '~/routes/location.js';
 import TeamProfileContent from './TeamProfileContent.jsx';
 

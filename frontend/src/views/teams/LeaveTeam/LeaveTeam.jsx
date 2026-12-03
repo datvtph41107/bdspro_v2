@@ -1,5 +1,5 @@
 import React from 'react';
-import TeamPage from '~/routes/TeamPage.jsx';
+import TeamPage from '~/views/teams/TeamPage';
 import LeaveTeamContent from './LeaveTeamContent.jsx';
 
 export default function LeaveTeam() {

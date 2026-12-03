@@ -1,14 +1,50 @@
-import React from 'react';
 import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
-import SignInContent from './SignInContent.jsx';
+import { Form } from '../../../components/ui/Form/index.js';
+import styles from './SignIn.module.css';
+import { useResources } from '../../../core/i18n/index.js';
+import React, { useState } from 'react';
+import { Button } from '../../../components/ui/Button/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
+import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
+import { signInRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn() {
   const { navigate } = useNavigation();
   const { busy, setFailure, perform } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn, signInWithPassword, startGoogle } = useAuth();
-  return (
-    <SignInContent busy={busy} clearCredentialError={()=>setFailure(previous=>previous?.key==='errors.invalid_credentials'?'':previous)} email={email} onEmailChange={e=>setEmail(e.target.value)}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} signInWithPassword={signInWithPassword}
-              forgot={()=>navigate('forgot')} google={()=>perform(()=>startGoogle('login'))}/>
-  );
+  const { common, auth } = useResources();
+  const copy = auth.SignIn;
+  const [password, setPassword] = useState('');
+  const form = useFormValidation({ email, password }, signInRules);
+
+
+  function clearCredentialError() {
+    setFailure(previous => previous?.key === 'errors.invalid_credentials' ? '' : previous);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    clearCredentialError();
+    if (!form.validate()) return;
+    const result = await signInWithPassword(password);
+    if (result?.status === 'completed') setPassword('');
+  }
+
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <InputField name="email" required label={copy.username_or_email} type="text" autoComplete="username" value={email}
+      {...form.field('email')} disabled={busy}
+      onChange={event => { setEmail(event.target.value); clearCredentialError(); }}/>
+    <InputField label={common.password} name="password" required type="password" autoComplete="current-password"
+      value={password} disabled={busy} {...form.field('password')}
+      onChange={event => { setPassword(event.target.value); clearCredentialError(); }}/>
+    <div className={styles.options}>
+      <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{copy.stay_signed_in}</label>
+      <Button type="button" variant="link" disabled={busy} onClick={() => navigate('forgot')}>{copy.forgot_password}</Button>
+    </div>
+    {busy && <div className={styles.verifying} role="status">{copy.verifying}</div>}
+    <Button loading={busy} type="submit">{busy ? common.busy : copy.sign_in}</Button>
+    <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_in_with_google}</GoogleSignInButton>
+  </Form>;
 }

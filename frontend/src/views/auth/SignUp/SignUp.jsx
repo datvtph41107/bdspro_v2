@@ -1,14 +1,44 @@
-import React from 'react';
 import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
-import SignUpContent from './SignUpContent.jsx';
+import { Form } from '../../../components/ui/Form/index.js';
+import styles from './SignUp.module.css';
+import { useResources } from '../../../core/i18n/index.js';
+import React, { useState } from 'react';
+import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
+import { Button } from '../../../components/ui/Button/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
+import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
+import { signUpRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignUp() {
   const { navigate } = useNavigation();
   const { busy, perform, serverErrors, clearFieldError } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn, register, startGoogle } = useAuth();
-  return (
-    <SignUpContent busy={busy} serverErrors={serverErrors} email={email} onEmailChange={e=>setEmail(e.target.value)}
-              clearFieldError={clearFieldError}
-              staySignedIn={staySignedIn} onStaySignedInChange={e=>setStaySignedIn(e.target.checked)} register={register} signIn={()=>navigate('login')} google={()=>perform(()=>startGoogle('login'))}/>
-  );
+  const { common, auth } = useResources();
+  const copy = auth.SignUp;
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const form = useFormValidation({ email, username, password }, signUpRules, serverErrors, clearFieldError);
+
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    if (!form.validate()) return;
+    const result = await register({ username, password });
+    if (result?.status === 'completed') setPassword('');
+  }
+
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
+    <InputField label={copy.username} name="username" required autoComplete="username" value={username}
+      disabled={busy} {...form.field('username', event => setUsername(event.target.value))}/>
+    <NewPasswordField label={common.password} name="password" value={password} busy={busy} reveal
+      {...form.field('password', event => setPassword(event.target.value))}/>
+    <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{copy.stay_signed_in}</label>
+    <small>{copy.stay_signed_in_applies_to}</small>
+    <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>
+    <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_up_with_google}</GoogleSignInButton>
+    <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{common.signIn}</Button></p>
+  </Form>;
 }
