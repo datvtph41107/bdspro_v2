@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
-import { sameRecord } from '../core/session/session-store.js';
+import { captureAuthFlowScope } from './authFlowScope.js';
 
 function callbackBody(proof, password) {
   return {
@@ -25,14 +25,7 @@ export function useGoogleConnection({
   }
 
   function capture() {
-    const version = revision.current;
-    const page = pageRef.current;
-    const record = selectedRef.current;
-    return {
-      page, record,
-      current: () => revision.current === version && pageRef.current === page &&
-        (record ? sameRecord(selectedRef.current, record) : !selectedRef.current),
-    };
+    return captureAuthFlowScope({revision,pageRef,selectedRef});
   }
 
   useEffect(() => {

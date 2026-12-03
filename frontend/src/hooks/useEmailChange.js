@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { sameRecord } from '../core/session/session-store.js';
+import { captureAuthFlowScope } from './authFlowScope.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
@@ -21,14 +21,7 @@ export function useEmailChange({
   }
 
   function capture() {
-    const version = revision.current;
-    const page = pageRef.current;
-    const record = selectedRef.current;
-    return {
-      page, record,
-      current: () => revision.current === version && pageRef.current === page &&
-        (record ? sameRecord(selectedRef.current, record) : !selectedRef.current),
-    };
+    return captureAuthFlowScope({revision,pageRef,selectedRef});
   }
 
   function changeEmail(input, stepUp) {
