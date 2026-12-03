@@ -7,7 +7,7 @@
   transition:border-color .15s,box-shadow .15s;
 }
 .input::placeholder{color:var(--placeholder)}
-.input:hover:not(:disabled):not([readonly]):not(:focus){border-color:var(--control-hover-border)}
+.input:hover:where(:not(:disabled):not([readonly]):not(:focus):not([aria-invalid=true])){border-color:var(--control-hover-border)}
 .input[readonly]{background:var(--surface-subtle);border-color:var(--ui-control-readonly)}
 .input:focus{border-color:var(--ui-control-focus-edge);outline:none;box-shadow:var(--ui-focus-ring)}
 .input[aria-invalid=true]:not(:disabled){border-color:var(--ui-danger-border)}
