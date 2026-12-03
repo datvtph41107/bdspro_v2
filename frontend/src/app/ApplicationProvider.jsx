@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
 import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
-import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
+import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useAction } from '../hooks/useAction.js';
 import { useCooldown } from '../hooks/useCountdown.js';
 import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.js';

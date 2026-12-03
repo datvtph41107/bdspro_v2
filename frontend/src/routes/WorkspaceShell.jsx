@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import FlowBoundary from './FlowBoundary.jsx';
-import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
+import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayout from '../layouts/WorkspaceLayout/index.js';
 import PageFrame from '../layouts/PageFrame/index.js';
 import { useNavigation, useSession, useFeedback } from '../app/context.js';

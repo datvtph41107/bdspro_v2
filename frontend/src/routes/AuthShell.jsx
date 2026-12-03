@@ -3,7 +3,7 @@ import { Outlet } from 'react-router-dom';
 import FlowBoundary from './FlowBoundary.jsx';
 import { useResources } from '../core/i18n/index.js';
 import { Button } from '../components/ui/Button/index.js';
-import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
+import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import AuthLayout from '../layouts/AuthLayout/index.js';
 import PageFrame from '../layouts/PageFrame/index.js';
 import { useNavigation, useSession, useFeedback } from '../app/context.js';
