@@ -107,3 +107,8 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: each mutation captures page, selected record and proof revision before import; step-up remains required for existing sensitive operations. Mailbox reads reuse matchesProfile rather than duplicate session and user identity comparisons.
 - [x] Source: successful password/email/Google mutations transition the originating UI before broadcasting/rechecking other sessions; a superseded screen cannot trigger a later selection change. Backend authorization remains unchanged.
 - [ ] Runtime review: email mailbox and password flows, profile save, deletion, Google connection, cross-tab revocation and failure handling. No build or tests executed.
+
+## Primary login ownership
+- [x] Source: usePrimaryLogin owns password dispatch, shared Google/password primary result classification, MFA proof/expiry, and factor completion. App only accepts the verified session or navigates to the MFA screen.
+- [x] Source: factor dispatch checks the originating route/session/revision again after its nested service import. A completed factor consumes local proof before session confirmation; obsolete requests cannot select their session.
+- [ ] Local runtime acceptance of primary login/MFA success and expiry; no changes to MFA enrollment availability or server security policy. No build/test execution.

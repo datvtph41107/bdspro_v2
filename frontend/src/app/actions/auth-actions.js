@@ -14,10 +14,11 @@ export async function submitLogin({ email,password,staySignedIn }) {
   return { data, browserToken };
 }
 
-export async function submitMFA(proof,{factor,code}) {
+export async function submitMFA(proof,{factor,code},isCurrent=()=>true) {
   if (!proof || Date.now() >= proof.deadline) throw new Error('invalid_or_expired_mfa_proof');
   if (!isValidFactorCode(factor,code)) throw new Error('invalid_mfa_code');
   const { mfaService } = await import('../../services/mfaService.js');
+  if (!isCurrent()) return null;
   if (Date.now() >= proof.deadline) throw new Error('invalid_or_expired_mfa_proof');
   return mfaService.completeMFA({loginProof:proof.loginProof,browserToken:proof.browserToken,factor,code});
 }

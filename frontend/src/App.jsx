@@ -6,12 +6,12 @@ import { useRegistration } from './hooks/useRegistration.js';
 import { usePasswordRecovery } from './hooks/usePasswordRecovery.js';
 import { useGoogleConnection } from './hooks/useGoogleConnection.js';
 import { useAccountChanges } from './hooks/useAccountChanges.js';
+import { usePrimaryLogin } from './hooks/usePrimaryLogin.js';
 import { useStepUp } from './hooks/useStepUp.js';
 import { useAccountRead } from './hooks/useAccountRead.js';
 import { useAction } from './hooks/useAction.js';
 import { useCountdown } from './hooks/useCountdown.js';
 import { isSessionInvalid } from './core/http/error.js';
-import { mfaLoginChallenge } from './core/security/mfa-login.js';
 import { pages, canRenderWorkspace } from './routes/pages.js';
 import { protectedPages } from './routes/history.js';
 import { usePage } from './routes/usePage.js';
@@ -39,7 +39,6 @@ export default function App({ runtime }) {
   const [expired, setExpired] = useState(null);
   const [email, setEmail] = useState(initialRegistrationLink?.email || initialResetLink?.email || '');
   const [staySignedIn, setStaySignedIn] = useState(initialCallback?.from === 'register');
-  const [mfaLogin, setMFALogin] = useState(null);
   const [fieldError, setFieldError] = useState('');
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
@@ -49,7 +48,7 @@ export default function App({ runtime }) {
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
-      setMFALogin(null);
+      primaryLogin.clear();
       resetStepUp();setCurrentTeam(null);setRouteTeam(null);
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
@@ -143,26 +142,6 @@ export default function App({ runtime }) {
     if (initialRegistrationLink) void registration.verifyLink(email);
   }, []);
 
-  async function acceptPrimaryLogin(data, browserToken, current = () => true) {
-    const pending = mfaLoginChallenge(data, browserToken);
-    if (!pending) {
-      await acceptSession(data, current);
-      return;
-    }
-    if (!current()) return;
-    // Do not persist proof/browser token, and never enter the session registry.
-    // Other registered accounts are untouched.
-    clearProof();
-    choose(null, 'mfa-login');
-    setMFALogin(pending);
-  }
-
-  useEffect(() => {
-    if (page !== 'mfa-login' || busy || !mfaLogin || now < mfaLogin.deadline) return;
-    navigate('login');
-    setFailure(errorMessage('invalid_or_expired_mfa_proof'));
-  }, [page, busy, mfaLogin, now]);
-
   async function acceptSession(data, current = () => true) {
     let record, snapshot;
     try {
@@ -238,9 +217,20 @@ export default function App({ runtime }) {
     onInvalidSession: record=>checkSelected(record,true),
   });
 
+  const primaryLogin = usePrimaryLogin({
+    page, pageRef, selectedRef, email, staySignedIn, busy, now, perform,
+    onSession: acceptSession,
+    onMFARequired: () => { clearProof(); choose(null, 'mfa-login'); },
+    onExpired: () => {
+      navigate('login');
+      setFailure(errorMessage('invalid_or_expired_mfa_proof'));
+    },
+    onInvalidProof: () => navigate('login'),
+  });
+
   const google = useGoogleConnection({
     initialCallback, pageRef, selectedRef, staySignedIn, perform, stepUpBody,
-    onPrimaryLogin: acceptPrimaryLogin, onConnectionChanged: signInMethodChanged,
+    onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
     onLinkFinished: () => { setStepUpCode(''); setPage('account'); },
     clearStepUpCode: () => setStepUpCode(''),
   });
@@ -360,7 +350,7 @@ export default function App({ runtime }) {
     });
   }
   function clearProof() {
-    setMFALogin(null);
+    primaryLogin.clear();
     registration.clear(); recovery.clear(); google.clear(); accountChanges.clear(); resetStepUp(); clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
@@ -379,29 +369,6 @@ export default function App({ runtime }) {
         if(pageRef.current==='register')registration.begin(data,address);
       } catch(error) {
         if(pageRef.current==='register'&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
-        throw error;
-      }
-    });
-  }
-
-  function signInWithPassword(password) {
-    return perform(async()=>{
-      const {submitLogin}=await import('./app/actions/auth-actions.js');
-      if(pageRef.current!=='login')return;
-      const {data,browserToken}=await submitLogin({email,password,staySignedIn});
-      await acceptPrimaryLogin(data,browserToken);
-    });
-  }
-
-  function verifyFactor(input) {
-    return perform(async()=>{
-      try {
-        const {submitMFA}=await import('./app/actions/auth-actions.js');
-        if(pageRef.current!=='mfa-login')return;
-        const data=await submitMFA(mfaLogin,input);
-        await acceptSession(data);
-      }catch(error){
-        if(error.message==='invalid_or_expired_mfa_proof')navigate('login');
         throw error;
       }
     });
@@ -465,7 +432,7 @@ export default function App({ runtime }) {
         {signedInWorkspace
           ? <WorkspaceRuntime scope={{ ...common, teamId, accountRead, methods, mfaStatus, afterMFADisabled, selectedRef, checkSelected, navigateWorkspace, currentTeam, setCurrentTeam, setRouteTeam, pageRef, teamIdRef, activeSessions, revokeAction, choose, clearProof, setNewEmail: accountChanges.setNewEmail, changePassword: accountChanges.changePassword, deleteAccount: accountChanges.deleteAccount, session, changeGoogleConnection: google.change, routeTeam, logout, sensitivePage, stepUpReady, stepUp, stepUpFactor, stepUpCode, setStepUpFactor, setStepUpCode, stepUpFailed, retryStepUp, stepUpDisabled }}/>
           : <AuthRuntime scope={{ ...common, page: workspacePending ? 'loading' : page,
-              displayPage, emailChangeAuthorization: accountChanges.emailChangeAuthorization, emailChangeLink: accountChanges.emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor, setFailure, mfaLogin, registration, recovery }}/>}
+              displayPage, emailChangeAuthorization: accountChanges.emailChangeAuthorization, emailChangeLink: accountChanges.emailChangeLink, email, staySignedIn, setStaySignedIn, signInWithPassword: primaryLogin.signIn, fieldError, setFieldError, register, retrySelection, chooserWaiting, candidateUnavailable, candidatesPending, verifiedCandidates, continueSession, verifyFactor: primaryLogin.verifyFactor, setFailure, mfaLogin: primaryLogin.proof, registration, recovery }}/>}
       </RuntimeBoundary>
       {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired} signOut={()=>{setExpired(null);navigate('continue')}} signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
     </main>

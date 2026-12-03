@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react';
+import { mfaLoginChallenge } from '../core/security/mfa-login.js';
+import { sameRecord } from '../core/session/session-store.js';
+
+// Both password and Google login feed the same primary authentication result.
+// MFA proof is transient UI state, not a resumable session or storage record.
+export function usePrimaryLogin({
+  page, pageRef, selectedRef, email, staySignedIn, busy, now, perform,
+  onSession, onMFARequired, onExpired, onInvalidProof,
+}) {
+  const [proof, setProof] = useState(null);
+  const revision = useRef(0);
+
+  function clear() {
+    revision.current++;
+    setProof(null);
+  }
+
+  function capture(origin) {
+    const version = revision.current;
+    const record = selectedRef.current;
+    return () => revision.current === version && pageRef.current === origin &&
+      (record ? sameRecord(selectedRef.current, record) : !selectedRef.current);
+  }
+
+  async function accept(data, browserToken, current = () => true) {
+    const pending = mfaLoginChallenge(data, browserToken);
+    if (!pending) {
+      // The coordinator records server-issued session candidates even when
+      // the originating screen is obsolete, but cannot select them then.
+      return onSession(data, current);
+    }
+    if (!current()) return;
+    onMFARequired();
+    setProof(pending);
+  }
+
+  useEffect(() => {
+    if (page !== 'mfa-login' || busy || !proof || now < proof.deadline) return;
+    onExpired();
+  }, [page, busy, proof, now]);
+
+  function signIn(password) {
+    return perform(async () => {
+      const current = capture('login');
+      const { submitLogin } = await import('../app/actions/auth-actions.js');
+      if (!current()) return;
+      const { data, browserToken } = await submitLogin({ email, password, staySignedIn });
+      return accept(data, browserToken, current);
+    });
+  }
+
+  function verifyFactor(input) {
+    return perform(async () => {
+      const current = capture('mfa-login');
+      let data;
+      try {
+        const { submitMFA } = await import('../app/actions/auth-actions.js');
+        if (!current()) return;
+        data = await submitMFA(proof, input, current);
+      } catch (error) {
+        if (!current()) return;
+        if (error.message === 'invalid_or_expired_mfa_proof') onInvalidProof();
+        throw error;
+      }
+      if (!data) return;
+      // Backend has consumed this proof. Do not permit another submission
+      // even if session confirmation subsequently fails.
+      if (current()) setProof(null);
+      return onSession(data, current);
+    });
+  }
+
+  return { proof, clear, accept, signIn, verifyFactor };
+}
