@@ -5,7 +5,7 @@
   --workspace-content-width: 1140px;
   --ui-soft: var(--workspace-secondary);
   --ui-soft-hover: var(--workspace-secondary-hover);
-  --ui-secondary-text: var(--workspace-text);
+  --ui-secondary-text: var(--text);
   --ui-control-height: 30px;
   --ui-choice-color: var(--workspace-checkbox);
   --ui-control-font-size: var(--font-label);
@@ -13,7 +13,7 @@
   --font-small: var(--font-label);
   min-height:100vh; min-height:100dvh;
   display:flex; flex-direction:column; background:var(--surface); color:var(--text);
-  font-family:var(--font-ui); font-size:var(--font-body); line-height:1.5;
+  font-size:var(--font-body);
 }
 .workspace-header {
   height:var(--workspace-header-height); flex:none; position:sticky; top:0; z-index:5;
@@ -31,7 +31,7 @@
 .workspace-home{justify-content:center}
 .workspace-search{position:relative;min-width:0}
 .workspace-search :global(.ui-input){padding-inline:30px;text-align:center}
- .workspace-search-results{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-popover);padding:4px;z-index:8}
+.workspace-search-results{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-popover);padding:4px;z-index:8;max-height:min(50vh,320px);overflow-y:auto}
 .workspace-search-results :global(.ui-button){width:100%;justify-content:flex-start;text-align:left}
 .workspace-avatar{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--avatar-bg);color:var(--avatar-text);font-weight:650;font-size:12px;border:1px solid var(--avatar-border)}
 .workspace-user-menu{position:relative;min-width:0}
@@ -57,10 +57,10 @@
 .workspace-sidebar .workspace-nav.active{background:var(--workspace-selected);color:var(--text);font-weight:500}
 .workspace-sidebar .workspace-nav.active svg{color:var(--text)}
 .workspace-content{width:100%;min-width:0;padding:44px clamp(24px,4vw,72px) 56px;overflow-wrap:anywhere}
-.workspace-content :global(.stack){max-width:680px;gap:12px}
+.workspace-content :global(.stack){max-width:680px}
 .workspace-content :global(.stack)>:global(.ui-button){justify-self:start;max-width:100%}
 .workspace-content :global(.stack)>:global(.ui-button)[data-block=true]{justify-self:stretch}
-.workspace-content :global(.surface-row){border:1px solid var(--border);padding:14px;border-radius:var(--radius-lg)}
+.workspace-content :global(.surface-row){padding:14px;border-radius:var(--radius-lg)}
 .workspace-content :global(.notice),.workspace-content :global(.error){max-width:100%}
 @media(max-width:850px){.workspace-content{padding:28px 20px 40px}.workspace-header{grid-template-columns:1fr minmax(130px,260px) 1fr;gap:5px}.workspace-user-label{max-width:80px}}
 @media(max-width:600px){.workspace-header{grid-template-columns:1fr auto} .workspace-header{height:auto;min-height:var(--workspace-header-height);padding:5px 8px;row-gap:5px}.workspace-search{grid-row:2;grid-column:1/-1;padding-bottom:4px}.workspace-header-left,.workspace-header-right{gap:2px}.workspace-header :global(.ui-button){padding:4px 5px}.workspace-body{grid-template-columns:1fr}.workspace-sidebar{border-right:0;border-bottom:1px solid var(--border);padding:5px}.workspace-sidebar-identity{display:none}.workspace-sidebar nav{display:flex;overflow-x:auto}.workspace-sidebar .workspace-nav{width:auto;flex:none;white-space:nowrap}.workspace-content{padding:24px 16px}.workspace-user-label{display:none}}
@@ -71,6 +71,5 @@
 .team-nav-heading{font-size:12px;color:var(--muted);font-weight:500;padding:6px 5px}
 @media(max-width:600px){.team-nav-heading{display:none}.workspace-body[data-chrome=full] .workspace-content{padding-top:24px}}
 
-.workspace-search-results{max-height:min(50vh,320px);overflow-y:auto}
 .workspace-user-menu summary[aria-disabled=true]{cursor:not-allowed;opacity:.55}
 @media(max-width:360px){.workspace-top-link svg{display:none}.workspace-header-left,.workspace-header-right{gap:0}.workspace-header :global(.ui-button){padding-inline:3px}}

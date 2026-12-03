@@ -1,1 +1,1 @@
-.select{width:auto;min-width:144px;max-width:min(270px,100%)}
+:global(.ui-input).select{max-width:min(270px,100%)}

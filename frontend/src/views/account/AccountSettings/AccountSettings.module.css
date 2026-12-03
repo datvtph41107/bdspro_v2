@@ -1,6 +1,6 @@
 .settings{width:100%}
 .email{display:grid;gap:4px;max-width:750px;margin:18px 0 20px}
 .email>:global(.ui-button){justify-self:start;margin-top:10px;font-weight:600}
-.info{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:fit-content;max-width:100%;margin-top:15px;padding:10px 14px;background:var(--workspace-info);color:var(--workspace-text);border-radius:6px;font-size:14px}
+.info{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:fit-content;max-width:100%;margin-top:15px;padding:10px 14px;background:var(--workspace-info);color:var(--text);border-radius:6px;font-size:14px}
 .info>span{color:var(--workspace-info-text)}
-.info :global(.ui-button){color:var(--workspace-text);text-decoration:underline}
+.info :global(.ui-button){color:var(--text);text-decoration:underline}
