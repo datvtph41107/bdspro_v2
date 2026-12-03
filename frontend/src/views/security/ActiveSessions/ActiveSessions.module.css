@@ -4,4 +4,3 @@
 .details summary,.help summary{cursor:pointer}
 .details small{display:block;font-size:12px}
 .help{margin-top:18px;color:var(--muted);font-size:12px}
-.sessions> :global(.ui-setting-section)>p{margin:0}

@@ -1,1 +1,1 @@
-:global(.ui-input).select{max-width:min(270px,100%)}
+.select{--setting-control-max-width:min(270px,100%)}

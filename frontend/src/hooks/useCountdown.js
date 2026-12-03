@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 // Application owns the cooldown deadline, not a continuously ticking clock.
 export function useCooldown() {
@@ -7,7 +7,7 @@ export function useCooldown() {
     setUntil(Date.now() + Math.max(0, Number(value) || 0) * 1000);
   }, []);
   const clearCountdown = useCallback(() => setUntil(0), []);
-  return { until, cooldown, clearCountdown };
+  return useMemo(() => ({ until, cooldown, clearCountdown }), [until, cooldown, clearCountdown]);
 }
 
 // Only the visible owner of a countdown or proof mounts this UI clock.

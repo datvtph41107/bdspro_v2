@@ -1,5 +1,5 @@
 import { message, errorMessage } from '../core/i18n/index.js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
 import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
@@ -32,6 +32,12 @@ export default function ApplicationProvider({ runtime }) {
   const clock = useCooldown();
   const { cooldown, clearCountdown } = clock;
   const navigationEpoch = useRef(0);
+  const clearProof = useCallback(() => {
+    flowControl.cancel.current?.();
+    flowControl.startup.current = {};
+    setNewEmail('');
+    clearCountdown();
+  }, [flowControl, clearCountdown]);
   const sessionState = useSessionController({
     runtime, page, pageRef, setPage, navigate, perform: action => perform(action),
     clearProof,
@@ -77,12 +83,6 @@ export default function ApplicationProvider({ runtime }) {
     if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))setPage('login',true);
   },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
 
-  function clearProof() {
-    flowControl.cancel.current?.();
-    flowControl.startup.current = {};
-    setNewEmail('');
-    clearCountdown();
-  }
   function navigate(next, id=null, replace=false) {
     navigationEpoch.current++;
     if(next==='continue'&&!records().length)next='login';
@@ -119,8 +119,12 @@ export default function ApplicationProvider({ runtime }) {
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
   const navigation = { page, teamId, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage };
   const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice };
-  const auth = { email, setEmail, staySignedIn, setStaySignedIn, fieldError, setFieldError };
-  const account = { newEmail, setNewEmail, clearProof };
+  // Stable state-only context values. Session/navigation/action callbacks
+  // retain their existing captures; do not memoize them with incomplete deps.
+  const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn, fieldError, setFieldError }),
+    [email, staySignedIn, fieldError]);
+  const account = useMemo(() => ({ newEmail, setNewEmail, clearProof }),
+    [newEmail, clearProof]);
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionState}>
