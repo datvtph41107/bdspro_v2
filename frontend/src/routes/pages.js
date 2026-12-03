@@ -16,6 +16,8 @@ export function canRenderWorkspace(page, selection, user) {
   return Boolean(selection && user && pages[page]?.layout==='workspace');
 }
 export function isActivityPage(page) { return pages[page]?.activity === true; }
+export function preservesProofOnSessionChange(page) { return pages[page]?.preserveProofOnSessionChange === true; }
+export function inspectsCandidates(page) { return pages[page]?.inspectCandidates === true; }
 
 // Browser paths are resumable; flow paths exist only in the in-memory render location.
 export const authRoutes = Object.entries(pages).filter(([,route]) => route.layout === 'auth');

@@ -1,9 +1,9 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
-import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';
+import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
-import { isActivityPage } from '../routes/pages.js';
+import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
@@ -12,6 +12,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
   callbacks.current = handlers;
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
+  const selectionIdentity = sessionKey(selection);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
   const [candidateCheck,setCandidateCheck]=useState(null);
@@ -136,19 +137,19 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, ...ha
     void loadProfile();
     return () => { active = false; controller.abort(); };
   // A metadata update is not a new selection or a restore request.
-  }, [selection?.id, selection?.createdAt, selection?.user.id, selection?.mode, restoreAttempt]);
+  }, [selectionIdentity, restoreAttempt]);
 
   useEffect(() => sessionRuntime.monitor({
     // Restore owns the first verification. Polling starts only once it succeeds.
     current: () => sameRecord(verifiedProfile.current, selectedRef.current) ? selectedRef.current : null,
     checkSelected,
     checkCandidates: verifyCandidates,
-    shouldCheckCandidates: () => ['continue','login'].includes(pageRef.current)&&!selectedRef.current,
+    shouldCheckCandidates: () => inspectsCandidates(pageRef.current)&&!selectedRef.current,
     onRegistryChange: refreshRegistry,
   }), []);
 
   useEffect(() => {
-    if (['continue','login'].includes(page)&&!selectedRef.current) void verifyCandidates(false);
+    if (inspectsCandidates(page)&&!selectedRef.current) void verifyCandidates(false);
   }, [page,restoreAttempt]);
 
   useEffect(() => sessionRuntime.trackActivity({

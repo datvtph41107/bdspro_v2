@@ -5,7 +5,10 @@ export function decode(value, predicate) {
   return value;
 }
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-export const isID = value => typeof value === 'string' && /^[1-9][0-9]*$/.test(value);
+// Keep IDs as strings: numeric conversion can lose precision. A caller may
+// impose its existing length limit without defining a second ID grammar.
+export const isID = (value, maxLength = Infinity) => typeof value === 'string' &&
+  value.length <= maxLength && /^[1-9][0-9]*$/.test(value);
 export const isBoolean = value => typeof value === 'boolean';
 export const isString = value => typeof value === 'string';
 export const isDate = value => isString(value) && Number.isFinite(Date.parse(value));

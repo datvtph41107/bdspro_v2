@@ -1,3 +1,5 @@
+import { isID } from '../http/contract.js';
+
 // Public account metadata only. Session credentials live in HttpOnly cookies.
 // A registry entry is a candidate, never evidence of authentication.
 const PREFIX = 'bdspro.local.session.v3.';
@@ -8,10 +10,10 @@ const EVENT = 'bdspro.local.session-change';
 const CHANNEL = 'bdspro-auth-v3';
 
 function metadata(record) {
-  if (!record || typeof record.id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(record.id) ||
+  if (!record || !isID(record.id, 19) ||
       typeof record.createdAt !== 'string' || !Number.isFinite(Date.parse(record.createdAt)) ||
       !['short','remembered'].includes(record.mode) ||
-      typeof record.user?.id !== 'string' || !/^[1-9][0-9]*$/.test(record.user.id) ||
+      !isID(record.user?.id) ||
       typeof record.user.email !== 'string') return null;
   // Whitelist fields rather than spreading an API response or old record.
   return { id: record.id, createdAt: record.createdAt, mode: record.mode,
@@ -53,7 +55,7 @@ export function records() {
   return result.sort((a,b)=>a.id.length-b.id.length || (a.id<b.id?-1:a.id>b.id?1:0));
 }
 export function recordByID(id) {
-  if (typeof id !== 'string' || !/^[1-9][0-9]{0,18}$/.test(id)) return null;
+  if (!isID(id, 19)) return null;
   const record = parse(localStorage.getItem(key(id)));
   return record?.id === id ? record : null;
 }

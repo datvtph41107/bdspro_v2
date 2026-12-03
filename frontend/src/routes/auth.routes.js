@@ -9,6 +9,7 @@ export const authPages = {
     component: () => import('./screens/SignInTimeout.jsx'),
   },
   'login': {
+    inspectCandidates: true,
     flow: 'login',
     compact: true,
     compactFrame: true,
@@ -25,6 +26,7 @@ export const authPages = {
     component: () => import('./screens/MFALogin.jsx'),
   },
   'continue': {
+    inspectCandidates: true,
     compact: true,
     compactFrame: true,
     path: '/continue',
@@ -39,6 +41,7 @@ export const authPages = {
     component: () => import('./screens/Profile.jsx'),
   },
   'email-sent': {
+    preserveProofOnSessionChange: true,
     flow: 'recovery',
     compact: true,
     access: 'public',
@@ -46,6 +49,7 @@ export const authPages = {
     component: () => import('./screens/RecoverySent.jsx'),
   },
   'reset-link': {
+    preserveProofOnSessionChange: true,
     flow: 'recovery',
     compact: true,
     access: 'public',
@@ -53,6 +57,7 @@ export const authPages = {
     component: () => import('./screens/ResetPassword.jsx'),
   },
   'reset-success': {
+    preserveProofOnSessionChange: true,
     compact: true,
     access: 'public',
     entry: 'src/routes/screens/ReturnToSignIn.jsx',
@@ -68,6 +73,7 @@ export const authPages = {
     component: () => import('./screens/SignUp.jsx'),
   },
   'forgot': {
+    preserveProofOnSessionChange: true,
     flow: 'recovery',
     compact: true,
     path: '/forgot-password',
@@ -76,18 +82,21 @@ export const authPages = {
     component: () => import('./screens/ForgotPassword.jsx'),
   },
   'register-code': {
+    preserveProofOnSessionChange: true,
     flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationCode.jsx',
     component: () => import('./screens/RegistrationCode.jsx'),
   },
   'register-link': {
+    preserveProofOnSessionChange: true,
     flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationLink.jsx',
     component: () => import('./screens/RegistrationLink.jsx'),
   },
   'register-verified': {
+    preserveProofOnSessionChange: true,
     flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationVerified.jsx',

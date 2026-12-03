@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useSession } from '../hooks/useSession.js';
 import { message } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.js';
-import { pages, protectedPages } from '../routes/pages.js';
+import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/pages.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from '../core/session/session-store.js';
@@ -25,12 +25,12 @@ export function useSessionController({
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
-      if (!['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(nextPage)) clearProof();
+      if (!preservesProofOnSessionChange(nextPage)) clearProof();
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
-      const recovery = ['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(previousPage);
+      const recovery = preservesProofOnSessionChange(previousPage);
       choose(null, recovery ? previousPage : 'continue');
       if (!recovery) {
         clearProof(); setExpired({ user: record.user, reason });

@@ -1,7 +1,8 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
+import { isID } from '../core/http/contract.js';
 import { pages, durableRoutes, aliases, routePath } from './pages.js';
 export { protectedPages } from './pages.js';
-export const validTeamId = id => typeof id === 'string' && /^[1-9][0-9]{0,18}$/.test(id);
+export const validTeamId = id => isID(id, 19);
 const browserRoutes = [...durableRoutes, ...aliases];
 
 export function readRoute(pathname = location.pathname) {

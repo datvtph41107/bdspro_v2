@@ -1,11 +1,12 @@
 import { httpConfig } from '../../config/http.config.js';
+import { isID } from './contract.js';
 
 /** @typedef {{kind:'public'}|{kind:'issuance'}|{kind:'session',sessionId:string}} RequestPolicy */
 export const publicPolicy = Object.freeze({ kind: 'public' });
 export const issuancePolicy = Object.freeze({ kind: 'issuance' });
 
 function validateSessionId(sessionId) {
-  if (typeof sessionId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(sessionId)) {
+  if (!isID(sessionId, 19)) {
     throw new Error('invalid_session_id');
   }
   return sessionId;
