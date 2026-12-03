@@ -1,3 +1,4 @@
+import { Anchor } from '../components/ui/Anchor/index.js';
 import { useResources } from '../../core/i18n/index.js';
 import React from 'react';
 import styles from './AuthLayout.module.css';
@@ -41,7 +42,7 @@ export default function AuthLayout({ page, blocked, children }) {
       <span>{copy.bdspro_2}</span>
       {localMailbox && <><span className={styles.version}>{copy.local_development}</span>
         <div className={styles.system}><span className={[styles.dot,styles[health]].filter(Boolean).join(' ')}></span>{copy.backend}{health === 'ready' ? copy.ready : health === 'checking' ? copy.checking : copy.unavailable}</div>
-        <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</a>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
+        <Anchor href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
     </footer>
   </div>;
 }

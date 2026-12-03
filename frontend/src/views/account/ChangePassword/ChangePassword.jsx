@@ -32,7 +32,7 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <p className="identity">{user?.email}</p>
     <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} error={error('currentPassword')} onBlur={()=>form.touch('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
-    <NewPasswordField label={copy.new_password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} error={error('password')} showHint={false} reveal onBlur={()=>form.touch('password')}/>
+    <NewPasswordField label={copy.new_password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} error={error('password')} reveal onBlur={()=>form.touch('password')}/>
     <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} error={error('confirmPassword')} onBlur={()=>form.touch('confirmPassword')} onChange={e=>setConfirmPassword(e.target.value)}/>
     <label className="choice-label"><Checkbox checked={signOutOthers} disabled={busy} onChange={e => setSignOutOthers(e.target.checked)} />{copy.sign_out_from_all_other}</label>
     <small>{copy.your_current_session_will_always}</small>

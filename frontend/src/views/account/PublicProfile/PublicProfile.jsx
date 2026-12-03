@@ -1,3 +1,4 @@
+import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
 import { readPublicProfile } from '../../../services/publicProfileService.js';
@@ -17,11 +18,11 @@ export default function PublicProfile({username}){
   },[username,revision]);
   useEffect(()=>{document.title=copy.title+' | BDSPro'},[copy.title]);
   const website=profile&&safeWebsite(profile.website);
-  return <main className={styles.page}><header><a href="/">{copy.bdspro}</a></header><article>
+  return <main className={styles.page}><header><Anchor href="/">{copy.bdspro}</Anchor></header><article>
     {error?<div role="alert"><p>{copy[error]}</p>{error==='could_not_load_profile'&&<Button variant="secondary" onClick={()=>setRevision(value=>value+1)}>{resources.common.retry}</Button>}</div>:!profile?<p role="status">{copy.loading_profile}</p>:<>
       <ProfileCover name={profile.displayName}/><h1>{profile.displayName}</h1><p>@{profile.username}</p>
       {profile.bio&&<p className={styles.bio}>{profile.bio}</p>}
-      <div className={styles.links}>{website&&<a href={website} target="_blank" rel="noopener noreferrer nofollow">{copy.website}</a>}{profile.twitterUsername&&<a href={'https://x.com/'+encodeURIComponent(profile.twitterUsername)} target="_blank" rel="noopener noreferrer nofollow">{copy.twitter}</a>}{profile.githubUsername&&<a href={'https://github.com/'+encodeURIComponent(profile.githubUsername)} target="_blank" rel="noopener noreferrer nofollow">{copy.github}</a>}</div>
+      <div className={styles.links}>{website&&<Anchor href={website} target="_blank" rel="noopener noreferrer nofollow">{copy.website}</Anchor>}{profile.twitterUsername&&<Anchor href={'https://x.com/'+encodeURIComponent(profile.twitterUsername)} target="_blank" rel="noopener noreferrer nofollow">{copy.twitter}</Anchor>}{profile.githubUsername&&<Anchor href={'https://github.com/'+encodeURIComponent(profile.githubUsername)} target="_blank" rel="noopener noreferrer nofollow">{copy.github}</Anchor>}</div>
     </>}
   </article></main>;
 }

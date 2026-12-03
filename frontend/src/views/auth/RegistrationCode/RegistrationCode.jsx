@@ -1,3 +1,4 @@
+import { Anchor } from '../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
 import { formatCopy } from '../../../core/i18n/format.js';
 import { useResources } from '../../../core/i18n/index.js';
@@ -25,7 +26,7 @@ export default function RegistrationCode({challenge,now,code,setCode,busy,second
 
     <Button variant="secondary" type="button" disabled={busy||!challenge} onClick={checkRegistration}>{copy.i_ve_verified_my_account}</Button>
     {resendExpired?<p role="status">{copy.resendWindowExpired}</p>:<p className={styles.resend}>{copy.didn_t_receive_the_email}<Button variant="link" type="button" disabled={busy || seconds > 0} onClick={resend}>{seconds > 0 ? formatCopy(copy.resendCountdown,{seconds}) : copy.resend_verification_code}</Button></p>}
-    {localMailbox && <a href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</a>}
+    {localMailbox && <Anchor href="http://localhost:8025" target="_blank" rel="noreferrer">{copy.open_mailpit_local_development}</Anchor>}
     <Button variant="link" type="button" disabled={busy} onClick={startOver}>{copy.start_over}</Button>
     </FormActions>
   </Form>;

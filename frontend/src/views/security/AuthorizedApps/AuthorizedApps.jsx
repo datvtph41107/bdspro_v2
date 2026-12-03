@@ -1,3 +1,4 @@
+import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -15,6 +16,6 @@ export default function AuthorizedApps({methods,busy,loading,refresh,link,unlink
         </SettingRow>
       </SettingGroup>}
     <p><small>{copy.google_is_a_sign_in}</small></p>
-    <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">{copy.manageGooglePermissions}</a>
+    <Anchor href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">{copy.manageGooglePermissions}</Anchor>
   </div>;
 }

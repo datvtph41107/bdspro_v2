@@ -6,6 +6,3 @@
 .options label{font-weight:400}
 .options :global(.ui-button){font-size:12px}
 .verifying{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);color:var(--text);min-height:54px}
-.spinner{width:24px;height:24px;border:3px dotted var(--status-ready);border-right-color:transparent;border-radius:50%;animation:spin .9s linear infinite;flex:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
