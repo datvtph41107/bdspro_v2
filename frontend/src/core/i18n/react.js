@@ -6,9 +6,12 @@ import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.j
 export function useLocale(){return /** @type {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */ (useSyncExternalStore(subscribe,getSnapshot,getSnapshot))}
 /** @typedef {import('./resource-types.js').Resources} Resources */
 /** @returns {Resources} */
-export function useResources(){return /** @type {Resources} */ (useLocale().resources)}
-export function useCopy(namespace, section) {
-  const select = () => section === undefined ? getSnapshot().resources[namespace] : getSnapshot().resources[namespace][section];
+export function useResources(namespace, section) {
+  const select = () => {
+    const resources = getSnapshot().resources;
+    if (namespace === undefined) return resources;
+    return section === undefined ? resources[namespace] : resources[namespace][section];
+  };
   return useSyncExternalStore(subscribe, select, select);
 }
 export function useTranslation(namespace){

@@ -1,10 +1,10 @@
 import React, { Suspense } from 'react';
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../Button/index.js';
 import styles from './RuntimeBoundary.module.css';
 
 function RuntimeFeedback({failed=false}) {
-  const copy=useCopy('app', 'RuntimeBoundary');
+  const copy=useResources('app', 'RuntimeBoundary');
   return failed
     ? <section className={styles.feedback} role="alert">
         <p>{copy.failed}</p>

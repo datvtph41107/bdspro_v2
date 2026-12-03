@@ -2,7 +2,7 @@ import React,{useState,useRef} from 'react';
 import { Button } from '../../ui/Button/index.js';
 import { Select } from '../../ui/Select/index.js';
 import { SettingRow } from '../../ui/Settings/index.js';
-import { useLocale,useLanguagePreference,supportedLocales,changeLanguage } from '../../../core/i18n/index.js';
+import { useLocale, useLanguagePreference, supportedLocales, changeLanguage } from '../../../core/i18n/index.js';
 import styles from './LanguageSetting.module.css';
 
 export default function LanguageSetting({busy=false,compact=false}){
