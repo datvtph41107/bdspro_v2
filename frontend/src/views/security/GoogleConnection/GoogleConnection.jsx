@@ -1,10 +1,10 @@
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Input } from '../../../components/ui/Input/index.js';
 import { Form } from '../../../components/ui/Form/index.js';
 
 export default function GoogleConnection({page,user,selection,busy,session,changeConnection,back,stepUp,stepUpDisabled}) {
-  const copy=useCopy('security', 'GoogleConnection');
+  const copy=useResources('security', 'GoogleConnection');
   const [password,setPassword]=useState('');
   const unlink=page==='unlink-google';
   const disabled=stepUpDisabled || !session || !password;

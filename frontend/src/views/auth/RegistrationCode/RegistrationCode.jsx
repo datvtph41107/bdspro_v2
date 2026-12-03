@@ -1,13 +1,13 @@
 import styles from './RegistrationCode.module.css';
 import { formatCopy } from '../../../core/i18n/format.js';
-import { useCopy } from '../../../core/i18n/index.js';
+import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input } from '../../../components/ui/Input/index.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import { localMailbox } from '../../../config/runtime.js';
 export default function RegistrationCode({challenge,now,code,setCode,busy,seconds,submit,checkRegistration,resend,startOver}) {
-  const copy=useCopy('auth', 'RegistrationCode');
+  const copy=useResources('auth', 'RegistrationCode');
   const resendExpired=!challenge||now>=challenge.until;
   const codeExpired=!challenge||now>=challenge.expiresAt;
   return <Form submit={submit} busy={busy} disabled={codeExpired||!/^[0-9]{6}$/.test(code)} action={copy.verify_account} after={<>
