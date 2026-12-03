@@ -14,7 +14,7 @@ export default function SignUp({busy, serverErrors, clearFieldError, email, onEm
   const copy = auth.SignUp;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const form = useFormValidation({ email, username, password }, signUpRules, serverErrors);
+  const form = useFormValidation({ email, username, password }, signUpRules, serverErrors, clearFieldError);
 
 
   async function submit(event) {
@@ -26,13 +26,11 @@ export default function SignUp({busy, serverErrors, clearFieldError, email, onEm
   }
 
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email')} disabled={busy} onChange={event => { onEmailChange(event); clearFieldError('email'); }}/>
+    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email', onEmailChange)} disabled={busy}/>
     <InputField label={copy.username} name="username" required autoComplete="username" value={username}
-      disabled={busy} {...form.field('username')}
-      onChange={event => { setUsername(event.target.value); clearFieldError('username'); }}/>
+      disabled={busy} {...form.field('username', event => setUsername(event.target.value))}/>
     <NewPasswordField label={common.password} name="password" value={password} busy={busy} reveal
-      {...form.field('password')}
-      onChange={event => { setPassword(event.target.value); clearFieldError('password'); }}/>
+      {...form.field('password', event => setPassword(event.target.value))}/>
     <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
     <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>

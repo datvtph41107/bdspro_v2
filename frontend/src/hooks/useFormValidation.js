@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useResources } from '../core/i18n/index.js';
+import { emptyServerErrors } from '../core/validation/server-errors.js';
 
 // One UI lifecycle for small controlled forms. Values and server mutations
 // stay with their feature. Rules return issue keys, never translated strings.
-export function useFormValidation(values, rules, serverErrors = {}) {
+export function useFormValidation(values, rules, serverErrors = emptyServerErrors, clearServerError) {
   const messages = useResources('auth', 'validation');
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
@@ -34,10 +35,17 @@ export function useFormValidation(values, rules, serverErrors = {}) {
     return key ? messages[key] || '' : '';
   }
 
-  // Presentation bindings only; native values, change handlers and submit
-  // policy remain with the consumer.
-  function field(name) {
-    return { error: message(name), onBlur: () => touch(name) };
+  // The feature supplies the native change handler. When supplied, compose
+  // only field feedback cleanup; never own values or rewrite event payloads.
+  function field(name, onChange) {
+    return {
+      error: message(name),
+      onBlur: () => touch(name),
+      ...(onChange ? {onChange: event => {
+        onChange(event);
+        if (Object.hasOwn(serverErrors,name)) clearServerError?.(name);
+      }} : {}),
+    };
   }
 
   return { valid, touch, validate, issue, message, field, reset };
