@@ -71,3 +71,8 @@ See [FE-01](../docs/engineering/FRONTEND_STANDARD.md) for directory ownership, s
 ## UI foundation development showcase
 
 Start the Vite development server with `npm run dev`, then open http://localhost:3000/dev/components/index.html. The showcase uses the real UI primitives and shared theme, without application bootstrap, session or API services. It is intentionally outside src and not imported by the production entry. The standard `npm run build` still produces only the application entry and hashed assets. See [FE-UI-FOUNDATION-001](../docs/tasks/FE-UI-FOUNDATION-001.md).
+
+
+### Current routing and performance contract
+
+See [Frontend component routing](../docs/engineering/FRONTEND_COMPONENT_ROUTING.md). Route bindings use direct component symbols inside independently loaded auth/workspace groups. Build report supports `--viewport=desktop` (default) and `--viewport=mobile` for registration's optional showcase.

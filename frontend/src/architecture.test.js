@@ -61,7 +61,6 @@ test('shared UI, core and API service dependencies point inward',()=>{
 test('React module files match their owner and expose an index',()=>{
   for(const {file,path} of entries){
     if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!path.endsWith('.jsx'))continue;
-    const name=path.split('/').at(-1).slice(0,-4);
     assert.ok(existsSync(join(dirname(file), path.split('/').at(-2)+'.jsx')),path);
     assert.ok(existsSync(join(dirname(file),'index.js')),path);
   }

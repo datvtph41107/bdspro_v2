@@ -13,10 +13,12 @@ import { publicRoutes } from '../src/routes/public.routes.js';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
 const locale=args.includes('--locale=vi')?'vi':'en';
+const desktop = !args.includes('--viewport=mobile');
+if (args.some(arg => arg.startsWith('--viewport=') && !['--viewport=desktop','--viewport=mobile'].includes(arg))) throw new Error('Viewport must be desktop or mobile');
 const fromArgs = args.filter(arg => arg.startsWith('--from='));
 if (fromArgs.length > 1) throw new Error('Use at most one --from=ROUTE');
 const from = fromArgs.length ? fromArgs[0].slice('--from='.length) : null;
-const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from='));
+const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from=') && !arg.startsWith('--viewport='));
 const known = ['bootstrap', ...publicRoutes.map(route => route.id), ...Object.keys(pages)];
 if ([...selected, ...(from === null ? [] : [from])].some(page => !known.includes(page))) {
   throw new Error('Unknown route; choose ' + known.join(', '));
@@ -64,6 +66,7 @@ try {
     ...publicRoutes.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       routeGroups[pages[page].layout].entry,
+      ...(page === 'register' && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
@@ -83,10 +86,10 @@ try {
       console.table(files.map(file=>({...size(file),...(baseline?{alreadyInBaseline:baseline.has(file)}:{})})));
     }
   }
-  console.log('\nRoute static artifact closures (locale '+locale+', bytes, gzip estimates)');
+  console.log('\nRoute artifact closures (locale '+locale+', viewport '+(desktop?'desktop':'mobile')+', bytes, gzip estimates)');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
-  console.log('Excludes HTTP headers, runtime data, deferred interactions, actual browser request timing. Shared files counted once per route.');
+  console.log('Includes modeled route group, declared flow and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
 } finally {
   rmSync(dist,{recursive:true,force:true});
 }

@@ -1,7 +1,8 @@
 import { authPages } from './auth.policy.js';
 import { workspacePages as workspaceDeclarations } from './workspace.policy.js';
 
-// All route policy, layout and component metadata comes from the declarations.
+// Canonical route policies only; importing this registry never loads React views.
+// Component bindings are owned by the lazy auth/workspace route groups.
 export const pages = Object.freeze(Object.fromEntries([
   ...Object.entries(authPages).map(([id, route]) => [id, Object.freeze({ ...route, layout: 'auth' })]),
   ...Object.entries(workspaceDeclarations).map(([id, route]) => [id, Object.freeze({ ...route, layout: 'workspace' })]),

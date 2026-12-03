@@ -231,3 +231,8 @@ Prior source work and SQLC synchronization are retained. No API authorization, s
 ## 2026-12-03 — FE-04 source integration
 
 See [Product experience and canonical architecture checkpoint](FRONTEND_PRODUCT_EXPERIENCE.md) for the current dev source inventory, dependency graph evidence, delivered ProductShowcase and deferred runtime acceptance. Earlier checkpoint and gate descriptions above remain historical.
+
+
+## REQ-06 route component ownership
+
+See [Component routing and performance contract](FRONTEND_COMPONENT_ROUTING.md) for the current route grouping, alias and view/layout ownership. Earlier shell/screen-specific implementation descriptions are historical.

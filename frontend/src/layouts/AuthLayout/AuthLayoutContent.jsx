@@ -1,6 +1,6 @@
 import { Anchor } from '../../components/ui/Anchor/index.js';
 import { useResources } from '../../core/i18n/index.js';
-import React, { lazy } from 'react';
+import React, { lazy, useEffect, useRef, useState } from 'react';
 import styles from './AuthLayout.module.css';
 import RuntimeBoundary from '../../components/ui/RuntimeBoundary/index.js';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
@@ -15,7 +15,45 @@ function reportShowcaseFailure() {
   console.warn('[BDSPro] Signup product showcase unavailable');
 }
 
-export default function AuthLayout({ page, blocked, children }) {
+// CSS owns the responsive layout. Observe the actual rendered slot rather
+// than duplicating its breakpoint in JavaScript. A display:none slot never
+// mounts the optional feature, so React.lazy never requests its chunk.
+function ShowcaseSlot({ blocked }) {
+    const slot = useRef(null);
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const element = slot.current;
+        if (!element) return;
+
+        function measure() {
+            const { width, height } = element.getBoundingClientRect();
+            setVisible(width > 0 && height > 0);
+        }
+
+        measure();
+        if (typeof ResizeObserver === 'function') {
+            const observer = new ResizeObserver(measure);
+            observer.observe(element);
+            return () => observer.disconnect();
+        }
+
+        window.addEventListener('resize', measure);
+        return () => window.removeEventListener('resize', measure);
+    }, []);
+
+    return (
+        <div ref={slot} className={styles.showcase}>
+            {visible && (
+                <RuntimeBoundary fallback={null} errorFallback={null} onFailure={reportShowcaseFailure}>
+                    <ProductShowcase blocked={blocked} />
+                </RuntimeBoundary>
+            )}
+        </div>
+    );
+}
+
+export default function AuthLayoutContent({ page, blocked, children }) {
   const health=useHealth(localMailbox);
   const resources=useResources(),copy=resources.layout.AuthLayout;
   const route=pages[page];
@@ -30,9 +68,7 @@ export default function AuthLayout({ page, blocked, children }) {
         {brand}
         <h2>{copy.signupTitle}</h2>
         <ul><li>{copy.signupIdentity}</li><li>{copy.signupWorkspace}</li><li>{copy.signupTeams}</li></ul>
-        <div className={styles.showcase}>
-          <RuntimeBoundary fallback={null} errorFallback={null} onFailure={reportShowcaseFailure}><ProductShowcase blocked={blocked}/></RuntimeBoundary>
-        </div>
+        <ShowcaseSlot blocked={blocked} />
       </aside>}
       {children}
     </section>
