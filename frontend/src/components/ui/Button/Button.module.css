@@ -25,7 +25,7 @@
 .button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}
 .button[data-layout=multiline]{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0}
 .button[data-layout=multiline] small{display:block;margin-top:3px}
-.button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+.button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media(max-width:480px){.button{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.button{transition:none}}
 

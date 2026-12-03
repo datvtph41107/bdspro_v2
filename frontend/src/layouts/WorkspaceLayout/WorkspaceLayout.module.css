@@ -11,7 +11,6 @@
   --ui-soft: var(--workspace-secondary);
   --ui-soft-hover: var(--workspace-secondary-hover);
   --ui-secondary-text: var(--workspace-text);
-  --ui-control-border: var(--border);
   --ui-control-height: 30px;
   --ui-control-radius: 6px;
   --ui-choice-color: var(--workspace-checkbox);
@@ -38,16 +37,15 @@
 .workspace-header :global(.ui-button):hover:not(:disabled),.workspace-user-menu summary:hover{background:var(--workspace-hover)}
 .workspace-home{justify-content:center}
 .workspace-search{position:relative;min-width:0}
-.workspace-search input{height:30px;width:100%;border:1px solid var(--border);border-radius:7px;background:transparent;padding:0 30px;font:inherit;text-align:center}
-.workspace-search input::placeholder{color:var(--muted)}
- .workspace-search-results{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 24px #0002;padding:4px;z-index:8}
+.workspace-search input{height:30px;width:100%;padding:0 30px;text-align:center}
+ .workspace-search-results{position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-popover);padding:4px;z-index:8}
 .workspace-search-results :global(.ui-button){width:100%;justify-content:flex-start;text-align:left}
-.workspace-avatar{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffdfb8;color:#173f61;font-weight:650;font-size:12px;border:1px solid #f3c68f}
+.workspace-avatar{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--avatar-bg);color:var(--avatar-text);font-weight:650;font-size:12px;border:1px solid var(--avatar-border)}
 .workspace-user-menu{position:relative;min-width:0}
 .workspace-user-menu summary{list-style:none;border:1px solid var(--border);border-radius:20px;background:transparent;padding:2px 7px;min-height:29px}
 .workspace-user-menu summary::-webkit-details-marker{display:none}
 .workspace-user-label{max-width:135px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-.workspace-menu-content{position:absolute;right:0;top:calc(100% + 7px);min-width:220px;max-width:calc(100vw - 20px);padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 6px 24px #0002;z-index:6}
+.workspace-menu-content{position:absolute;right:0;top:calc(100% + 7px);min-width:220px;max-width:calc(100vw - 20px);padding:4px;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:var(--shadow-popover);z-index:6}
 .workspace-menu-identity{display:grid;padding:8px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
 .workspace-menu-identity span{font-size:12px;color:var(--muted)}
 .workspace-menu-content :global(.ui-button){display:flex;width:100%;justify-content:flex-start;text-align:left}
