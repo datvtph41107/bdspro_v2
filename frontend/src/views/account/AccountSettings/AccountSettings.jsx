@@ -5,8 +5,10 @@ import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { InputField } from '../../../components/ui/Input/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
+import { mailboxEmailRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import styles from './AccountSettings.module.css';
 import RegionalSettings from '../../../components/preferences/RegionalSettings/index.js';
 import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';
@@ -41,6 +43,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     return()=>controller.abort();
   },[sessionId,securityRevision]);
   const nextEmail=email.trim().toLowerCase();
+  const form=useFormValidation({newEmail:email,currentEmail:user.email},user.hasPassword?mailboxEmailRules:{});
   const teamCount=teams?.length;
   const canEnroll=security?.enrollmentAvailable===true&&security.passwordConfigured;
   const securityDescription=securityError?copy.mfaStatusError
@@ -50,10 +53,9 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :canEnroll?copy.mfaDescription
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
-    <form className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||(nextEmail&&nextEmail!==user.email)))changeEmail(nextEmail)}}>
-      <label htmlFor="account-email">{common.email}</label>
-      <Input id="account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy}/>
-      <Button type="submit" disabled={busy||(user.hasPassword&&(!nextEmail||nextEmail===user.email))}>{copy.updateEmailAction}</Button>
+    <form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
+      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} error={user.hasPassword&&nextEmail!==user.email?resources.auth.validation[form.issue('newEmail')]||'':''} onBlur={()=>form.touch('newEmail')}/>
+      <Button type="submit" disabled={busy||(user.hasPassword&&nextEmail===user.email)}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </form>
     <SettingGroup>

@@ -22,3 +22,6 @@ Gate: migration 14 added after retained-session rollback exercise, full down/up 
 
 ## Profile and team form foundation
 - Core profile/workspace rules own name, occupation, bio, website, social handle, invitation and team confirmation checks. InputField supports descriptions and multiline presentation. Profile/onboarding, team creation/profile/invite and leave confirmation now display inline feedback. Retain owner checks, exact team-name confirmation, reauthentication, session and proof gates. URL validation is a browser approximation of Go net/url; backend remains authoritative.
+
+## Final editable form coverage in this pass
+- Account settings email intent validates before navigating; Google-only mailbox path stays independent of password validation. Personal workspace create/rename/delete use the shared rules and factor field; preserve explicit confirmation and live security status checks. Successful invitation/create/profile operations reset validation presentation. No backend policy, schema or dependency changes. Runtime/browser and performance checks remain unverified.

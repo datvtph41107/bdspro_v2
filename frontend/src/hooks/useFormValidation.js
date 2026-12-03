@@ -21,5 +21,9 @@ export function useFormValidation(values, rules, serverErrors = {}) {
     return submitted || touched[name] || server ? issues[name] || server || null : null;
   }
 
-  return { touch, validate, issue };
+  function reset() {
+    setTouched({});
+    setSubmitted(false);
+  }
+  return { touch, validate, issue, reset };
 }

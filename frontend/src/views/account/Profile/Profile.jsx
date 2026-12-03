@@ -27,7 +27,7 @@ export default function Profile({page,profile,busy,saveProfile}){
     if(result.status==='completed'&&result.value){
       const canonical=result.value;
       setDisplayName(canonical.user.displayName);setUsername(canonical.user.username||'');
-      setOccupation(canonical.occupation);setDetails(canonical.details);
+      setOccupation(canonical.occupation);setDetails(canonical.details);form.reset();
     }
   }
   const occupations=occupationValues.map(id=>[id,copy[id]]);

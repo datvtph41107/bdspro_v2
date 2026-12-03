@@ -1,9 +1,13 @@
-import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
-import { useLocale, errorMessage, renderMessage } from '../../../core/i18n/index.js';
+import { factorIssue } from '../../../core/security/mfa-factor.js';
+import { useLocale, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import React, {useEffect,useRef,useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Input, InputField } from '../../../components/ui/Input/index.js';
+import FactorField from '../../../components/security/FactorField/index.js';
+import { workspaceNameIssue } from '../../../core/validation/workspace.js';
+import { currentPasswordIssue } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
@@ -26,6 +30,10 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
   const [confirmed,setConfirmed]=useState(false);
+  const createForm=useFormValidation({name},{name:workspaceNameIssue});
+  const renameForm=useFormValidation({rename},{rename:workspaceNameIssue});
+  const sensitiveForm=useFormValidation({password,code},security?.enabled?{password:currentPasswordIssue,code:value=>factorIssue(factor,value)}:{password:currentPasswordIssue});
+  const validation=resources.auth.validation;
   const mounted=useRef(false);
   const invalid = useRef(onInvalidSession);
   invalid.current=onInvalidSession;
@@ -48,7 +56,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
         }
       }catch(error){
         if(signal.aborted)return;
-        setReadFailure(errorMessage(error.code||error.message,error.status));
+        setReadFailure(requestErrorMessage(error));
         if(isSessionInvalid(error))invalid.current();
       }finally{if(!signal.aborted)setLoading(false)}
     }
@@ -65,19 +73,21 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
       if(!signal.aborted)setSecurity(result);
     }).catch(error=>{
       if(signal.aborted)return;
-      setSecurityFailure(errorMessage(error.code||error.message,error.status));
+      setSecurityFailure(requestErrorMessage(error));
       if(isSessionInvalid(error))invalid.current();
     });
     return()=>controller.abort();
   },[sessionId,deleting,securityRevision]);
 
   function open(id){
+    renameForm.reset();
     setDetail(null);setDetailID(id);setLoading(true);setReadFailure(null);
   }
   function closeDetail(){
     setDetail(null);setDetailID(null);setLoading(true);setReadFailure(null);
   }
   function beginSensitive(){
+    sensitiveForm.reset();
     setPassword('');setCode('');setConfirmed(false);setFactor('totp');setSecurity(null);setSecurityFailure(null);
     setDeleting(true);
   }
@@ -86,7 +96,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
   }
   function submitSensitive(event) {
     event.preventDefault();
-    if(busy||loading||!deleting||!confirmed||!security?.passwordConfigured||!password||(security.enabled&&!isValidFactorCode(factor,code)))return;
+    if(busy||loading||!deleting||!confirmed||!security?.passwordConfigured||!sensitiveForm.validate())return;
     const id=detail.workspace.id;
     void perform(async()=>{
       try {
@@ -104,18 +114,18 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
       refresh();
     });
   }
-  if(deleting&&detail) return <form className="stack" aria-busy={busy} onSubmit={submitSensitive}>
+  if(deleting&&detail) return <form noValidate className="stack" aria-busy={busy} onSubmit={submitSensitive}>
     <h3>{copy.delete_workspace}</h3>
     <p>{copy.this_permanently_deletes_the_empty}</p>
     {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={()=>setSecurityRevision(value=>value+1)}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
-      <label>{copy.current_password}<Input required type="password" autoComplete="current-password" maxLength={256} disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} error={validation[sensitiveForm.issue('password')]||''} onBlur={()=>sensitiveForm.touch('password')}/>
       {security.enabled&&<>
-        <label>{factor==='totp'?copy.authenticator_code:copy.recovery_code}<Input required type="text" autoComplete="one-time-code" {...factorInput(factor)}   disabled={busy} value={code} onChange={e=>setCode(normalizeFactorCode(factor, e.target.value))}/></label>
+        <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="code" disabled={busy} value={code} onChange={setCode} error={validation[sensitiveForm.issue('code')]||''} onBlur={()=>sensitiveForm.touch('code')}/>
         <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('')}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
       </>}
       <label><Input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{copy.i_understand_the_consequences}</label>
     </>}
-    <Button type="submit" variant="danger" disabled={busy||!security?.passwordConfigured||!confirmed||!password||(security.enabled&&(!isValidFactorCode(factor, code)))}>{copy.confirmDelete}</Button>
+    <Button type="submit" variant="danger" disabled={busy||loading||!security?.passwordConfigured||!confirmed}>{copy.confirmDelete}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancelSensitive}>{common.cancel}</Button>
   </form>;
   if(loading||readFailure){
@@ -128,11 +138,11 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
   if(detail) {
     const {workspace,role:access,members}=detail;
     const owner=access==='owner';
-    const renameReady=!busy&&Boolean(rename.trim())&&rename.trim()!==workspace.name;
+    const renameReady=!busy&&rename.trim()!==workspace.name;
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
-      {(owner||access==='editor')&&<form className="stack" onSubmit={e=>{e.preventDefault();if(renameReady)change({action:'rename',name:rename.trim()})}}>
-        <label>{copy.workspace_name}<Input required maxLength={100} disabled={busy} value={rename} onChange={e=>setRename(e.target.value)}/></label>
+      {(owner||access==='editor')&&<form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(renameReady&&renameForm.validate())change({action:'rename',name:rename.trim()})}}>
+        <InputField label={copy.workspace_name} name="rename" required disabled={busy} value={rename} onChange={e=>setRename(e.target.value)} error={validation[renameForm.issue('rename')]||''} onBlur={()=>renameForm.touch('rename')}/>
         <Button type="submit" disabled={!renameReady}>{copy.save_workspace_name}</Button>
       </form>}
       <h3>{copy.members}</h3>
@@ -148,9 +158,9 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     {list===null?<p>{copy.workspace_list_not_loaded}</p>:list.length===0?<p>{copy.no_workspaces_yet}</p>:list.map(w=><div className="surface-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>open(w.id)}>{w.name}<small>{kinds[w.kind]||w.kind} · {roles[w.role]||w.role}</small></Button>
     </div>)}
     {list?.length===0&&<><h3>{copy.create_workspace}</h3>
-    <form className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!name.trim())return;void perform(async()=>{await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(mounted.current){setName('');refresh()}})}}>
-      <label>{copy.workspace_name}<Input required maxLength={100} disabled={busy} value={name} onChange={e=>setName(e.target.value)}/></label>
-      <Button type="submit" disabled={busy||!name.trim()}>{copy.create_workspace}</Button>
+    <form noValidate className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!createForm.validate())return;void perform(async()=>{await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(mounted.current){setName('');createForm.reset();refresh()}})}}>
+      <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} onChange={e=>setName(e.target.value)} error={validation[createForm.issue('name')]||''} onBlur={()=>createForm.touch('name')}/>
+      <Button type="submit" disabled={busy}>{copy.create_workspace}</Button>
     </form></>}
     <Button variant="secondary" disabled={busy} onClick={refresh}>{common.refresh}</Button>
     <Button variant="link" disabled={busy} onClick={back}>{copy.back_to_teams}</Button>

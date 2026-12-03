@@ -77,7 +77,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} error={validation[passwordForm.issue('password')]||''} onBlur={()=>passwordForm.touch('password')}/>
     <FactorField factor={factor} name="code" label={factor==='totp'?copy.authenticator_code:copy.recovery_code} disabled={busy} value={code} onChange={setCode}
       error={validation[codeForm.issue('code')]||''} onBlur={()=>codeForm.touch('code')}/>
-    <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');}}>
+    <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');codeForm.reset();}}>
       {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>
     <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>

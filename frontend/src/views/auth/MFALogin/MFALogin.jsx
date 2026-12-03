@@ -22,7 +22,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
       value={code} disabled={busy} onChange={setCode} error={validation[form.issue('code')]||''} onBlur={()=>form.touch('code')}/>
     <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
     <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
-    <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');clearFailure()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
+    <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');form.reset();clearFailure()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={()=>navigate('login')}>{copy.cancel_and_sign_in_again}</Button>
     <small>{copy.refreshing_or_leaving_this_page}</small>
   </form>;

@@ -34,7 +34,7 @@ export default function TeamMembers({detail,sessionId,busy,perform,change,onInva
   const mutate=body=>perform(()=>change(body));
   function close(){setTarget(null);setPassword('');setCode('');setSecurity(null);setSecurityError(false);setFactor('totp')}
   return <section className={styles.members}><h2>{copy.members}</h2><p>{copy.manage_the_people_and_roles}</p>
-    {owner&&<form noValidate className={styles.invite} onSubmit={e=>{e.preventDefault();if(busy||!inviteForm.validate())return;void perform(async()=>{await change({action:'invite',identifier:identifier.trim(),role});setIdentifier('')})}}>
+    {owner&&<form noValidate className={styles.invite} onSubmit={e=>{e.preventDefault();if(busy||!inviteForm.validate())return;void perform(async()=>{await change({action:'invite',identifier:identifier.trim(),role});setIdentifier('');inviteForm.reset()})}}>
       <InputField label={copy.invite_a_registered_account} name="identifier" required value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder={copy.username_or_email} disabled={busy} error={resources.auth.validation[inviteForm.issue('identifier')]||''} onBlur={()=>inviteForm.touch('identifier')}/>
       <label>{copy.role}<Select value={role} disabled={busy} onChange={e=>setRole(e.target.value)}><option value="viewer">{copy.viewer}</option><option value="editor">{copy.editor}</option></Select></label><Button type="submit" disabled={busy}>{copy.invite_member}</Button></form>}
     {detail.members.map(member=><div className={styles.member} key={member.userID}><div><strong>{member.displayName||member.username||roles.member}</strong><small>{member.username} · {roles[member.role]||member.role}</small></div>{owner&&member.role!=='owner'&&<div className={styles.cardActions}>

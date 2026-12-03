@@ -17,8 +17,8 @@ export function normalizeFactorCode(factor, code) {
 
 export function isValidFactorCode(factor, code) {
   if (typeof code !== 'string') return false;
-  if (factor === 'totp') return totpPattern.test(code);
-  if (factor === 'recovery') return recoveryPattern.test(code) || groupedRecoveryPattern.test(code);
+  if (factor === 'totp') return code.length === 6 && totpPattern.test(code);
+  if (factor === 'recovery') return (code.length === 26 && recoveryPattern.test(code)) || (code.length === 32 && groupedRecoveryPattern.test(code));
   return false;
 }
 
