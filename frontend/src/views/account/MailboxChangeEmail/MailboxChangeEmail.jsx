@@ -1,12 +1,12 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback, useAccount } from '~/app/context.js';
+import { useNavigation, useSession, useOperation, useAccount } from '~/app/context.js';
 import { useEmailChangeFlow } from '~/app/flows/context.js';
 import { ChangeEmailContent as ChangeEmail } from '~/views/account/ChangeEmail/index.js';
 
 export default function MailboxChangeEmail() {
   const { page, backToAccount } = useNavigation();
   const { selectionKey, user, available } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { newEmail } = useAccount();
   const { changeEmail, emailChangeAuthorization, emailChangeLink } = useEmailChangeFlow();
   return (

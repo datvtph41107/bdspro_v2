@@ -6,13 +6,14 @@ import { Button } from '~/components/ui/Button/index.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import AuthLayoutContent from './AuthLayoutContent.jsx';
 import PageFrame from '~/layouts/PageFrame/index.js';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useFeedback, useOperation } from '~/app/context.js';
 
 export default function AuthLayout() {
   const resources = useResources();
   const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const { selectionKey, selection, verifiedCandidates, openAccountChooser } = useSession();
-  const { notice, failure, connection, expired, busy } = useFeedback();
+  const { busy } = useOperation();
+  const { notice, failure, connection, expired } = useFeedback();
   const links = page === 'login' ? <>
     <Button variant="link" disabled={busy} onClick={() => navigate('register')}>{resources.auth.SignIn.create_account}</Button>
     {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{resources.auth.SignIn.backToAccounts}</Button>}

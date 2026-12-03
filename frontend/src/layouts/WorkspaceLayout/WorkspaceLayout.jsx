@@ -4,13 +4,14 @@ import FlowBoundary from '~/routes/FlowBoundary.jsx';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame from '~/layouts/PageFrame/index.js';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useFeedback, useOperation } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
   const { page, teamId, revision, navigateWorkspace } = useNavigation();
   const { selectionKey, selection, user, logout, openAccountChooser, addAccount } = useSession();
-  const { notice, failure, connection, expired, busy } = useFeedback();
+  const { busy } = useOperation();
+  const { notice, failure, connection, expired } = useFeedback();
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);

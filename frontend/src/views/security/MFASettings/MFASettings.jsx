@@ -1,13 +1,13 @@
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useOperation } from '~/app/context.js';
 import MFASettingsContent from './MFASettingsContent.jsx';
 
 export default function MFASettings() {
   const { navigate } = useNavigation();
   const { user } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const read = useAccountRead({
     reader: async () => (await import('~/services/mfaService.js')).mfaService.mfaStatus,
     enabled: Boolean(user),

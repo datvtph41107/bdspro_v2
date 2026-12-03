@@ -2,13 +2,13 @@ import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
 import DeleteAccountContent from './DeleteAccountContent.jsx';
 
 export default function DeleteAccount() {
   const { navigate, backToAccount } = useNavigation();
   const { selectionKey, user, onAccountDeleted } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { setEmail } = useAuth();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();

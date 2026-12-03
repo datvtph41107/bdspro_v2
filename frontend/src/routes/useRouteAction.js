@@ -1,12 +1,12 @@
 import { staleOperation } from '~/hooks/useAction.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { isSessionInvalid } from '~/core/http/error.js';
-import { useFeedback } from '~/app/context.js';
+import { useOperation } from '~/app/context.js';
 
 // The originating account scope must remain current for local effects.
 // A confirmed unauthorized response must still reach session reconciliation.
 export function useRouteAction() {
-    const { perform } = useFeedback();
+    const { perform } = useOperation();
     const { record, current, page } = useAccountScope();
 
     return (operation, intent) => perform(async () => {

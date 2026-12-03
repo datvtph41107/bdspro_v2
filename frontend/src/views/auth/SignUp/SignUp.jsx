@@ -1,4 +1,4 @@
-import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignUp.module.css';
@@ -13,7 +13,8 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignUp() {
   const { navigate } = useNavigation();
-  const { busy, perform, serverErrors, clearFieldError } = useFeedback();
+  const { busy, perform } = useOperation();
+  const { serverErrors, clearFieldError } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { register, startGoogle } = useLoginFlow();
   const { common, auth } = useResources();

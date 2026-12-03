@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { writeTeamSelection } from '~/core/session/team-selection.js';
@@ -9,7 +9,7 @@ import TeamRoutes from '~/views/teams/TeamRoutes';
 export default function TeamPage({ children }) {
   const { page, teamId, revision, navigateWorkspace } = useNavigation();
   const { selection, selectionKey, addAccount } = useSession();
-  const { busy, perform } = useFeedback();
+  const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
   const { currentTeam, setCurrentTeam, setRouteTeam } = useWorkspace();
   const scope = useAccountScope();

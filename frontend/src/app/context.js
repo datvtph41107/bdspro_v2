@@ -14,6 +14,15 @@ export function useSession() {
   return value;
 }
 
+// Exclusive operation admission and busy status, independent of feedback.
+export const OperationContext = createContext(null);
+export function useOperation() {
+  const value = useContext(OperationContext);
+  if (!value) throw new Error('Operation provider missing');
+  return value;
+}
+
+// Presentation feedback and field errors, not operation admission.
 export const FeedbackContext = createContext(null);
 export function useFeedback() {
   const value = useContext(FeedbackContext);

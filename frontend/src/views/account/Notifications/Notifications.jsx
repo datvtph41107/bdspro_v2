@@ -1,11 +1,11 @@
 import React from 'react';
-import { useSession, useFeedback } from '~/app/context.js';
+import { useSession, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import NotificationsContent from './NotificationsContent.jsx';
 
 export default function Notifications() {
     const { selectionKey } = useSession();
-    const { busy, perform } = useFeedback();
+    const { busy, perform } = useOperation();
     const scope = useAccountScope();
 
     return (

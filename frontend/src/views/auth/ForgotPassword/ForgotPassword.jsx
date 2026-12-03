@@ -1,11 +1,11 @@
 import React from 'react';
-import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useRecoveryFlow } from '~/app/flows/context.js';
 import ForgotPasswordContent from './ForgotPasswordContent.jsx';
 
 export default function ForgotPassword() {
   const { backToAccount } = useNavigation();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { email, setEmail } = useAuth();
   const recovery = useRecoveryFlow();
   return (

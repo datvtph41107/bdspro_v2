@@ -1,12 +1,12 @@
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useSession, useFeedback } from '~/app/context.js';
+import { useSession, useOperation } from '~/app/context.js';
 import ActiveSessionsContent from './ActiveSessionsContent.jsx';
 
 export default function ActiveSessions() {
   const { selectionKey, user, revokeAction } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const read = useAccountRead({
     reader: async () => (await import('~/services/sessionService.js')).sessionService.sessions,
     enabled: Boolean(user),

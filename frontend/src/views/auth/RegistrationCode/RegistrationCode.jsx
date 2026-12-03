@@ -1,11 +1,11 @@
 import React from 'react';
-import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import RegistrationCodeContent from './RegistrationCodeContent.jsx';
 
 export default function RegistrationCode() {
   const { navigate } = useNavigation();
-  const { busy, perform } = useFeedback();
+  const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
   const { registration, now, seconds } = useLoginFlow();
   return (

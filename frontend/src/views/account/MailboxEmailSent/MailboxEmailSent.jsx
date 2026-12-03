@@ -1,11 +1,11 @@
 import React from 'react';
-import { useSession, useFeedback, useAccount } from '~/app/context.js';
+import { useSession, useOperation, useAccount } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
 export default function MailboxEmailSent() {
   const { openAccountChooser } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { newEmail } = useAccount();
   const copy = useResources().app.App;
   return (

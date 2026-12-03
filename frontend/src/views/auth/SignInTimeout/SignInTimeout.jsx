@@ -1,12 +1,12 @@
 import React from 'react';
-import { useNavigation, useFeedback } from '~/app/context.js';
+import { useNavigation, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import styles from './SignInTimeout.module.css';
 
 export default function SignInTimeout() {
   const { navigate } = useNavigation();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const copy = useResources('routes', 'sign-in-timeout');
   return <section className={styles.status}>
     <svg className={styles.illustration} viewBox="0 0 128 112" fill="none" aria-hidden="true">

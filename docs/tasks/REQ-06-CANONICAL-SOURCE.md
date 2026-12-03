@@ -91,3 +91,7 @@ Continue Account selection/retry, logout, revoke session(s), and shared route ac
 ## Team command admission checkpoint — TD-005 / TD-006 / TD-024
 
 TeamRoutes now owns command admission for create, switch, invitation response, change, leave and revoke. Commands require the originating ready read attempt (except create), and refresh invalidates it synchronously. TeamProfile, TeamMembers and LeaveTeam no longer receive raw perform; form cleanup uses the returned operation status. Backend team access and reconciliation rules are unchanged. TD-005/006 remain PARTIAL; TD-024 is PARTIAL because reads and commands still live in the same owner, with no independent query/command module extraction yet. Manual acceptance remains pending.
+
+## Operation/feedback context checkpoint — TD-015 / TD-028
+
+OperationContext now owns the `{busy, perform}` subscription contract, sourced from the existing useOperationFeedback/useAction owner. FeedbackContext is limited to presentation status and field errors/actions; all migrated consumers use the narrow hook(s). No duplicate operation state or legacy combined hook is introduced. This is a source-level subscription change, not a measured render improvement. TD-015/016/028 remain PARTIAL: SessionContext, feedback setters versus presentation state, public navigation and runtime/profiling acceptance are outstanding.

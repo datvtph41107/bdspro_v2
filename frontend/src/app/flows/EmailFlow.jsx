@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAccount, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { useAccount, useNavigation, useSession, useFeedback, useOperation, useClock } from '../context.js';
 import { EmailChangeFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { message } from '../../core/i18n/index.js';
@@ -10,7 +10,8 @@ export default function EmailFlow({ children, startup }) {
   const { pageRef, revisionRef, setPage } = useNavigation();
   const sessionState = useSession();
   const { selectedRef, user } = sessionState;
-  const { perform, setNotice } = useFeedback();
+  const { perform } = useOperation();
+  const { setNotice } = useFeedback();
   const { cooldown } = useClock();
   const { initialEmailChangeLink, initialEmailChangeAuthorization } = startup;
   const emailChange = useEmailChange({

@@ -1,14 +1,15 @@
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useFeedback, useOperation } from '~/app/context.js';
 import ProfileContent from './ProfileContent.jsx';
 import { publicProfileHref } from '~/routes/public.routes.js';
 
 export default function Profile() {
   const { page } = useNavigation();
   const { selectionKey, profile, onProfileSaved } = useSession();
-  const { busy, serverErrors, clearFieldError } = useFeedback();
+  const { busy } = useOperation();
+  const { serverErrors, clearFieldError } = useFeedback();
   const run = useRouteAction();
   const saveProfile = input => run(async ({record, current, page: origin}) => {
     const { submitProfile } = await import('~/app/actions/account-actions.js');

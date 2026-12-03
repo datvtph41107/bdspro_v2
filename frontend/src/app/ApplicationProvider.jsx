@@ -2,7 +2,7 @@ import { message, errorMessage } from '../core/i18n/index.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
-import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
+import { NavigationContext, SessionContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
 import { useCooldown } from '../hooks/useCountdown.js';
@@ -103,8 +103,9 @@ export default function ApplicationProvider({ runtime }) {
   const serverErrors = useMemo(() => visibleFieldIssue
     ? {[visibleFieldIssue.field]:visibleFieldIssue.code} : emptyServerErrors,
     [visibleFieldIssue]);
-  const feedback = useMemo(() => ({ busy, failure, notice, connection, expired, perform, setFailure, setNotice, serverErrors, clearFieldError }),
-    [busy, failure, notice, connection, expired, perform, serverErrors, clearFieldError]);
+  const operation = useMemo(() => ({ busy, perform }), [busy, perform]);
+  const feedback = useMemo(() => ({ failure, notice, connection, expired, setFailure, setNotice, serverErrors, clearFieldError }),
+    [failure, notice, connection, expired, serverErrors, clearFieldError]);
   const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }),
     [email, staySignedIn]);
   const account = useMemo(() => ({ newEmail, setNewEmail }), [newEmail]);
@@ -112,6 +113,7 @@ export default function ApplicationProvider({ runtime }) {
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionState}>
+      <OperationContext.Provider value={operation}>
       <FeedbackContext.Provider value={feedback}>
         <AuthContext.Provider value={auth}>
           <AccountContext.Provider value={account}>
@@ -128,6 +130,7 @@ export default function ApplicationProvider({ runtime }) {
           </AccountContext.Provider>
         </AuthContext.Provider>
       </FeedbackContext.Provider>
+      </OperationContext.Provider>
     </SessionContext.Provider>
   </NavigationContext.Provider>;
 }

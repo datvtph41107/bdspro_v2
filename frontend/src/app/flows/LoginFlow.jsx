@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useAuth, useFlowControl, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { useAuth, useFlowControl, useNavigation, useSession, useFeedback, useOperation, useClock } from '../context.js';
 import { LoginFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
@@ -15,7 +15,8 @@ export default function LoginFlow({ children, startup }) {
   const sessionState = useSession();
   const { selectedRef, choose, acceptSession } = sessionState;
   const { email, setEmail, staySignedIn } = auth;
-  const { busy, perform, setNotice, setFailure } = useFeedback();
+  const { busy, perform } = useOperation();
+  const { setNotice, setFailure } = useFeedback();
   const clock = useClock();
   const { cooldown } = clock;
   const { now, seconds } = useLocalClock(clock.until, ['mfa-login','register-code'].includes(page));

@@ -1,14 +1,14 @@
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
 import { useGoogleFlow } from '~/app/flows/context.js';
 import AuthorizedAppsContent from './AuthorizedAppsContent.jsx';
 
 export default function AuthorizedApps() {
   const { navigate } = useNavigation();
   const { selection, user } = useSession();
-  const { busy, perform } = useFeedback();
+  const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
   const { startGoogle } = useGoogleFlow();
   const read = useAccountRead({

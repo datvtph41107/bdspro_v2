@@ -1,13 +1,13 @@
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useOperation } from '~/app/context.js';
 import { useGoogleFlow } from '~/app/flows/context.js';
 import GoogleConnectionContent from './GoogleConnectionContent.jsx';
 
 export default function GoogleConnection() {
   const { page, backToAccount } = useNavigation();
   const { selection, selectionKey, user, session } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { changeGoogleConnection } = useGoogleFlow();
   const stepUp = useSensitiveAction();
   return (

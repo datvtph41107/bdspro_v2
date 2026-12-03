@@ -1,12 +1,12 @@
 import React from 'react';
-import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
 export default function RegistrationLink() {
   const { navigate } = useNavigation();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const { email } = useAuth();
   const { registration } = useLoginFlow();
   const copy = useResources().app.App;

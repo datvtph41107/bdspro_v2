@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback } from '~/app/context.js';
+import { useNavigation, useSession, useOperation } from '~/app/context.js';
 import { useStepUp } from '~/hooks/useStepUp.js';
 import StepUpFields from './StepUpFields.jsx';
 
@@ -8,7 +8,7 @@ import StepUpFields from './StepUpFields.jsx';
 export function useSensitiveAction() {
     const { page } = useNavigation();
     const { user } = useSession();
-    const { busy } = useFeedback();
+    const { busy } = useOperation();
     const state = useStepUp({ page, enabled: Boolean(user) });
 
     const fields = state.sensitivePage ? (

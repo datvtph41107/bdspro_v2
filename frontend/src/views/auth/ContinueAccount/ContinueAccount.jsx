@@ -1,12 +1,12 @@
 import React from 'react';
-import { useSession, useFeedback } from '~/app/context.js';
+import { useSession, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import ContinueAccountContent from './ContinueAccountContent.jsx';
 
 export default function ContinueAccount() {
   const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, retryCandidateCheck, addAccount, continueSession } = useSession();
-  const { busy } = useFeedback();
+  const { busy } = useOperation();
   const copy = useResources().app.App;
   return (
     chooserWaiting ? <div className="stack">
