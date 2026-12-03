@@ -23,7 +23,7 @@ export default function TeamProfile({detail,busy,save,back}){
       <InputField label={copy.team_name} description={copy.your_team_name_as_you} name="name" required value={name} onChange={e=>setName(e.target.value)} disabled={busy||!owner} error={validation[form.issue('name')]||''} onBlur={()=>form.touch('name')}/>
       <InputField as="textarea" label={copy.tagline} description={<span className={styles.fieldHeading}>{copy.add_a_tagline_to_help}<span>{Array.from(tagline).length}/140</span></span>} name="tagline" value={tagline} onChange={e=>setTagline(e.target.value)} disabled={busy||!owner} placeholder={copy.example_manage_your_real_estate} error={validation[form.issue('tagline')]||''} onBlur={()=>form.touch('tagline')}/>
       <InputField label={copy.team_url} description={copy.use_this_address_to_access} readOnly value={location.origin+'/workspaces/'+team.id+'/settings/profile'}/>
-      <label>{copy.favicon}<small>{copy.custom_favicon_upload_is_not}</small><Button variant="outline" disabled>{copy.upload}</Button></label>
+      <div className={styles.unavailableControl}><span>{copy.favicon}</span><small>{copy.custom_favicon_upload_is_not}</small><Button variant="outline" disabled>{copy.upload}</Button></div>
       {!owner&&<p>{copy.only_the_team_owner_can}</p>}
       <Button type="submit" disabled={busy||!owner||!changed}>{copy.update_team_profile}</Button>
     </Form>

@@ -19,9 +19,6 @@
 @media(max-width:480px){.header{padding:14px 16px 0}.panel{padding:20px 12px 24px}.footer{padding:12px}}
 
 /* Sign-in and account selection use the same compact, centered auth shell. */
-.shell[data-auth-page=login],.shell[data-auth-page=continue],.shell[data-auth-page=loading]{
-  --ui-choice-color:var(--workspace-checkbox);
-}
 .markOnly .brandMark{width:64px;height:64px;font-size:30px;color:var(--accent-brand-text)}
 .shell[data-auth-page=login] .header,.shell[data-auth-page=continue] .header,.shell[data-auth-page=loading] .header{padding-top:clamp(24px,5vh,48px)}
 .shell[data-auth-page=login] .panel,.shell[data-auth-page=continue] .panel,.shell[data-auth-page=loading] .panel{padding-top:clamp(26px,4.6vh,46px)}

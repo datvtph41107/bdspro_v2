@@ -1,8 +1,6 @@
 .settings{width:100%}
 .email{display:grid;gap:4px;max-width:750px;margin:18px 0 20px}
-.email label{font-size:13px;font-weight:500;color:var(--muted)}
 .email>:global(.ui-button){justify-self:start;margin-top:10px;font-weight:600}
-.email small{color:var(--muted)}
 .info{display:flex;flex-wrap:wrap;align-items:center;gap:5px;width:fit-content;max-width:100%;margin-top:15px;padding:10px 14px;background:var(--workspace-info);color:var(--workspace-text);border-radius:6px;font-size:14px}
 .info>span{color:var(--workspace-info-text)}
 .info :global(.ui-button){color:var(--workspace-text);text-decoration:underline}

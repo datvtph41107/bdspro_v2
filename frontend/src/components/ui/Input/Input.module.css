@@ -20,7 +20,8 @@
 .choice[aria-invalid=true]:focus-visible{outline-width:2px}
 .textarea{min-height:84px;resize:vertical;line-height:1.5}
 .field{display:grid;gap:var(--space-1);min-width:0}
-.field>label,.fieldHeading>label{font-weight:500;color:var(--muted)}
+.field>label,.fieldHeading>label{font-size:var(--font-body);font-weight:500;color:var(--muted)}
+.field small{font-size:var(--font-small);line-height:1.5;font-weight:400;color:var(--muted)}
 .fieldError{font-size:var(--font-small);color:var(--ui-danger);line-height:1.5;font-weight:400;overflow-wrap:anywhere}
 .fieldHeading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 @media(max-width:480px){.input{font-size:16px}}

@@ -5,8 +5,6 @@
 .form section{display:grid;gap:12px}
 .form section h3{margin:0}
 .form p{color:var(--muted);font-size:13px;margin:-6px 0 8px}
-.form label{display:grid;gap:4px;font-size:13px;color:var(--text);font-weight:500}
-.form small{font-size:12px;line-height:1.5;color:var(--muted);font-weight:400}
 .form .choice{display:flex;align-items:flex-start;gap:8px;font-weight:400}
 .choice input{margin-top:3px}
 .choice small{display:block;margin-top:3px}
