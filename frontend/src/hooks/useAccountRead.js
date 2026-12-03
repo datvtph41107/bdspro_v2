@@ -1,38 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { requestErrorMessage } from '../core/i18n/index.js';
-import { isSessionInvalid } from '../core/http/error.js';
 import { sameRecord, sessionKey } from '../core/session/session-store.js';
+import { useScopedRead } from './useScopedRead.js';
 
-// These account pages have one active read at a time. No cached authorization.
-export function useAccountRead({ page, pageRef, selection, selectedRef, enabled, reader, onInvalidSession }) {
-  const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState(null);
-  const invalid = useRef(onInvalidSession);
-  invalid.current = onInvalidSession;
-  const active = Boolean(reader && selection && enabled);
-  const scope = active ? JSON.stringify([page, sessionKey(selection), revision]) : null;
-
-  useEffect(() => {
-    if (!active) return;
-    const record = selection;
-    const controller = new AbortController();
-    const current = () => !controller.signal.aborted &&
-      pageRef.current === page && sameRecord(selectedRef.current, record);
-    reader().then(read=>current()?read(record.id,{signal:controller.signal}):null).then(data => {
-      if (current()) setResult({ scope, data, failure: null });
-    }).catch(error => {
-      if (!current()) return;
-      setResult({ scope, data: null, failure: requestErrorMessage(error) });
-      if (isSessionInvalid(error)) void invalid.current(record);
-    });
-    return () => controller.abort();
-  }, [scope]);
-
-  const value = active && result?.scope === scope ? result : null;
-  return {
-    data: value?.data ?? null,
-    loading: active && !value,
-    failure: value?.failure ?? null,
-    refresh: () => setRevision(value => value + 1),
-  };
+// Route adapter retains full selected-record and page guards, including
+// the check before executing a lazily loaded service.
+export function useAccountRead({page,pageRef,selection,selectedRef,enabled,reader,onInvalidSession}) {
+  const scopeKey = reader && selection && enabled
+    ? JSON.stringify([page,sessionKey(selection)]) : null;
+  return useScopedRead({
+    scopeKey,
+    isCurrent:()=>pageRef.current === page && sameRecord(selectedRef.current,selection),
+    read:async ({signal,current})=>{
+      const service = await reader();
+      if(!current())return null;
+      return service(selection.id,{signal});
+    },
+    onInvalidSession:()=>onInvalidSession(selection),
+  });
 }

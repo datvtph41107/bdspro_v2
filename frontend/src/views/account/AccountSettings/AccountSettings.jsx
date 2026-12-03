@@ -1,8 +1,8 @@
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
-import React, {lazy,useEffect,useState} from 'react';
+import React, {lazy,useState} from 'react';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
-import { isSessionInvalid } from '../../../core/http/error.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -20,19 +20,14 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const resources=useResources(),common=resources.common,copy=resources.account.AccountSettings;
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
-  const [teams,setTeams]=useState(null);
-  const [loadError,setLoadError]=useState(false);
-  const [teamRevision,setTeamRevision]=useState(0);
   const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});
-  useEffect(()=>{
-    const controller=new AbortController();
-    const signal=controller.signal;
-    setTeams(null);setLoadError(false);
-    workspaceService.workspaces(sessionId,{signal}).then(data=>{
-      if(!signal.aborted)setTeams(data.workspaces.filter(w=>w.kind==='team'));
-    }).catch(err=>{if(!signal.aborted){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    return()=>controller.abort();
-  },[sessionId,teamRevision]);
+  const membership=useScopedRead({
+    scopeKey:sessionId || null,
+    read:({signal})=>workspaceService.workspaces(sessionId,{signal}),
+    onInvalidSession,
+  });
+  const teams=membership.data?.workspaces.filter(workspace=>workspace.kind==='team') ?? null;
+  const loadError=Boolean(membership.failure);
   const nextEmail=email.trim().toLowerCase();
   const form=useFormValidation({newEmail:email,currentEmail:user.email},user.hasPassword?mailboxEmailRules:{});
   const teamCount=teams?.length;
@@ -62,7 +57,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
         action={<Button variant="secondary" disabled={busy||teams===null||teamCount!==0} onClick={deleteAccount}>{copy.deleteAction}</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={viewTeams}>{copy.viewTeamsAction}</Button></div>}
         {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
-        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={()=>setTeamRevision(v=>v+1)}>{common.retry}</Button></div>}
+        {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={membership.refresh}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>
     {exportOpen&&<RuntimeBoundary><AccountDataDialog sessionId={sessionId} userId={user.id} onInvalidSession={onInvalidSession} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/></RuntimeBoundary>}

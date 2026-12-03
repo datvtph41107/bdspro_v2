@@ -1,5 +1,6 @@
 import { useLocale, useDateFormatter, errorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useRef,useState} from 'react';
+import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { accountService } from '../../../services/accountService.js';
@@ -7,25 +8,16 @@ import { accountService } from '../../../services/accountService.js';
 export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession}) {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.account.AccountData;
   const formatDate=useDateFormatter(snapshot.locale);
-  const [events,setEvents]=useState(null);
-  const [loading,setLoading]=useState(true);
-  const [readError,setReadError]=useState(null);
   const [downloadError,setDownloadError]=useState(null);
-  const [revision,setRevision]=useState(0);
   const mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
-  useEffect(()=>{
-    const controller=new AbortController(),signal=controller.signal;
-    setLoading(true);setReadError(null);setEvents(null);
-    accountService.securityHistory(sessionId,{signal}).then(result=>{
-      if(!signal.aborted)setEvents(result.events);
-    }).catch(error=>{
-      if(signal.aborted)return;
-      setReadError(errorMessage(error.code||error.message,error.status));
-      if(isSessionInvalid(error))onInvalidSession();
-    }).finally(()=>{if(!signal.aborted)setLoading(false)});
-    return()=>controller.abort();
-  },[sessionId,revision]);
+  const history=useScopedRead({
+    scopeKey:sessionId ? JSON.stringify([sessionId,userId]) : null,
+    read:({signal})=>accountService.securityHistory(sessionId,{signal}),
+    onInvalidSession,
+  });
+  const events=history.data?.events ?? null;
+  const {loading,failure:readError}=history;
   function download(){
     void perform(async()=>{
       setDownloadError(null);
@@ -53,7 +45,7 @@ export default function AccountData({sessionId,userId,busy,perform,back,signInAg
     <h3>{copy.recent_security_activity}</h3>
     {loading?<p role="status">{common.loading}</p>:readError?<p role="alert" className="error">{renderMessage(readError,snapshot)}</p>:events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="surface-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
     <small>{copy.recent_committed_security_changes_only}</small>
-    <Button variant="secondary" disabled={busy||loading} onClick={()=>setRevision(value=>value+1)}>{copy.refresh_activity}</Button>
+    <Button variant="secondary" disabled={busy||loading} onClick={history.refresh}>{copy.refresh_activity}</Button>
     <Button variant="link" disabled={busy} onClick={back}>{common.close}</Button>
   </div>;
 }
