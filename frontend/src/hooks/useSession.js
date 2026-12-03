@@ -1,5 +1,4 @@
-import { message } from '../core/i18n/index.js';
-import { requestErrorMessage } from '../core/i18n/message.js';
+import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';

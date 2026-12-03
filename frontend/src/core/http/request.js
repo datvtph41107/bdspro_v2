@@ -16,11 +16,19 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
   const timeout = AbortSignal.timeout(httpConfig.timeout);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   requestSignal.throwIfAborted();
-  const response = await fetch(path, {
-    method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-    credentials: 'same-origin', redirect: 'error', cache: 'no-store',
-    signal: requestSignal,
-  });
+  const payload = body === undefined ? undefined : JSON.stringify(body);
+  let response;
+  try {
+    response = await fetch(path, {
+      method, headers, body: payload,
+      credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+      signal: requestSignal,
+    });
+  } catch (error) {
+    requestSignal.throwIfAborted();
+    if (error instanceof TypeError) throw new Error('network_error', { cause: error });
+    throw error;
+  }
   const requestId = response.headers.get('X-Request-ID');
   let data;
   try { data = await response.json(); }

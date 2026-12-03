@@ -5,12 +5,12 @@ import { useRef, useState } from 'react';
 export function useAction({ capture, onStart, onError }) {
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
-  async function perform(action) {
+  async function perform(action, intent) {
     if (inFlight.current) return { status: 'skipped' };
     inFlight.current = true;
     let scope;
     try {
-      scope = capture();
+      scope = capture(intent);
       setBusy(true);
       onStart();
       const value = await action();

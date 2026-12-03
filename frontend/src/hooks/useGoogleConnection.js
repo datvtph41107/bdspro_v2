@@ -50,7 +50,7 @@ export function useGoogleConnection({
       } catch (error) {
         if (scope.current()) throw error;
       }
-    });
+    }, 'primary-auth');
   }, []);
 
   async function start(intent) {

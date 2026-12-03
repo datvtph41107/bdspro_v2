@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { errorMessage } from '../core/i18n/index.js';
+import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { sameRecord, sessionKey } from '../core/session/session-store.js';
 
@@ -22,7 +22,7 @@ export function useAccountRead({ page, pageRef, selection, selectedRef, enabled,
       if (current()) setResult({ scope, data, failure: null });
     }).catch(error => {
       if (!current()) return;
-      setResult({ scope, data: null, failure: errorMessage(error.code || error.message, error.status) });
+      setResult({ scope, data: null, failure: requestErrorMessage(error) });
       if (isSessionInvalid(error)) void invalid.current(record);
     });
     return () => controller.abort();

@@ -42,7 +42,7 @@ export default function ApplicationProvider({ runtime }) {
     checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useAction({
-    capture: () => ({ record: selectedRef.current, page: pageRef.current, epoch: navigationEpoch.current }),
+    capture: intent => ({ record: selectedRef.current, page: pageRef.current, epoch: navigationEpoch.current, intent }),
     onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
     onError: async (err, scope) => {
       const requestSelection = scope?.record;
@@ -61,7 +61,7 @@ export default function ApplicationProvider({ runtime }) {
       // recovery, registration and workspace retain the originating form.
       if (!requestSelection && isRequestTimeout(err) && pageRef.current === scope.page &&
           (['login','mfa-login'].includes(scope.page) ||
-            (scope.page === 'register' && initialCallback?.intent === 'login'))) {
+            scope.intent === 'primary-auth')) {
         navigate('sign-in-timeout', null, true);
         return;
       }

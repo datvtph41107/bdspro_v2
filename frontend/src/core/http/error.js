@@ -26,6 +26,5 @@ export function isRequestTimeout(error) {
 
 export function requestErrorCode(error) {
   if (isRequestTimeout(error)) return 'request_timeout';
-  if (error instanceof TypeError && !error.code) return 'network_error';
   return error?.code || error?.message || 'network_error';
 }

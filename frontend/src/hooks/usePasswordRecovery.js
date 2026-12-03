@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { message } from '../core/i18n/index.js';
-import { requestErrorMessage } from '../core/i18n/message.js';
+import { message,requestErrorMessage } from '../core/i18n/index.js';
 
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
