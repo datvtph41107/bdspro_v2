@@ -32,3 +32,8 @@ Run npm install in frontend then npm run build and npm run build:report -- login
 - [x] Countdown deadline stays shared; ticking is owned by the active login flow or countdown screen. No once-per-second application provider update. Route action errors now check navigation epoch as well as selected record; security 401 reconciliation is preserved. Flow hooks invalidate asynchronous continuations on unmount. Build report includes the declared lazy flow entry.
 
 - [x] Flow lifetime is outside PageFrame's compact/normal markup, preventing loss of login/MFA or registration state on a layout transition. Async navigation reads the latest route preparation and router callbacks. Resource consumers can subscribe to their stable namespace branch via useResources.
+
+## Remaining source and acceptance limits
+- Direct UI imports replace the aggregate UI barrel; scoped locale reads use the existing useResources contract. Shared CSS foundation and one canonical resource file per locale are retained intentionally rather than split without measured benefit.
+- Lockfile remains unavailable: npm registry lookup on the editing host failed EAI_AGAIN. Generate with npm install --package-lock-only --ignore-scripts in frontend, review the resolved graph, then npm ci.
+- Existing automated checks have not been updated or run (including legacy route-copy and old helper contracts). Full JSX/Vite build, SQLC regeneration, Go build, and browser acceptance remain unverified. No production integrity or deployment acceptance claimed.

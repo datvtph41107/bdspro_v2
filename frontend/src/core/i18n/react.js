@@ -5,7 +5,8 @@ import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.j
 /** @returns {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */
 export function useLocale(){return /** @type {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */ (useSyncExternalStore(subscribe,getSnapshot,getSnapshot))}
 /** @typedef {import('./resource-types.js').Resources} Resources */
-/** @returns {Resources} */
+// Without arguments returns the full resource tree. With arguments selects
+// the existing frozen namespace or section; no duplicate translation store.
 export function useResources(namespace, section) {
   const select = () => {
     const resources = getSnapshot().resources;

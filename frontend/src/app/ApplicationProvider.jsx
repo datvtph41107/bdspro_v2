@@ -41,14 +41,14 @@ export default function ApplicationProvider({ runtime }) {
     checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useAction({
-    capture: () => ({ record: selectedRef.current, epoch: navigationEpoch.current }),
+    capture: () => ({ record: selectedRef.current, page: pageRef.current, epoch: navigationEpoch.current }),
     onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
     onError: async (err, scope) => {
       const requestSelection = scope?.record;
       const current = () => scope?.epoch === navigationEpoch.current &&
         (!requestSelection && !selectedRef.current || sameRecord(selectedRef.current, requestSelection));
       if (isSessionInvalid(err) && requestSelection) {
-        const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
+        const status = await checkSelected(requestSelection, scope.page !== 'google-link');
         if (status && current()) setFailure(message('app.App.the_request_could_not_be'));
         return;
       }

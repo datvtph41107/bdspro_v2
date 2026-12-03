@@ -50,5 +50,5 @@ export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onIn
     return stepUp.enabled ? { factor, code } : {};
   }
 
-  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, resetStepUp, failed, retry:()=>setRevision(value=>value+1) };
+  return { sensitivePage, stepUp, stepUpReady, stepUpDisabled, stepUpBody, factor, setFactor, code, setCode, failed, retry:()=>setRevision(value=>value+1) };
 }
