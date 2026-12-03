@@ -1,7 +1,8 @@
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
@@ -23,12 +24,8 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
 
   const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
   const codeForm=useFormValidation({code},{code:value=>factorIssue(factor,value)});
-  const mounted = useRef(false);
+  const mounted = useMountedRef();
   const retiring = action === 'disable';
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
 
   function submit(event) {
     event.preventDefault();

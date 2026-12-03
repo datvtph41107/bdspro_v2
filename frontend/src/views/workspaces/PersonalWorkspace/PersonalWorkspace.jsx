@@ -1,8 +1,9 @@
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
-import { useLocale, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
-import { isSessionInvalid } from '../../../core/http/error.js';
-import React, {useEffect,useRef,useState} from 'react';
+import { useLocale, renderMessage } from '../../../core/i18n/index.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.js';
+import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import React, {useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
@@ -12,116 +13,91 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
 // API determines all access; role-based UI is only an affordance.
-export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalidSession}) {
+export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalidSession,isRouteCurrent}) {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.Workspaces;
   const roles=resources.roles,kinds=resources.workspaceKind;
-  const [list,setList]=useState(null);
-  const [detail,setDetail]=useState(null);
   const [detailID,setDetailID]=useState(null);
-  const [revision,setRevision]=useState(0);
-  const [loading,setLoading]=useState(true);
-  const [readFailure,setReadFailure]=useState(null);
   const [name,setName]=useState('');
-  const [rename,setRename]=useState('');
-  const [security,setSecurity]=useState(null);
+  const [renameDraft,setRenameDraft]=useState(null);
   const [deleting,setDeleting]=useState(false);
-  const [securityFailure,setSecurityFailure]=useState(null);
-  const [securityRevision,setSecurityRevision]=useState(0);
   const [password,setPassword]=useState('');
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
   const [confirmed,setConfirmed]=useState(false);
+  const mounted=useMountedRef();
+  const current=()=>mounted.current&&isRouteCurrent();
+  const workspaceRead=useScopedRead({
+    scopeKey:sessionId?JSON.stringify([sessionId,detailID]):null,
+    isCurrent:current,
+    read:async ({signal})=>{
+      if(!detailID)return workspaceService.workspaces(sessionId,{signal});
+      const result=await workspaceService.workspace(detailID,sessionId,{signal});
+      if(result.workspace.kind!=='personal')throw new Error('invalid_workspace');
+      return result;
+    },
+    onInvalidSession,
+  });
+  const {loading,failure:readFailure,refresh}=workspaceRead;
+  const detail=detailID?workspaceRead.data:null;
+  const list=detailID?null:workspaceRead.data?.workspaces.filter(item=>item.kind==='personal')??null;
+  // A draft belongs to the exact server snapshot it edits. A reload supplies
+  // a new baseline without a separate effect copying server data into state.
+  const rename=renameDraft?.detail===detail?renameDraft.value:detail?.workspace.name??'';
+  const securityRead=useScopedRead({
+    scopeKey:deleting&&detailID&&sessionId?JSON.stringify([sessionId,detailID]):null,
+    isCurrent:current,
+    read:({signal})=>mfaService.mfaStatus(sessionId,{signal}),
+    onInvalidSession,
+  });
+  const {data:security,failure:securityFailure}=securityRead;
   const createForm=useFormValidation({name},{name:workspaceNameIssue});
   const renameForm=useFormValidation({rename},{rename:workspaceNameIssue});
   const sensitiveForm=useFormValidation({password,code},security?.enabled?{password:currentPasswordIssue,code:value=>factorIssue(factor,value)}:{password:currentPasswordIssue});
-  const validation=resources.auth.validation;
-  const mounted=useRef(false);
-  const invalid = useRef(onInvalidSession);
-  invalid.current=onInvalidSession;
-  const refresh=()=>setRevision(value=>value+1);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
-  useEffect(()=>{
-    const controller=new AbortController();
-    const signal=controller.signal;
-    setLoading(true);setReadFailure(null);
-    async function load(){
-      try{
-        if(detailID){
-          const result=await workspaceService.workspace(detailID,sessionId,{signal});
-          if(signal.aborted)return;
-          if(result.workspace.kind!=='personal')throw new Error('invalid_workspace');
-          setDetail(result);setRename(result.workspace.name);
-        }else{
-          const result=await workspaceService.workspaces(sessionId,{signal});
-          if(!signal.aborted)setList(result.workspaces.filter(item=>item.kind==='personal'));
-        }
-      }catch(error){
-        if(signal.aborted)return;
-        setReadFailure(requestErrorMessage(error));
-        if(isSessionInvalid(error))invalid.current();
-      }finally{if(!signal.aborted)setLoading(false)}
-    }
-    void load();
-    return()=>controller.abort();
-  },[sessionId,detailID,revision]);
-
-  useEffect(()=>{
-    if(!deleting)return;
-    const controller=new AbortController();
-    const signal=controller.signal;
-    setSecurity(null);setSecurityFailure(null);
-    mfaService.mfaStatus(sessionId,{signal}).then(result=>{
-      if(!signal.aborted)setSecurity(result);
-    }).catch(error=>{
-      if(signal.aborted)return;
-      setSecurityFailure(requestErrorMessage(error));
-      if(isSessionInvalid(error))invalid.current();
-    });
-    return()=>controller.abort();
-  },[sessionId,deleting,securityRevision]);
 
   function open(id){
     renameForm.reset();
-    setDetail(null);setDetailID(id);setLoading(true);setReadFailure(null);
+    setRenameDraft(null);setDetailID(id);
   }
   function closeDetail(){
-    setDetail(null);setDetailID(null);setLoading(true);setReadFailure(null);
+    setRenameDraft(null);setDetailID(null);
   }
   function beginSensitive(){
     sensitiveForm.reset();
-    setPassword('');setCode('');setConfirmed(false);setFactor('totp');setSecurity(null);setSecurityFailure(null);
+    setPassword('');setCode('');setConfirmed(false);setFactor('totp');
     setDeleting(true);
   }
   function cancelSensitive(){
-    setDeleting(false);setPassword('');setCode('');setConfirmed(false);setSecurity(null);setSecurityFailure(null);
+    setDeleting(false);setPassword('');setCode('');setConfirmed(false);
   }
   function submitSensitive(event) {
     event.preventDefault();
-    if(busy||loading||!deleting||!confirmed||!security?.passwordConfigured||!sensitiveForm.validate())return;
+    if(busy||loading||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveForm.validate()||!current())return;
     const id=detail.workspace.id;
     void perform(async()=>{
+      if(!current())return;
       try {
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
-        if(!mounted.current)return;
+        if(!current())return;
         cancelSensitive();closeDetail();
-      } finally {if(mounted.current){setPassword('');setCode('')}}
+      } finally {if(current()){setPassword('');setCode('')}}
     });
   }
   function change(body) {
     const id=detail.workspace.id;
     void perform(async()=>{
+      if(!current())return;
       await workspaceService.changeWorkspace(id,body,sessionId);
-      if(!mounted.current)return;
+      if(!current())return;
       refresh();
     });
   }
   if(deleting&&detail) return <Form noValidate className="stack" aria-busy={busy} onSubmit={submitSensitive}>
     <h3>{copy.delete_workspace}</h3>
     <p>{copy.this_permanently_deletes_the_empty}</p>
-    {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={()=>setSecurityRevision(value=>value+1)}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
-      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} error={validation[sensitiveForm.issue('password')]||''} onBlur={()=>sensitiveForm.touch('password')}/>
+    {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={securityRead.refresh}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
+      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...sensitiveForm.field('password')}/>
       {security.enabled&&<>
-        <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="code" disabled={busy} value={code} onChange={setCode} error={validation[sensitiveForm.issue('code')]||''} onBlur={()=>sensitiveForm.touch('code')}/>
+        <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
         <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('')}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
       </>}
       <label><Checkbox disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{copy.i_understand_the_consequences}</label>
@@ -143,7 +119,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
       {(owner||access==='editor')&&<Form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(renameReady&&renameForm.validate())change({action:'rename',name:rename.trim()})}}>
-        <InputField label={copy.workspace_name} name="rename" required disabled={busy} value={rename} onChange={e=>setRename(e.target.value)} error={validation[renameForm.issue('rename')]||''} onBlur={()=>renameForm.touch('rename')}/>
+        <InputField label={copy.workspace_name} name="rename" required disabled={busy} value={rename} onChange={e=>setRenameDraft({detail,value:e.target.value})} {...renameForm.field('rename')}/>
         <Button type="submit" disabled={!renameReady}>{copy.save_workspace_name}</Button>
       </Form>}
       <h3>{copy.members}</h3>
@@ -159,8 +135,8 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     {list===null?<p>{copy.workspace_list_not_loaded}</p>:list.length===0?<p>{copy.no_workspaces_yet}</p>:list.map(w=><div className="surface-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>open(w.id)}>{w.name}<small>{kinds[w.kind]||w.kind} · {roles[w.role]||w.role}</small></Button>
     </div>)}
     {list?.length===0&&<><h3>{copy.create_workspace}</h3>
-    <Form noValidate className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!createForm.validate())return;void perform(async()=>{await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(mounted.current){setName('');createForm.reset();refresh()}})}}>
-      <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} onChange={e=>setName(e.target.value)} error={validation[createForm.issue('name')]||''} onBlur={()=>createForm.touch('name')}/>
+    <Form noValidate className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!createForm.validate())return;void perform(async()=>{if(!current())return;await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(current()){setName('');createForm.reset();refresh()}})}}>
+      <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} onChange={e=>setName(e.target.value)} {...createForm.field('name')}/>
       <Button type="submit" disabled={busy}>{copy.create_workspace}</Button>
     </Form></>}
     <Button variant="secondary" disabled={busy} onClick={refresh}>{common.refresh}</Button>

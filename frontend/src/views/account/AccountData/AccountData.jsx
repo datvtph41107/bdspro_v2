@@ -1,6 +1,7 @@
 import { useLocale, useDateFormatter, errorMessage, renderMessage } from '../../../core/i18n/index.js';
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useState} from 'react';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
+import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { accountService } from '../../../services/accountService.js';
@@ -9,8 +10,7 @@ export default function AccountData({sessionId,userId,busy,perform,back,signInAg
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.account.AccountData;
   const formatDate=useDateFormatter(snapshot.locale);
   const [downloadError,setDownloadError]=useState(null);
-  const mounted=useRef(false);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
+  const mounted=useMountedRef();
   const history=useScopedRead({
     scopeKey:sessionId ? JSON.stringify([sessionId,userId]) : null,
     read:({signal})=>accountService.securityHistory(sessionId,{signal}),
