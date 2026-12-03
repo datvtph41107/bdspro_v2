@@ -112,6 +112,12 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
         const record = current();
         if (record) await checkSelected(record, false, force);
         if (!stopped && shouldCheckCandidates()) await checkCandidates(force);
+      } catch {
+        // Unexpected local/runtime failures are not server revocation evidence.
+        // Keep the monitor alive and let the next normal check retry.
+        if (!stopped) {
+          console.warn('BDSPro: session monitor check failed.');
+        }
       } finally {
         checking = false;
         if (pending && !stopped) { pending = false; void check(true); }
@@ -125,7 +131,11 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
       scheduled=setTimeout(()=>{
         scheduled=null;
         if(stopped)return;
-        onRegistryChange();
+        try {
+          onRegistryChange();
+        } catch {
+          console.warn('BDSPro: session registry refresh failed.');
+        }
         void check(true);
       },0);
     };
@@ -159,7 +169,7 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
   }
 
   function trackActivity({ current, enabled, onError }) {
-    let last = 0, previous = null;
+    let last = 0, previous = null, stopped = false;
     function activity(event) {
       const record = current();
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' || !enabled()) return;
@@ -167,11 +177,19 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
       const now = Date.now();
       if (now - last < sessionConfig.activityInterval) return;
       last = now;
-      sendActivity(record.id).catch(error => onError(record, error));
+      void Promise.resolve()
+        .then(() => stopped ? undefined : sendActivity(record.id))
+        .catch(error => {
+          if (!stopped) return onError(record, error);
+        })
+        .catch(() => {
+          if (!stopped) console.warn('BDSPro: session activity feedback failed.');
+        });
     }
     window.addEventListener('pointerdown', activity);
     window.addEventListener('keydown', activity);
     return () => {
+      stopped = true;
       window.removeEventListener('pointerdown', activity);
       window.removeEventListener('keydown', activity);
     };

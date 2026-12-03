@@ -25,7 +25,7 @@ export function sessionKey(record) {
   return record ? JSON.stringify([record.id, record.createdAt, record.mode, record.user.id]) : '';
 }
 export function sameRecord(a,b) {
-  return Boolean(a && b && a.id === b.id && a.createdAt === b.createdAt && a.mode === b.mode && a.user.id === b.user.id);
+  return Boolean(a && b && (a === b || sessionKey(a) === sessionKey(b)));
 }
 export function matchesSession(record,session) {
   return Boolean(record && session && record.id === session.id &&
@@ -40,59 +40,131 @@ function key(id) { return PREFIX + id; }
 function parse(value) {
   try { return metadata(JSON.parse(value)); } catch { return null; }
 }
+// Persistence is best effort for metadata, never evidence of authentication.
+// Once either store fails, this document uses its last known metadata plus
+// subsequent local mutations. Do not merge an older persistent snapshot
+// back into the degraded registry (it could resurrect a removed candidate).
+let persistent = true;
+let registry = new Map();
+let selection = null;
+
+function degradePersistence() {
+    if (!persistent) return;
+    persistent = false;
+    console.warn('BDSPro: session metadata persistence unavailable; using tab-local memory.');
+}
+
+function readSelection() {
+    if (persistent) {
+        try {
+            selection = parse(sessionStorage.getItem(SELECTED));
+        } catch {
+            degradePersistence();
+        }
+    }
+    return selection;
+}
+
 export function records() {
-  const result = [];
-  // Metadata for short cookies is also shared so an unselected short session
-  // can be found and cleaned up from another tab. This is not persistence of
-  // authentication: short cookies have no Expires/Max-Age.
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k?.startsWith(PREFIX)) continue;
-    const record = parse(localStorage.getItem(k));
-    if (record && k === key(record.id)) result.push(record);
-  }
-  // Stable ordering avoids churn when storage enumeration changes.
-  return result.sort((a,b)=>a.id.length-b.id.length || (a.id<b.id?-1:a.id>b.id?1:0));
+    if (persistent) {
+        try {
+            const next = new Map();
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (!k?.startsWith(PREFIX)) continue;
+                const record = parse(localStorage.getItem(k));
+                if (record && k === key(record.id)) next.set(record.id, record);
+            }
+            registry = next;
+        } catch {
+            degradePersistence();
+        }
+    }
+    // Stable ordering avoids churn when storage enumeration changes.
+    return [...registry.values()].sort((a, b) =>
+        a.id.length - b.id.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
+
 export function recordByID(id) {
-  if (!isBoundedID(id)) return null;
-  const record = parse(localStorage.getItem(key(id)));
-  return record?.id === id ? record : null;
+    if (!isBoundedID(id)) return null;
+    if (persistent) {
+        try {
+            const record = parse(localStorage.getItem(key(id)));
+            if (record?.id === id) registry.set(id, record);
+            else registry.delete(id);
+        } catch {
+            degradePersistence();
+        }
+    }
+    return registry.get(id) ?? null;
 }
+
 export function selectedRecord() {
-  const selection = parse(sessionStorage.getItem(SELECTED));
-  if (!selection) return null;
-  const record = recordByID(selection.id);
-  return sameRecord(record, selection) ? record : null;
+    const candidate = readSelection();
+    if (!candidate) return null;
+    const record = recordByID(candidate.id);
+    return sameRecord(record, candidate) ? record : null;
 }
+
 export function selectRecord(record) {
-  if (record) {
+    const value = record ? metadata(record) : null;
+    if (record && !value) throw new Error('Invalid session response');
+
+    selection = value;
+    if (!persistent) return;
+    try {
+        if (value) sessionStorage.setItem(SELECTED, JSON.stringify(value));
+        else sessionStorage.removeItem(SELECTED);
+    } catch {
+        degradePersistence();
+    }
+}
+
+export function saveRecord(record) {
     const value = metadata(record);
     if (!value) throw new Error('Invalid session response');
-    sessionStorage.setItem(SELECTED, JSON.stringify(value));
-  } else sessionStorage.removeItem(SELECTED);
-}
-export function saveRecord(record) {
-  const value = metadata(record);
-  if (!value) throw new Error('Invalid session response');
-  localStorage.setItem(key(value.id), JSON.stringify(value));
-}
-export function removeRecord(record) {
-  if (sameRecord(parse(localStorage.getItem(key(record.id))),record)) localStorage.removeItem(key(record.id));
-  if (sameRecord(parse(sessionStorage.getItem(SELECTED)),record)) selectRecord(null);
-}
-export function discardLegacy() {
-  let found = false;
-  for (const storage of [localStorage,sessionStorage]) {
-    for (let i = storage.length - 1; i >= 0; i--) {
-      const k = storage.key(i);
-      if (k === LEGACY || k === 'bdspro.local.selected.v2' || k?.startsWith(OLD_PREFIX)) {
-        found = true;
-        storage.removeItem(k);
-      }
+
+    registry.set(value.id, value);
+    if (!persistent) return;
+    try {
+        localStorage.setItem(key(value.id), JSON.stringify(value));
+    } catch {
+        degradePersistence();
     }
-  }
-  return found;
+}
+
+export function removeRecord(record) {
+    if (sameRecord(recordByID(record.id), record)) {
+        registry.delete(record.id);
+        if (persistent) {
+            try {
+                localStorage.removeItem(key(record.id));
+            } catch {
+                degradePersistence();
+            }
+        }
+    }
+    if (sameRecord(readSelection(), record)) selectRecord(null);
+}
+
+export function discardLegacy() {
+    let found = false;
+    // Legacy keys are never read or copied into the fallback registry.
+    for (const kind of ['local', 'session']) {
+        try {
+            const storage = kind === 'local' ? localStorage : sessionStorage;
+            for (let i = storage.length - 1; i >= 0; i--) {
+                const k = storage.key(i);
+                if (k === LEGACY || k === 'bdspro.local.selected.v2' || k?.startsWith(OLD_PREFIX)) {
+                    found = true;
+                    storage.removeItem(k);
+                }
+            }
+        } catch {
+            degradePersistence();
+        }
+    }
+    return found;
 }
 export function publishSessionChange() {
   // Invalidation hints only. Never send credentials, email or user data.

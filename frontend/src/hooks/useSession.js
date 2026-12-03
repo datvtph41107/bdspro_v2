@@ -1,5 +1,5 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -9,7 +9,7 @@ import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
 export function useSession({ initialRecord, sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
-  callbacks.current = handlers;
+  useLayoutEffect(() => { callbacks.current = handlers; });
   const [selection, setSelection] = useState(initialRecord);
   const selectedRef = useRef(initialRecord);
   const selectionIdentity = sessionKey(selection);
@@ -135,7 +135,11 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, route
       callbacks.current.onRestore(result.result);
       setConnection('online');
     }
-    void loadProfile();
+    void loadProfile().catch(() => {
+      if (!active || !sameRecord(selectedRef.current, record)) return;
+      setConnection('unavailable');
+      callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
+    });
     return () => { active = false; controller.abort(); };
   // A metadata update is not a new selection or a restore request.
   }, [selectionIdentity, restoreAttempt]);
@@ -157,7 +161,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, route
     current: () => selectedRef.current,
     enabled: () => sameRecord(verifiedProfile.current, selectedRef.current) && isActivityPage(pageRef.current),
     onError: (record, error) => {
-      if (isSessionInvalid(error)) void checkSelected(record, true);
+      if (isSessionInvalid(error)) return checkSelected(record, true);
       else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
     },
   }), []);
