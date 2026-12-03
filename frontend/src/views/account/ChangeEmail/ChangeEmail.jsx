@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { InputField } from '../../../components/ui/Input/index.js';
-import { Form } from '../../../components/ui/Form/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function ChangeEmail({page,user,initialEmail,emailChangeAuthorization,emailChangeLink,available,busy,changeEmail,back,stepUp,stepUpDisabled}) {
   const copy=useResources('account', 'ChangeEmail');
@@ -23,8 +23,7 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
     try{await changeEmail({newEmail,currentPassword})}
     finally{setCurrentPassword('')}
   }
-  return <Form noValidate submit={submit} busy={busy} disabled={disabled}
-    action={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} back={back}>
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     {page==='change-email-mailbox' && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
     {page==='change-email-authorize' && <>
                 <p>{copy.account}<strong>{available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || copy.issuingSessionUnavailable}</strong></p>
@@ -42,5 +41,6 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
                 <small>{copy.use_the_latest_link_in}</small>
               </>}
     {stepUp}
+    <FormActions submitLabel={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} busy={busy} disabled={disabled} onBack={back}/>
   </Form>;
 }

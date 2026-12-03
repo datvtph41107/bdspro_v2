@@ -5,7 +5,7 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input, InputField } from '../../../components/ui/Input/index.js';
-import { Form } from '../../../components/ui/Form/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function ChangePassword({ user, busy, changePassword, back, forgot, stepUp, stepUpDisabled }) {
   const resources=useResources();
@@ -29,7 +29,7 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
     }
   }
 
-  return <Form noValidate submit={submit} busy={busy} disabled={stepUpDisabled || !user?.hasPassword} action={copy.update_password} back={back}>
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <p className="identity">{user?.email}</p>
     <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} error={error('currentPassword')} onBlur={()=>form.touch('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
     <NewPasswordField label={copy.new_password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} error={error('password')} showHint={false} reveal onBlur={()=>form.touch('password')}/>
@@ -38,5 +38,6 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
     <small>{copy.your_current_session_will_always}</small>
     <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_current_password}</Button>
     {stepUp}
+    <FormActions submitLabel={copy.update_password} busy={busy} disabled={stepUpDisabled || !user?.hasPassword} onBack={back}/>
   </Form>;
 }

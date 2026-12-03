@@ -4,7 +4,7 @@ import { deleteAccountRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Input, InputField } from '../../../components/ui/Input/index.js';
-import { Form } from '../../../components/ui/Form/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function DeleteAccount({ user, busy, deleteAccount, back, forgot, workspaces, stepUp, stepUpDisabled }) {
   const copy = useResources('account', 'DeleteAccount');
@@ -26,7 +26,7 @@ export default function DeleteAccount({ user, busy, deleteAccount, back, forgot,
     }
   }
 
-  return <Form noValidate submit={submit} busy={busy} disabled={!allowed} action={copy.permanently_delete_account} variant="danger" back={back}>
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <p>{copy.account}{user?.email}{copy.this_permanently_deletes_your_profile}</p>
     {!user?.hasPassword ? <>
       <p>{copy.set_a_bdspro_password_before}</p>
@@ -38,5 +38,6 @@ export default function DeleteAccount({ user, busy, deleteAccount, back, forgot,
       <Button type="button" variant="secondary" disabled={busy} onClick={workspaces}>{copy.review_teams_and_workspaces}</Button>
       {stepUp}
     </>}
+    <FormActions submitLabel={copy.permanently_delete_account} variant="danger" busy={busy} disabled={!allowed} onBack={back}/>
   </Form>;
 }

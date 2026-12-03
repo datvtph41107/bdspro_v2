@@ -31,3 +31,9 @@
 
 .button[data-variant=destructive]{background:var(--ui-destructive);color:var(--ui-on-primary);font-weight:600;white-space:nowrap}
 .button[data-variant=destructive]:hover:not(:disabled){background:var(--ui-destructive-hover)}
+
+.button[data-size=lg]{min-height:42px;padding:8px 16px;font-size:var(--font-body)}
+.button[data-layout=multiline] .spinner{display:inline-block;vertical-align:middle;margin-right:7px}
+.spinner{width:1em;height:1em;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:button-spin .8s linear infinite}
+@keyframes button-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
