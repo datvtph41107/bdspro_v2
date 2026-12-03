@@ -1,7 +1,7 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input, InputField } from '../../../components/ui/Input/index.js';
+import { InputField, Checkbox, Radio } from '../../../components/ui/Input/index.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import styles from './Profile.module.css';
 import ProfileCover from '../components/ProfileCover/index.js';
@@ -33,7 +33,7 @@ export default function Profile({page,profile,busy,saveProfile}){
   if(page==='onboarding')return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField label={copy.what_is_your_name} name="displayName" required disabled={busy} value={displayName} onChange={e=>setDisplayName(e.target.value)} error={error('displayName')} onBlur={()=>form.touch('displayName')}/>
     <InputField label={copy.username} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} onChange={e=>setUsername(e.target.value)} error={error('username')} onBlur={()=>form.touch('username')}/>
-    <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Input type="radio" name="occupation" value={value} checked={occupation===value} disabled={busy} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div>{error('occupation')&&<p role="alert" className="error">{error('occupation')}</p>}</fieldset>
+    <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Radio name="occupation" value={value} checked={occupation===value} disabled={busy} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div>{error('occupation')&&<p role="alert" className="error">{error('occupation')}</p>}</fieldset>
     <FormActions submitLabel={copy.continue} busy={busy}/>
   </Form>;
   const field=(key,value)=>setDetails(previous=>({...previous,[key]:value}));
@@ -48,7 +48,7 @@ export default function Profile({page,profile,busy,saveProfile}){
         <InputField label={copy.username} description={copy.your_username_can_be_used} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e=>setUsername(e.target.value)} disabled={busy} error={error('username')} onBlur={()=>form.touch('username')}/>
       </section>
       <section><h3>{copy.public_profile}</h3>
-        <label className={styles.choice}><Input type="checkbox" checked={details.isPublic} disabled={busy} onChange={e=>field('isPublic',e.target.checked)}/><span>{copy.make_my_profile_public}<small>{copy.this_will_allow_others_to}</small></span></label>
+        <label className={styles.choice}><Checkbox checked={details.isPublic} disabled={busy} onChange={e=>field('isPublic',e.target.checked)}/><span>{copy.make_my_profile_public}<small>{copy.this_will_allow_others_to}</small></span></label>
         {!savedDetails.isPublic&&<small>{copy.save_your_public_profile_to}</small>}
       </section>
       <section><h3>{copy.tell_people_more_about_you}</h3><p>{copy.let_people_know_who_you}</p>

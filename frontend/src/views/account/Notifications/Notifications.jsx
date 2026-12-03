@@ -2,7 +2,7 @@ import { useLocale, translate, errorMessage, renderMessage } from '../../../core
 import { isSessionInvalid } from '../../../core/http/error.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Checkbox } from '../../../components/ui/Input/index.js';
 import { notificationService } from '../../../services/notificationService.js';
 import styles from './Notifications.module.css';
 
@@ -71,7 +71,7 @@ export default function Notifications({sessionId,busy,perform,onInvalidSession})
       {data?data.preferences.length===0?<p role="status">{copy.noPreferences}</p>:<div className={styles.tableWrap} tabIndex={0} role="region" aria-label={copy.settings}><table className={styles.table}>
         <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
         {groups.map((group,index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
-          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Input type="checkbox" aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
+          {data.preferences.filter(item=>item.group===group).map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Checkbox aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
       </table></div>:<p role="status">{loading?copy.loading_preferences:copy.could_not_load_preferences}</p>}
       {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
     </section>

@@ -1,8 +1,9 @@
+import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input, InputField } from '../../../components/ui/Input/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import AccountEmailField from '../components/AccountEmailField/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 import { signInRules } from '../../../core/validation/identity.js';
@@ -24,7 +25,7 @@ export default function SignIn({busy, email, onEmailChange, clearCredentialError
     if (result?.status === 'completed') setPassword('');
   }
 
-  return <form noValidate onSubmit={submit} className={`stack ${styles.form}`} aria-busy={busy}>
+  return <Form noValidate onSubmit={submit} className={`stack ${styles.form}`} aria-busy={busy}>
     <AccountEmailField label={copy.username_or_email} type="text" autoComplete="username" email={email}
       error={error('email')} onBlur={() => form.touch('email')} busy={busy}
       onChange={event => { onEmailChange(event); clearCredentialError(); }}/>
@@ -33,11 +34,11 @@ export default function SignIn({busy, email, onEmailChange, clearCredentialError
       onBlur={() => form.touch('password')}
       onChange={event => { setPassword(event.target.value); clearCredentialError(); }}/>
     <div className={styles.options}>
-      <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
+      <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
       <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_password}</Button>
     </div>
     {busy && <div className={styles.verifying} role="status"><span className={styles.spinner} aria-hidden="true"/>{copy.verifying}</div>}
     <Button disabled={busy} type="submit">{busy ? common.busy : copy.sign_in}</Button>
     <GoogleSignInButton busy={busy} onClick={google}>{copy.sign_in_with_google}</GoogleSignInButton>
-  </form>;
+  </Form>;
 }

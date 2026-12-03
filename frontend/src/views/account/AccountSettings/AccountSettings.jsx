@@ -1,3 +1,4 @@
+import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, {lazy,useEffect,useState} from 'react';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
@@ -53,11 +54,11 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :canEnroll?copy.mfaDescription
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
-    <form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
+    <Form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
       <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} error={user.hasPassword&&nextEmail!==user.email?resources.auth.validation[form.issue('newEmail')]||'':''} onBlur={()=>form.touch('newEmail')}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&nextEmail===user.email)}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
-    </form>
+    </Form>
     <SettingGroup>
       <LanguageSetting busy={busy}/>
       <RegionalSettings busy={busy}/>

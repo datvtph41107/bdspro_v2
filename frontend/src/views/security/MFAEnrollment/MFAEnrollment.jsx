@@ -1,3 +1,4 @@
+import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -71,16 +72,16 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     });
   }
 
-  if (step === 'password') return <form noValidate className="stack" aria-busy={busy} onSubmit={start}>
+  if (step === 'password') return <Form noValidate className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
     <InputField label={copy.current_password} name="password" type="password" required autoComplete="current-password" value={password}
       disabled={busy} onChange={e=>setPassword(e.target.value)} error={validation[passwordForm.issue('password')]||''} onBlur={()=>passwordForm.touch('password')}/>
     <Button type="submit" disabled={busy}>{copy.continue_to_setup}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
-  </form>;
+  </Form>;
 
-  if (step === 'setup' && pending) return <form noValidate className="stack" aria-busy={busy} onSubmit={confirm}>
+  if (step === 'setup' && pending) return <Form noValidate className="stack" aria-busy={busy} onSubmit={confirm}>
     <p>{copy.in_your_authenticator_app_add}{email}{copy.scan_the_qr_or_enter}</p>
     <AuthenticatorQR uri={pending.uri} />
     <label>{copy.setup_key}<Input type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false} /></label>
@@ -90,7 +91,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
       error={validation[codeForm.issue('code')]||''} onBlur={()=>codeForm.touch('code')}/>
     <Button type="submit" disabled={busy || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>
-  </form>;
+  </Form>;
 
   if (step === 'recovery' && codes) return <RecoveryCodes codes={codes} busy={busy}
     message={copy.enabledMessage}

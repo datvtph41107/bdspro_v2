@@ -1,8 +1,9 @@
+import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input, InputField } from '../../../components/ui/Input/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
 import { currentPasswordIssue } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
@@ -68,7 +69,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <Button type="button" disabled={busy} onClick={back}>{copy.review_mfa_settings}</Button>
   </div>;
 
-  return <form noValidate className="stack" aria-busy={busy} onSubmit={submit}>
+  return <Form noValidate className="stack" aria-busy={busy} onSubmit={submit}>
     <p className="identity">{email}</p>
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
@@ -80,11 +81,11 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
     <Button type="button" variant="secondary" disabled={busy} onClick={() => {setFactor(factor === 'totp' ? 'recovery' : 'totp'); setCode('');codeForm.reset();}}>
       {factor === 'totp' ? copy.use_a_recovery_code : copy.use_authenticator_code}
     </Button>
-    <label><Input type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
+    <label><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>
     <Button type="submit" variant={retiring ? 'danger' : 'primary'}
       disabled={busy || !confirmed}>
       {retiring ? copy.disable_and_sign_out : copy.generate_new_recovery_codes}
     </Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel}</Button>
-  </form>;
+  </Form>;
 }

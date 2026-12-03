@@ -1,7 +1,7 @@
 import { useResources } from '../../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../../components/ui/Button/index.js';
-import { Input } from '../../../../components/ui/Input/index.js';
+import { Checkbox } from '../../../../components/ui/Input/index.js';
 
 // Raw recovery codes are an ephemeral response. Never fetch them again,
 // serialize them into session metadata, or send them to a download service.
@@ -33,7 +33,7 @@ export default function RecoveryCodes({ codes, busy, message, done }) {
     <ul aria-label={copy.recovery_codes}>{codes.map(value => <li key={value}><code>{value}</code></li>)}</ul>
     <Button type="button" variant="secondary" disabled={busy} onClick={download}>{copy.download_recovery_codes}</Button>
     <small>{copy.the_downloaded_file_contains_secret}</small>
-    <label><Input type="checkbox" checked={saved} disabled={busy} onChange={e => setSaved(e.target.checked)} />{copy.i_have_saved_my_recovery}</label>
+    <label><Checkbox checked={saved} disabled={busy} onChange={e => setSaved(e.target.checked)} />{copy.i_have_saved_my_recovery}</label>
     <Button type="button" disabled={busy || !saved} onClick={done}>{copy.done}</Button>
   </div>;
 }

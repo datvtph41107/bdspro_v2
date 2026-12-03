@@ -1,3 +1,4 @@
+import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
@@ -17,7 +18,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
     if(disabled||Date.now()>=mfaLogin.deadline||!form.validate())return;
     try{await verifyFactor({factor,code})}finally{setCode('')}
   }
-  return <form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="mfaCode"
       value={code} disabled={busy} onChange={setCode} error={validation[form.issue('code')]||''} onBlur={()=>form.touch('code')}/>
     <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
@@ -25,5 +26,5 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
     <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');form.reset();clearFailure()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={()=>navigate('login')}>{copy.cancel_and_sign_in_again}</Button>
     <small>{copy.refreshing_or_leaving_this_page}</small>
-  </form>;
+  </Form>;
 }
