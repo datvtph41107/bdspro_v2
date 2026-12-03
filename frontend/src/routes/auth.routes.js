@@ -1,6 +1,7 @@
 // Authentication and transient identity flows.
 export const authPages = {
   'login': {
+    flow: 'login',
     compact: true,
     compactFrame: true,
     path: '/sign-in',
@@ -9,6 +10,7 @@ export const authPages = {
     component: () => import('./screens/SignIn.jsx'),
   },
   'mfa-login': {
+    flow: 'login',
     compact: true,
     access: 'public',
     entry: 'src/routes/screens/MFALogin.jsx',
@@ -29,12 +31,14 @@ export const authPages = {
     component: () => import('./screens/Profile.jsx'),
   },
   'email-sent': {
+    flow: 'recovery',
     compact: true,
     access: 'public',
     entry: 'src/routes/screens/RecoverySent.jsx',
     component: () => import('./screens/RecoverySent.jsx'),
   },
   'reset-link': {
+    flow: 'recovery',
     compact: true,
     access: 'public',
     entry: 'src/routes/screens/ResetPassword.jsx',
@@ -47,6 +51,7 @@ export const authPages = {
     component: () => import('./screens/ReturnToSignIn.jsx'),
   },
   'register': {
+    flow: 'login',
     compact: true,
     path: '/sign-up',
     access: 'guest',
@@ -54,6 +59,7 @@ export const authPages = {
     component: () => import('./screens/SignUp.jsx'),
   },
   'forgot': {
+    flow: 'recovery',
     compact: true,
     path: '/forgot-password',
     access: 'public',
@@ -61,16 +67,19 @@ export const authPages = {
     component: () => import('./screens/ForgotPassword.jsx'),
   },
   'register-code': {
+    flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationCode.jsx',
     component: () => import('./screens/RegistrationCode.jsx'),
   },
   'register-link': {
+    flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationLink.jsx',
     component: () => import('./screens/RegistrationLink.jsx'),
   },
   'register-verified': {
+    flow: 'login',
     access: 'public',
     entry: 'src/routes/screens/RegistrationVerified.jsx',
     component: () => import('./screens/RegistrationVerified.jsx'),
@@ -86,17 +95,20 @@ export const authPages = {
     component: () => import('./screens/ReturnToSignIn.jsx'),
   },
   'change-email-authorize': {
+    flow: 'email',
     access: 'public',
     entry: 'src/routes/screens/MailboxChangeEmail.jsx',
     component: () => import('./screens/MailboxChangeEmail.jsx'),
   },
   'change-email-sent-mailbox': {
+    flow: 'email',
     copyFrom: 'change-email-sent',
     access: 'public',
     entry: 'src/routes/screens/MailboxEmailSent.jsx',
     component: () => import('./screens/MailboxEmailSent.jsx'),
   },
   'change-email-verify': {
+    flow: 'email',
     access: 'public',
     entry: 'src/routes/screens/MailboxChangeEmail.jsx',
     component: () => import('./screens/MailboxChangeEmail.jsx'),

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
+import FlowBoundary from './FlowBoundary.jsx';
 import { useResources } from '../core/i18n/index.js';
 import { Button } from '../components/ui/Button/index.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
@@ -19,7 +20,7 @@ export default function AuthShell() {
   return <AuthLayout page={displayPage} blocked={Boolean(expired)}>
     <PageFrame after={links} page={displayPage} signedInWorkspace={false} notice={notice}
       failure={failure} connection={connection} selection={selection}>
-      <RuntimeBoundary key={JSON.stringify([page, selectionKey])}><Outlet/></RuntimeBoundary>
+      <FlowBoundary><RuntimeBoundary key={JSON.stringify([page, selectionKey])}><Outlet/></RuntimeBoundary></FlowBoundary>
     </PageFrame>
   </AuthLayout>;
 }

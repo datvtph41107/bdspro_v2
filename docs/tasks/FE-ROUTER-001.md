@@ -11,7 +11,7 @@ Reference: lumi-ct client at e3aa365c82295c44363697e39b97aceb43b08c49. Adopt its
 - [x] Workspace team state is owned by WorkspaceShell and keyed by selected session.
 - [x] Account-read effects for sessions, sign-in methods and MFA status live in their respective screen modules.
 - [x] Build report uses route entry paths from the registry; public entry remains isolated.
-- [ ] Cross-route identity flow hooks remain mounted for the non-public app (shared proof lifecycle); finer lazy boundaries and React render profiling remain pending. Session reconciliation is isolated in useSessionController; identity flow composition is in useIdentityFlows.
+- [x] Cross-route identity hooks are grouped by route-declared lazy flow; React render profiling remains pending.
 - [ ] Reproducible npm lockfile; registry DNS blocked in editor environment.
 - [ ] Local build and manual IAM acceptance, including deep links, POP, callback scrubbing, Continue, account switch, 401/500, MFA/proof expiry and locale/chunk loading. No CI/test added.
 
@@ -26,3 +26,5 @@ Run npm install in frontend then npm run build and npm run build:report -- login
 - [x] Team route modules declare their own page and bind to a single shared team-data boundary; no second component registry or repeated account binding. Account-read operation is declared by its route instead of a hidden page-keyed reader map. Public URL matching uses the same router library; it does not initialize the authenticated runtime. The matcher itself is an additional public-entry dependency; measure it during build review.
 
 - [x] Profile save, password change and account deletion are route-owned operations. The only shared account proof state is the multi-screen email-change flow; Google callback remains with its existing cross-route owner. Route actions check mounted route and selected record, but reconcile a committed security mutation even if its screen is obsolete. Public entry is generic and uses the matched route's component and parameters.
+
+- [x] Route-declared lazy flow owners for login/registration, recovery, email change and Google connection. FlowBoundary mounts only the selected flow, preserving multi-step proof state across its pages. Startup proof reference is consumed on first committed flow mount; navigation invalidates active proof scope. No global useIdentityFlows hook remains. Session controller and shared email seed/feedback remain application-owned. Runtime acceptance pending.

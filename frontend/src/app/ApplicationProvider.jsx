@@ -1,8 +1,8 @@
 import { message, errorMessage } from '../core/i18n/index.js';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
-import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext } from './context.js';
+import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { useAction } from '../hooks/useAction.js';
 import { useCountdown } from '../hooks/useCountdown.js';
@@ -11,7 +11,6 @@ import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { useNavigation } from '../routes/useNavigation.js';
 import { records, sameRecord } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
-import { useIdentityFlows } from './useIdentityFlows.js';
 
 const SessionExpiredDialog = expiredFeature.Component;
 
@@ -27,10 +26,12 @@ export default function ApplicationProvider({ runtime }) {
   const [fieldError, setFieldError] = useState('');
   const [notice, setNotice] = useState(initialCallback?.error ? errorMessage(initialCallback.error) : initialCallback?.intent === 'link' && !initialRecord ? message('app.App.linkingSessionMissing') : legacyDiscarded ? message('app.App.storageUpgraded') : '');
   const [failure, setFailure] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const flowControl = useRef({ cancel: { current: null }, startup: { current: runtime } }).current;
   const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
   const sessionState = useSessionController({
     runtime, page, pageRef, setPage, navigate, perform: action => perform(action),
-    clearProof, clearPrimaryLogin: () => identity.primaryLogin.clear(),
+    clearProof, clearPrimaryLogin: clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
   const { selection, selectedRef, session, user, available, verifiedCandidates,
@@ -60,14 +61,10 @@ export default function ApplicationProvider({ runtime }) {
     if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))setPage('login',true);
   },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
 
-  const identity = useIdentityFlows({
-    runtime, page, pageRef, setPage, navigate, clearProof, sessionState,
-    email, setEmail, staySignedIn, busy, now, seconds, perform, cooldown, setNotice, setFailure,
-  });
-  const { primaryLogin, google, emailChange, registration, recovery, register } = identity;
-
   function clearProof() {
-    identity.clear();
+    flowControl.cancel.current?.();
+    flowControl.startup.current = {};
+    setNewEmail('');
     clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
@@ -103,28 +100,25 @@ export default function ApplicationProvider({ runtime }) {
   const sessionPending = pages[page]?.access === 'session' && !(selection && user);
   const viewPage = sessionPending ? 'loading' : page;
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
-  const navigation = { page, teamId, pageRef, teamIdRef, navigate, navigateWorkspace, backToAccount, viewPage, displayPage };
-  const feedback = { busy, failure, notice, connection, expired, perform, setFailure };
-  const auth = { email, setEmail, staySignedIn, setStaySignedIn, signInWithPassword: primaryLogin.signIn,
-    fieldError, setFieldError, register, verifyFactor: primaryLogin.verifyFactor, mfaLogin: primaryLogin.proof,
-    registration, recovery, startGoogle: google.start };
-  const account = { newEmail: emailChange.newEmail,
-    setNewEmail: emailChange.setNewEmail, changeEmail: emailChange.changeEmail,
-    emailChangeAuthorization: emailChange.emailChangeAuthorization, emailChangeLink: emailChange.emailChangeLink,
-    changeGoogleConnection: google.change, clearProof };
+  const navigation = { page, teamId, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage };
+  const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice };
+  const auth = { email, setEmail, staySignedIn, setStaySignedIn, fieldError, setFieldError };
+  const account = { newEmail, setNewEmail, clearProof };
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionState}>
       <FeedbackContext.Provider value={feedback}>
         <AuthContext.Provider value={auth}>
           <AccountContext.Provider value={account}>
-            <ClockContext.Provider value={{ now, seconds }}>
+            <ClockContext.Provider value={{ now, seconds, cooldown }}>
+              <FlowContext.Provider value={flowControl}>
               <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
                 <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}><AppRoutes/></RuntimeBoundary>
                 {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired}
                   signOut={()=>{setExpired(null);navigate('continue')}}
                   signIn={()=>{setEmail(expired.reason==='email_changed'?'':expired.user.email);setExpired(null);navigate('login')}}/></RuntimeBoundary>}
               </main>
+              </FlowContext.Provider>
             </ClockContext.Provider>
           </AccountContext.Provider>
         </AuthContext.Provider>

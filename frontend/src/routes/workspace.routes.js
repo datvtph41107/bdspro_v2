@@ -1,6 +1,7 @@
 // Verified workspace routes.
 export const workspacePages = {
   'google-link': {
+    flow: 'google',
     stepUp: true,
     activity: true,
     access: 'session',
@@ -96,6 +97,7 @@ export const workspacePages = {
     component: () => import('./screens/ActiveSessions.jsx'),
   },
   'authorized-apps': {
+    flow: 'google',
     activity: true,
     path: '/account/authorized-apps',
     access: 'session',
@@ -135,6 +137,7 @@ export const workspacePages = {
     component: () => import('./screens/MFAManagement.jsx'),
   },
   'unlink-google': {
+    flow: 'google',
     stepUp: true,
     activity: true,
     access: 'session',
@@ -142,18 +145,21 @@ export const workspacePages = {
     component: () => import('./screens/GoogleConnection.jsx'),
   },
   'change-email-mailbox': {
+    flow: 'email',
     activity: true,
     access: 'session',
     entry: 'src/routes/screens/ChangeEmail.jsx',
     component: () => import('./screens/ChangeEmail.jsx'),
   },
   'change-email-mailbox-sent': {
+    flow: 'email',
     activity: true,
     access: 'session',
     entry: 'src/routes/screens/EmailMailboxSent.jsx',
     component: () => import('./screens/EmailMailboxSent.jsx'),
   },
   'change-email': {
+    flow: 'email',
     stepUp: true,
     activity: true,
     access: 'session',
@@ -161,6 +167,7 @@ export const workspacePages = {
     component: () => import('./screens/ChangeEmail.jsx'),
   },
   'change-email-sent': {
+    flow: 'email',
     activity: true,
     access: 'session',
     entry: 'src/routes/screens/EmailSent.jsx',

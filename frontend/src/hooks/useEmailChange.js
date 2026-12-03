@@ -5,10 +5,9 @@ import { sameRecord } from '../core/session/session-store.js';
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
   initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, selectedRef,
-  user, perform, onMailboxSent, onVerificationSent,
+  user, perform, newEmail, setNewEmail, onMailboxSent, onVerificationSent,
   onEmailChanged,
 }) {
-  const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const revision = useRef(0);

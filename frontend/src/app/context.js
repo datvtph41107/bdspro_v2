@@ -35,6 +35,8 @@ export function useAccount() {
   return value;
 }
 
+export const FlowContext = createContext(null);
+
 export const ClockContext = createContext(null);
 export function useClock() {
   const value = useContext(ClockContext);

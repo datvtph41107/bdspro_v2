@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import FlowBoundary from './FlowBoundary.jsx';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import WorkspaceLayout from '../layouts/WorkspaceLayout/index.js';
 import PageFrame from '../layouts/PageFrame/index.js';
@@ -18,7 +19,7 @@ function SelectedWorkspace() {
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
       <PageFrame page={page} signedInWorkspace notice={notice} failure={failure}
         connection={connection} selection={selection}>
-        <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey])}><Outlet/></RuntimeBoundary>
+        <FlowBoundary><RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey])}><Outlet/></RuntimeBoundary></FlowBoundary>
       </PageFrame>
     </WorkspaceLayout>
   </WorkspaceContext.Provider>;

@@ -24,7 +24,7 @@ export function useSessionController({
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
-      clearPrimaryLogin();
+      if (!['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(nextPage)) clearPrimaryLogin();
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {
