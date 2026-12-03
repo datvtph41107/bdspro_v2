@@ -122,7 +122,6 @@ export default function ApplicationProvider({ runtime }) {
   const viewPage = sessionPending ? 'loading' : page;
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
   const navigation = { page, teamId, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage };
-  const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice };
   // Stable state-only context values. Session/navigation/action callbacks
   // retain their existing captures; do not memoize them with incomplete deps.
   const visibleFieldIssue = fieldIssue && fieldIssue.scope.page === page &&
@@ -132,8 +131,9 @@ export default function ApplicationProvider({ runtime }) {
   const serverErrors = useMemo(() => visibleFieldIssue
     ? {[visibleFieldIssue.field]:visibleFieldIssue.code} : emptyServerErrors,
     [visibleFieldIssue]);
-  const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn, serverErrors, clearFieldError }),
-    [email, staySignedIn, serverErrors, clearFieldError]);
+  const feedback = { busy, failure, notice, connection, expired, perform, setFailure, setNotice, serverErrors, clearFieldError };
+  const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }),
+    [email, staySignedIn]);
   const account = useMemo(() => ({ newEmail, setNewEmail, clearProof }),
     [newEmail, clearProof]);
 

@@ -4,8 +4,8 @@ import SignUp from '../../views/auth/SignUp/index.js';
 
 export default function SignUpRoute() {
   const { navigate } = useNavigation();
-  const { busy, perform } = useFeedback();
-  const { email, setEmail, staySignedIn, setStaySignedIn, serverErrors, clearFieldError, register, startGoogle } = useAuth();
+  const { busy, perform, serverErrors, clearFieldError } = useFeedback();
+  const { email, setEmail, staySignedIn, setStaySignedIn, register, startGoogle } = useAuth();
   return (
     <SignUp busy={busy} serverErrors={serverErrors} email={email} onEmailChange={e=>setEmail(e.target.value)}
               clearFieldError={clearFieldError}

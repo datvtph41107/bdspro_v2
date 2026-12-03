@@ -64,7 +64,7 @@ export function useEmailChange({
         }
         if (current()) stepUp?.clearCode();
       }
-    });
+    }, 'change-email');
   }
 
   return {

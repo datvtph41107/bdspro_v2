@@ -10,7 +10,7 @@ export function useRouteAction() {
   const { perform } = useFeedback();
   const mounted = useMountedRef();
 
-  return operation => perform(async () => {
+  return (operation, intent) => perform(async () => {
     const record = selection;
     const current = () => mounted.current && pageRef.current === page && sameRecord(selectedRef.current, record);
     if (!current()) return;
@@ -19,5 +19,5 @@ export function useRouteAction() {
     } catch (error) {
       if (current()) throw error;
     }
-  });
+  }, intent);
 }

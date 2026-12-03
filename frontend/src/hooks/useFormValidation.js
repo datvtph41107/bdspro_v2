@@ -5,7 +5,8 @@ import { emptyServerErrors } from '../core/validation/server-errors.js';
 // One UI lifecycle for small controlled forms. Values and server mutations
 // stay with their feature. Rules return issue keys, never translated strings.
 export function useFormValidation(values, rules, serverErrors = emptyServerErrors, clearServerError) {
-  const messages = useResources('auth', 'validation');
+  const {auth, errors} = useResources();
+  const messages = auth.validation;
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name], values)]));
@@ -32,7 +33,7 @@ export function useFormValidation(values, rules, serverErrors = emptyServerError
   }
   function message(name) {
     const key = issue(name);
-    return key ? messages[key] || '' : '';
+    return key ? messages[key] || (serverErrors[name] === key ? errors[key] : '') || '' : '';
   }
 
   // The feature supplies the native change handler. When supplied, compose

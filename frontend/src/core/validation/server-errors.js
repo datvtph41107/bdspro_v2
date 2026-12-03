@@ -12,16 +12,26 @@ const passwordReset = Object.freeze({
   invalid_new_password:'password',
   password_blocked:'password',
 });
+const profileUsername = Object.freeze({
+  invalid_username:'username',
+  username_already_exists:'username',
+});
+const emailChange = Object.freeze({
+  email_belongs_to_another_account:'newEmail',
+  email_unchanged:'newEmail',
+});
 const operations = Object.freeze({
-  register: {page:'register', fields:registration},
-  'reset-password': {page:'reset-link', fields:passwordReset},
+  register: {pages:['register'], fields:registration},
+  'reset-password': {pages:['reset-link'], fields:passwordReset},
+  'save-editable-username': {pages:['onboarding','profile'], fields:profileUsername},
+  'change-email': {pages:['change-email'], fields:emailChange},
 });
 
 export const emptyServerErrors = Object.freeze({});
 
 export function serverFieldIssue(scope, page, code) {
   const operation = Object.hasOwn(operations,scope?.intent) ? operations[scope.intent] : null;
-  if (!operation || scope.page !== page || page !== operation.page ||
+  if (!operation || scope.page !== page || !operation.pages.includes(page) ||
       !Object.hasOwn(operation.fields,code)) return null;
   return {scope,field:operation.fields[code],code};
 }

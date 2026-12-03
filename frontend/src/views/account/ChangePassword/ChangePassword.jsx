@@ -26,6 +26,7 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
       setCurrentPassword('');
       setPassword('');
       setConfirmPassword('');
+      form.reset();
     }
   }
 

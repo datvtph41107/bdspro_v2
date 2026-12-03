@@ -9,7 +9,7 @@ import { occupations as occupationValues, onboardingRules, profileRules, bioLeng
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 
-export default function Profile({page,profile,busy,saveProfile}){
+export default function Profile({page,profile,busy,saveProfile,serverErrors,clearFieldError}){
   const copy=useResources('account', 'Profile');
   const {user,details:savedDetails}=profile;
   const [displayName,setDisplayName]=useState(user.displayName||'');
@@ -17,7 +17,7 @@ export default function Profile({page,profile,busy,saveProfile}){
   const [occupation,setOccupation]=useState(profile.occupation||'');
   const [details,setDetails]=useState(savedDetails);
 
-  const form=useFormValidation({displayName,username,occupation,...details},page==='onboarding'?onboardingRules:profileRules);
+  const form=useFormValidation({displayName,username,occupation,...details},page==='onboarding'?onboardingRules:profileRules,serverErrors,clearFieldError);
 
   async function submit(event){
     event.preventDefault();
@@ -32,7 +32,7 @@ export default function Profile({page,profile,busy,saveProfile}){
   const occupations=occupationValues.map(id=>[id,copy[id]]);
   if(page==='onboarding')return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField label={copy.what_is_your_name} name="displayName" required disabled={busy} value={displayName} onChange={e=>setDisplayName(e.target.value)} {...form.field('displayName')}/>
-    <InputField label={copy.username} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} onChange={e=>setUsername(e.target.value)} {...form.field('username')}/>
+    <InputField label={copy.username} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
     <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Radio name="occupation" value={value} checked={occupation===value} disabled={busy} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div>{form.message('occupation')&&<p role="alert" className="error">{form.message('occupation')}</p>}</fieldset>
     <FormActions submitLabel={copy.continue} busy={busy}/>
   </Form>;
