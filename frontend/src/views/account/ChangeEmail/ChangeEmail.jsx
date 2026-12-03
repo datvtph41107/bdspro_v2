@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
+import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useNavigation, useSession, useFeedback, useAccount } from '~/app/context.js';
 import ChangeEmailContent from './ChangeEmailContent.jsx';
 

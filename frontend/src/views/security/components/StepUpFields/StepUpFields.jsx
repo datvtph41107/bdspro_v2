@@ -11,6 +11,6 @@ export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMF
   return <>
     <FactorField factor={mfaFactor}
       name="mfaCode" value={mfaCode} disabled={busy} onChange={setMFACode}/>
-    <FactorSwitch factor={mfaFactor} disabled={busy} onChange={next=>{setMFAFactor(next);setMFACode('')}}/>
+    <FactorSwitch factor={mfaFactor} disabled={busy} onChange={setMFAFactor}/>
   </>;
 }

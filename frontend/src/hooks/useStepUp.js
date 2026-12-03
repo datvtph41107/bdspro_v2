@@ -13,13 +13,11 @@ const readMFAStatus = async () => {
 
 // Presentation gate, not authorization. Status reads share the canonical
 // scoped lifecycle; factor drafts never leave the exact successful snapshot.
-export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onInvalidSession }) {
+export function useStepUp({ page, enabled }) {
   const sensitivePage = pages[page]?.stepUp === true;
   const read = useAccountRead({
-    page, pageRef, selection, selectedRef,
     enabled: enabled && sensitivePage,
     reader: readMFAStatus,
-    onInvalidSession,
   });
 
   const [draft, setDraft] = useState(null);

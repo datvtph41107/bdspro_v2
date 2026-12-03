@@ -1,7 +1,7 @@
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
-import { useSensitiveAction } from '~/routes/useSensitiveAction.jsx';
+import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
 import ChangePasswordContent from './ChangePasswordContent.jsx';
 

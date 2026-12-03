@@ -1,21 +1,19 @@
-import { useNavigation } from '../app/context.js';
-import { sameRecord, sessionKey } from '../core/session/session-store.js';
+import { useAccountScope } from './useAccountScope.js';
 import { useScopedRead } from './useScopedRead.js';
 
-// Route adapter retains full selected-record and page guards, including
-// the check before executing a lazily loaded service.
-export function useAccountRead({page,pageRef,selection,selectedRef,enabled,reader,onInvalidSession}) {
-  const { revision, revisionRef } = useNavigation();
-  const scopeKey = reader && selection && enabled
-    ? JSON.stringify([page, revision, sessionKey(selection)]) : null;
-  return useScopedRead({
-    scopeKey,
-    isCurrent:()=>revisionRef.current === revision && pageRef.current === page && sameRecord(selectedRef.current,selection),
-    read:async ({signal,current})=>{
-      const service = await reader();
-      if(!current())return null;
-      return service(selection.id,{signal});
-    },
-    onInvalidSession:()=>onInvalidSession(selection),
-  });
+// Connected account query: feature supplies its reader and enable policy.
+// The scope owns the selected session and originating route identity.
+export function useAccountRead({ reader, enabled = true }) {
+    const scope = useAccountScope();
+
+    return useScopedRead({
+        scopeKey: reader && enabled ? scope.key : null,
+        isCurrent: scope.current,
+        read: async ({ signal, current }) => {
+            const service = await reader();
+            if (!current()) return null;
+            return service(scope.record.id, { signal });
+        },
+        onInvalidSession: scope.onInvalidSession,
+    });
 }
