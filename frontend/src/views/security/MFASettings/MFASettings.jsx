@@ -1,7 +1,7 @@
 import styles from './MFASettings.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
-import {Button} from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, loading, refresh, back, enroll, regenerate, disable }) {

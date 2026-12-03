@@ -1,6 +1,7 @@
 import { useResources } from '../../../core/i18n/index.js';
 import React from 'react';
-import { Button, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
 
 export default function AuthorizedApps({methods,busy,loading,refresh,link,unlink,password}){
   const resources=useResources(),copy=resources.security.AuthorizedApps;

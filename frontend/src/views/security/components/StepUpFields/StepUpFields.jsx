@@ -1,7 +1,8 @@
 import { factorInput, normalizeFactorCode } from '../../../../core/security/mfa-factor.js';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
-import { Button, Input } from '../../../../components/ui/index.jsx';
+import { Button } from '../../../../components/ui/Button/index.js';
+import { Input } from '../../../../components/ui/Input/index.js';
 
 export default function StepUpFields({stepUpReady,stepUp,mfaFactor,mfaCode,setMFAFactor,setMFACode,busy,failed,retry}) {
   const resources=useResources(),copy=resources.security.StepUpFields;

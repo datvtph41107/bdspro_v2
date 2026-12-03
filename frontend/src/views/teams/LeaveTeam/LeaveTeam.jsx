@@ -1,7 +1,9 @@
 import { formatCopy } from '../../../core/i18n/format.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect,useState} from 'react';
-import { Button,Input,Breadcrumb } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
+import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { mfaService } from '../../../services/mfaService.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';

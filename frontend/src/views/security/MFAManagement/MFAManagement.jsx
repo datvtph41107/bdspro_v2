@@ -1,14 +1,15 @@
 import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../../core/security/mfa-factor.js';
-import { useResources } from '../../../core/i18n/index.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
-import {Button, Input} from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
 import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
 // Both actions require a fresh password and existing factor. The backend
 // decides validity and consumes the factor in the protected transaction.
 export default function MFAManagement({ action, sessionId, email, busy, perform, regenerated, disabled, back }) {
-  const copy=useResources().security.MFAManagement;
+  const copy=useCopy('security', 'MFAManagement');
   const [password, setPassword] = useState('');
   const [factor, setFactor] = useState('totp');
   const [code, setCode] = useState('');

@@ -1,11 +1,11 @@
 import styles from './AccountEmailField.module.css';
-import { useResources } from '../../../../core/i18n/index.js';
+import { useCopy } from '../../../../core/i18n/index.js';
 import React, { useId } from 'react';
 import { Button } from '../../../../components/ui/Button/index.js';
 import { Input } from '../../../../components/ui/Input/index.js';
 
 export default function AccountEmailField({label, type='email', autoComplete='email', email, onChange, fieldError, signIn, busy=false}) {
-  const copy=useResources().auth.AccountEmailField;
+  const copy=useCopy('auth', 'AccountEmailField');
   const id=useId();
   const conflict=fieldError==='email_already_exists';
   return <div className={styles.field}>
