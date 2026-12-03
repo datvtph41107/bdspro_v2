@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { pages } from '../src/routes/pages.js';
+import { flows } from '../src/routes/flows.js';
 import { publicRoutes } from '../src/routes/public.routes.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -15,7 +16,7 @@ const fromArgs = args.filter(arg => arg.startsWith('--from='));
 if (fromArgs.length > 1) throw new Error('Use at most one --from=ROUTE');
 const from = fromArgs.length ? fromArgs[0].slice('--from='.length) : null;
 const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from='));
-const known = ['bootstrap', 'public-profile', ...Object.keys(pages)];
+const known = ['bootstrap', ...publicRoutes.map(route => route.id), ...Object.keys(pages)];
 if ([...selected, ...(from === null ? [] : [from])].some(page => !known.includes(page))) {
   throw new Error('Unknown route; choose ' + known.join(', '));
 }
@@ -61,7 +62,8 @@ try {
     ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
     ...publicRoutes.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
-      pages[page].layout === 'workspace' ? 'src/routes/WorkspaceShell.jsx' : 'src/routes/AuthShell.jsx', pages[page].entry]]),
+      pages[page].layout === 'workspace' ? 'src/routes/WorkspaceShell.jsx' : 'src/routes/AuthShell.jsx', pages[page].entry,
+      ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
   const baseline = from === null ? null : new Set(closure(groups.find(([route]) => route === from)[1]));

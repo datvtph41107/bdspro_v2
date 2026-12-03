@@ -17,6 +17,7 @@ export function useGoogleConnection({
 }) {
   const callback = useRef(initialCallback);
   const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;

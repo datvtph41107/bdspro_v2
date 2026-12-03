@@ -11,6 +11,7 @@ export function usePasswordRecovery({
   const [validation, setValidation] = useState(initialLink ? 'loading' : 'invalid');
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;

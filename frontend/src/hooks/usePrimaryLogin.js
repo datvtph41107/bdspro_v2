@@ -10,6 +10,7 @@ export function usePrimaryLogin({
 }) {
   const [proof, setProof] = useState(null);
   const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sameRecord } from '../core/session/session-store.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
@@ -11,6 +11,7 @@ export function useEmailChange({
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;

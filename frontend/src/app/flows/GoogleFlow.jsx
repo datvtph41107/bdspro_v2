@@ -1,17 +1,16 @@
 import React from 'react';
-import { AuthContext, AccountContext, useAuth, useAccount, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { AuthContext, AccountContext, useAuth, useAccount, useNavigation, useSession, useFeedback } from '../context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function GoogleFlow({ children, startup }) {
   const auth = useAuth();
   const account = useAccount();
-  const { page, pageRef, setPage, navigate } = useNavigation();
+  const { pageRef, setPage } = useNavigation();
   const sessionState = useSession();
-  const { selectedRef, user, choose, acceptSession } = sessionState;
-  const { email, setEmail, staySignedIn } = auth;
-  const { busy, perform, setNotice, setFailure } = useFeedback();
-  const { now, seconds, cooldown } = useClock();
+  const { selectedRef } = sessionState;
+  const { staySignedIn } = auth;
+  const { perform } = useFeedback();
   const google = useGoogleConnection({
     initialCallback: startup.initialCallback?.intent === 'link' ? startup.initialCallback : null,
     pageRef, selectedRef, staySignedIn, perform,

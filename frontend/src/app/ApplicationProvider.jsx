@@ -5,7 +5,7 @@ import AppRoutes from '../routes/index.jsx';
 import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { useAction } from '../hooks/useAction.js';
-import { useCountdown } from '../hooks/useCountdown.js';
+import { useCooldown } from '../hooks/useCountdown.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { useNavigation } from '../routes/useNavigation.js';
@@ -28,7 +28,9 @@ export default function ApplicationProvider({ runtime }) {
   const [failure, setFailure] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const flowControl = useRef({ cancel: { current: null }, startup: { current: runtime } }).current;
-  const { now, seconds, cooldown, clearCountdown } = useCountdown(['mfa-login','mfa-enrollment','register-code'].includes(page));
+  const clock = useCooldown();
+  const { cooldown, clearCountdown } = clock;
+  const navigationEpoch = useRef(0);
   const sessionState = useSessionController({
     runtime, page, pageRef, setPage, navigate, perform: action => perform(action),
     clearProof, clearPrimaryLogin: clearProof,
@@ -39,16 +41,19 @@ export default function ApplicationProvider({ runtime }) {
     checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useAction({
-    capture: () => selectedRef.current,
+    capture: () => ({ record: selectedRef.current, epoch: navigationEpoch.current }),
     onStart: () => { setFailure(''); setFieldError(''); setNotice(''); },
-    onError: async (err, requestSelection) => {
+    onError: async (err, scope) => {
+      const requestSelection = scope?.record;
+      const current = () => scope?.epoch === navigationEpoch.current &&
+        (!requestSelection && !selectedRef.current || sameRecord(selectedRef.current, requestSelection));
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, pageRef.current !== 'google-link');
-        if (status && sameRecord(selectedRef.current, requestSelection)) setFailure(message('app.App.the_request_could_not_be'));
+        if (status && current()) setFailure(message('app.App.the_request_could_not_be'));
         return;
       }
       // A late error from a different account must not mutate this account's UI.
-      if ((requestSelection || selectedRef.current) && !sameRecord(selectedRef.current, requestSelection)) return;
+      if (!current()) return;
       if (err.retryAfter) cooldown(err.retryAfter);
       const code = err.code || err.message;
       if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists'].includes(code)) { setFieldError(code); return; }
@@ -68,6 +73,7 @@ export default function ApplicationProvider({ runtime }) {
     clearCountdown();
   }
   function navigate(next, id=null, replace=false) {
+    navigationEpoch.current++;
     if(next==='continue'&&!records().length)next='login';
     clearProof(); setFieldError(''); setFailure(''); setNotice(''); setPage(next,replace,id);
     setStaySignedIn(next === 'register');
@@ -110,7 +116,7 @@ export default function ApplicationProvider({ runtime }) {
       <FeedbackContext.Provider value={feedback}>
         <AuthContext.Provider value={auth}>
           <AccountContext.Provider value={account}>
-            <ClockContext.Provider value={{ now, seconds, cooldown }}>
+            <ClockContext.Provider value={clock}>
               <FlowContext.Provider value={flowControl}>
               <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
                 <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}><AppRoutes/></RuntimeBoundary>

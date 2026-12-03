@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
 import { message } from '../core/i18n/index.js';
@@ -10,6 +10,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   const [challenge, setChallenge] = useState(null);
   const [linkToken, setLinkToken] = useState(initialToken || '');
   const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;

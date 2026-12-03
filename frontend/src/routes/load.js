@@ -1,15 +1,13 @@
 import { lazyFeature } from './lazy-feature.js';
 import { pages } from './pages.js';
+import { flows } from './flows.js';
 
 export const AuthShell = lazyFeature(() => import('./AuthShell.jsx'));
 export const WorkspaceShell = lazyFeature(() => import('./WorkspaceShell.jsx'));
 export const SessionExpiredDialog = lazyFeature(() => import('../views/security/components/SessionExpiredDialog/index.js'));
-export const flowFeatures = Object.freeze({
-  login: lazyFeature(() => import('../app/flows/LoginFlow.jsx')),
-  recovery: lazyFeature(() => import('../app/flows/RecoveryFlow.jsx')),
-  email: lazyFeature(() => import('../app/flows/EmailFlow.jsx')),
-  google: lazyFeature(() => import('../app/flows/GoogleFlow.jsx')),
-});
+export const flowFeatures = Object.freeze(Object.fromEntries(
+  Object.entries(flows).map(([id, flow]) => [id, lazyFeature(flow.component)]),
+));
 const screens = new WeakMap();
 
 export function screenFeature(route) {

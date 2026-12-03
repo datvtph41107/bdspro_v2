@@ -1,42 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-// UI clock only. Server proof and session expiration remain authoritative.
-export function useCountdown(activeClock = false) {
+// Application owns the cooldown deadline, not a continuously ticking clock.
+export function useCooldown() {
   const [until, setUntil] = useState(0);
+  const cooldown = useCallback((value = 60) => {
+    setUntil(Date.now() + Math.max(0, Number(value) || 0) * 1000);
+  }, []);
+  const clearCountdown = useCallback(() => setUntil(0), []);
+  return { until, cooldown, clearCountdown };
+}
+
+// Only the visible owner of a countdown or proof mounts this UI clock.
+// Server expiration remains authoritative. Hidden tabs have no interval.
+export function useLocalClock(until = 0, activeClock = false) {
   const [now, setNow] = useState(Date.now);
   const running = activeClock || until > now;
-
   useEffect(() => {
     if (!running) return;
-    let timer=null;
-    function tick(){
-      if(document.visibilityState==='hidden')return;
+    let timer = null;
+    function sync() {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+      if (document.visibilityState === 'hidden') return;
       setNow(Date.now());
+      timer = setInterval(() => setNow(Date.now()), 1000);
     }
-    function synchronize(){
-      if(timer!==null){clearInterval(timer);timer=null}
-      if(document.visibilityState==='hidden')return;
-      tick();
-      timer=setInterval(tick,1000);
-    }
-    synchronize();
-    document.addEventListener('visibilitychange',synchronize);
-    return ()=>{
-      if(timer!==null)clearInterval(timer);
-      document.removeEventListener('visibilitychange',synchronize);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      if (timer !== null) clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
     };
-  }, [running]);
-
-  function cooldown(value = 60) {
-    const start = Date.now();
-    setNow(start);
-    setUntil(start + Math.max(0, value) * 1000);
-  }
-
-  return {
-    now,
-    seconds: Math.max(0, Math.ceil((until - now) / 1000)),
-    cooldown,
-    clearCountdown: () => setUntil(0),
-  };
+  }, [running, until]);
+  return { now, seconds: Math.max(0, Math.ceil((until - now) / 1000)) };
 }
