@@ -193,11 +193,6 @@
     }
   },
   "auth": {
-    "AccountEmailField": {
-      "there_s_already_an_account": "Đã có tài khoản sử dụng email này. Dùng email khác hoặc ",
-      "sign_in": "Đăng nhập",
-      "with_this_address": " bằng địa chỉ này."
-    },
     "ContinueAccount": {
       "sign_in_with_a_different": "Đăng nhập bằng tài khoản khác",
       "activeSession": "Phiên đang hoạt động"
@@ -245,9 +240,6 @@
     },
     "SignIn": {
       "username_or_email": "Email hoặc tên người dùng",
-      "if_you_signed_up_with": "Nếu bạn đăng ký bằng Google và chưa đặt mật khẩu BDSPro, hãy ",
-      "reset_your_password": "đặt lại mật khẩu",
-      "first": " trước.",
       "stay_signed_in": "Duy trì đăng nhập",
       "sign_in_with_google": "Đăng nhập bằng Google",
       "forgot_password": "Quên mật khẩu?",
@@ -263,8 +255,25 @@
       "stay_signed_in_applies_to": "Tùy chọn duy trì đăng nhập áp dụng cho đăng ký Google tại đây. Sau khi xác minh email, hãy chọn tùy chọn phiên khi đăng nhập.",
       "sign_up_with_google": "Đăng ký bằng Google",
       "already_have_an_account": "Đã có tài khoản? ",
-      "create_free_account": "Tạo tài khoản miễn phí",
-      "usernameHint": "3–32 chữ cái, chữ số hoặc dấu gạch dưới. Bắt đầu bằng chữ cái hoặc chữ số."
+      "create_free_account": "Tạo tài khoản miễn phí"
+    },
+    "validation": {
+      "emailRequired": "Vui lòng nhập địa chỉ email.",
+      "emailInvalid": "Vui lòng nhập địa chỉ email hợp lệ, ví dụ: yourname@email.com.",
+      "identifierRequired": "Vui lòng nhập email hoặc tên người dùng.",
+      "identifierInvalid": "Vui lòng nhập email hoặc tên người dùng hợp lệ.",
+      "usernameRequired": "Vui lòng nhập tên người dùng.",
+      "usernameLength": "Tên người dùng phải có từ 3 đến 32 ký tự.",
+      "usernameInvalid": "Chỉ dùng chữ cái, chữ số hoặc dấu gạch dưới. Bắt đầu bằng chữ cái hoặc chữ số.",
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "tooShort": "Mật khẩu phải có ít nhất 15 ký tự.",
+      "tooLong": "Mật khẩu không được vượt quá 256 byte UTF-8.",
+      "invalidUnicode": "Vui lòng nhập mật khẩu hợp lệ.",
+      "email_already_exists": "Đã có tài khoản sử dụng email này.",
+      "invalid_username": "Vui lòng nhập tên người dùng hợp lệ.",
+      "username_already_exists": "Tên người dùng này đã được sử dụng.",
+      "invalid_new_password": "Vui lòng nhập mật khẩu đáp ứng yêu cầu.",
+      "password_blocked": "Chọn mật khẩu khác. Mật khẩu này quá phổ biến hoặc dễ đoán."
     }
   },
   "common": {
@@ -875,7 +884,7 @@
     "invalid_request": "Dữ liệu không hợp lệ.",
     "invalid_proof": "Email, mã OTP hoặc token không đúng định dạng.",
     "email_already_exists": "Email đã có tài khoản. Hãy đăng nhập hoặc khôi phục mật khẩu.",
-    "invalid_credentials": "Thông tin đăng nhập không hợp lệ. Nếu đăng ký Google, hãy thiết lập mật khẩu trước.",
+    "invalid_credentials": "Email/tên người dùng hoặc mật khẩu không đúng. Vui lòng thử lại.",
     "invalid_or_expired_code": "OTP sai, hết hạn, đã dùng hoặc không thuộc phiên này.",
     "invalid_or_expired_verification_link": "Liên kết xác minh đã hết hạn, bị thay thế hoặc không thuộc trình duyệt này. Dùng mã mới nhất trong tab đăng ký ban đầu.",
     "invalid_challenge": "Phiên xác minh không hợp lệ. Hãy bắt đầu lại sau thời gian chờ.",

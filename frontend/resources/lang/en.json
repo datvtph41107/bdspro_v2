@@ -193,11 +193,6 @@
     }
   },
   "auth": {
-    "AccountEmailField": {
-      "there_s_already_an_account": "There’s already an account with this email address. Use a different email or ",
-      "sign_in": "Sign in",
-      "with_this_address": " with this address."
-    },
     "ContinueAccount": {
       "sign_in_with_a_different": "Sign in with a different account",
       "activeSession": "Active session"
@@ -245,9 +240,6 @@
     },
     "SignIn": {
       "username_or_email": "Email or username",
-      "if_you_signed_up_with": "If you signed up with Google and have not set a BDSPro password, ",
-      "reset_your_password": "reset your password",
-      "first": " first.",
       "stay_signed_in": "Stay signed in",
       "sign_in_with_google": "Sign In with Google",
       "forgot_password": "Forgot password?",
@@ -263,8 +255,25 @@
       "stay_signed_in_applies_to": "Stay signed in applies to Google sign-up here. After email verification, choose your session preference when you sign in.",
       "sign_up_with_google": "Sign Up with Google",
       "already_have_an_account": "Already have an account? ",
-      "create_free_account": "Create Free Account",
-      "usernameHint": "3–32 letters, digits or underscores. Start with a letter or digit."
+      "create_free_account": "Create Free Account"
+    },
+    "validation": {
+      "emailRequired": "Please enter an email address.",
+      "emailInvalid": "Please enter a valid email address, like: yourname@email.com.",
+      "identifierRequired": "Please enter an email address or username.",
+      "identifierInvalid": "Please enter a valid email address or username.",
+      "usernameRequired": "Please enter a username.",
+      "usernameLength": "Minimum 3 and maximum 32 characters are allowed in username.",
+      "usernameInvalid": "Use letters, digits or underscores. Start with a letter or digit.",
+      "passwordRequired": "Please enter a password.",
+      "tooShort": "Use a password that is at least 15 characters.",
+      "tooLong": "Use a password of at most 256 UTF-8 bytes.",
+      "invalidUnicode": "Please enter a valid password.",
+      "email_already_exists": "There’s already an account with this email address.",
+      "invalid_username": "Please enter a valid username.",
+      "username_already_exists": "This username is already taken.",
+      "invalid_new_password": "Use a password that meets the password requirements.",
+      "password_blocked": "Choose a different password. This password is too common or easy to guess."
     }
   },
   "common": {
@@ -408,7 +417,7 @@
     "invalid_request": "Invalid request data.",
     "invalid_proof": "Invalid email, OTP or proof token format.",
     "email_already_exists": "An account already uses this email. Sign in or recover your password.",
-    "invalid_credentials": "Invalid sign-in credentials. If you registered with Google, set a password first.",
+    "invalid_credentials": "That email/username and password combination didn't work. Try again.",
     "invalid_or_expired_code": "The OTP is incorrect, expired, used, or belongs to another session.",
     "invalid_or_expired_verification_link": "This verification link is expired, replaced, or does not belong to this browser. Use the latest code in your original registration tab.",
     "invalid_challenge": "Invalid verification attempt. Start again after the waiting period.",

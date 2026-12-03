@@ -56,8 +56,10 @@ export default function ApplicationProvider({ runtime }) {
       if (!current()) return;
       if (err.retryAfter) cooldown(err.retryAfter);
       const code = err.code || err.message;
-      if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists'].includes(code)) { setFieldError(code); return; }
-      setFailure(errorMessage(err.code||err.message,err.status));
+      if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists','invalid_new_password','password_blocked'].includes(code)) { setFieldError(code); return; }
+      setFailure(pageRef.current === 'login' && code === 'invalid_credentials'
+        ? message('errors.invalid_credentials')
+        : errorMessage(code,err.status));
     },
   });
 
