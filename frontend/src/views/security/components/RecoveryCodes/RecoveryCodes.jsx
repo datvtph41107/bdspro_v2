@@ -2,6 +2,7 @@ import { useResources } from '../../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../../components/ui/Input/index.js';
+import { downloadBlob } from '../../../../core/browser/download.js';
 
 // Raw recovery codes are an ephemeral response. Never fetch them again,
 // serialize them into session metadata, or send them to a download service.
@@ -14,17 +15,7 @@ export default function RecoveryCodes({ codes, busy, message, done }) {
       'BDSPro recovery codes\nKeep these codes private. Each code can be used once.\n\n',
       codes.join('\n'), '\n',
     ], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    try {
-      link.href = url;
-      link.download = 'bdspro-recovery-codes.txt';
-      document.body.appendChild(link);
-      link.click();
-    } finally {
-      link.remove();
-      URL.revokeObjectURL(url);
-    }
+    downloadBlob(file, 'bdspro-recovery-codes.txt');
   }
 
   return <div className="stack">

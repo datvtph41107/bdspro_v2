@@ -1,8 +1,7 @@
 import { Form } from '../../../components/ui/Form/index.js';
 import { teamConfirmationRules } from '../../../core/validation/workspace.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { formatCopy } from '../../../core/i18n/format.js';
-import { useResources } from '../../../core/i18n/index.js';
+import { formatCopy, useResources } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Radio } from '../../../components/ui/Input/index.js';

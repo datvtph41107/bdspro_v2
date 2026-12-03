@@ -9,7 +9,7 @@ import { occupations as occupationValues, onboardingRules, profileRules, bioLeng
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 
-export default function Profile({page,profile,busy,saveProfile,serverErrors,clearFieldError}){
+export default function Profile({page,profile,profileHref,busy,saveProfile,serverErrors,clearFieldError}){
   const copy=useResources('account', 'Profile');
   const {user,details:savedDetails}=profile;
   const [displayName,setDisplayName]=useState(user.displayName||'');
@@ -40,7 +40,7 @@ export default function Profile({page,profile,busy,saveProfile,serverErrors,clea
   const changed=occupation!==profile.occupation || displayName.trim()!==user?.displayName || username.trim()!==user?.username || details.isPublic!==savedDetails.isPublic || details.bio!==savedDetails.bio || details.website!==savedDetails.website || details.twitterUsername!==savedDetails.twitterUsername || details.githubUsername!==savedDetails.githubUsername;
   // Occupation is retained from onboarding. It is not a public role or permission.
   return <div className={styles.profile}>
-    <div className={styles.toolbar}><Button variant="outline" disabled={busy||!savedDetails.isPublic||!user?.username} onClick={()=>window.open('/u/'+encodeURIComponent(user.username),'_blank','noopener,noreferrer')}>{copy.view_your_profile}</Button></div>
+    <div className={styles.toolbar}><Button variant="outline" disabled={busy||!profileHref} onClick={()=>{if(profileHref)window.open(profileHref,'_blank','noopener,noreferrer')}}>{copy.view_your_profile}</Button></div>
     <section><h3>{copy.profile_picture_and_cover}</h3><ProfileCover name={user?.displayName||displayName||username}/></section>
     <Form noValidate className={styles.form} onSubmit={submit}>
       <section><h3>{copy.profile_details}</h3>

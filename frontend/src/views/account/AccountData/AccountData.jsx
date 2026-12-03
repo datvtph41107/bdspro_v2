@@ -5,6 +5,7 @@ import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { accountService } from '../../../services/accountService.js';
+import { downloadBlob } from '../../../core/browser/download.js';
 
 export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession}) {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.account.AccountData;
@@ -25,10 +26,7 @@ export default function AccountData({sessionId,userId,busy,perform,back,signInAg
         const result=await accountService.exportAccountData(sessionId);
         if(!mounted.current)return;
         if(result.data.account.id!==userId)throw new Error('unexpected_response');
-        const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));
-        const link=document.createElement('a');
-        try{link.href=url;link.download='bdspro-account-data.json';document.body.appendChild(link);link.click()}
-        finally{link.remove();URL.revokeObjectURL(url)}
+        downloadBlob(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),'bdspro-account-data.json');
       }catch(error){
         if(isSessionInvalid(error))throw error;
         if(mounted.current)setDownloadError(requestErrorMessage(error));

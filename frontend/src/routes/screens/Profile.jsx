@@ -2,6 +2,7 @@ import React from 'react';
 import { useRouteAction } from '../useRouteAction.js';
 import { useNavigation, useSession, useFeedback } from '../../app/context.js';
 import Profile from '../../views/account/Profile/index.js';
+import { publicProfileHref } from '../public.routes.js';
 
 export default function ProfileRoute() {
   const { page } = useNavigation();
@@ -14,7 +15,9 @@ export default function ProfileRoute() {
     const data = await submitProfile(record, input, current);
     if (data && current()) return onProfileSaved(record, data, origin);
   }, profile?.user?.username ? undefined : 'save-editable-username');
+  const profileHref = profile?.details?.isPublic && profile?.user?.username
+    ? publicProfileHref(profile.user.username) : null;
   return (
-    <Profile key={page+':'+selectionKey} page={page} profile={profile} busy={busy} serverErrors={serverErrors} clearFieldError={clearFieldError} saveProfile={saveProfile}/>
+    <Profile key={page+':'+selectionKey} page={page} profile={profile} profileHref={profileHref} busy={busy} serverErrors={serverErrors} clearFieldError={clearFieldError} saveProfile={saveProfile}/>
   );
 }
