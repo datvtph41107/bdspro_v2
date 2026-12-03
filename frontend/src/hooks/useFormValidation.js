@@ -9,13 +9,15 @@ export function useFormValidation(values, rules, serverErrors = {}) {
   const [submitted, setSubmitted] = useState(false);
   const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name], values)]));
 
+  const valid = !Object.values(issues).some(Boolean);
+
   function touch(name) {
     setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
   }
 
   function validate() {
     setSubmitted(true);
-    return !Object.values(issues).some(Boolean);
+    return valid;
   }
 
   function issue(name) {
@@ -38,5 +40,5 @@ export function useFormValidation(values, rules, serverErrors = {}) {
     return { error: message(name), onBlur: () => touch(name) };
   }
 
-  return { touch, validate, issue, message, field, reset };
+  return { valid, touch, validate, issue, message, field, reset };
 }

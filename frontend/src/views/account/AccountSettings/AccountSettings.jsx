@@ -4,7 +4,7 @@ import React, {lazy,useEffect,useState} from 'react';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
-import { mfaService } from '../../../services/mfaService.js';
+import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
@@ -21,11 +21,9 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const [teams,setTeams]=useState(null);
-  const [security,setSecurity]=useState(null);
   const [loadError,setLoadError]=useState(false);
-  const [securityError,setSecurityError]=useState(false);
   const [teamRevision,setTeamRevision]=useState(0);
-  const [securityRevision,setSecurityRevision]=useState(0);
+  const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});
   useEffect(()=>{
     const controller=new AbortController();
     const signal=controller.signal;
@@ -35,14 +33,6 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     }).catch(err=>{if(!signal.aborted){setLoadError(true);if(isSessionInvalid(err))onInvalidSession()}});
     return()=>controller.abort();
   },[sessionId,teamRevision]);
-  useEffect(()=>{
-    const controller=new AbortController(),signal=controller.signal;
-    setSecurity(null);setSecurityError(false);
-    mfaService.mfaStatus(sessionId,{signal}).then(data=>{
-      if(!signal.aborted)setSecurity(data);
-    }).catch(err=>{if(!signal.aborted){setSecurityError(true);if(isSessionInvalid(err))onInvalidSession()}});
-    return()=>controller.abort();
-  },[sessionId,securityRevision]);
   const nextEmail=email.trim().toLowerCase();
   const form=useFormValidation({newEmail:email,currentEmail:user.email},user.hasPassword?mailboxEmailRules:{});
   const teamCount=teams?.length;
@@ -55,7 +45,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
     <Form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
-      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} error={user.hasPassword&&nextEmail!==user.email?form.message('newEmail'):''} onBlur={()=>form.touch('newEmail')}/>
+      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} {...form.field('newEmail')} error={user.hasPassword&&nextEmail!==user.email?form.message('newEmail'):''}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&nextEmail===user.email)}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </Form>
@@ -64,7 +54,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
       <RegionalSettings busy={busy}/>
       <SettingRow title={common.password} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
-      <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}{securityError&&<> <Button variant="link" disabled={busy} onClick={()=>setSecurityRevision(v=>v+1)}>{common.retry}</Button></>}</span>}
+      <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}{securityError&&<> <Button variant="link" disabled={busy} onClick={retrySecurity}>{common.retry}</Button></>}</span>}
         action={<Button variant="secondary" disabled={busy} onClick={securitySettings}>{security?.enabled?copy.manageMFAAction:canEnroll?copy.enableMFAAction:copy.viewMFAAction}</Button>}/>
       <SettingRow title={copy.exportTitle} description={copy.exportDescription}
         action={<Button variant="secondary" disabled={busy} onClick={()=>setExportOpen(true)}>{copy.exportAction}</Button>}/>
