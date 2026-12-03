@@ -18,5 +18,5 @@ function LocalFeedback({ factor, value, onBlur, error, ...props }) {
 export default function FactorField(props) {
   return props.error == null
     ? <LocalFeedback key={props.factor} {...props}/>
-    : <Field {...props}/>;
+    : <Field key={props.factor} {...props}/>;
 }

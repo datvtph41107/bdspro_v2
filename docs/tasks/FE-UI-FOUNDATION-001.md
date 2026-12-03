@@ -56,3 +56,12 @@ Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected
 - [ ] Remaining FE-UI-008/009: comprehensive dead-selector/callsite analysis (including dynamic class names), intentional scoped palette/token ownership, dialog and field visual/keyboard behavior and editor type diagnostics. Keep product palette unchanged.
 - [ ] FE-UI-010/011: validation and state ownership audit remains a separate bounded change; no API/session policy change in this phase.
 - [ ] FE-UI-012/013/014: visual consistency, reproducible dependency installation, build and manual acceptance at the end of the implementation session. No new tests, test edits or CI changes.
+
+## FE-UI-010 / FE-UI-011 — validation and scoped read ownership
+
+- [x] Add canonical form.field(name) bindings (error/onBlur), form.message(name) for special compositions, and form.valid for derived local validity. i18n lookup and touched/submitted/reset lifecycle owned by useFormValidation; values, change handlers, server error clearing and submission stay in features. Existing server-error precedence and submit semantics retained.
+- [x] Migrate 18 auth/account/team/security consumer modules; preserve explicit conditional field presentation in AccountSettings and radio-group error in Profile. FactorField delegates feedback to the parent when supplied and uses the same hook only in standalone mode; factor switch remounts the field.
+- [x] Share UTF-8 byte and Unicode code-point measurement; share password byte limit within identity/security. Bio and tagline counters import their respective domain limit and count trimmed values, consistent with existing validation. No merging distinct domain name rules or changing backend validation limits.
+- [x] Consolidate three duplicated mounted-view MFA status reads in useMFAStatus (AccountSettings, TeamMembers, LeaveTeam), with per-consumer session/action scope, abort cleanup, fresh reads on retry/transfer selection, and null status for obsolete scope. Credentials, mutation policy, and explicit authorization gates remain feature/server-owned. Existing route-level useStepUp retains its stricter selection/page ref and proof contract; do not replace with generic reader.
+- [ ] Audit other async reads, derived state, server error mapping and remaining CSS/token/selector ownership. No claim of full FE-UI-008 through 011 completion.
+- [ ] Production compilation, type diagnostics, keyboard/visual and browser runtime acceptance remain pending. No new/modified tests, CI or dependencies.
