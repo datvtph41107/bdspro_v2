@@ -8,7 +8,7 @@ import { InputField } from '../../../components/ui/Input/index.js';
 import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { LogoPicker } from '../../../components/team/TeamAvatar/index.js';
 import styles from './CreateTeam.module.css';
-import teamStyles from '../TeamLayout.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function CreateTeam({busy,create,back}){
   const copy=useResources('teams', 'CreateTeam');
   const [name,setName]=useState(''),[color,setColor]=useState('orange');

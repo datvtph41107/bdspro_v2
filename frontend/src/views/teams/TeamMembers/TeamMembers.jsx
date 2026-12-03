@@ -9,7 +9,7 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
 import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './TeamMembers.module.css';
-import teamStyles from '../TeamLayout.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function TeamMembers({detail,sessionId,busy,perform,change,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.teams.TeamMembers,roles=resources.roles;
   const owner=detail.role==='owner';

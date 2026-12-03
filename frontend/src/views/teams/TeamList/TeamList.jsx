@@ -4,7 +4,7 @@ import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';
 import styles from './TeamList.module.css';
-import teamStyles from '../TeamLayout.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function TeamList({list,currentTeam,busy,loading,create,settings,switchTeam,leave,respond,refresh,personal,signInAgain}){
   const {locale,resources}=useLocale(),common=resources.common,copy=resources.teams.TeamList;
   const formatDate=useDateFormatter(locale),roles=resources.roles;

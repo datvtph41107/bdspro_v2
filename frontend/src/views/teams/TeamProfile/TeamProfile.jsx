@@ -7,7 +7,7 @@ import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { LogoPicker } from '../../../components/team/TeamAvatar/index.js';
 import styles from './TeamProfile.module.css';
-import teamStyles from '../TeamLayout.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function TeamProfile({detail,busy,save,back}){
   const copy=useResources('teams', 'TeamProfile');
   const team=detail.workspace;

@@ -57,7 +57,7 @@ export default function Profile({page,profile,busy,saveProfile,serverErrors,clea
         <InputField label={copy.twitter_username} name="twitterUsername" value={details.twitterUsername} disabled={busy} onChange={e=>field('twitterUsername',e.target.value)} {...form.field('twitterUsername')}/>
         <InputField label={copy.github_username} name="githubUsername" value={details.githubUsername} disabled={busy} onChange={e=>field('githubUsername',e.target.value)} {...form.field('githubUsername')}/>
       </section>
-      {!occupation&&<InputField as="select" label={copy.occupation} name="occupation" {...form.field('occupation')} required value={occupation} onChange={e=>setOccupation(e.target.value)}><option value="">{copy.select_your_role}</option>{occupations.map(([id,label])=><option key={id} value={id}>{label}</option>)}</InputField>}
+      {!occupation&&<InputField as="select" label={copy.occupation} name="occupation" {...form.field('occupation')} required value={occupation} disabled={busy} onChange={e=>setOccupation(e.target.value)}><option value="">{copy.select_your_role}</option>{occupations.map(([id,label])=><option key={id} value={id}>{label}</option>)}</InputField>}
       <Button type="submit" disabled={busy||!changed}>{copy.update_profile}</Button>
     </Form>
   </div>;

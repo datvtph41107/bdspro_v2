@@ -5,6 +5,7 @@ import { InputField } from '../../ui/Input/index.js';
 
 // Password reveal is a composed control. The owning form supplies the
 // current error; InputField owns labels and feedback, not password policy.
+/** @param {{label: import('react').ReactNode, name?: string, value: string, onChange: import('react').ChangeEventHandler<HTMLInputElement>, busy?: boolean, reveal?: boolean, error?: string, onBlur?: import('react').FocusEventHandler<HTMLInputElement>}} props */
 export default function NewPasswordField({ label, name = 'password', value, onChange, busy, reveal = false, error = '', onBlur }) {
   const id = useId();
   const common = useResources('common');

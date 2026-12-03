@@ -15,6 +15,14 @@ function LocalFeedback({ factor, value, onBlur, error, ...props }) {
   return <Field {...props} factor={factor} value={value} error={form.message('value')}
     onBlur={event=>{form.touch('value');onBlur?.(event)}}/>;
 }
+/**
+ * A normalized factor value, not a native change event, is returned to the owner.
+ * @param {Omit<import('react').ComponentPropsWithRef<'input'>, 'type'|'value'|'onChange'|'defaultValue'> & {
+ *   factor: 'totp'|'recovery', label: import('react').ReactNode, value: string,
+ *   onChange: (value: string) => void, error?: string,
+ *   description?: import('react').ReactNode
+ * }} props
+ */
 export default function FactorField(props) {
   return props.error == null
     ? <LocalFeedback key={props.factor} {...props}/>

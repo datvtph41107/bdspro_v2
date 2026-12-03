@@ -8,9 +8,9 @@
   --ui-control-height:32px;
   --ui-control-font-weight:500;
   --ui-control-font-size:var(--font-body);
-  --space-1:4px;--space-1-5:5px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;
   --auth-card-width:360px;
   --auth-onboarding-width:590px;
-  --radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-xl:12px;
+  --radius-lg:8px;--radius-xl:12px;
   --font-xs:11px;--font-label:14px;--font-heading:15px;
 }

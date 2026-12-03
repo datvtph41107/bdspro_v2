@@ -10,7 +10,7 @@ import { Breadcrumb } from '../../../components/ui/Breadcrumb/index.js';
 import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './LeaveTeam.module.css';
-import teamStyles from '../TeamLayout.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function LeaveTeam({team,detail,sessionId,busy,perform,leave,back,manageMembers,onInvalidSession}){
   const resources=useResources(),common=resources.common,copy=resources.teams.LeaveTeam;
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;

@@ -7,7 +7,7 @@
 .form p{color:var(--muted);font-size:13px;margin:-6px 0 8px}
 .form .choice{display:flex;align-items:flex-start;gap:8px;font-weight:400}
 .choice input{margin-top:3px}
-.choice small{display:block;margin-top:3px}
+.choice small{display:block;margin-top:3px;color:var(--muted);font-size:var(--font-small)}
 .form>:global(.ui-button){justify-self:start;font-weight:600}
 @media(max-width:600px){.toolbar{position:static;margin-bottom:10px;text-align:right}.form{gap:20px}}
 
