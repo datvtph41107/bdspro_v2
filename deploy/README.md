@@ -1,4 +1,4 @@
-> **Development baseline reset:** dev uses table-only schema 200001–200022. Historical version instructions below are not valid on this branch. Production is blocked until integrity and operational acceptance are reinstated. See [RQ-DB-BASELINE-001](../docs/tasks/RQ-DB-BASELINE-001.md).
+> **Development baseline reset:** dev uses table-only schema 000001–000022. Historical version instructions below are not valid on this branch. Production is blocked until integrity and operational acceptance are reinstated. See [RQ-DB-BASELINE-001](../docs/tasks/RQ-DB-BASELINE-001.md).
 
 # Deployment and operations (code-completion mode, not executed)
 

@@ -6,11 +6,14 @@ dir=${1:-db/migrations}
 files=("$dir"/*.up.sql)
 (("${#files[@]}" > 0)) || { echo "No table migrations" >&2; exit 1; }
 declare -A tables=() versions=()
+expected_version=1
 for file in "${files[@]}"; do
     base=${file##*/}
     [[ $base =~ ^([0-9]{6})_create_([a-z][a-z0-9_]*)\.up\.sql$ ]] || { echo "Invalid migration: $file" >&2; exit 1; }
     version=${BASH_REMATCH[1]}
     table=${BASH_REMATCH[2]}
+    ((10#$version == expected_version)) || { printf 'Expected migration version %06d, got %s\n' "$expected_version" "$version" >&2; exit 1; }
+    expected_version=$((expected_version + 1))
     [[ -z ${tables[$table]+x} && -z ${versions[$version]+x} ]] || { echo "Duplicate table/version: $file" >&2; exit 1; }
     tables[$table]=1; versions[$version]=1
     [[ $(grep -Eic '^CREATE TABLE ' "$file") == 1 ]] && grep -Fxq "CREATE TABLE $table (" "$file" || { echo "Invalid table owner: $file" >&2; exit 1; }

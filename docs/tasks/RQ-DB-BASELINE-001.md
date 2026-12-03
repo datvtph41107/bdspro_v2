@@ -4,7 +4,7 @@
 One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE pair per table. Only primary keys, identity columns, types, nullability and defaults. No FK, CHECK, secondary unique/index, view, trigger, stored function, ALTER or seed in the new baseline.
 
 ## Implemented
-- 22 canonical pairs, versions 200001–200022. Previous 1–32 and transitional 100001–100022 remain in Git only. Never force either old database to this baseline.
+- 22 canonical pairs, filenames 000001–000022 (numeric versions 1–22). Historical 1–32, transitional 100001–100022 and 200001–200022 baselines remain in Git only. Because historical numeric versions overlap the new sequence, the exact migration fingerprint is mandatory. Never force or adopt a prior database.
 - Removed db/runtime entirely. make migrateup now installs only tables.
 - SQLC reads db/migrations and db/query, not a compatibility schema.
 - Session validity expressed as statement-local CTEs in every dependent SQL operation (same revocation, absolute/idle expiration, verified-user predicate).
@@ -17,7 +17,7 @@ One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE
 
 ## Local handoff / blockers
 - SQLC generation is required after checkout. This remote editing environment has no sqlc binary or repository clone; generated bindings are not hand-written. make build and make server now run sqlc first. If SQLC inference fails, fix the SQL source rather than hand-edit generated code.
-- Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make schema-check, make migrateup, make migratev (expect 200022), make sqlc, make build, make server. Do not force or drop an old DB.
+- Stop the old backend and back up old data. Create a new empty development database, set DATABASE_URL to it, make schema-check, make migrateup, make migratev (expect 22), make sqlc, make build, make server. Do not force or drop an old DB.
 - Existing CI/test scripts reference historical migrations and are outside this code-only phase; do not use them as evidence of acceptance.
 - Not executed: SQLC, Go build, migration, database/browser runtime, performance measurement. Review all changes and run locally before relying on behavior. The absence of secondary constraints/indexes is a deliberate development trade-off, not a production recommendation.
 

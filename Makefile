@@ -10,7 +10,7 @@ sqlc:
 
 migrate:
 	@case '$(name)' in create_*) ;; *) echo 'Use make migrate name=create_table_name'; exit 1;; esac
-	migrate create -ext sql -dir $(MIGRATION_DIR) -seq $(name)
+	migrate create -ext sql -dir $(MIGRATION_DIR) -seq -digits 6 $(name)
 
 schema-check:
 	bash scripts/check-schema-baseline.sh "$(MIGRATION_DIR)"
