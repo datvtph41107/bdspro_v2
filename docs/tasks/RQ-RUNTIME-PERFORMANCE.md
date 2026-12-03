@@ -121,3 +121,5 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - No npm lockfile created (registry DNS unavailable), no Vite build, SQLC, browser runtime or CI executed. Route contract requires local installation and manual verification.
 
 - Source: sensitive forms mount their own step-up read and proof state; mutations receive the scoped proof explicitly, not through a global App step-up object. Existing backend MFA policy unchanged.
+
+- FE-ROUTER-001 source follow-up: separate route groups, application composition, session reconciliation owner and cross-route proof owner. Cross-route flows remain mounted intentionally pending lifetime/measurement review; no measured render or bundle improvement claimed.
