@@ -1,12 +1,13 @@
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useFeedback, useOperation, useAccount } from '~/app/context.js';
+import { useNavigation, useSession, useSessionCandidates, useFeedback, useOperation, useAccount } from '~/app/context.js';
 import { useEmailChangeFlow } from '~/app/flows/context.js';
 import ChangeEmailContent from './ChangeEmailContent.jsx';
 
 export default function ChangeEmail() {
   const { page, backToAccount } = useNavigation();
-  const { selectionKey, user, available } = useSession();
+  const { selectionKey, user } = useSession();
+  const { available } = useSessionCandidates();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { newEmail } = useAccount();

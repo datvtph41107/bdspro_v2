@@ -95,3 +95,7 @@ TeamRoutes now owns command admission for create, switch, invitation response, c
 ## Operation/feedback context checkpoint — TD-015 / TD-028
 
 OperationContext now owns the `{busy, perform}` subscription contract, sourced from the existing useOperationFeedback/useAction owner. FeedbackContext is limited to presentation status and field errors/actions; all migrated consumers use the narrow hook(s). No duplicate operation state or legacy combined hook is introduced. This is a source-level subscription change, not a measured render improvement. TD-015/016/028 remain PARTIAL: SessionContext, feedback setters versus presentation state, public navigation and runtime/profiling acceptance are outstanding.
+
+## Selected-session and candidate capability checkpoint — TD-015 / TD-016 / TD-028
+
+The broad SessionContext is replaced by narrow selected identity/profile, candidate inspection and session command contracts from the existing controller. Twenty-three changed consumer files now access the corresponding hooks; read-only consumers keep useSession without the old aggregate contract. Selected state and chooser projections are memoized; commands preserve existing render-bound captures. Expiry setters remain private to ApplicationProvider. Source-only migration, no measured render improvement. TD-015/016/028 remain PARTIAL pending remaining feedback/action and navigation review, session command lifecycle optimization where proven safe, and manual runtime/profiler acceptance.

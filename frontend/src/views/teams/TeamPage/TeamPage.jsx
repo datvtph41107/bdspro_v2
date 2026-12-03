@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation, useAuth } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { writeTeamSelection } from '~/core/session/team-selection.js';
@@ -8,7 +8,8 @@ import TeamRoutes from '~/views/teams/TeamRoutes';
 // Bind the selected account and workspace label once for every team route.
 export default function TeamPage({ children }) {
   const { page, teamId, revision, navigateWorkspace } = useNavigation();
-  const { selection, selectionKey, addAccount } = useSession();
+  const { selection, selectionKey } = useSession();
+  const { addAccount } = useSessionActions();
   const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
   const { currentTeam, setCurrentTeam, setRouteTeam } = useWorkspace();

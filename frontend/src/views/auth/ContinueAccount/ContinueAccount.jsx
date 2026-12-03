@@ -1,11 +1,12 @@
 import React from 'react';
-import { useSession, useOperation } from '~/app/context.js';
+import { useSessionCandidates, useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import ContinueAccountContent from './ContinueAccountContent.jsx';
 
 export default function ContinueAccount() {
-  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, retryCandidateCheck, addAccount, continueSession } = useSession();
+  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
+  const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
   const { busy } = useOperation();
   const copy = useResources().app.App;
   return (

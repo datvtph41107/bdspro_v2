@@ -2,7 +2,7 @@ import { message, errorMessage } from '../core/i18n/index.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
-import { NavigationContext, SessionContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
+import { NavigationContext, SessionContext, SessionCandidatesContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
 import { useCooldown } from '../hooks/useCountdown.js';
@@ -51,9 +51,9 @@ export default function ApplicationProvider({ runtime }) {
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
-  const { selection, selectedRef, session, user, available, verifiedCandidates,
-    candidateUnavailable, candidatesPending, connection, expired, setExpired,
-    checkSelected, choose } = sessionState;
+  const { selection, selectionKey, selectedRef, user, profile, session,
+    available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting,
+    connection, expired, setExpired, checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useOperationFeedback({
     pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown,
@@ -88,14 +88,37 @@ export default function ApplicationProvider({ runtime }) {
     }
   };
   const backToAccount = useCallback(() => navigate(session && user ? 'account' : 'login'), [navigate, session, user]);
-  const chooserWaiting = sessionState.chooserWaiting;
   const sessionPending = pages[page]?.access === 'session' && !(selection && user);
   const viewPage = sessionPending ? 'loading' : page;
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
   const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage }),
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage]);
-  // Context values change only when their declared inputs change. Session
-  // callbacks still retain their own existing captures.
+  // State projections share the controller's data; no second session store.
+  const sessionValue = useMemo(() => ({ selection, selectionKey, selectedRef, user, profile, session }),
+    [selection, selectionKey, selectedRef, user, profile, session]);
+  const candidates = useMemo(() => ({ available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting }),
+    [available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting]);
+  // Do not make commands stable by forwarding to the latest render: callers
+  // must retain the original route/session captures used by admission guards.
+  const sessionActions = {
+    choose, checkSelected,
+    verifyCandidates: sessionState.verifyCandidates,
+    retrySelection: sessionState.retrySelection,
+    openAccountChooser: sessionState.openAccountChooser,
+    addAccount: sessionState.addAccount,
+    continueSession: sessionState.continueSession,
+    retryCandidateCheck: sessionState.retryCandidateCheck,
+    acceptSession: sessionState.acceptSession,
+    logout: sessionState.logout,
+    afterMFADisabled: sessionState.afterMFADisabled,
+    revokeAction: sessionState.revokeAction,
+    signInMethodChanged: sessionState.signInMethodChanged,
+    onPasswordReset: sessionState.onPasswordReset,
+    onPasswordChanged: sessionState.onPasswordChanged,
+    onAccountDeleted: sessionState.onAccountDeleted,
+    onEmailChanged: sessionState.onEmailChanged,
+    onProfileSaved: sessionState.onProfileSaved,
+  };
   const visibleFieldIssue = fieldIssue && fieldIssue.scope.page === page &&
     fieldIssue.scope.epoch === revision &&
     (fieldIssue.scope.record ? sameRecord(selection,fieldIssue.scope.record) : !selection)
@@ -112,7 +135,9 @@ export default function ApplicationProvider({ runtime }) {
   const flow = useMemo(() => ({ ...flowControl, clearProof }), [flowControl, clearProof]);
 
   return <NavigationContext.Provider value={navigation}>
-    <SessionContext.Provider value={sessionState}>
+    <SessionContext.Provider value={sessionValue}>
+      <SessionCandidatesContext.Provider value={candidates}>
+        <SessionActionsContext.Provider value={sessionActions}>
       <OperationContext.Provider value={operation}>
       <FeedbackContext.Provider value={feedback}>
         <AuthContext.Provider value={auth}>
@@ -131,6 +156,8 @@ export default function ApplicationProvider({ runtime }) {
         </AuthContext.Provider>
       </FeedbackContext.Provider>
       </OperationContext.Provider>
+        </SessionActionsContext.Provider>
+      </SessionCandidatesContext.Provider>
     </SessionContext.Provider>
   </NavigationContext.Provider>;
 }

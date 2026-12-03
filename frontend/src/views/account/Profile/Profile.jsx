@@ -1,13 +1,14 @@
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
-import { useNavigation, useSession, useFeedback, useOperation } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 import ProfileContent from './ProfileContent.jsx';
 import { publicProfileHref } from '~/routes/public.routes.js';
 
 export default function Profile() {
   const { page } = useNavigation();
-  const { selectionKey, profile, onProfileSaved } = useSession();
+  const { selectionKey, profile } = useSession();
+  const { onProfileSaved } = useSessionActions();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const run = useRouteAction();

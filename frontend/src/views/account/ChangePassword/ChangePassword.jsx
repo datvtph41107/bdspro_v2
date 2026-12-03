@@ -2,12 +2,13 @@ import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation, useAuth } from '~/app/context.js';
 import ChangePasswordContent from './ChangePasswordContent.jsx';
 
 export default function ChangePassword() {
   const { navigate, backToAccount } = useNavigation();
-  const { selectionKey, user, onPasswordChanged } = useSession();
+  const { selectionKey, user } = useSession();
+  const { onPasswordChanged } = useSessionActions();
   const { busy } = useOperation();
   const { setEmail } = useAuth();
   const stepUp = useSensitiveAction();

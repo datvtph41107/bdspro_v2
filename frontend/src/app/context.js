@@ -7,10 +7,27 @@ export function useNavigation() {
   return value;
 }
 
+// Selected session identity and server-confirmed profile only.
 export const SessionContext = createContext(null);
 export function useSession() {
   const value = useContext(SessionContext);
   if (!value) throw new Error('Session provider missing');
+  return value;
+}
+
+// Candidate metadata and chooser inspection state; not authentication evidence.
+export const SessionCandidatesContext = createContext(null);
+export function useSessionCandidates() {
+  const value = useContext(SessionCandidatesContext);
+  if (!value) throw new Error('Session candidates provider missing');
+  return value;
+}
+
+// Commands retain the render scope in which they were acquired.
+export const SessionActionsContext = createContext(null);
+export function useSessionActions() {
+  const value = useContext(SessionActionsContext);
+  if (!value) throw new Error('Session actions provider missing');
   return value;
 }
 

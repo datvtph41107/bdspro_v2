@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 
-import { useNavigation, useSession } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions } from '~/app/context.js';
 import { pages, routePath } from './pages.js';
 import { renderPath } from './location.js';
 
@@ -11,7 +11,8 @@ function RequireSession({ children }) {
 }
 
 function RequireGuest({ children }) {
-    const { selection, choose } = useSession();
+    const { selection } = useSession();
+    const { choose } = useSessionActions();
     const { page } = useNavigation();
 
     // Release selection, not the remembered account's cookie.

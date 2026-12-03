@@ -1,11 +1,12 @@
 import React from 'react';
-import { useNavigation, useSession, useOperation } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/session-store.js';
 import MFAManagementContent from './MFAManagementContent.jsx';
 
 export default function MFAManagement() {
   const { page, navigate } = useNavigation();
-  const { selection, selectionKey, user, verifyCandidates, afterMFADisabled } = useSession();
+  const { selection, selectionKey, user } = useSession();
+  const { verifyCandidates, afterMFADisabled } = useSessionActions();
   const { busy, perform } = useOperation();
   return (
     <MFAManagementContent key={selectionKey+':'+page} sessionId={selection.id} action={page === 'mfa-disable' ? 'disable' : 'regenerate'}

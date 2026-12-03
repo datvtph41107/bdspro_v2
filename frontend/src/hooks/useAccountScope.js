@@ -1,4 +1,4 @@
-import { useNavigation, useSession } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions } from '~/app/context.js';
 import { sameRecord, sessionKey } from '~/core/session/session-store.js';
 import { useMountedRef } from './useMountedRef.js';
 
@@ -6,7 +6,8 @@ import { useMountedRef } from './useMountedRef.js';
 // after a route restart even if the same account and page are selected.
 export function useAccountScope() {
     const { page, revision, revisionRef } = useNavigation();
-    const { selection, selectedRef, checkSelected } = useSession();
+    const { selection, selectedRef } = useSession();
+    const { checkSelected } = useSessionActions();
     const mounted = useMountedRef();
 
     const current = () => mounted.current &&

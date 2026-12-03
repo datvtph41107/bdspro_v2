@@ -1,12 +1,13 @@
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
-import { useNavigation, useSession, useOperation, useAccount, useClock, useFlowControl } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation, useAccount, useClock, useFlowControl } from '~/app/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
 export default function EmailSent() {
   const { navigate } = useNavigation();
-  const { selectedRef, user, choose } = useSession();
+  const { selectedRef, user } = useSession();
+  const { choose } = useSessionActions();
   const { busy } = useOperation();
   const { newEmail, setNewEmail } = useAccount();
   const { clearProof } = useFlowControl();

@@ -1,11 +1,12 @@
 import React from 'react';
-import { useNavigation, useSession, useOperation, useAuth, useAccount } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation, useAuth, useAccount } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import AccountSettingsContent from './AccountSettingsContent.jsx';
 
 export default function AccountSettings() {
   const { navigate } = useNavigation();
-  const { selection, selectionKey, user, addAccount } = useSession();
+  const { selection, selectionKey, user } = useSession();
+  const { addAccount } = useSessionActions();
   const { busy, perform } = useOperation();
   const scope = useAccountScope();
   const { setEmail } = useAuth();

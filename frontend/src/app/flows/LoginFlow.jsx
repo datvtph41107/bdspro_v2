@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useAuth, useFlowControl, useNavigation, useSession, useFeedback, useOperation, useClock } from '../context.js';
+import { useAuth, useFlowControl, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { LoginFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
@@ -12,8 +12,8 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 export default function LoginFlow({ children, startup }) {
   const auth = useAuth();
   const { page, pageRef, revisionRef, setPage, navigate } = useNavigation();
-  const sessionState = useSession();
-  const { selectedRef, choose, acceptSession } = sessionState;
+  const { selectedRef } = useSession();
+  const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
   const { busy, perform } = useOperation();
   const { setNotice, setFailure } = useFeedback();
@@ -52,7 +52,7 @@ export default function LoginFlow({ children, startup }) {
 
   const google = useGoogleConnection({
     initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
-    onPrimaryLogin: primaryLogin.accept, onConnectionChanged: sessionState.signInMethodChanged,
+    onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
     onLinkFinished: () => setPage('account'), onFailure: setFailure,
   });
 
