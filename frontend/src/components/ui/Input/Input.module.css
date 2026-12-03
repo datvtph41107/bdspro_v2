@@ -10,8 +10,9 @@
 .input:hover:where(:not(:disabled):not([readonly]):not(:focus):not([aria-invalid=true])){border-color:var(--control-hover-border)}
 .input[readonly]{background:var(--surface-subtle);border-color:var(--ui-control-readonly)}
 .input:focus{border-color:var(--ui-control-focus-edge);outline:none;box-shadow:var(--ui-focus-ring)}
-.input[aria-invalid=true]:not(:disabled){border-color:var(--ui-danger-border)}
-.input[aria-invalid=true]:focus{box-shadow:var(--ui-error-ring)}
+/* Focus identifies the active editing control, not a validation failure.
+   Keep the error message and aria-invalid; show the red border on blur. */
+.input[aria-invalid=true]:not(:disabled):not(:focus){border-color:var(--ui-danger-border)}
 .input:disabled{background:var(--control-disabled);border-color:var(--ui-control-disabled);color:var(--muted);cursor:not-allowed}
 .choice{width:15px;height:15px;margin:0;accent-color:var(--ui-choice-color,var(--link-action));flex:none}
 .choice:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
