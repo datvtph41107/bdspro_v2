@@ -1,4 +1,4 @@
-import { matchPath } from 'react-router-dom';
+import { matchRoutes } from 'react-router-dom';
 
 // Public entry does not load or initialize the authenticated route registry.
 export const publicRoutes = [
@@ -7,12 +7,12 @@ export const publicRoutes = [
     path: '/u/:username',
     entry: 'src/views/account/PublicProfile/index.js',
     component: () => import('../views/account/PublicProfile/index.js'),
+    validParams: ({username}) => typeof username === 'string' && /^[a-z0-9][a-z0-9_]{2,31}$/i.test(username),
   },
 ];
 
 export function matchPublicRoute(pathname) {
-  const route = publicRoutes[0];
-  const match = matchPath({ path: route.path, end: true, caseSensitive: false }, pathname);
-  const username = match?.params.username;
-  return username && /^[a-z0-9][a-z0-9_]{2,31}$/i.test(username) ? { route, username } : null;
+  const match = matchRoutes(publicRoutes, pathname)?.at(-1);
+  if (!match || (match.route.validParams && !match.route.validParams(match.params))) return null;
+  return { route: match.route, params: match.params };
 }

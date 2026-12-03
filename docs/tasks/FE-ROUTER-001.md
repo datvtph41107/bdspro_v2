@@ -24,3 +24,5 @@ Run npm install in frontend then npm run build and npm run build:report -- login
 - [x] Separate public/auth/workspace route declarations; pages.js derives route metadata. ApplicationProvider delegates session commands and cross-route identity flow composition to dedicated owners.
 
 - [x] Team route modules declare their own page and bind to a single shared team-data boundary; no second component registry or repeated account binding. Account-read operation is declared by its route instead of a hidden page-keyed reader map. Public URL matching uses the same router library; it does not initialize the authenticated runtime. The matcher itself is an additional public-entry dependency; measure it during build review.
+
+- [x] Profile save, password change and account deletion are route-owned operations. The only shared account proof state is the multi-screen email-change flow; Google callback remains with its existing cross-route owner. Route actions check mounted route and selected record, but reconcile a committed security mutation even if its screen is obsolete. Public entry is generic and uses the matched route's component and parameters.

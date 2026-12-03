@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigation, useSession, useFeedback, useAuth, useAccount, useClock } from '../../app/context.js';
+import { useNavigation, useSession, useFeedback, useAccount, useClock } from '../../app/context.js';
 import { useResources } from '../../core/i18n/index.js';
 import { Button } from '../../components/ui/Button/index.js';
 import { formatCopy } from '../../core/i18n/format.js';
@@ -8,7 +8,6 @@ export default function EmailSentRoute() {
   const { navigate } = useNavigation();
   const { selectedRef, user, choose } = useSession();
   const { busy } = useFeedback();
-  const { email } = useAuth();
   const { newEmail, setNewEmail, clearProof } = useAccount();
   const { seconds } = useClock();
   const copy = useResources().app.App;

@@ -64,7 +64,7 @@ export default function ApplicationProvider({ runtime }) {
     runtime, page, pageRef, setPage, navigate, clearProof, sessionState,
     email, setEmail, staySignedIn, busy, now, seconds, perform, cooldown, setNotice, setFailure,
   });
-  const { primaryLogin, google, accountChanges, registration, recovery, register } = identity;
+  const { primaryLogin, google, emailChange, registration, recovery, register } = identity;
 
   function clearProof() {
     identity.clear();
@@ -108,10 +108,9 @@ export default function ApplicationProvider({ runtime }) {
   const auth = { email, setEmail, staySignedIn, setStaySignedIn, signInWithPassword: primaryLogin.signIn,
     fieldError, setFieldError, register, verifyFactor: primaryLogin.verifyFactor, mfaLogin: primaryLogin.proof,
     registration, recovery, startGoogle: google.start };
-  const account = { saveProfile: accountChanges.saveProfile, newEmail: accountChanges.newEmail,
-    setNewEmail: accountChanges.setNewEmail, changeEmail: accountChanges.changeEmail,
-    emailChangeAuthorization: accountChanges.emailChangeAuthorization, emailChangeLink: accountChanges.emailChangeLink,
-    changePassword: accountChanges.changePassword, deleteAccount: accountChanges.deleteAccount,
+  const account = { newEmail: emailChange.newEmail,
+    setNewEmail: emailChange.setNewEmail, changeEmail: emailChange.changeEmail,
+    emailChangeAuthorization: emailChange.emailChangeAuthorization, emailChangeLink: emailChange.emailChangeLink,
     changeGoogleConnection: google.change, clearProof };
 
   return <NavigationContext.Provider value={navigation}>

@@ -125,3 +125,5 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - FE-ROUTER-001 source follow-up: separate route groups, application composition, session reconciliation owner and cross-route proof owner. Cross-route flows remain mounted intentionally pending lifetime/measurement review; no measured render or bundle improvement claimed.
 
 - Source: consolidate team bindings, make route data readers explicit and use React Router matching for public URL. No new state-management dependency.
+
+- Source: remove application-wide password/delete/profile mutation dispatch, keeping cross-route email proof state in useEmailChange. Public entry renders the matched route rather than a hard-coded PublicProfile. No runtime benchmark claimed.

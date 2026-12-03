@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { sameRecord } from '../core/session/session-store.js';
 
-// One owner for account forms and email-change proofs. Server mutations are
+// One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
-export function useAccountChanges({
+export function useEmailChange({
   initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, selectedRef,
   user, perform, onMailboxSent, onVerificationSent,
-  onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
+  onEmailChanged,
 }) {
   const [newEmail, setNewEmail] = useState('');
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
@@ -29,39 +29,6 @@ export function useAccountChanges({
       current: () => revision.current === version && pageRef.current === page &&
         (record ? sameRecord(selectedRef.current, record) : !selectedRef.current),
     };
-  }
-
-  function changePassword(input, stepUp) {
-    return perform(async () => {
-      const { page, record, current } = capture();
-      if (page !== 'change-password') return;
-      if (!record || !user?.hasPassword) throw new Error('password_not_set');
-      try {
-        const { submitPasswordChange } = await import('../app/actions/account-actions.js');
-        if (!current()) return;
-        if (await submitPasswordChange(record, input, stepUp.body(), current)) {
-          await onPasswordChanged(record, current);
-        }
-      } finally {
-        if (current()) stepUp?.clearCode();
-      }
-    });
-  }
-
-  function deleteAccount(input, stepUp) {
-    return perform(async () => {
-      const { page, record, current } = capture();
-      if (page !== 'delete-account') return;
-      if (!record || !user?.hasPassword) throw new Error('password_not_set');
-      try {
-        const { submitAccountDeletion } = await import('../app/actions/account-actions.js');
-        if (!current()) return;
-        await submitAccountDeletion(record, input, stepUp.body());
-        await onAccountDeleted(record, current);
-      } finally {
-        if (current()) stepUp?.clearCode();
-      }
-    });
   }
 
   function changeEmail(input, stepUp) {
@@ -107,20 +74,8 @@ export function useAccountChanges({
     });
   }
 
-  function saveProfile(input) {
-    return perform(async () => {
-      const { page, record, current } = capture();
-      if (!['profile', 'onboarding'].includes(page)) return;
-      if (!record) throw new Error('invalid_session');
-      const { submitProfile } = await import('../app/actions/account-actions.js');
-      if (!current()) return;
-      const data = await submitProfile(record, input, current);
-      if (data && current()) return onProfileSaved(record, data, page);
-    });
-  }
-
   return {
     newEmail, setNewEmail, emailChangeLink, emailChangeAuthorization,
-    clear, changeEmail, changePassword, deleteAccount, saveProfile,
+    clear, changeEmail,
   };
 }

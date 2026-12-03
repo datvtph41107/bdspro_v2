@@ -7,8 +7,8 @@ export default function AccountSettingsRoute() {
   const { navigate } = useNavigation();
   const { selection, selectionKey, selectedRef, user, checkSelected, addAccount } = useSession();
   const { busy, perform } = useFeedback();
-  const { email, setEmail } = useAuth();
-  const { setNewEmail, changeEmail, changePassword, deleteAccount } = useAccount();
+  const { setEmail } = useAuth();
+  const { setNewEmail } = useAccount();
   return (
     <AccountSettings key={selectionKey+':'+user.email} user={user} sessionId={selection.id} busy={busy}
               changeEmail={address=>{navigate(user.hasPassword?'change-email':'change-email-mailbox');if(user.hasPassword)setNewEmail(address)}}

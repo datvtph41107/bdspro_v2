@@ -3,7 +3,7 @@ import { message, errorMessage } from '../core/i18n/index.js';
 import { useRegistration } from '../hooks/useRegistration.js';
 import { usePasswordRecovery } from '../hooks/usePasswordRecovery.js';
 import { useGoogleConnection } from '../hooks/useGoogleConnection.js';
-import { useAccountChanges } from '../hooks/useAccountChanges.js';
+import { useEmailChange } from '../hooks/useEmailChange.js';
 import { usePrimaryLogin } from '../hooks/usePrimaryLogin.js';
 
 // One owner for cross-route identity proof lifetimes. Individual operations
@@ -56,7 +56,7 @@ export function useIdentityFlows({
     onLinkFinished: () => setPage('account'),
   });
 
-  const accountChanges = useAccountChanges({
+  const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
     pageRef, selectedRef, user, perform,
     onMailboxSent: () => setPage('change-email-mailbox-sent'),
@@ -65,10 +65,7 @@ export function useIdentityFlows({
       setPage(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
       setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
     },
-    onPasswordChanged: sessionState.onPasswordChanged,
-    onAccountDeleted: sessionState.onAccountDeleted,
     onEmailChanged: sessionState.onEmailChanged,
-    onProfileSaved: sessionState.onProfileSaved,
   });
 
   function register(input) {
@@ -88,7 +85,7 @@ export function useIdentityFlows({
 
 
   function clear() {
-    primaryLogin.clear(); registration.clear(); recovery.clear(); google.clear(); accountChanges.clear();
+    primaryLogin.clear(); registration.clear(); recovery.clear(); google.clear(); emailChange.clear();
   }
-  return { primaryLogin, google, accountChanges, registration, recovery, register, clear };
+  return { primaryLogin, google, emailChange, registration, recovery, register, clear };
 }

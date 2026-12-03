@@ -4,12 +4,11 @@ import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/RuntimeBoundary.jsx';
 import { consumeAuthProofs } from './core/security/auth-links.js';
 import { lazyFeature } from './routes/lazy-feature.js';
-import { publicRoutes, matchPublicRoute } from './routes/public.routes.js';
+import { matchPublicRoute } from './routes/public.routes.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
-const {Component:App,load:loadApp}=lazyFeature(()=>import('./App.jsx'));
-const {Component:PublicProfile,load:loadPublicProfile}=lazyFeature(publicRoutes[0].component);
+const application = lazyFeature(() => import('./App.jsx'));
 
 const root = createRoot(document.getElementById('root'));
 
@@ -19,7 +18,8 @@ async function start() {
   const proofs = publicRoute ? null : consumeAuthProofs();
   initializePreferences();
   // Proofs have already been consumed. Start code loading alongside language setup.
-  void (publicRoute?loadPublicProfile():loadApp()).catch(()=>{});
+  const entry = publicRoute ? lazyFeature(publicRoute.route.component) : application;
+  void entry.load().catch(() => {});
   const language = initializeLanguage();
   let runtime = null;
   if (!publicRoute) {
@@ -31,7 +31,9 @@ async function start() {
     prepareInitialRoute(runtime.initialPage);
   }
   await language;
-  root.render(<RuntimeBoundary>{publicRoute ? <PublicProfile username={publicRoute.username}/> : <App runtime={runtime}/>}</RuntimeBoundary>);
+  const Entry = entry.Component;
+  const props = publicRoute ? publicRoute.params : { runtime };
+  root.render(<RuntimeBoundary><Entry {...props}/></RuntimeBoundary>);
 }
 
 void start().catch(() => {
