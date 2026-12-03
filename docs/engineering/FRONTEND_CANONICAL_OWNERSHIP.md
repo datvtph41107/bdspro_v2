@@ -226,3 +226,8 @@ Source evidence:
 - Final source handoff: PersonalWorkspace module naming matches its responsibility; readiness probe belongs to local AuthLayout; page focus follows navigation; stale route labels are scoped; duplicate team refresh removed.
 
 Prior source work and SQLC synchronization are retained. No API authorization, session lifetime, cookie transport, MFA algorithm, schema migration or runtime dependency changes in this phase. No fake implementation of API keys, Slack/Teams delivery, favicon uploads or unavailable backend features. FE-03.03.4 / FE-03.07 and FE-04.05 runtime acceptance, visual equivalence, measured request counts, full unused-symbol analysis and provider integration remain deferred/unverified. Source implementation is not a claim of zero technical debt. Dev integration is the requested development checkpoint, not acceptance.
+
+
+## 2026-12-03 — FE-04 source integration
+
+See [Product experience and canonical architecture checkpoint](FRONTEND_PRODUCT_EXPERIENCE.md) for the current dev source inventory, dependency graph evidence, delivered ProductShowcase and deferred runtime acceptance. Earlier checkpoint and gate descriptions above remain historical.

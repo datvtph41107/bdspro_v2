@@ -1,3 +1,5 @@
+> **Current source checkpoint — FE-04 (2026-12-03):** [Product experience and canonical architecture](../docs/engineering/FRONTEND_PRODUCT_EXPERIENCE.md). Development code is integrated in `dev`; test/CI execution and production acceptance are deferred. Historical gates and migration notes below must not be interpreted as verification of current HEAD.
+
 # Current frontend development gate (FE-02 / FE-UI-013)
 
 The production build has one explicitly configured entry, `frontend/index.html`.
