@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAccount, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { useAccount, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { EmailChangeFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { message } from '../../core/i18n/index.js';
@@ -7,7 +7,8 @@ import { useEmailChange } from '../../hooks/useEmailChange.js';
 
 export default function EmailFlow({ children, startup }) {
   const account = useAccount();
-  const { pageRef, revisionRef, setPage } = useNavigation();
+  const { pageRef, revisionRef } = useNavigation();
+  const { transition } = useFlowControl();
   const { selectedRef, user } = useSession();
   const { onEmailChanged } = useSessionActions();
   const { perform } = useOperation();
@@ -17,10 +18,10 @@ export default function EmailFlow({ children, startup }) {
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
     pageRef, revisionRef, selectedRef, user, perform, newEmail: account.newEmail, setNewEmail: account.setNewEmail,
-    onMailboxSent: () => setPage('change-email-mailbox-sent'),
+    onMailboxSent: () => transition('change-email-mailbox-sent'),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);
-      setPage(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
+      transition(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
       setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
     },
     onEmailChanged: onEmailChanged,

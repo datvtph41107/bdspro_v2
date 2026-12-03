@@ -31,3 +31,7 @@ The report models static closure plus the declared flow and desktop signup showc
 ## Remaining engineering scope
 
 Canonical navigation revision and operation results, capability-specific contexts, service/form type contracts, workspace query/command ownership, all-source formatting and TypeScript migration remain separate work. Existing connected entry/content pairs are not automatically a reason to preserve a wrapper; review actual ownership and consumer count before merging. Public-profile routing retains its independent entry. No claim of complete REQ-06 or measured performance improvement.
+
+## Public navigation contract
+
+Views and layouts use `navigate(page)` or `navigate(page, { teamId, replace, restart })`; no positional IDs or booleans, no separate workspace navigation API. A same-target workspace link is a no-op unless restarted explicitly. Flow providers use their internal proof-preserving transition capability, not public navigation. This changes no route ID, path, policy or lazy binding. See [operation lifecycle](FRONTEND_OPERATION_LIFECYCLE.md) for revision and proof ownership.

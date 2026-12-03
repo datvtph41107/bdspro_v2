@@ -169,7 +169,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   };
   // This boundary owns data readiness and operation scope, not page selection.
   if(page==='team-create')return children(model);
-  if(page==='workspaces')return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate('team-leave',exitTeam.id)}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
+  if(page==='workspaces')return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate('team-leave', { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
   if(loading||failure||!team||(page!=='team-leave'&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page==='team-leave'?copy.leave_team:copy.team_settings}]}/><p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):(loading?copy.loading_team:copy.team_unavailable)}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
   return children(model);
 }

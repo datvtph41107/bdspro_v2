@@ -21,7 +21,7 @@ export function useNavigation(initialPage, prepare) {
   const seenLocation = useRef(browserLocation.key);
   const latest = useRef({ prepare, navigate });
   latest.current = { prepare, navigate };
-  const setPage = useCallback((next, replace = false, teamId = null, { restart = false } = {}) => {
+  const commitRoute = useCallback((next, { replace = false, teamId = null, restart = false } = {}) => {
     if (!pages[next]) next = 'login';
     if (pages[next]?.path?.includes(':teamId')) {
       if (!validTeamId(teamId)) { next = 'workspaces'; teamId = null; }
@@ -39,7 +39,7 @@ export function useNavigation(initialPage, prepare) {
   }, []);
   useLayoutEffect(() => {
     // Preserve a requested deep link while the initial selected session is restoring.
-    if (pageRef.current !== 'loading') setPage(pageRef.current, true, teamIdRef.current);
+    if (pageRef.current !== 'loading') commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
   }, []);
   useLayoutEffect(() => {
     if (seenLocation.current === browserLocation.key) return;
@@ -48,5 +48,5 @@ export function useNavigation(initialPage, prepare) {
     const next = readRoute(browserLocation.pathname);
     onBack.current?.(next.page, next.teamId);
   }, [browserLocation.key, navigationType]);
-  return { ...route, pageRef, teamIdRef, revisionRef, setPage, onBack };
+  return { ...route, pageRef, teamIdRef, revisionRef, commitRoute, onBack };
 }

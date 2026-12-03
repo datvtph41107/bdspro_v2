@@ -16,7 +16,7 @@ const SessionExpiredDialog = expiredFeature.Component;
 
 export default function ApplicationProvider({ runtime }) {
   const { initialResetLink, initialRegistrationLink, initialCallback, initialRecord, legacyDiscarded, initialPage } = runtime;
-  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, onBack } = useNavigation(initialPage, next => {
+  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useNavigation(initialPage, next => {
     // A committed workspace navigation may preload code only after restore.
     const ready = user && sameRecord(selection, selectedRef.current);
     prepareRoute(pages[next]?.access === 'session' && !ready ? 'loading' : next);
@@ -39,15 +39,22 @@ export default function ApplicationProvider({ runtime }) {
     setNewEmail('');
     clearCountdown();
   }, [flowControl, clearCountdown]);
-  const navigate = useCallback((next, id=null, replace=false) => {
+  // Ordinary navigation cancels transient proofs. Workspace links do not
+  // restart an already selected page unless explicitly requested.
+  const navigate = useCallback((next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== 'workspace' } = {}) => {
     if(next==='continue'&&!records().length)next='login';
-    clearProof(); setFieldIssue(null); setFailure(''); setNotice(''); setPage(next, replace, id, { restart: true });
+    if(!restart && next===pageRef.current && teamId===teamIdRef.current){
+      if(replace)commitRoute(next, { teamId, replace });
+      return;
+    }
+    clearProof(); setFieldIssue(null); setFailure(''); setNotice('');
+    commitRoute(next, { teamId, replace, restart: true });
     setStaySignedIn(next === 'register');
     if (next === 'forgot') setEmail(value => value.includes('@') ? value : '');
-  }, [clearProof, setPage]);
+  }, [clearProof, commitRoute, pageRef, teamIdRef]);
 
   const sessionState = useSessionController({
-    runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform: (action, intent, options) => perform(action, intent, options),
+    runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform: (action, intent, options) => perform(action, intent, options),
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
@@ -62,28 +69,24 @@ export default function ApplicationProvider({ runtime }) {
 
   // A remembered address is not a resumable session. Do not render an empty chooser.
   useEffect(()=>{
-    if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))setPage('login',true);
+    if(page==='continue'&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))commitRoute('login',{ replace: true });
   },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
-  const navigateWorkspace = useCallback((next, id=null, replace=false) => {
-    if (next === pageRef.current && id === teamIdRef.current && !replace) return;
-    navigate(next, id, replace);
-  }, [navigate, pageRef, teamIdRef]);
   // Back/forward is an ordinary navigation. Never restore a transient proof.
   onBack.current = (next,id) => {
-    if (inFlight.current || expired) { setPage(pageRef.current, true,teamIdRef.current); return; }
+    if (inFlight.current || expired) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
     if (next && protectedPages.includes(next)) {
-      if (!selectedRef.current || !user) { setPage('login', true); return; }
-      navigateWorkspace(next,id,true);
+      if (!selectedRef.current || !user) { commitRoute('login', { replace: true }); return; }
+      navigate(next, { teamId: id, replace: true });
       return;
     }
     if (next) {
       if (selectedRef.current && next !== 'forgot') choose(null, next);
-      navigate(next,null,true);
+      navigate(next, { replace: true });
     } else {
-      if (selectedRef.current && user) navigateWorkspace('account');
+      if (selectedRef.current && user) navigate('account');
       else navigate('login');
     }
   };
@@ -91,8 +94,8 @@ export default function ApplicationProvider({ runtime }) {
   const sessionPending = pages[page]?.access === 'session' && !(selection && user);
   const viewPage = sessionPending ? 'loading' : page;
   const displayPage = chooserWaiting || sessionPending ? 'loading' : page;
-  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage }),
-    [page, teamId, revision, revisionRef, pageRef, teamIdRef, setPage, navigate, navigateWorkspace, backToAccount, viewPage, displayPage]);
+  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage }),
+    [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage]);
   // State projections share the controller's data; no second session store.
   const sessionValue = useMemo(() => ({ selection, selectionKey, selectedRef, user, profile, session }),
     [selection, selectionKey, selectedRef, user, profile, session]);
@@ -132,7 +135,7 @@ export default function ApplicationProvider({ runtime }) {
   const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }),
     [email, staySignedIn]);
   const account = useMemo(() => ({ newEmail, setNewEmail }), [newEmail]);
-  const flow = useMemo(() => ({ ...flowControl, clearProof }), [flowControl, clearProof]);
+  const flow = useMemo(() => ({ ...flowControl, clearProof, transition: commitRoute }), [flowControl, clearProof, commitRoute]);
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionValue}>

@@ -11,7 +11,7 @@ import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } f
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
-  runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform,
+  runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform,
   clearProof, setEmail, setStaySignedIn, setNotice, setFailure,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
@@ -27,7 +27,7 @@ export function useSessionController({
     onSelect: nextPage => {
       restoreTarget.current = null;
       if (!preservesProofOnSessionChange(nextPage)) clearProof();
-      setPage(nextPage==='continue'&&!records().length?'login':nextPage);
+      commitRoute(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
@@ -46,7 +46,7 @@ export function useSessionController({
         const id = data.onboardingCompleted ? target?.teamId ?? null : null;
         // The server snapshot is already valid, even before React commits user state.
         prepareRoute(next);
-        setPage(next, true,id);
+        commitRoute(next, { replace: true, teamId: id });
       } else if (pages[pageRef.current]?.layout === 'workspace') {
         setFailure('');
         prepareRoute(pageRef.current);
@@ -274,7 +274,7 @@ export function useSessionController({
 
   function onProfileSaved(record, data, origin) {
     if (!applyProfile(record, data)) return;
-    setPage(origin === 'profile' ? 'profile' : 'account');
+    commitRoute(origin === 'profile' ? 'profile' : 'account');
     setNotice(message('feedback.account-actions.profile_saved'));
     return data;
   }

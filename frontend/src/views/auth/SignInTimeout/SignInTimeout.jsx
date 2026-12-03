@@ -18,6 +18,6 @@ export default function SignInTimeout() {
     </svg>
     <h2>{copy.title}</h2>
     <p>{copy.subtitle}</p>
-    <Button block disabled={busy} onClick={() => navigate('login', null, true)}>{copy.tryAgain}</Button>
+    <Button block disabled={busy} onClick={() => navigate('login', { replace: true })}>{copy.tryAgain}</Button>
   </section>;
 }

@@ -1,12 +1,13 @@
 import React from 'react';
-import { useAuth, useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '../context.js';
+import { useAuth, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation } from '../context.js';
 import { GoogleFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function GoogleFlow({ children, startup }) {
   const auth = useAuth();
-  const { pageRef, revisionRef, setPage } = useNavigation();
+  const { pageRef, revisionRef } = useNavigation();
+  const { transition } = useFlowControl();
   const { selectedRef } = useSession();
   const { signInMethodChanged } = useSessionActions();
   const { staySignedIn } = auth;
@@ -17,7 +18,7 @@ export default function GoogleFlow({ children, startup }) {
     pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => setPage('account'), onFailure: setFailure,
+    onLinkFinished: () => transition('account'), onFailure: setFailure,
   });
   useFlowLifecycle(google.clear);
   const value = {

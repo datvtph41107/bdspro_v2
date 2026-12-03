@@ -63,6 +63,7 @@ export function useAccount() {
   return value;
 }
 
+// Flow lifecycle and internal proof-preserving transitions; not ordinary navigation.
 export const FlowContext = createContext(null);
 export function useFlowControl() {
   const value = useContext(FlowContext);

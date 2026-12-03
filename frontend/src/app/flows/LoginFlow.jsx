@@ -11,7 +11,7 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function LoginFlow({ children, startup }) {
   const auth = useAuth();
-  const { page, pageRef, revisionRef, setPage, navigate } = useNavigation();
+  const { page, pageRef, revisionRef, navigate } = useNavigation();
   const { selectedRef } = useSession();
   const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
@@ -21,16 +21,16 @@ export default function LoginFlow({ children, startup }) {
   const { cooldown } = clock;
   const { now, seconds } = useLocalClock(clock.until, ['mfa-login','register-code'].includes(page));
   const { initialRegistrationLink, initialCallback } = startup;
-  const { clearProof } = useFlowControl();
+  const { clearProof, transition } = useFlowControl();
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token, revisionRef,
     seconds, cooldown, perform,
     onBegin: () => {
-      setPage('register-code');
+      transition('register-code');
     },
     onVerified: address => {
       setEmail(address);
-      setPage('register-verified');
+      transition('register-verified');
     },
     onNotice: setNotice,
   });
@@ -53,7 +53,7 @@ export default function LoginFlow({ children, startup }) {
   const google = useGoogleConnection({
     initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => setPage('account'), onFailure: setFailure,
+    onLinkFinished: () => transition('account'), onFailure: setFailure,
   });
 
   function register(input) {

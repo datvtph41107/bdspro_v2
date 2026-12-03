@@ -32,7 +32,7 @@ export function useOperationFeedback({
       if (!requestSelection && isRequestTimeout(err) && pageRef.current === scope.page &&
           (['login','mfa-login'].includes(scope.page) ||
             scope.intent === 'primary-auth')) {
-        navigate('sign-in-timeout', null, true);
+        navigate('sign-in-timeout', { replace: true });
         return;
       }
       const issue = serverFieldIssue(scope,pageRef.current,code);

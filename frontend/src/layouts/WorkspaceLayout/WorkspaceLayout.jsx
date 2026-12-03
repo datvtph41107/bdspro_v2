@@ -8,7 +8,7 @@ import { useNavigation, useSession, useSessionActions, useFeedback, useOperation
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
-  const { page, teamId, revision, navigateWorkspace } = useNavigation();
+  const { page, teamId, revision, navigate } = useNavigation();
   const { selectionKey, selection, user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const { busy } = useOperation();
@@ -18,7 +18,7 @@ function SelectedWorkspace() {
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
   return <WorkspaceContext.Provider value={workspace}>
     <WorkspaceLayoutContent page={page} teamId={teamId} routeTeam={routeTeam?.id === teamId ? routeTeam : null}
-      currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
+      currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigate}
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
       <FlowBoundary><PageFrame page={page} signedInWorkspace notice={notice} failure={failure}
         connection={connection} selection={selection}>

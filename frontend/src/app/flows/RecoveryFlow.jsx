@@ -1,12 +1,13 @@
 import React from 'react';
-import { useAuth, useNavigation, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { useAuth, useNavigation, useFlowControl, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { RecoveryFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
 export default function RecoveryFlow({ children, startup }) {
   const auth = useAuth();
-  const { page, pageRef, revision, revisionRef, setPage } = useNavigation();
+  const { page, pageRef, revision, revisionRef } = useNavigation();
+  const { transition } = useFlowControl();
   const { onPasswordReset } = useSessionActions();
   const { email, setEmail } = auth;
   const { perform } = useOperation();
@@ -15,7 +16,7 @@ export default function RecoveryFlow({ children, startup }) {
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
     initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, email, perform, cooldown,
-    onSent: address => { setEmail(address); setPage('email-sent'); },
+    onSent: address => { setEmail(address); transition('email-sent'); },
     onNotice: setNotice,
     onFailure: setFailure,
     onReset: onPasswordReset,

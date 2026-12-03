@@ -9,7 +9,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 |---|---|---|---|
 | REQ06-00 | Canonical contract baseline | PARTIAL | This tracker and engineering ownership docs; consolidate conflicting historical rules |
 | REQ06-01 | Language and developer foundation | PARTIAL | Vite/jsconfig alias implemented; choose TS migration and dependency lockfile |
-| REQ06-02 | App, routes, layouts | PARTIAL | 45 auth/workspace direct bindings, grouped loads, no independent screens/shells; navigation API migration remains |
+| REQ06-02 | App, routes, layouts | PARTIAL | 45 auth/workspace direct bindings, grouped loads, no independent screens/shells; named navigation contract delivered, runtime acceptance remains |
 | REQ06-03 | Component foundation | PARTIAL | Native primitives; props, shared control styling and contracts remain |
 | REQ06-04 | Form and validation | PARTIAL | Existing controlled validation; choose one form engine and migrate |
 | REQ06-05 | Core and services | PARTIAL | Explicit HTTP scopes/decoders; typed wire and storage contracts remain |
@@ -38,7 +38,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-011 | P1 | Formatting and naming | PARTIAL | Agree source style, gofmt and frontend formatting; avoid mass style-only rewrite hiding semantics |
 | TD-012 | P1 | Import/export | PARTIAL | Alias configured, old relative imports remain; verify public entries and unused symbols |
 | TD-013 | P1 | Typed route bindings | PARTIAL | Policy/binding parity checked at group load; type checks pending |
-| TD-014 | P1 | Public navigation API | OPEN | Migrate positional navigate/navigateWorkspace/setPage callers to one public contract with private proof transitions |
+| TD-014 | P1 | Public navigation API | CODE | Named navigate options, workspace navigation merged, proof-preserving transitions removed from public navigation context; runtime acceptance pending |
 | TD-015 | P1 | Capability contexts | PARTIAL | Auth/Account/Clock root shapes fixed; four dedicated flow capability contexts, 13 consumers migrated; remaining Session/Feedback context breadth and compile-time type contracts |
 | TD-016 | P1 | App composition | PARTIAL | Operation feedback extracted; root draft/clock fixed, proof clearing belongs to flow control; session and navigation ownership still mixed |
 | TD-017 | P1 | Component props | PARTIAL | Native props and JSDoc; type enforcement pending |
@@ -99,3 +99,7 @@ OperationContext now owns the `{busy, perform}` subscription contract, sourced f
 ## Selected-session and candidate capability checkpoint — TD-015 / TD-016 / TD-028
 
 The broad SessionContext is replaced by narrow selected identity/profile, candidate inspection and session command contracts from the existing controller. Twenty-three changed consumer files now access the corresponding hooks; read-only consumers keep useSession without the old aggregate contract. Selected state and chooser projections are memoized; commands preserve existing render-bound captures. Expiry setters remain private to ApplicationProvider. Source-only migration, no measured render improvement. TD-015/016/028 remain PARTIAL pending remaining feedback/action and navigation review, session command lifecycle optimization where proven safe, and manual runtime/profiler acceptance.
+
+## Navigation contract checkpoint — TD-014
+
+Public `navigate(page, { teamId, replace, restart })` replaces positional navigation and navigateWorkspace. Internal `commitRoute` owns browser routing; flow providers use `transition` from FlowContext to preserve proofs. Workspace same-target links are no-ops by default; ordinary auth navigation restarts, replace defaults to restart, and callers can request a same-workspace restart explicitly. History blocking and one-time startup restoration use the internal commit without proof cancellation. Source migration only (CODE); manual acceptance required for auth flows, team links, same-page restarts, browser history and startup deep links.

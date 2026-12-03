@@ -71,7 +71,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
             {[
               ['profile',copy.profile,()=>navigate('profile')],
               ['account',copy.account_settings,()=>navigate('account')],
-              ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate('team-profile',currentTeam.id)]]:[]),
+              ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate('team-profile', { teamId: currentTeam.id })]]:[]),
               ['teams',copy.teams,()=>navigate('workspaces')],
               ['switch',copy.switch_account,switchAccount],
               ['add',copy.add_account,addAccount],
@@ -86,7 +86,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor} size="xs"/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
-          {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id,teamId)}><Icon name={icon}/><span>{label}</span></Button>)}
+          {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id, { teamId })}><Icon name={icon}/><span>{label}</span></Button>)}
           <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate('workspaces')}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
         </nav>
       </aside>:chrome!=='full'&&(<aside className={styles['workspace-sidebar']}>
