@@ -2,7 +2,7 @@
 const themeKey = 'bdspro.theme', zoneKey = 'bdspro.timezone';
 const listeners = new Set();
 const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
-const themes = ['system','light','dark'];
+export const themeModes = Object.freeze(['system','light','dark']);
 const read = key => { try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; } };
 function persist(key,value) { try { if (!globalThis.localStorage) return false; localStorage.setItem(key,value); return true; } catch { return false; } }
 export function validTimeZone(zone) {
@@ -27,18 +27,18 @@ export function initializePreferences() {
   if(initialized)return current;
   initialized=true;
   const theme=read(themeKey), zone=read(zoneKey);
-  publish(themes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
+  publish(themeModes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
   media?.addEventListener('change',refresh);
   globalThis.addEventListener?.('focus',refresh);
   globalThis.addEventListener?.('storage',event=>{
     if(event.key!==themeKey&&event.key!==zoneKey&&event.key!==null)return;
     const theme=read(themeKey),zone=read(zoneKey);
-    publish(themes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
+    publish(themeModes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
   });
   return current;
 }
 export function changeTheme(theme) {
-  if(!themes.includes(theme))throw new Error('invalid_theme');
+  if(!themeModes.includes(theme))throw new Error('invalid_theme');
   publish(theme,current.timezone); return persist(themeKey,theme);
 }
 export function changeTimeZone(zone) {

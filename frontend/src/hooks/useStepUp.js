@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { sameRecord, sessionKey } from '../core/session/session-store.js';
 import { pages } from '../routes/pages.js';
@@ -26,6 +26,10 @@ export function useStepUp({ page, pageRef, selection, selectedRef, enabled, onIn
   const [draft, setDraft] = useState(null);
   const stepUp = read.data;
   const stepUpReady = Boolean(stepUp);
+  // Discard old factor values, not merely their visible representation.
+  useEffect(() => {
+    setDraft(previous => previous?.snapshot === stepUp ? previous : null);
+  }, [stepUp]);
   const activeDraft = stepUp && draft?.snapshot === stepUp ? draft : null;
   const factor = activeDraft?.factor ?? 'totp';
   const code = activeDraft?.code ?? '';

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { usePreferences } from '../preferences/react.js';
+import { usePreferences } from '../preferences/index.js';
 import { formatDate } from './date.js';
 import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.js';
 /** @returns {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */

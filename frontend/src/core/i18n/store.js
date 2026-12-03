@@ -1,7 +1,7 @@
 import english from '../../../resources/lang/en.json';
 import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
-import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale } from './locale.js';
+import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale,localeStorageKey } from './locale.js';
 
 // English is the synchronous fallback. Load the optional overlay only on demand.
 let pendingVietnamese;
@@ -44,7 +44,7 @@ export function initializeLanguage(){
     try{await changeLanguage(locale,{persist:false})}
     catch{publish(cache.get(defaultLocale),'en')}
     globalThis.addEventListener?.('languagechange',()=>{if(preference==='system')void changeLanguage('system',{persist:false}).catch(()=>{})});
-    globalThis.addEventListener?.('storage',event=>{if(event.key==='bdspro.language'||event.key===null)void changeLanguage(readLocale()||'system',{persist:false}).catch(()=>{})});
+    globalThis.addEventListener?.('storage',event=>{if(event.key===localeStorageKey||event.key===null)void changeLanguage(readLocale()||'system',{persist:false}).catch(()=>{})});
     return current;
   })();
 }
