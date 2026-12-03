@@ -107,8 +107,8 @@ export default function ApplicationProvider({ runtime }) {
     [busy, failure, notice, connection, expired, perform, serverErrors, clearFieldError]);
   const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }),
     [email, staySignedIn]);
-  const account = useMemo(() => ({ newEmail, setNewEmail, clearProof }),
-    [newEmail, clearProof]);
+  const account = useMemo(() => ({ newEmail, setNewEmail }), [newEmail]);
+  const flow = useMemo(() => ({ ...flowControl, clearProof }), [flowControl, clearProof]);
 
   return <NavigationContext.Provider value={navigation}>
     <SessionContext.Provider value={sessionState}>
@@ -116,7 +116,7 @@ export default function ApplicationProvider({ runtime }) {
         <AuthContext.Provider value={auth}>
           <AccountContext.Provider value={account}>
             <ClockContext.Provider value={clock}>
-              <FlowContext.Provider value={flowControl}>
+              <FlowContext.Provider value={flow}>
               <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
                 <RuntimeBoundary key={signedInWorkspace ? 'workspace' : 'auth'}><AppRoutes/></RuntimeBoundary>
                 {expired && <RuntimeBoundary><SessionExpiredDialog busy={busy} expired={expired}

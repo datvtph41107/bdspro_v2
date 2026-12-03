@@ -1,5 +1,6 @@
 import React from 'react';
-import { AuthContext, useAuth, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { useAuth, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { RecoveryFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
@@ -20,5 +21,13 @@ export default function RecoveryFlow({ children, startup }) {
   });
 
   useFlowLifecycle(recovery.clear);
-  return <AuthContext.Provider value={{ ...auth, recovery }}>{children}</AuthContext.Provider>;
+  const value = {
+    validation: recovery.validation,
+    retry: recovery.retry,
+    request: recovery.request,
+    resend: recovery.resend,
+    reset: recovery.reset,
+  };
+
+  return <RecoveryFlowContext.Provider value={value}>{children}</RecoveryFlowContext.Provider>;
 }

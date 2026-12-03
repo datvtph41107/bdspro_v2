@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, useContext } from 'react';
-import { FlowContext } from '../context.js';
+import { useLayoutEffect, useRef } from 'react';
+import { useFlowControl } from '../context.js';
 
 // The parent owns only a cancellation callback, never the feature's state.
 export function useFlowLifecycle(clear) {
-  const control = useContext(FlowContext);
+  const control = useFlowControl();
   const latest = useRef(clear);
-  latest.current = clear;
+  useLayoutEffect(() => { latest.current = clear; }, [clear]);
   useLayoutEffect(() => {
     const cancel = () => latest.current();
     control.cancel.current = cancel;

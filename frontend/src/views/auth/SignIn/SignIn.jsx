@@ -1,4 +1,5 @@
 import { useNavigation, useFeedback, useAuth } from '~/app/context.js';
+import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
@@ -12,7 +13,8 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 export default function SignIn() {
   const { navigate } = useNavigation();
   const { busy, setFailure, perform } = useFeedback();
-  const { email, setEmail, staySignedIn, setStaySignedIn, signInWithPassword, startGoogle } = useAuth();
+  const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
+  const { signInWithPassword, startGoogle } = useLoginFlow();
   const { common, auth } = useResources();
   const copy = auth.SignIn;
   const [password, setPassword] = useState('');

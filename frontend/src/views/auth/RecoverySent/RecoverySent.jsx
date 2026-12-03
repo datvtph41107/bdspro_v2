@@ -2,6 +2,7 @@ import { Anchor } from '~/components/ui/Anchor/index.js';
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useNavigation, useFeedback, useAuth, useClock } from '~/app/context.js';
+import { useRecoveryFlow } from '~/app/flows/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { localMailbox, localMailboxURL } from '~/config/runtime.js';
@@ -9,7 +10,8 @@ import { localMailbox, localMailboxURL } from '~/config/runtime.js';
 export default function RecoverySent() {
   const { navigate } = useNavigation();
   const { busy } = useFeedback();
-  const { email, recovery } = useAuth();
+  const { email } = useAuth();
+  const recovery = useRecoveryFlow();
   const { until } = useClock();
   const { seconds } = useLocalClock(until);
   const copy = useResources().app.App;

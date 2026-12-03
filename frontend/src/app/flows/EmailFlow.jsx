@@ -1,5 +1,6 @@
 import React from 'react';
-import { AccountContext, useAccount, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { useAccount, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { EmailChangeFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { message } from '../../core/i18n/index.js';
 import { useEmailChange } from '../../hooks/useEmailChange.js';
@@ -25,5 +26,11 @@ export default function EmailFlow({ children, startup }) {
   });
 
   useFlowLifecycle(emailChange.clear);
-  return <AccountContext.Provider value={{ ...account, ...emailChange }}>{children}</AccountContext.Provider>;
+  const value = {
+    emailChangeLink: emailChange.emailChangeLink,
+    emailChangeAuthorization: emailChange.emailChangeAuthorization,
+    changeEmail: emailChange.changeEmail,
+  };
+
+  return <EmailChangeFlowContext.Provider value={value}>{children}</EmailChangeFlowContext.Provider>;
 }

@@ -1,7 +1,7 @@
-import React from 'react';
-import { AuthContext, ClockContext, useAuth, useAccount, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import React, { useEffect } from 'react';
+import { useAuth, useFlowControl, useNavigation, useSession, useFeedback, useClock } from '../context.js';
+import { LoginFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
-import { useEffect } from 'react';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { message, errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
 import { staleOperation } from '../../hooks/useAction.js';
@@ -11,7 +11,6 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function LoginFlow({ children, startup }) {
   const auth = useAuth();
-  const account = useAccount();
   const { page, pageRef, revisionRef, setPage, navigate } = useNavigation();
   const sessionState = useSession();
   const { selectedRef, choose, acceptSession } = sessionState;
@@ -21,7 +20,7 @@ export default function LoginFlow({ children, startup }) {
   const { cooldown } = clock;
   const { now, seconds } = useLocalClock(clock.until, ['mfa-login','register-code'].includes(page));
   const { initialRegistrationLink, initialCallback } = startup;
-  const { clearProof } = account;
+  const { clearProof } = useFlowControl();
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token, revisionRef,
     seconds, cooldown, perform,
@@ -80,9 +79,30 @@ export default function LoginFlow({ children, startup }) {
   }
 
 
-  useFlowLifecycle(() => { primaryLogin.clear(); registration.clear(); google.clear(); });
-  return <AuthContext.Provider value={{ ...auth, signInWithPassword: primaryLogin.signIn,
-    verifyFactor: primaryLogin.verifyFactor, mfaLogin: primaryLogin.proof, registration, register, startGoogle: google.start }}>
-    <ClockContext.Provider value={{ ...clock, now, seconds }}>{children}</ClockContext.Provider>
-  </AuthContext.Provider>;
+  useFlowLifecycle(() => {
+    primaryLogin.clear();
+    registration.clear();
+    google.clear();
+  });
+
+  const value = {
+    signInWithPassword: primaryLogin.signIn,
+    verifyFactor: primaryLogin.verifyFactor,
+    mfaLogin: primaryLogin.proof,
+    registration: {
+      code: registration.code,
+      setCode: registration.setCode,
+      challenge: registration.challenge,
+      submitCode: registration.submitCode,
+      check: registration.check,
+      verifyLink: registration.verifyLink,
+      resend: registration.resend,
+    },
+    register,
+    startGoogle: google.start,
+    now,
+    seconds,
+  };
+
+  return <LoginFlowContext.Provider value={value}>{children}</LoginFlowContext.Provider>;
 }

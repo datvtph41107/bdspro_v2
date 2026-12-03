@@ -2,13 +2,15 @@ import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigation, useSession, useFeedback, useAuth } from '~/app/context.js';
+import { useGoogleFlow } from '~/app/flows/context.js';
 import AuthorizedAppsContent from './AuthorizedAppsContent.jsx';
 
 export default function AuthorizedApps() {
   const { navigate } = useNavigation();
   const { selection, user } = useSession();
   const { busy, perform } = useFeedback();
-  const { setEmail, startGoogle } = useAuth();
+  const { setEmail } = useAuth();
+  const { startGoogle } = useGoogleFlow();
   const read = useAccountRead({
     reader: async () => (await import('~/services/accountService.js')).accountService.signInMethods,
     enabled: Boolean(user),

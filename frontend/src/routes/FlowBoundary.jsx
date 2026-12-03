@@ -1,5 +1,5 @@
-import React, { useContext } from 'react';
-import { FlowContext, useNavigation } from '../app/context.js';
+import React from 'react';
+import { useFlowControl, useNavigation } from '../app/context.js';
 import { flowFeatures } from './load.js';
 import { pages } from './pages.js';
 
@@ -7,7 +7,7 @@ import { pages } from './pages.js';
 // Only a route's declared flow is loaded and retained across its steps.
 export default function FlowBoundary({ children }) {
   const { viewPage } = useNavigation();
-  const control = useContext(FlowContext);
+  const control = useFlowControl();
   const flow = pages[viewPage]?.flow;
   if (!flow) return children;
   const Provider = flowFeatures[flow].Component;
