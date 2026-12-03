@@ -55,7 +55,7 @@ export default function AccountSettings({user,sessionId,busy,changeEmail,changeP
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
     <Form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
-      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} error={user.hasPassword&&nextEmail!==user.email?resources.auth.validation[form.issue('newEmail')]||'':''} onBlur={()=>form.touch('newEmail')}/>
+      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} readOnly={!user.hasPassword} disabled={busy} error={user.hasPassword&&nextEmail!==user.email?form.message('newEmail'):''} onBlur={()=>form.touch('newEmail')}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&nextEmail===user.email)}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </Form>

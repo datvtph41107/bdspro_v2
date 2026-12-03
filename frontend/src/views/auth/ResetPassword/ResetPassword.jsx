@@ -18,7 +18,7 @@ export default function ResetPassword({validation,retry,busy,resetPassword,back,
     if (result?.status === 'completed') setPassword('');
   }
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <NewPasswordField label={copy.new_password} value={password} onChange={e=>setPassword(e.target.value)} busy={busy||!linkValid} error={resources.auth.validation[form.issue('password')] || ''} onBlur={()=>form.touch('password')}/>
+    <NewPasswordField label={copy.new_password} value={password} onChange={e=>setPassword(e.target.value)} busy={busy||!linkValid} {...form.field('password')}/>
     <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={back}>
       {validation==='loading'?<p role="status">{common.loading}</p>:validation==='unavailable'?<Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button>:validation==='invalid'?<Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.request_a_new_reset_link}</Button>:null}
     </FormActions>

@@ -10,10 +10,10 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn({busy, email, onEmailChange, clearCredentialError, staySignedIn, onStaySignedInChange, signInWithPassword, forgot, google}) {
   const { common, auth } = useResources();
-  const copy = auth.SignIn, validation = auth.validation;
+  const copy = auth.SignIn;
   const [password, setPassword] = useState('');
   const form = useFormValidation({ email, password }, signInRules);
-  const error = name => validation[form.issue(name)] || '';
+
 
   async function submit(event) {
     event.preventDefault();
@@ -26,11 +26,10 @@ export default function SignIn({busy, email, onEmailChange, clearCredentialError
 
   return <Form noValidate onSubmit={submit} className={`stack ${styles.form}`} aria-busy={busy}>
     <InputField name="email" required label={copy.username_or_email} type="text" autoComplete="username" value={email}
-      error={error('email')} onBlur={() => form.touch('email')} disabled={busy}
+      {...form.field('email')} disabled={busy}
       onChange={event => { onEmailChange(event); clearCredentialError(); }}/>
     <InputField label={common.password} name="password" required type="password" autoComplete="current-password"
-      value={password} disabled={busy} error={error('password')}
-      onBlur={() => form.touch('password')}
+      value={password} disabled={busy} {...form.field('password')}
       onChange={event => { setPassword(event.target.value); clearCredentialError(); }}/>
     <div className={styles.options}>
       <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>

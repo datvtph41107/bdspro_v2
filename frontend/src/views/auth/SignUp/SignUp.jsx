@@ -11,13 +11,13 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignUp({busy, fieldError, clearFieldError, email, onEmailChange, staySignedIn, onStaySignedInChange, register, signIn, google}) {
   const { common, auth } = useResources();
-  const copy = auth.SignUp, validation = auth.validation;
+  const copy = auth.SignUp;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const serverField = registrationErrorFields[fieldError];
   const form = useFormValidation({ email, username, password }, signUpRules,
     serverField ? { [serverField]: fieldError } : {});
-  const error = name => validation[form.issue(name)] || '';
+
 
   async function submit(event) {
     event.preventDefault();
@@ -28,13 +28,12 @@ export default function SignUp({busy, fieldError, clearFieldError, email, onEmai
   }
 
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} error={error('email')} disabled={busy}
-      onBlur={() => form.touch('email')} onChange={event => { onEmailChange(event); clearFieldError('email'); }}/>
+    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email')} disabled={busy} onChange={event => { onEmailChange(event); clearFieldError('email'); }}/>
     <InputField label={copy.username} name="username" required autoComplete="username" value={username}
-      disabled={busy} error={error('username')} onBlur={() => form.touch('username')}
+      disabled={busy} {...form.field('username')}
       onChange={event => { setUsername(event.target.value); clearFieldError('username'); }}/>
     <NewPasswordField label={common.password} name="password" value={password} busy={busy} reveal
-      error={error('password')} onBlur={() => form.touch('password')}
+      {...form.field('password')}
       onChange={event => { setPassword(event.target.value); clearFieldError('password'); }}/>
     <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
     <small>{copy.stay_signed_in_applies_to}</small>

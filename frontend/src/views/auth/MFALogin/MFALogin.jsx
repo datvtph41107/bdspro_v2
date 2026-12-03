@@ -10,7 +10,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
   const copy=useResources('auth', 'MFALogin');
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
-  const validation=useResources('auth','validation');
+
   const form=useFormValidation({code},{code:value=>factorIssue(factor,value)});
   const disabled=busy||!mfaLogin||now>=mfaLogin.deadline;
   async function submit(event){
@@ -20,7 +20,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
   }
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="mfaCode"
-      value={code} disabled={busy} onChange={setCode} error={validation[form.issue('code')]||''} onBlur={()=>form.touch('code')}/>
+      value={code} disabled={busy} onChange={setCode} {...form.field('code')}/>
     <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
     <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');form.reset();clearFailure()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>

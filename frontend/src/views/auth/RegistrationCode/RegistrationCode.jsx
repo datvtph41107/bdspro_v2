@@ -13,14 +13,14 @@ export default function RegistrationCode({challenge,now,code,setCode,busy,second
   const copy=useResources('auth', 'RegistrationCode');
   const resendExpired=!challenge||now>=challenge.until;
   const codeExpired=!challenge||now>=challenge.expiresAt;
-  const validation=useResources('auth','validation');
+
   const form=useFormValidation({code},{code:value=>factorIssue('totp',value)});
   function handleSubmit(event){event.preventDefault();if(!busy&&!codeExpired&&Date.now()<challenge.expiresAt&&form.validate())return submit(event);}
   return <Form noValidate onSubmit={handleSubmit} className="stack" aria-busy={busy}>
     <div className="stack">
                 <span className={styles.recipient}>{copy.we_have_sent_a_verification}<strong>{challenge?.email}</strong></span>
                 {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?copy.code_and_link_expired_request:formatCopy(copy.expirationCountdown,{seconds:Math.ceil((challenge.expiresAt-now)/1000)})}{copy.server_verifies_the_actual_deadline}</small>}
-                <FactorField factor="totp" name="code" label={copy.verificationCode} placeholder={copy.enter_6_digit_code} disabled={busy||codeExpired} value={code} onChange={setCode} error={validation[form.issue('code')]||''} onBlur={()=>form.touch('code')}/>
+                <FactorField factor="totp" name="code" label={copy.verificationCode} placeholder={copy.enter_6_digit_code} disabled={busy||codeExpired} value={code} onChange={setCode} {...form.field('code')}/>
               </div>
     <FormActions submitLabel={copy.verify_account} busy={busy} disabled={codeExpired}>
 
