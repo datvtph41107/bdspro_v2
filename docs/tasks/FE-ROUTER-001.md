@@ -1,0 +1,20 @@
+# FE-ROUTER-001 — Declarative routes and feature ownership
+
+Reference: lumi-ct client at e3aa365c82295c44363697e39b97aceb43b08c49. Adopt its direct route declaration, not its commented-out ProtectedRoute or eager page imports.
+
+## Source implemented
+- [x] App is BrowserRouter composition root.
+- [x] Canonical route declaration includes direct lazy component, path, layout and enforced access.
+- [x] Nested layout routes with Outlet; selected-session and guest guards; onboarding requires verified session despite auth layout.
+- [x] React Router replaces manual URL matching, navigation and history listener. Existing durable URL aliases remain. Transient proof screens match an in-memory path only; cannot be resurrected through a browser URL.
+- [x] Per-route screen modules replace two large render dispatchers. No duplicated named component registry.
+- [x] Workspace team state is owned by WorkspaceShell and keyed by selected session.
+- [x] Account-read effects for sessions, sign-in methods and MFA status live in their respective screen modules.
+- [x] Build report uses route entry paths from the registry; public entry remains isolated.
+- [ ] ApplicationProvider still owns cross-route proof and action hooks, feedback and session reconciliation. Further split only with explicit lifetime contract; this is not a completed feature-local state migration.
+- [ ] Reproducible npm lockfile; registry DNS blocked in editor environment.
+- [ ] Local build and manual IAM acceptance, including deep links, POP, callback scrubbing, Continue, account switch, 401/500, MFA/proof expiry and locale/chunk loading. No CI/test added.
+
+## Developer workflow
+New durable route: add a route screen module and one entry in routes/pages.js. No change to App or layout dispatch.
+Run npm install in frontend then npm run build and npm run build:report -- login account profile. Review and commit generated package-lock.json locally. Do not assume runtime verification.

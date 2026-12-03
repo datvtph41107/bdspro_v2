@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { pages, routeFeatureNames } from '../src/routes/pages.js';
+import { pages } from '../src/routes/pages.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
@@ -62,10 +62,10 @@ try {
   const localeRoots=locale==='vi'?Object.keys(manifest).filter(key=>key.endsWith('/lang/vi.json')):[];
   if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
   const groups=[
-    ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/components.js']],
+    ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
     ['public-profile',['index.html',featureEntry(manifest,'PublicProfile')]],
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
-      ...routeFeatureNames(page).map(name=>featureEntry(manifest,name))]]),
+      pages[page].layout === 'workspace' ? 'src/routes/WorkspaceShell.jsx' : 'src/routes/AuthShell.jsx', pages[page].entry]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
   const baseline = from === null ? null : new Set(closure(groups.find(([route]) => route === from)[1]));

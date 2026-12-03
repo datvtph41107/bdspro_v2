@@ -112,3 +112,10 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 - [x] Source: usePrimaryLogin owns password dispatch, shared Google/password primary result classification, MFA proof/expiry, and factor completion. App only accepts the verified session or navigates to the MFA screen.
 - [x] Source: factor dispatch checks the originating route/session/revision again after its nested service import. A completed factor consumes local proof before session confirmation; obsolete requests cannot select their session.
 - [ ] Local runtime acceptance of primary login/MFA success and expiry; no changes to MFA enrollment availability or server security policy. No build/test execution.
+
+## FE-ROUTER-001 â€” declarative route composition
+- Source: React Router DOM 7.15.1 declared; App is composition root. Canonical pages registry binds each ID directly to its route component loader, URL, layout and access policy. Nested Auth/Workspace layouts use Outlet; session and guest gates are executed, not unused metadata.
+- Source: browser matching/history use React Router matchRoutes/generatePath/useNavigate. Durable paths and aliases preserved. Proof screens use in-memory render locations only; browser history contains no proof or flow state. Public profile remains an independent entry as before.
+- Source: remove old AuthRuntime/WorkspaceRuntime render dispatchers and named component registry. Each route module connects its own view to relevant context; team route chooses its view through the declaration. Workspace state lives in the workspace shell; account read effects live in the three owning route modules.
+- Limitation: cross-route auth/account proof and action hooks remain in ApplicationProvider, to preserve existing flow state and reconciliation. This is an intermediate architecture; not all feature hooks have route-local lifetimes. Review feature ownership before marking complete.
+- No npm lockfile created (registry DNS unavailable), no Vite build, SQLC, browser runtime or CI executed. Route contract requires local installation and manual verification.

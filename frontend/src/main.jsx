@@ -24,7 +24,7 @@ async function start() {
   if (!publicRoute) {
     const [{ bootstrap }, { prepareInitialRoute }] = await Promise.all([
       import('./app/bootstrap.js'),
-      import('./routes/components.js'),
+      import('./routes/load.js'),
     ]);
     runtime = bootstrap(proofs);
     prepareInitialRoute(runtime.initialPage);

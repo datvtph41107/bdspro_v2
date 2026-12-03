@@ -1,0 +1,24 @@
+import { matchRoutes, generatePath } from 'react-router-dom';
+import { pages, durableRoutes, aliases, routePath } from './pages.js';
+export { protectedPages } from './pages.js';
+export const validTeamId = id => typeof id === 'string' && /^[1-9][0-9]{0,18}$/.test(id);
+const browserRoutes = [...durableRoutes, ...aliases];
+
+export function readRoute(pathname = location.pathname) {
+  const match = matchRoutes(browserRoutes, pathname)?.at(-1);
+  if (!match) return { page: null, teamId: null };
+  const teamId = match.params.teamId ?? null;
+  if (teamId !== null && !validTeamId(teamId)) return { page: null, teamId: null };
+  return { page: match.route.id, teamId };
+}
+export const readPage = () => readRoute().page;
+export function pagePath(page, teamId = null) {
+  const path = pages[page]?.path ?? '/';
+  return path.includes(':teamId')
+    ? (validTeamId(teamId) ? generatePath(path, { teamId }) : pages.workspaces.path)
+    : path;
+}
+export function renderPath(page, teamId = null) {
+  const path = routePath(page);
+  return path.includes(':teamId') ? pagePath(page, teamId) : path;
+}
