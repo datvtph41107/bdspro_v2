@@ -10,7 +10,7 @@ import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } f
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
   runtime, page, pageRef, setPage, navigate, perform,
-  clearProof, clearPrimaryLogin, setEmail, setStaySignedIn, setNotice, setFailure,
+  clearProof, setEmail, setStaySignedIn, setNotice, setFailure,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
   // A deep link is a one-time startup target for the initial session only.
@@ -24,7 +24,7 @@ export function useSessionController({
     initialRecord, sessionRuntime, page, pageRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
-      if (!['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(nextPage)) clearPrimaryLogin();
+      if (!['forgot','email-sent','reset-link','reset-success','register-code','register-link','register-verified'].includes(nextPage)) clearProof();
       setPage(nextPage==='continue'&&!records().length?'login':nextPage);
     },
     onExpire: (record, reason) => {

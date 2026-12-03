@@ -15,20 +15,22 @@ export function useNavigation(initialPage, prepare) {
   }));
   const pageRef = useRef(route.page), teamIdRef = useRef(route.teamId), onBack = useRef(null);
   const seenLocation = useRef(browserLocation.key);
+  const latest = useRef({ prepare, navigate });
+  latest.current = { prepare, navigate };
   function setPage(next, replace = false, teamId = null) {
     if (!pages[next]) next = 'login';
     if (pages[next]?.path?.includes(':teamId')) {
       if (!validTeamId(teamId)) { next = 'workspaces'; teamId = null; }
     } else teamId = null;
     if (next !== pageRef.current || teamId !== teamIdRef.current) {
-      prepare(next);
+      latest.current.prepare(next);
       pageRef.current = next;
       teamIdRef.current = teamId;
       setRoute({ page: next, teamId });
     }
     const path = pagePath(next, teamId);
     if (location.pathname !== path || location.search || location.hash) {
-      navigate(path, { replace });
+      latest.current.navigate(path, { replace });
     }
   }
   useLayoutEffect(() => {

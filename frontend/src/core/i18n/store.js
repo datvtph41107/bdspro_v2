@@ -10,7 +10,7 @@ const listeners=new Set(),cache=new Map();
 function build(locale,overlay){
   return Object.freeze({locale,...compileResource(english,overlay)});
 }
-let current=build(defaultLocale,english);
+let current=build(defaultLocale);
 cache.set(defaultLocale,current);
 let generation=0,initialization,preference='system';
 export function getLanguagePreference(){return preference}

@@ -18,9 +18,9 @@ export default function AuthShell() {
     {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{resources.auth.SignIn.backToAccounts}</Button>}
   </> : null;
   return <AuthLayout page={displayPage} blocked={Boolean(expired)}>
-    <PageFrame after={links} page={displayPage} signedInWorkspace={false} notice={notice}
+    <FlowBoundary><PageFrame after={links} page={displayPage} signedInWorkspace={false} notice={notice}
       failure={failure} connection={connection} selection={selection}>
-      <FlowBoundary><RuntimeBoundary key={JSON.stringify([page, selectionKey])}><Outlet/></RuntimeBoundary></FlowBoundary>
-    </PageFrame>
+      <RuntimeBoundary key={JSON.stringify([page, selectionKey])}><Outlet/></RuntimeBoundary>
+    </PageFrame></FlowBoundary>
   </AuthLayout>;
 }

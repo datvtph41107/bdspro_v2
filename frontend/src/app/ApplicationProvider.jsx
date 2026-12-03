@@ -33,7 +33,7 @@ export default function ApplicationProvider({ runtime }) {
   const navigationEpoch = useRef(0);
   const sessionState = useSessionController({
     runtime, page, pageRef, setPage, navigate, perform: action => perform(action),
-    clearProof, clearPrimaryLogin: clearProof,
+    clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
   const { selection, selectedRef, session, user, available, verifiedCandidates,

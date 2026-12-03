@@ -130,3 +130,5 @@ The transitional runtime layer has been removed in source. Fresh schema 200001â€
 
 ## Release ownership and retention
 - [x] Source: publish validates original artifacts and served snapshots, locks publication/rollback/prune, atomically switches current; retains recent original builds and their hashed assets instead of copying all prior assets forever. Explicit rollback and manual prune commands; defaults five releases and seven days, current protected. Legacy release roots refused. Caddy allows only GET/HEAD assets and negotiates zstd/gzip. No deployed environment changed; validate Caddy and run release smoke checks locally.
+
+- [x] Source: lazy flow owners replace globally mounted identity hooks; local UI clocks stop hidden-tab intervals and no longer tick ApplicationProvider. Flow providers remain outside PageFrame layout changes. Canonical action error scope includes navigation epoch and selected record. Locale resources remain single canonical JSON per language, with namespace subscription for view copy; defer payload splitting until artifact measurement (English 49,169 bytes, Vietnamese 57,121 bytes source, not transfer size).

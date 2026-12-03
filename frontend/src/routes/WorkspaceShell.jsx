@@ -17,10 +17,10 @@ function SelectedWorkspace() {
     <WorkspaceLayout page={page} teamId={teamId} routeTeam={routeTeam?.id === teamId ? routeTeam : null}
       currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigateWorkspace}
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
-      <PageFrame page={page} signedInWorkspace notice={notice} failure={failure}
+      <FlowBoundary><PageFrame page={page} signedInWorkspace notice={notice} failure={failure}
         connection={connection} selection={selection}>
-        <FlowBoundary><RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey])}><Outlet/></RuntimeBoundary></FlowBoundary>
-      </PageFrame>
+        <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey])}><Outlet/></RuntimeBoundary>
+      </PageFrame></FlowBoundary>
     </WorkspaceLayout>
   </WorkspaceContext.Provider>;
 }
