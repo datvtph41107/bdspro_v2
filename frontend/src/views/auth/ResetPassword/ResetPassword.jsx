@@ -2,7 +2,8 @@ import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { newPasswordIssue } from '../../../core/security/password.js';
 import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
-import { Button, Form } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Form } from '../../../components/ui/Form/index.js';
 
 export default function ResetPassword({validation,retry,busy,resetPassword,back,forgot}) {
   const resources=useResources(),copy=resources.auth.ResetPassword,common=resources.common;

@@ -4,7 +4,9 @@ import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/RuntimeBound
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { workspaceService } from '../../../services/workspaceService.js';
 import { mfaService } from '../../../services/mfaService.js';
-import { Button, Input, SettingGroup, SettingRow } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
+import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
 import styles from './AccountSettings.module.css';
 import RegionalSettings from '../../../components/preferences/RegionalSettings/index.js';
 import LanguageSetting from '../../../components/preferences/LanguageSetting/index.js';

@@ -1,7 +1,8 @@
 import { useLocale, translate, errorMessage, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import React,{useEffect,useState,useRef} from 'react';
-import { Button, Input } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
 import { notificationService } from '../../../services/notificationService.js';
 import styles from './Notifications.module.css';
 

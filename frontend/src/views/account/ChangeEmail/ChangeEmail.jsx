@@ -1,9 +1,10 @@
-import { useResources } from '../../../core/i18n/index.js';
+import { useCopy } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { Input, Form } from '../../../components/ui/index.jsx';
+import { Input } from '../../../components/ui/Input/index.js';
+import { Form } from '../../../components/ui/Form/index.js';
 
 export default function ChangeEmail({page,user,initialEmail,emailChangeAuthorization,emailChangeLink,available,busy,changeEmail,back,stepUp,stepUpDisabled}) {
-  const copy=useResources().account.ChangeEmail;
+  const copy=useCopy('account', 'ChangeEmail');
   const [newEmail,setNewEmail]=useState(initialEmail);
   const [currentPassword,setCurrentPassword]=useState('');
   const disabled=stepUpDisabled || (page==='change-email-verify' && (!emailChangeLink?.token || !available.some(item=>item.id===emailChangeLink.id))) || (page==='change-email-authorize' && (!newEmail.trim() || !emailChangeAuthorization?.token || !available.some(item=>item.id===emailChangeAuthorization.id))) || (page==='change-email' && (!newEmail.trim() || newEmail.trim().toLowerCase()===user?.email || !currentPassword));

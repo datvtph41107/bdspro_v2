@@ -2,7 +2,9 @@ import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
 import { newPasswordIssue } from '../../../core/security/password.js';
-import { Button, Input, Form } from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
+import { Input } from '../../../components/ui/Input/index.js';
+import { Form } from '../../../components/ui/Form/index.js';
 
 export default function ChangePassword({ user, busy, changePassword, back, forgot, stepUp, stepUpDisabled }) {
   const resources=useResources();

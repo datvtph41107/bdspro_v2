@@ -1,6 +1,6 @@
 import { useLocale,useDateFormatter,errorMessage,renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useRef,useState} from 'react';
-import {Button} from '../../../components/ui/index.jsx';
+import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { accountService } from '../../../services/accountService.js';
 
