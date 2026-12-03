@@ -1,6 +1,8 @@
-import { useLocale, translate, errorMessage, renderMessage } from '../../../core/i18n/index.js';
+import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
-import React,{useEffect,useState,useRef} from 'react';
+import React,{useState} from 'react';
+import { useScopedRead } from '../../../hooks/useScopedRead.js';
+import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';
 import { notificationService } from '../../../services/notificationService.js';
@@ -16,46 +18,39 @@ function IntegrationCard({kind,title,description,copy}){
     <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
   </article>;
 }
-export default function Notifications({sessionId,busy,perform,onInvalidSession}){
+export default function Notifications({sessionId,busy,perform,onInvalidSession,isRouteCurrent}){
   const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
   const t=key=>translate(key,undefined,snapshot);
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
   const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
-  const [data,setData]=useState(null);
-  const [loading,setLoading]=useState(true);
-  const [readError,setReadError]=useState(null);
   const [saved,setSaved]=useState(false);
-  const mounted=useRef(false);
-  const [reload,setReload]=useState(0);
-  useEffect(()=>{
-    mounted.current=true;
-    const controller=new AbortController();
-    setLoading(true);
-    setReadError(null);
-    setSaved(false);
-    setData(null);
-    notificationService.preferences(sessionId,{signal:controller.signal})
-      .then(value=>{if(!controller.signal.aborted)setData(value)})
-      .catch(error=>{
-        if(controller.signal.aborted)return;
-        setReadError(errorMessage(error.code||error.message,error.status));
-        if(isSessionInvalid(error))onInvalidSession();
-      })
-      .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
-    return()=>{mounted.current=false;controller.abort()};
-  },[sessionId,reload]);
+  const mounted=useMountedRef();
+  const current=()=>mounted.current&&isRouteCurrent();
+  const read=useScopedRead({
+    scopeKey:sessionId || null,
+    isCurrent:current,
+    read:({signal})=>notificationService.preferences(sessionId,{signal}),
+    onInvalidSession,
+  });
+  const {data,loading,failure:readError}=read;
 
+  function refresh(){
+    if(!current())return;
+    setSaved(false);
+    read.refresh();
+  }
   function update(topic,channel,enabled){
-    if(busy||loading||!data)return;
+    if(busy||loading||!data||!current())return;
     return perform(async()=>{
+      if(!current())return;
       setSaved(false);
       try{
         const value=await notificationService.update({topic,channel,enabled},sessionId);
-        if(mounted.current){setData(value);setSaved(true)}
+        if(current()&&read.accept(value))setSaved(true);
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
-        // Read the canonical snapshot; do not repeat the mutation.
-        if(mounted.current&&!isSessionInvalid(error))setReload(value=>value+1);
+        // Reconcile by reading, never replay the mutation.
+        if(current()&&!isSessionInvalid(error))refresh();
         throw error;
       }
     });
@@ -65,7 +60,7 @@ export default function Notifications({sessionId,busy,perform,onInvalidSession})
     <section><h3>{copy.notification_chat_integrations}</h3><p>{copy.apps_you_can_connect_bdspro}</p>
       <div className={styles.cards}><IntegrationCard copy={copy} kind="slack" title={copy.slack_notifications} description={copy.be_informed_about_what_s}/><IntegrationCard copy={copy} kind="teams" title={copy.microsoft_teams_notifications} description={copy.be_informed_about_what_s_2}/></div>
     </section>
-    <section aria-busy={loading||busy}><div className={styles.settingsHeader}><h3>{copy.settings}</h3><Button variant="link" disabled={loading||busy} onClick={()=>setReload(value=>value+1)}>{common.refresh}</Button></div>
+    <section aria-busy={loading||busy}><div className={styles.settingsHeader}><h3>{copy.settings}</h3><Button variant="link" disabled={loading||busy} onClick={refresh}>{common.refresh}</Button></div>
       {saved&&<p role="status">{copy.saved}</p>}
       {readError&&<p role="alert">{renderMessage(readError,snapshot)}</p>}
       {data?data.preferences.length===0?<p role="status">{copy.noPreferences}</p>:<div className={styles.tableWrap} tabIndex={0} role="region" aria-label={copy.settings}><table className={styles.table}>

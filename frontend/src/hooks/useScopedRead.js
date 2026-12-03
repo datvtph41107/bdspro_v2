@@ -7,6 +7,7 @@ import { requestErrorMessage } from '../core/i18n/index.js';
 // No cache, polling, mutation replay, or authorization decision.
 export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const [revision,setRevision] = useState(0);
+  const revisionRef = useRef(0);
   const [result,setResult] = useState(null);
   const attempt = useMemo(()=>({scopeKey,revision}),[scopeKey,revision]);
   const committed = useRef(null);
@@ -25,7 +26,7 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
     const controller = new AbortController();
     const {signal} = controller;
     const owner = callbacks.current;
-    const current = ()=>!signal.aborted && committed.current === attempt &&
+    const current = ()=>!signal.aborted && committed.current === attempt && revisionRef.current === attempt.revision &&
       (owner.isCurrent?.() ?? true);
 
     async function load(){
@@ -44,7 +45,15 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   },[attempt,scopeKey]);
 
   const value = scopeKey !== null && result?.attempt === attempt ? result : null;
-  const refresh = useCallback(()=>setRevision(previous=>previous+1),[]);
+  const refresh = useCallback(()=>setRevision(++revisionRef.current),[]);
+  // Accept a canonical response returned by a feature-owned mutation only
+  // for the ready read attempt that initiated it. Never replay a write.
+  function accept(data) {
+    if (scopeKey === null || !value || value.failure || committed.current !== attempt ||
+        revisionRef.current !== attempt.revision || !(isCurrent?.() ?? true)) return false;
+    setResult({attempt,data,failure:null});
+    return true;
+  }
   return {data:value?.data ?? null,loading:scopeKey !== null && !value,
-    failure:value?.failure ?? null,refresh};
+    failure:value?.failure ?? null,refresh,accept};
 }

@@ -79,7 +79,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
         if(!current())return;
         cancelSensitive();closeDetail();
-      } finally {if(current()){setPassword('');setCode('')}}
+      } finally {if(current()){setPassword('');setCode('');sensitiveForm.reset()}}
     });
   }
   function change(body) {
@@ -98,7 +98,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
       <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...sensitiveForm.field('password')}/>
       {security.enabled&&<>
         <FactorField factor={factor} label={factor==='totp'?copy.authenticator_code:copy.recovery_code} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
-        <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('')}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setFactor(factor==='totp'?'recovery':'totp');setCode('');sensitiveForm.reset()}}>{factor==='totp'?copy.use_a_recovery_code:copy.use_authenticator_code}</Button>
       </>}
       <label><Checkbox disabled={busy} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{copy.i_understand_the_consequences}</label>
     </>}

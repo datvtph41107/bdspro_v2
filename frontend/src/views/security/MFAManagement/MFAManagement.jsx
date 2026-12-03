@@ -53,7 +53,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
         }
         throw err;
       } finally {
-        if (mounted.current) { setPassword(''); setCode(''); }
+        if (mounted.current) { setPassword(''); setCode(''); passwordForm.reset(); codeForm.reset(); }
       }
     });
   }

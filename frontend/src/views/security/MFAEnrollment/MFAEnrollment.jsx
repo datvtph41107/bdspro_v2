@@ -36,7 +36,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
       try {
         const next = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
         if (mounted.current) { setPending(next); setStep('setup'); }
-      } finally { if (mounted.current) setPassword(''); }
+      } finally { if (mounted.current) {setPassword('');passwordForm.reset();} }
     });
   }
   function confirm(event) {
@@ -57,7 +57,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
           setPending(null); setStep('review');
         }
         throw err;
-      } finally { if (mounted.current) setCode(''); }
+      } finally { if (mounted.current) {setCode('');codeForm.reset();} }
     });
   }
   function cancel() {
