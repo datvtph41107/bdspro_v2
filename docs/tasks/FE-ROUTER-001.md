@@ -22,3 +22,5 @@ Run npm install in frontend then npm run build and npm run build:report -- login
 - [x] Step-up status, factor/code and retry are route-owned; protected mutations receive the route proof explicitly. No global step-up hook or factor setters.
 
 - [x] Separate public/auth/workspace route declarations; pages.js derives route metadata. ApplicationProvider delegates session commands and cross-route identity flow composition to dedicated owners.
+
+- [x] Team route modules declare their own page and bind to a single shared team-data boundary; no second component registry or repeated account binding. Account-read operation is declared by its route instead of a hidden page-keyed reader map. Public URL matching uses the same router library; it does not initialize the authenticated runtime. The matcher itself is an additional public-entry dependency; measure it during build review.

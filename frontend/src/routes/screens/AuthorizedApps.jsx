@@ -7,9 +7,11 @@ import AuthorizedApps from '../../views/security/AuthorizedApps/index.js';
 export default function AuthorizedAppsRoute() {
   const { page, pageRef, navigate } = useNavigation();
   const { selection, selectedRef, user, checkSelected } = useSession();
-  const { busy, failure, perform } = useFeedback();
-  const { email, setEmail, startGoogle } = useAuth();
-  const read = useAccountRead({ page, pageRef, selection, selectedRef, enabled: Boolean(user), onInvalidSession: record => checkSelected(record,true) });
+  const { busy, perform } = useFeedback();
+  const { setEmail, startGoogle } = useAuth();
+  const read = useAccountRead({
+    reader: async () => (await import('../../services/accountService.js')).accountService.signInMethods,
+    page, pageRef, selection, selectedRef, enabled: Boolean(user), onInvalidSession: record => checkSelected(record,true) });
   const methods = read.data;
   return (
     <><ReadFailure failure={read.failure}/><AuthorizedApps methods={methods} busy={busy} loading={read.loading} refresh={read.refresh}

@@ -75,7 +75,7 @@ export function useIdentityFlows({
     return perform(async () => {
       const address=email.trim().toLowerCase();
       try {
-        const {submitRegistration}=await import('../app/actions/auth-actions.js');
+        const {submitRegistration}=await import('./actions/auth-actions.js');
         if(pageRef.current!=='register')return;
         const data=await submitRegistration({...input,address});
         if(pageRef.current==='register')registration.begin(data,address);

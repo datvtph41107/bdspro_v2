@@ -7,8 +7,10 @@ import MFASettings from '../../views/security/MFASettings/index.js';
 export default function MFASettingsRoute() {
   const { page, pageRef, navigate } = useNavigation();
   const { selection, selectedRef, user, checkSelected } = useSession();
-  const { busy, failure } = useFeedback();
-  const read = useAccountRead({ page, pageRef, selection, selectedRef, enabled: Boolean(user), onInvalidSession: record => checkSelected(record,true) });
+  const { busy } = useFeedback();
+  const read = useAccountRead({
+    reader: async () => (await import('../../services/mfaService.js')).mfaService.mfaStatus,
+    page, pageRef, selection, selectedRef, enabled: Boolean(user), onInvalidSession: record => checkSelected(record,true) });
   const mfaStatus = read.data;
   return (
     <><ReadFailure failure={read.failure}/><MFASettings status={mfaStatus} busy={busy} loading={read.loading} refresh={read.refresh}

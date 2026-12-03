@@ -194,68 +194,69 @@ export function useSessionController({
 
 
   async function onPasswordReset(address, current) {
-      // A completed server mutation must reconcile revoked sessions even if
-      // the user no longer owns the recovery screen.
-      const record = selectedRef.current;
-      if (record?.user.email === address) await checkSelected(record, false, true);
-      await verifyCandidates();
-      const saved = rememberedAccounts().find(account => account.email === address);
-      if (saved && !records().some(item => item.user.email === address)) rememberAccount(saved, 'expired');
-      refreshRegistry();
-      publishSessionChange();
-      if (current()) {
-        choose(null, 'reset-success');
-        setEmail(address);
-        navigate('reset-success');
-      }
+    // A completed server mutation must reconcile revoked sessions even if
+    // the user no longer owns the recovery screen.
+    const record = selectedRef.current;
+    if (record?.user.email === address) await checkSelected(record, false, true);
+    await verifyCandidates();
+    const saved = rememberedAccounts().find(account => account.email === address);
+    if (saved && !records().some(item => item.user.email === address)) rememberAccount(saved, 'expired');
+    refreshRegistry();
+    publishSessionChange();
+    if (current()) {
+      choose(null, 'reset-success');
+      setEmail(address);
+      navigate('reset-success');
     }
+  }
+
   async function onPasswordChanged(record, current) {
-      forgetInvalid(record, 'password_changed');
-      if (current()) {
-        setExpired(null);
-        choose(null, 'password-changed');
-        setEmail(record.user.email);
-        clearProof();
-      }
-      publishSessionChange();
-      await verifyCandidates();
+    forgetInvalid(record, 'password_changed');
+    if (current()) {
+      setExpired(null);
+      choose(null, 'password-changed');
+      setEmail(record.user.email);
+      clearProof();
+    }
+    publishSessionChange();
+    await verifyCandidates();
   }
 
   function onAccountDeleted(record, current) {
-      for (const candidate of records()) {
-        if (candidate.user.id === record.user.id) removeRecord(candidate);
-      }
-      removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
-      if (current()) {
-        choose(null, 'login');
-        clearProof();
-        setEmail('');
-        setExpired(null);
-        setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
-      } else refreshRegistry();
-      publishSessionChange();
+    for (const candidate of records()) {
+      if (candidate.user.id === record.user.id) removeRecord(candidate);
+    }
+    removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
+    if (current()) {
+      choose(null, 'login');
+      clearProof();
+      setEmail('');
+      setExpired(null);
+      setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
+    } else refreshRegistry();
+    publishSessionChange();
   }
 
   async function onEmailChanged(result, current) {
-      forgetInvalid(result.record, 'email_changed');
-      if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
-        setExpired(null);
-        choose(null, 'email-changed');
-        setEmail(result.email);
-        clearProof();
-      }
-      publishSessionChange();
-      await verifyCandidates();
-      const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
-      rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
-      refreshRegistry();
+    forgetInvalid(result.record, 'email_changed');
+    if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
+      setExpired(null);
+      choose(null, 'email-changed');
+      setEmail(result.email);
+      clearProof();
+    }
+    publishSessionChange();
+    await verifyCandidates();
+    const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
+    rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
+    refreshRegistry();
   }
 
   function onProfileSaved(record, data, origin) {
-      if (!applyProfile(record, data)) return;
-      setPage(origin === 'profile' ? 'profile' : 'account');
-      setNotice(message('feedback.account-actions.profile_saved'));
-      return data;
+    if (!applyProfile(record, data)) return;
+    setPage(origin === 'profile' ? 'profile' : 'account');
+    setNotice(message('feedback.account-actions.profile_saved'));
+    return data;
   }
 
   const chooserWaiting = page === 'continue' && !verifiedCandidates.length;

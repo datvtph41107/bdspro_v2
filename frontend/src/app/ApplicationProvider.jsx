@@ -1,5 +1,5 @@
 import { message, errorMessage } from '../core/i18n/index.js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
 import AppRoutes from '../routes/index.jsx';
 import { NavigationContext, SessionContext, FeedbackContext, AuthContext, AccountContext, ClockContext } from './context.js';
@@ -35,7 +35,7 @@ export default function ApplicationProvider({ runtime }) {
   });
   const { selection, selectedRef, session, user, available, verifiedCandidates,
     candidateUnavailable, candidatesPending, connection, expired, setExpired,
-    checkSelected, choose, selectionKey } = sessionState;
+    checkSelected, choose } = sessionState;
 
   const { busy, inFlight, perform } = useAction({
     capture: () => selectedRef.current,
