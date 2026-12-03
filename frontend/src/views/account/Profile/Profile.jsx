@@ -45,7 +45,7 @@ export default function Profile({page,profile,profileHref,busy,saveProfile,serve
     <Form noValidate className={styles.form} onSubmit={submit}>
       <section><h3>{copy.profile_details}</h3>
         <InputField label={copy.name} description={copy.your_name_as_you_d} name="displayName" required value={displayName} onChange={e=>setDisplayName(e.target.value)} disabled={busy} {...form.field('displayName')}/>
-        <InputField label={copy.username} description={copy.your_username_can_be_used} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} onChange={e=>setUsername(e.target.value)} disabled={busy} {...form.field('username')}/>
+        <InputField label={copy.username} description={copy.your_username_can_be_used} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
       </section>
       <section><h3>{copy.public_profile}</h3>
         <label className={styles.choice}><Checkbox checked={details.isPublic} disabled={busy} onChange={e=>field('isPublic',e.target.checked)}/><span>{copy.make_my_profile_public}<small>{copy.this_will_allow_others_to}</small></span></label>

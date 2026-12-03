@@ -1,4 +1,5 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
+import { usernameIssue } from '../core/validation/identity.js';
 
 const publicProfilePath = '/u/:username';
 
@@ -9,7 +10,7 @@ export const publicRoutes = [
     path: publicProfilePath,
     entry: 'src/views/account/PublicProfile/index.js',
     component: () => import('../views/account/PublicProfile/index.js'),
-    validParams: ({username}) => typeof username === 'string' && /^[a-z0-9][a-z0-9_]{2,31}$/i.test(username),
+    validParams: ({username}) => typeof username === 'string' && username === username.trim() && usernameIssue(username) === null,
   },
 ];
 

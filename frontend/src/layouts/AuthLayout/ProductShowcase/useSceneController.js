@@ -97,5 +97,5 @@ export function useSceneController(count, blocked) {
   }
 
   const motion = reduced || mode === 'manual' ? 'static' : playing ? 'playing' : 'paused';
-  return { region, progress, active, playing, rotation, motion, reduced, supported, select, toggle, hover, stop };
+  return { region, progress, active, rotation, motion, reduced, supported, select, toggle, hover, stop };
 }

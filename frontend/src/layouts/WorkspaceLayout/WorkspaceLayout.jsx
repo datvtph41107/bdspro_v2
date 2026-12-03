@@ -65,7 +65,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         <Button variant="ghost" size="icon" aria-label={copy.notification_preferences} title={copy.notification_preferences} disabled={busy} onClick={()=>navigate('notifications')}><Icon name="bell"/></Button>
         <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_settings} title={copy.account_settings} disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></Button>
         <details ref={accountMenu} className={styles['workspace-user-menu']} onKeyDown={event=>{if(event.key==='Escape'&&event.currentTarget.open){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
-          <summary aria-label={copy.accountMenu} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault()}}>{currentTeam&&<TeamAvatar name={currentTeam.name} color={currentTeam.logoColor}/>}<span className={styles['workspace-user-label']}>{currentTeam?.name||user.username||name}</span><span className={styles['workspace-avatar']}>{avatar}</span><Icon name="down"/></summary>
+          <summary aria-label={copy.accountMenu} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault()}}>{currentTeam&&<TeamAvatar name={currentTeam.name} color={currentTeam.logoColor} size="xs"/>}<span className={styles['workspace-user-label']}>{currentTeam?.name||user.username||name}</span><span className={styles['workspace-avatar']}>{avatar}</span><Icon name="down"/></summary>
           <div className={styles['workspace-menu-content']}>
             <div className={styles['workspace-menu-identity']}><strong>{name}</strong><span>{user.email}</span></div>
             {[
@@ -83,7 +83,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
     </header>
     <div className={styles['workspace-body']} data-chrome={chrome||'account'}>
       {chrome==='team'?<aside className={styles['workspace-sidebar']}>
-        <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor}/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
+        <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor} size="xs"/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
           {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id,teamId)}><Icon name={icon}/><span>{label}</span></Button>)}

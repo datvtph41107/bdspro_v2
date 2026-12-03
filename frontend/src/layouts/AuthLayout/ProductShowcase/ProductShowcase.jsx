@@ -89,11 +89,11 @@ function CollaborationArtwork({ copy, labels, roles, membersLabel }) {
 }
 
 // One catalog: add a scene here and its matching locale resources only.
-const scenes = [
+const scenes = Object.freeze([
   { id: 'workspace', Artwork: WorkspaceArtwork },
   { id: 'property', Artwork: PropertyArtwork },
   { id: 'collaboration', Artwork: CollaborationArtwork },
-];
+]);
 
 export default function ProductShowcase({ blocked }) {
   const resources = useResources();
@@ -120,13 +120,13 @@ export default function ProductShowcase({ blocked }) {
     </div>
     <small className={styles.preview}>{copy.preview}</small>
     <div className={styles.controls}>
-      {scenes.map((scene,index)=><Button key={scene.id} size="icon" variant="ghost" className={styles.indicator}
+      {scenes.map((scene,index)=><Button key={scene.id} type="button" disabled={blocked} size="icon" variant="ghost" className={styles.indicator}
         aria-label={copy[scene.id].title} aria-current={active===index?'true':undefined} onClick={()=>select(index)}>
         <span className={styles.track} aria-hidden="true">
           {active===index&&<span ref={progress} className={styles.progress}/>}
         </span>
       </Button>)}
-      {supported&&<Button variant="ghost" size="sm" className={styles.play} onClick={toggle}>{rotation?copy.pause:copy.play}</Button>}
+      {supported&&<Button type="button" disabled={blocked} variant="ghost" size="sm" className={styles.play} onClick={toggle}>{rotation?copy.pause:copy.play}</Button>}
     </div>
   </section>;
 }
