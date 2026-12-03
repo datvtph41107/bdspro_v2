@@ -1,4 +1,25 @@
-# Current frontend development gate (FE-02)
+# Current frontend development gate (FE-02 / FE-UI-013)
+
+The production build has one explicitly configured entry, `frontend/index.html`.
+Vite development serves source modules by design; do not publish the development
+server or the repository as the production web root. Deploy only the verified
+`frontend/dist` directory with same-origin API ingress. Client-side bundles are
+public code, not a place to store credentials or authorization rules.
+
+Dependency reproducibility is pending the first reviewed npm lockfile. From
+`frontend/`, on a machine with npm registry access:
+
+```bash
+npm install --package-lock-only --ignore-scripts
+git diff --no-index /dev/null package-lock.json  # review first generated lockfile
+npm ci
+npm run build
+```
+
+Review and commit the generated lockfile separately; use `npm ci` thereafter.
+Do not hand-author the transitive dependency graph. The commands above are the
+pending acceptance procedure, not evidence that the current HEAD has built.
+
 
 ```bash
 npm install          # first checkout / dependency change

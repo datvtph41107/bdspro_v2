@@ -1,4 +1,8 @@
 import { defineConfig } from 'vite';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const entry = fileURLToPath(new URL('./index.html', import.meta.url));
 
 const proxy = {
   '/api': 'http://127.0.0.1:8080',
@@ -7,9 +11,14 @@ const proxy = {
 };
 
 export default defineConfig({
+  root,
   // Only imported, built assets are public. No automatic copy of arbitrary files.
   publicDir: false,
-  build: { outDir: 'dist', assetsDir: 'assets', sourcemap: false, manifest: false },
+  build: {
+    outDir: 'dist', assetsDir: 'assets', sourcemap: false, manifest: false,
+    // The developer showcase is served by Vite dev only, never a build entry.
+    rollupOptions: { input: entry },
+  },
   server: { host: 'localhost', port: 3000, strictPort: true, proxy },
   preview: { host: 'localhost', port: 3000, strictPort: true, proxy },
 });

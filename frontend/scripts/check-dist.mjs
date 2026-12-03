@@ -24,9 +24,22 @@ for(const entry of assets){
   }
 }
 const html=readFileSync(join(root,'index.html'),'utf8');
-for(const match of html.matchAll(/(?:src|href)="\/assets\/([^"]+)"/g)){
-  if(!names.has(match[1]))throw new Error('HTML references missing asset: '+match[1]);
+// Validate the script and stylesheet/modulepreload references of Vite's
+// generated HTML. This is an artifact invariant, not a general HTML parser
+// or an assertion that browser-delivered code is secret.
+let entryScripts=0;
+for(const match of html.matchAll(/<(script|link)\b([^>]*)>/gi)){
+  const tag=match[1].toLowerCase();
+  const attributes=new Map([...match[2].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
+    .map(([,name,double,single,bare])=>[name.toLowerCase(),double??single??bare]));
+  const rel=(attributes.get('rel')??'').toLowerCase().split(/\s+/);
+  if(tag==='link'&&!rel.some(value=>value==='stylesheet'||value==='modulepreload'))continue;
+  const url=attributes.get(tag==='script'?'src':'href');
+  if(tag==='script'&&url===undefined)throw new Error('Unexpected inline script in built entry');
+  if(!url?.startsWith('/assets/')||!names.has(url.slice('/assets/'.length)))
+    throw new Error('Unexpected or missing bundled HTML reference: '+String(url));
+  if(tag==='script')entryScripts++;
 }
-if(!/<script[^>]+src="\/assets\//.test(html))throw new Error('Missing bundled entry script');
+if(entryScripts!==1)throw new Error('Expected exactly one bundled entry script');
 console.table([{assets:assets.length,totalBytes:bytes,jsBytes:js,cssBytes:css,gzipJSAndCSS:gzip}]);
 console.log('Artifact layout valid. This is not a secret scanner or browser benchmark.');
