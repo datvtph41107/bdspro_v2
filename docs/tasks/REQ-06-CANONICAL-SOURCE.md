@@ -1,0 +1,81 @@
+# REQ-06 — Canonical source and technical debt master tracker
+
+Baseline: 19a6d07a6fe88cc6f481a599438ec427c30055b9 (before component routing).
+Inventory checkpoint: 50594b03736d2e15b170e8771d77337fed210d94 (597 tracked files; 267 hand-written production JS/JSX modules; 40 hand-written root Go implementation files; 23 SQL query files). Counts are historical, not current-tree assertions. Lumi-CT is the developer-contract reference, not a security implementation to copy.
+
+Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL = incomplete consumer migration/policy; OPEN = not implemented in this refactor. Do not treat CODE as PASS. No new tests/CI in this phase. No new feature should introduce another implementation of a foundation being replaced.
+
+| ID | Requirement | Status | Source / closure criterion |
+|---|---|---|---|
+| REQ06-00 | Canonical contract baseline | PARTIAL | This tracker and engineering ownership docs; consolidate conflicting historical rules |
+| REQ06-01 | Language and developer foundation | PARTIAL | Vite/jsconfig alias implemented; choose TS migration and dependency lockfile |
+| REQ06-02 | App, routes, layouts | PARTIAL | 45 auth/workspace direct bindings, grouped loads, no independent screens/shells; navigation API migration remains |
+| REQ06-03 | Component foundation | PARTIAL | Native primitives; props, shared control styling and contracts remain |
+| REQ06-04 | Form and validation | PARTIAL | Existing controlled validation; choose one form engine and migrate |
+| REQ06-05 | Core and services | PARTIAL | Explicit HTTP scopes/decoders; typed wire and storage contracts remain |
+| REQ06-06 | State and operation lifecycle | PARTIAL | Route revision, shared account scope, stale results and feedback ownership; all callers and capability contexts remain |
+| REQ06-07 | Authentication | PARTIAL | Preserve flow proofs; inspect remaining guards and form/service bindings |
+| REQ06-08 | Account and security | PARTIAL | Read readiness and sensitive action owner; finish all mutation callsites |
+| REQ06-09 | Team and workspace | PARTIAL | Account scope shared; query/command boundary still mixed |
+| REQ06-10 | Presentation and motion | PARTIAL | Responsive optional mount; timeline and resource ownership remain |
+| REQ06-11 | Go backend | OPEN | Go function, error, transaction, SQL and admission review |
+| REQ06-12 | Full source canonicalization | OPEN | Symbol/consumer inventory, legacy elimination, artifact and runtime acceptance |
+
+## Remaining debt register
+
+| ID | Priority | Work | Status | Evidence / next closure step |
+|---|---|---|---|---|
+| TD-001 | P0 | Browser storage failure policy | CODE | session-store.js: last known whitelisted metadata, sticky document-local degradation, no persistent credential fallback; verify blocked storage, quota and reload |
+| TD-002 | P0 | Session monitor and async rejection | CODE | session.js/useSession.js: catch monitor and feedback failures, stop activity continuation after disposal, safe diagnostics; verify unavailable paths |
+| TD-003 | P0 | Session identity | CODE | sameRecord delegates identity to sessionKey; matchesSession/profile keep distinct wire checks; measure candidate projection if needed |
+| TD-004 | P0 | Route revision across consumers | PARTIAL | useAccountScope shared by account query/route action/notifications/settings/team entry; audit remaining content and auth guards |
+| TD-005 | P0 | Mutation admission and stale result | PARTIAL | useAction catches feedback failure, useRouteAction preserves invalid-session reconciliation; legacy mutations remain |
+| TD-006 | P0 | Readiness guard | PARTIAL | Notifications, AccountSettings, ActiveSessions, AuthorizedApps, MFASettings now check current read attempt; remaining consumers require review |
+| TD-007 | P0 | Flow transitions and feedback | PARTIAL | Previous route/proof revision work; audit 401/reconciliation and intentional transitions |
+| TD-008 | P0 | Production schema integrity | OPEN | main.go production guard remains; integrity, migration parity and approval needed |
+| TD-009 | P1 | TypeScript foundation | OPEN | No TS dependency added; migrate one subsystem and all consumers per slice |
+| TD-010 | P1 | Reproducible install | OPEN | Generate lockfile with actual registry access; do not fabricate |
+| TD-011 | P1 | Formatting and naming | PARTIAL | Agree source style, gofmt and frontend formatting; avoid mass style-only rewrite hiding semantics |
+| TD-012 | P1 | Import/export | PARTIAL | Alias configured, old relative imports remain; verify public entries and unused symbols |
+| TD-013 | P1 | Typed route bindings | PARTIAL | Policy/binding parity checked at group load; type checks pending |
+| TD-014 | P1 | Public navigation API | OPEN | Migrate positional navigate/navigateWorkspace/setPage callers to one public contract with private proof transitions |
+| TD-015 | P1 | Capability contexts | OPEN | AuthContext/AccountContext shapes currently vary by flow |
+| TD-016 | P1 | App composition | PARTIAL | Operation feedback extracted; session and navigation ownership still mixed |
+| TD-017 | P1 | Component props | PARTIAL | Native props and JSDoc; type enforcement pending |
+| TD-018 | P1 | Form engine | OPEN | Decide single implementation; no parallel permanent form engines |
+| TD-019 | P1 | Field binding | PARTIAL | Existing form.field pattern; migrate all control consumers |
+| TD-020 | P1 | Validation and errors | PARTIAL | Domain rules and mapping exist; unify input/event/error semantics |
+| TD-021 | P1 | Email OTP versus MFA | OPEN | Remove cross-domain factor naming dependency without changing proof policy |
+| TD-022 | P1 | Content component review | PARTIAL | 24 Content.jsx at inventory checkpoint; retain only justified state/presentation owners |
+| TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
+| TD-024 | P1 | Workspace query/command | OPEN | TeamRoutes still mixes access grants, reads and mutations |
+| TD-025 | P1 | Service input/output | OPEN | Replace ambiguous positional signatures with typed operation contract |
+| TD-026 | P1 | Wire decoder ownership | PARTIAL | Existing decoders; registration delivery/errors and raw responses remain |
+| TD-027 | P1 | Operation result migration | PARTIAL | Explicit stale marker exists; remaining business guards and reconciliation |
+| TD-028 | P2 | Context render propagation | PARTIAL | Memoized selected context values; measure actual renders |
+| TD-029 | P2 | Chunk/preload measurement | OPEN | Grouped imports and artifact report delivered; cold/warm browser evidence absent |
+| TD-030 | P2 | Read duplication and cancellation | PARTIAL | Scoped read and account scope; measure duplicate requests; no speculative cache |
+| TD-031 | P2 | Showcase timeline | OPEN | CSS and WAAPI coordination remains |
+| TD-032 | P2 | CSS/i18n/unused symbols | PARTIAL | Earlier lexical audit only; repeat on current source, inspect symbols and actual selectors |
+| TD-033 | P1 | Go signatures and formatting | OPEN | issueSession, workspaceID and hand-written files |
+| TD-034 | P1 | Go responsibility | OPEN | authService dependency and consumer inventory |
+| TD-035 | P1 | Transaction/error outcomes | OPEN | Preserve intentional commit-on-business-failure and one-time proof consumption |
+| TD-036 | P1 | Admission ownership | OPEN | Trace every acquire/release and duration |
+| TD-037 | P1 | SQL results | OPEN | Evaluate typed sqlc rows versus JSON assembly; never hand-edit generated code |
+| TD-038 | P2 | Query plan measurement | OPEN | Representative data and EXPLAIN before index/cache changes |
+| TD-039 | P1 | Legacy elimination | OPEN | All callers migrated, old implementation removed; no permanent dual contract |
+| TD-040 | P0 acceptance | Build/manual acceptance/docs | OPEN | Real build, type checks when TS introduced, local runtime and deployment evidence |
+
+## Current runtime policy
+
+- Browser storage is a persistence mechanism for public session metadata, not authentication evidence. If localStorage or sessionStorage throws, the document uses the last successfully captured metadata and subsequent in-memory mutations. It never copies legacy credential values. Degraded persistence is sticky until reload; no merging from a possibly stale persistent registry. Cross-tab discovery, reload persistence, and durable cleanup cannot be guaranteed when storage is blocked. Backend validation/revocation remain authoritative. Optional remembered account metadata has its own best-effort policy.
+- Session monitor catches unexpected callback failures without expiring an account or replaying writes. Fixed diagnostic categories carry no account, credentials, proof or request body. A later normal poll can retry. Activity feedback is not delivered after monitor disposal.
+- Account scope captures selected record, route revision and mounted owner. Read readiness guards explicit mutations; old view acknowledgements cannot update a replaced snapshot. Unauthorized errors from a route mutation still go through reconciliation, not stale suppression.
+- useAccountRead accepts a reader and enable policy; it owns scope acquisition instead of having every caller pass page/session refs. Step-up rendering and proof binding live in the security StepUpFields owner, not routes.
+- Notification grouping is derived once per response snapshot, not repeatedly filtered by group during each render. This is a code-level reduction in redundant work, not a measured latency claim.
+
+## Acceptance and decisions
+
+This increment does not alter backend API/schema, cookie or OTP policy, dependencies, product theme, CI, or test suite. Source/import checks are not runtime acceptance. Validate storage denied before bootstrap, write quota failure after cookie issuance, invalidated candidate removal, account switch/clear in degraded mode, reload and multi-tab behavior, monitor callback rejection/disposal, A→B→A, snapshot refresh before mutation, session revocation, Google and MFA operations locally. Production startup guard remains in force. No production performance improvement is claimed without measurements.
+
+Current owner references: [component routing](../engineering/FRONTEND_COMPONENT_ROUTING.md), [operation lifecycle](../engineering/FRONTEND_OPERATION_LIFECYCLE.md), [runtime performance](RQ-RUNTIME-PERFORMANCE.md), [security tracker](RQ-IAM-SEC-TRACKER.md). Historical acceptance does not transfer to a changed revision.
