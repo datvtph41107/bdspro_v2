@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigation, useFeedback, useAuth } from '../../app/context.js';
-import { registrationErrorFields } from '../../views/auth/validation.js';
+import { registrationErrorFields } from '../../core/validation/identity.js';
 import SignUp from '../../views/auth/SignUp/index.js';
 
 export default function SignUpRoute() {

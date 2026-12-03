@@ -12,3 +12,6 @@
 @media(prefers-reduced-motion:reduce){.input{transition:none}}
 
 .textarea{min-height:84px;resize:vertical;line-height:1.5}
+
+.field{display:grid;gap:var(--space-1-5);min-width:0}
+.fieldError{font-size:var(--font-small);color:var(--ui-danger);line-height:1.5;font-weight:400;overflow-wrap:anywhere}

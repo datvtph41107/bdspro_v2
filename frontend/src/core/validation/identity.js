@@ -1,8 +1,10 @@
-import { newPasswordIssue } from '../../core/security/password.js';
+import { newPasswordIssue } from '../security/password.js';
 
 // Presentation checks mirror the current backend limits. Server-side
 // identity, password and email validation remains authoritative.
-const bytes = value => new TextEncoder().encode(value).length;
+const encoder = new TextEncoder();
+const bytes = value => encoder.encode(value).length;
+const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_]*$/;
 
 export function emailIssue(value) {
   const address = value.trim();
@@ -15,7 +17,7 @@ export function usernameIssue(value) {
   const name = value.trim();
   if (!name) return 'usernameRequired';
   if (name.length < 3 || name.length > 32) return 'usernameLength';
-  if (!/^[A-Za-z0-9][A-Za-z0-9_]*$/.test(name)) return 'usernameInvalid';
+  if (!usernamePattern.test(name)) return 'usernameInvalid';
   return null;
 }
 
@@ -40,3 +42,8 @@ export const registrationErrorFields = Object.freeze({
   invalid_new_password: 'password',
   password_blocked: 'password',
 });
+
+export const signInRules = Object.freeze({ email: identifierIssue, password: passwordIssue });
+export const signUpRules = Object.freeze({ email: emailIssue, username: usernameIssue, password: value => passwordIssue(value, true) });
+export const recoveryRules = Object.freeze({ email: emailIssue });
+export const resetPasswordRules = Object.freeze({ password: signUpRules.password });

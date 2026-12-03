@@ -11,6 +11,7 @@ import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { useNavigation } from '../routes/useNavigation.js';
 import { records, sameRecord } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
+import { registrationErrorFields } from '../core/validation/identity.js';
 
 const SessionExpiredDialog = expiredFeature.Component;
 
@@ -64,7 +65,7 @@ export default function ApplicationProvider({ runtime }) {
         navigate('sign-in-timeout', null, true);
         return;
       }
-      if (pageRef.current === 'register' && ['email_already_exists','invalid_username','username_already_exists','invalid_new_password','password_blocked'].includes(code)) { setFieldError(code); return; }
+      if (pageRef.current === 'register' && Object.hasOwn(registrationErrorFields, code)) { setFieldError(code); return; }
       setFailure(pageRef.current === 'login' && code === 'invalid_credentials'
         ? message('errors.invalid_credentials')
         : errorMessage(code,code === 'request_timeout' ? undefined : err.status));

@@ -2,44 +2,36 @@ import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
-import { Input } from '../../../components/ui/Input/index.js';
+import { Input, InputField } from '../../../components/ui/Input/index.js';
 import AccountEmailField from '../components/AccountEmailField/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
-import { identifierIssue, passwordIssue } from '../validation.js';
+import { signInRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn({busy, email, onEmailChange, clearCredentialError, staySignedIn, onStaySignedInChange, signInWithPassword, forgot, google}) {
   const { common, auth } = useResources();
   const copy = auth.SignIn, validation = auth.validation;
   const [password, setPassword] = useState('');
-  const [touched, setTouched] = useState({});
-  const issues = { email: identifierIssue(email), password: passwordIssue(password) };
-  const touch = field => setTouched(previous => previous[field] ? previous : { ...previous, [field]: true });
-  const emailError = touched.email && issues.email ? validation[issues.email] : '';
-  const passwordError = touched.password && issues.password ? validation[issues.password] : '';
+  const form = useFormValidation({ email, password }, signInRules);
+  const error = name => validation[form.issue(name)] || '';
 
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    setTouched({ email: true, password: true });
     clearCredentialError();
-    if (issues.email || issues.password) return;
+    if (!form.validate()) return;
     const result = await signInWithPassword(password);
     if (result?.status === 'completed') setPassword('');
   }
 
   return <form noValidate onSubmit={submit} className={`stack ${styles.form}`} aria-busy={busy}>
     <AccountEmailField label={copy.username_or_email} type="text" autoComplete="username" email={email}
-      error={emailError} onBlur={() => touch('email')} busy={busy}
+      error={error('email')} onBlur={() => form.touch('email')} busy={busy}
       onChange={event => { onEmailChange(event); clearCredentialError(); }}/>
-    <div className={styles.field}>
-      <label htmlFor="signin-password">{common.password}</label>
-      <Input id="signin-password" required type="password" autoComplete="current-password"
-        value={password} disabled={busy} aria-invalid={Boolean(passwordError)}
-        aria-describedby={passwordError ? 'signin-password-error' : undefined}
-        onBlur={() => touch('password')}
-        onChange={event => { setPassword(event.target.value); clearCredentialError(); }}/>
-      {passwordError && <span id="signin-password-error" className={styles.error} role="alert">{passwordError}</span>}
-    </div>
+    <InputField label={common.password} name="password" required type="password" autoComplete="current-password"
+      value={password} disabled={busy} error={error('password')}
+      onBlur={() => form.touch('password')}
+      onChange={event => { setPassword(event.target.value); clearCredentialError(); }}/>
     <div className={styles.options}>
       <label className="choice-label"><Input name="staySignedIn" type="checkbox" checked={staySignedIn} disabled={busy} onChange={onStaySignedInChange}/>{copy.stay_signed_in}</label>
       <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_password}</Button>

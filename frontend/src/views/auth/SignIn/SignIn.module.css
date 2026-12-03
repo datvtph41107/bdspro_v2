@@ -9,5 +9,3 @@
 .spinner{width:24px;height:24px;border:3px dotted var(--status-ready);border-right-color:transparent;border-radius:50%;animation:spin .9s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.spinner{animation:none}}
-.field{display:grid;gap:var(--space-1-5);min-width:0}
-.error{font-size:var(--font-small);color:var(--ui-danger);line-height:1.5;font-weight:400}
