@@ -24,7 +24,7 @@ export default function SignIn({busy, email, onEmailChange, clearCredentialError
     if (result?.status === 'completed') setPassword('');
   }
 
-  return <Form noValidate onSubmit={submit} className={`stack ${styles.form}`} aria-busy={busy}>
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField name="email" required label={copy.username_or_email} type="text" autoComplete="username" value={email}
       {...form.field('email')} disabled={busy}
       onChange={event => { onEmailChange(event); clearCredentialError(); }}/>

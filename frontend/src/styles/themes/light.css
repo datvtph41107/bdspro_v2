@@ -10,7 +10,7 @@
   --accent:#ff6c37;
   --accent-hover:#ff8559;
   --accent-brand:var(--accent);
-  --accent-brand-text:#212121;
+  --accent-brand-text:#ffffff;
   --accent-soft:#fff4ed;
   --focus:#0265d2;
   --ui-primary:var(--accent);
@@ -27,7 +27,7 @@
   --ui-danger-hover:#ffdfd9;
   --ui-destructive:var(--ui-danger);
   --ui-destructive-hover:#8e1a10;
-  --ui-control-border:#949494;
+  --ui-control-border:#a6a6a6;
   --ui-control-focus:#74aef6;
   --ui-control-focus-edge:#4e87cb;
   --ui-control-readonly:#cdcdcd;
@@ -56,7 +56,7 @@
   --workspace-cover:#e6f8fa;
   --team-cover:#f2edf9;
   --avatar-bg:var(--accent-soft);
-  --avatar-text:var(--accent-brand-text);
+  --avatar-text:var(--text);
   --avatar-border:#f2d4c2;
   --notice-bg:#e5f5ea;
   --notice-text:#176b37;
@@ -64,7 +64,7 @@
   --error-bg:var(--ui-danger-soft);
   --error-text:#8e1a10;
   --error-border:#efd5d7;
-  --shadow-panel:0 0 0 1px rgba(0,0,0,.04),0 4px 16px -4px rgba(0,0,0,.10);
+  --shadow-panel:0 0 0 1px rgba(0,0,0,.04),0 4px 16px -4px rgba(0,0,0,.16);
   --shadow-dialog:0 8px 28px #24242420;
   --shadow-popover:0 0 1px rgba(0,0,0,.32),0 2px 16px -4px rgba(0,0,0,.16);
   --backdrop:rgba(26,26,26,.6);

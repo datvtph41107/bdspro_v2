@@ -1,10 +1,10 @@
 /* One owner of text-control state. Border width never changes on focus. */
 .input{
-  display:block;width:100%;min-width:0;min-height:var(--ui-control-height);
+  display:block;width:100%;min-width:0;height:var(--ui-input-height);
   border:1px solid var(--ui-control-border);border-radius:var(--ui-control-radius);
   background:var(--surface);color:var(--text);
-  padding:var(--space-1) 10px;font:inherit;
-  transition:border-color .15s,box-shadow .15s;
+  padding:5px var(--space-3);font:inherit;font-size:var(--ui-input-font-size);line-height:var(--ui-input-line-height);
+  transition:border-color .2s ease-in-out,box-shadow .2s ease-in-out;
 }
 .input::placeholder{color:var(--placeholder)}
 .input:hover:where(:not(:disabled):not([readonly]):not(:focus):not([aria-invalid=true])){border-color:var(--control-hover-border)}
@@ -18,7 +18,7 @@
 .choice:disabled{cursor:not-allowed;opacity:.65}
 .choice[aria-invalid=true]{outline:1px solid var(--ui-danger-border);outline-offset:1px}
 .choice[aria-invalid=true]:focus-visible{outline-width:2px}
-.textarea{min-height:84px;resize:vertical;line-height:1.5}
+.textarea{height:auto;min-height:84px;resize:vertical}
 .field{display:grid;gap:var(--space-1);min-width:0}
 .field>label,.fieldHeading>label{font-size:var(--font-body);font-weight:500;color:var(--muted)}
 .field small{font-size:var(--font-small);line-height:1.5;font-weight:400;color:var(--muted)}

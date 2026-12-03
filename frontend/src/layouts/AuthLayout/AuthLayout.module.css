@@ -18,9 +18,9 @@
 @media(max-width:760px){.registration{grid-template-columns:minmax(0,var(--auth-card-width));gap:24px;padding:20px 16px 32px}.intro{align-items:center;padding:0}.intro h2,.intro ul,.illustration{display:none}}
 
 /* Route metadata selects compact presentation, not a duplicate page list. */
-.markOnly .brandMark{width:64px;height:64px;font-size:30px;color:var(--accent-brand-text)}
+.markOnly .brandMark{width:64px;height:64px;font-size:30px}
 .shell[data-auth-frame=compact] .header{padding-top:clamp(24px,5vh,48px)}
-.shell[data-auth-frame=compact] .panel{padding-top:clamp(26px,4.6vh,46px)}
+.shell[data-auth-frame=compact] .panel{padding-top:var(--auth-card-padding)}
 .shell[data-auth-frame=compact] .footer{row-gap:12px}
 .footerNote{flex-basis:100%;text-align:center;max-width:520px;font-size:11px}
 
