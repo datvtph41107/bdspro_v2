@@ -14,7 +14,7 @@ export default function AuthLayout({ page, blocked, children }) {
   const compactBrand=pages[page]?.compactFrame === true;
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
-  return <div className={styles.shell} data-auth-page={page}>
+  return <div className={styles.shell} data-auth-page={page} data-auth-frame={compactBrand?'compact':'standard'}>
     {!registration && <header className={styles.header} inert={blocked}>{compactBrand?<div className={styles.markOnly} aria-label={copy.bdspro}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span></div>:brand}</header>}
     <section className={registration ? styles.registration : styles.panel} inert={blocked}>
       {registration && <aside className={styles.intro}>
