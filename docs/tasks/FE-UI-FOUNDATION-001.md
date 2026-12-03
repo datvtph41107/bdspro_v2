@@ -130,3 +130,37 @@ Final source audit: 108 JSX files (35 added/modified and 73 unchanged) inspected
 - [x] Vite development filesystem allowlist is the explicit frontend root, preserving Vite default deny rules; no widening to the repository parent. This does not make imported frontend source confidential. Build report explicitly loads the same vite.config.js regardless of working directory. Production ingress is still a separate deployment acceptance requirement.
 - [x] Relative import existence checked for changed JSX/JS/MJS files at a6bc989e; no missing paths. Registry DNS remains unavailable and npm cache is empty in the execution environment (Node v22.16.0, npm 10.9.2). Lockfile generation and real build cannot be verified here. No new tests, CI, dependency, backend, or palette changes.
 - [ ] Full source syntax/type and global token audit, browser responsive/focus checks and measured render profiling remain pending. Do not claim production readiness on source-level verification alone.
+
+
+## FE-UI-014 — final scoped snapshot corrections (64d3aab4, e3ec7872)
+
+- [x] Notifications reuses useScopedRead; the selected-record/page and mounted guards protect continuations. Successful update accepts the canonical returned snapshot only for its initiating ready attempt. Ambiguous write failures reconcile by reading, never replaying a mutation.
+- [x] Refresh invalidates the old revision synchronously before the next React commit. PublicProfile reuses the scoped lifecycle and retains identical feedback for private/nonexistent profiles. MFAEnrollment, MFAManagement and personal workspace deletion reset local validation after deliberate credential clearing. Relative import existence checked for all seven changed source files.
+
+## Final source inventory and handoff (99ed295a)
+
+The following consolidates earlier incremental TODO entries; historical entries remain unchanged as evidence. IMPLEMENTED means source delivered, not a successful build, browser test or production approval.
+
+| Requirement | Current status | Evidence / outstanding acceptance |
+|---|---|---|
+| FE-UI-001–007 | IMPLEMENTED | Native primitives, forms, fields, migration, showcase, theme, control states. Browser acceptance pending. |
+| FE-UI-008 | IMPLEMENTED / STATIC INVENTORY | At e3ec7872, inspected all 41 tracked CSS files and 253 tracked JS/JSX/MJS/HTML files outside *.test.js and vendor (includes 110 JSX, showcase and build scripts) for literal custom-property references and relative import paths. No unmatched CSS variable reference in this inventory. Removed unused space-1-5, radius-sm, radius-md at 99ed295a. Earlier local class audit documented above. Dynamic selector/DOM coverage remains browser work. |
+| FE-UI-009 | IMPLEMENTED / DIAGNOSTICS OPEN | Native contracts, public entries and composed control JSDoc; remove unused SettingGroup tone, document NewPasswordField and FactorField callback contracts. Full TS/editor diagnostics not run. |
+| FE-UI-010 | IMPLEMENTED / RUNTIME OPEN | Operation-scoped field feedback, credential reset, shared rules/messages. No legacy registrationErrorFields/setFieldError matches in final inventory. |
+| FE-UI-011 | IMPLEMENTED / RUNTIME OPEN | Scoped snapshots, mutation guards and context identity improvements. No measured render improvement asserted. |
+| FE-UI-012 | IMPLEMENTED / VISUAL OPEN | Auth/Workspace/Team layout and responsive ownership. Restore Profile help typography and busy disable on occupation select. |
+| FE-UI-013 | PARTIAL / BLOCKED | Explicit production entry, development fs boundary, artifact checker and build report. Reviewed package-lock.json, npm ci and real production build still required. Registry DNS and GitHub network inaccessible in execution container; no source checkout available there. Do not fabricate a lockfile. |
+| FE-UI-014 | STATIC INVENTORY COMPLETE / ACCEPTANCE OPEN | Relative runtime paths in the 253-file inventory exist; the three JSDoc resource-types.js references in core/i18n/react.js resolve to resource-types.d.ts by TS extension substitution, not runtime imports. At 99ed295a, verify 10 changed JS/JSX files, no missing paths or cross-directory view CSS imports, all five Team consumers reference the shared public style module. No full AST/type/build/browser checks performed. |
+
+Team layout ownership correction: shared presentation is now components/team/TeamLayout/{index.js,TeamLayout.module.css}. Views import a documented style-only public entry, not another view's CSS, and retain their own markup. This addresses the existing local-feature-CSS rule in architecture.test.js without changing tests or introducing wrapper components. The rule was inspected, not executed. Preserve shared CSS values. No change to backend, API, palette, package versions, tests or CI.
+
+### Local final acceptance (manual, no new tests/CI)
+
+From the local frontend checkout after pulling dev:
+1. Generate the first lockfile via npm install --package-lock-only --ignore-scripts; review dependency resolutions and git status; commit only the genuine reviewed lockfile.
+2. Run npm ci, npm run build, npm run build:inspect. Retain actual outputs; do not infer build success from static inventory.
+3. Run npm run build:report -- --locale=vi login continue register account workspaces to inspect static closures. Use npm run preview to review the built app with local backend and Mailpit. Development showcase is a separate npm run dev entry.
+4. Manually exercise auth, account, workspace and relevant security flows in EN/VI, light/dark, narrow and wide viewports; include keyboard focus, errors, expired proofs/sessions, retry and mutation reconciliation. Review VS Code JS diagnostics and React Profiler on relevant screens if a render problem is observed.
+5. Record exact failing evidence, fix only verified regressions and repeat affected acceptance. No further speculative architecture expansion. Production ingress/real provider acceptance is separate.
+
+Source refactor phase is closed for the present scope; remaining work is empirical acceptance and the lockfile, not a new feature/refactor backlog.
