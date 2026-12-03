@@ -4,7 +4,7 @@ import { captureAuthFlowScope } from './authFlowScope.js';
 // One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
-  initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, selectedRef,
+  initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, revisionRef, selectedRef,
   user, perform, newEmail, setNewEmail, onMailboxSent, onVerificationSent,
   onEmailChanged,
 }) {
@@ -21,7 +21,7 @@ export function useEmailChange({
   }
 
   function capture() {
-    return captureAuthFlowScope({revision,pageRef,selectedRef});
+    return captureAuthFlowScope({revision,revisionRef,pageRef,selectedRef});
   }
 
   function changeEmail(input, stepUp) {

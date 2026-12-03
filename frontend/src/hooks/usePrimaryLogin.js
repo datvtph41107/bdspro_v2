@@ -5,7 +5,7 @@ import { captureAuthFlowScope } from './authFlowScope.js';
 // Both password and Google login feed the same primary authentication result.
 // MFA proof is transient UI state, not a resumable session or storage record.
 export function usePrimaryLogin({
-  page, pageRef, selectedRef, email, staySignedIn, busy, now, perform,
+  page, pageRef, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
   onSession, onMFARequired, onExpired, onInvalidProof,
 }) {
   const [proof, setProof] = useState(null);
@@ -18,7 +18,7 @@ export function usePrimaryLogin({
   }
 
   function capture(origin) {
-    return captureAuthFlowScope({revision,pageRef,selectedRef,page:origin}).current;
+    return captureAuthFlowScope({revision,revisionRef,pageRef,selectedRef,page:origin}).current;
   }
 
   async function accept(data, browserToken, current = () => true) {

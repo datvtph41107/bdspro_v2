@@ -11,7 +11,7 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 export default function LoginFlow({ children, startup }) {
   const auth = useAuth();
   const account = useAccount();
-  const { page, pageRef, setPage, navigate } = useNavigation();
+  const { page, pageRef, revisionRef, setPage, navigate } = useNavigation();
   const sessionState = useSession();
   const { selectedRef, choose, acceptSession } = sessionState;
   const { email, setEmail, staySignedIn } = auth;
@@ -22,7 +22,7 @@ export default function LoginFlow({ children, startup }) {
   const { initialRegistrationLink, initialCallback } = startup;
   const { clearProof } = account;
   const registration = useRegistration({
-    initialToken: initialRegistrationLink?.token,
+    initialToken: initialRegistrationLink?.token, revisionRef,
     seconds, cooldown, perform,
     onBegin: () => {
       setPage('register-code');
@@ -39,7 +39,7 @@ export default function LoginFlow({ children, startup }) {
   }, []);
 
   const primaryLogin = usePrimaryLogin({
-    page, pageRef, selectedRef, email, staySignedIn, busy, now, perform,
+    page, pageRef, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
     onSession: acceptSession,
     onMFARequired: () => { clearProof(); choose(null, 'mfa-login'); },
     onExpired: () => {
@@ -50,21 +50,23 @@ export default function LoginFlow({ children, startup }) {
   });
 
   const google = useGoogleConnection({
-    initialCallback, pageRef, selectedRef, staySignedIn, perform,
+    initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: sessionState.signInMethodChanged,
     onLinkFinished: () => setPage('account'),
   });
 
   function register(input) {
     return perform(async () => {
+      const routeRevision = revisionRef.current;
+      const current = () => revisionRef.current === routeRevision && pageRef.current === 'register';
       const address=email.trim().toLowerCase();
       try {
         const {submitRegistration}=await import('../actions/auth-actions.js');
-        if(pageRef.current!=='register')return;
+        if(!current())return;
         const data=await submitRegistration({...input,address});
-        if(pageRef.current==='register')registration.begin(data,address);
+        if(current())registration.begin(data,address);
       } catch(error) {
-        if(pageRef.current==='register'&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
+        if(current()&&error.status===503&&error.body?.browserToken)registration.begin(error.body,address);
         throw error;
       }
     }, 'register');

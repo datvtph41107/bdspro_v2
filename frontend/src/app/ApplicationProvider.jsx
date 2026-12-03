@@ -48,7 +48,7 @@ export default function ApplicationProvider({ runtime }) {
   }, [clearProof, setPage]);
 
   const sessionState = useSessionController({
-    runtime, page, pageRef, revisionRef, setPage, navigate, perform: action => perform(action),
+    runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform: action => perform(action),
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
   });
@@ -125,7 +125,7 @@ export default function ApplicationProvider({ runtime }) {
   // Context values change only when their declared inputs change. Session
   // callbacks still retain their own existing captures.
   const visibleFieldIssue = fieldIssue && fieldIssue.scope.page === page &&
-    fieldIssue.scope.epoch === revisionRef.current &&
+    fieldIssue.scope.epoch === revision &&
     (fieldIssue.scope.record ? sameRecord(selection,fieldIssue.scope.record) : !selection)
     ? fieldIssue : null;
   const serverErrors = useMemo(() => visibleFieldIssue

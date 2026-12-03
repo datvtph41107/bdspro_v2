@@ -7,7 +7,7 @@ import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
-export function useSession({ initialRecord, sessionRuntime, page, pageRef, revisionRef, ...handlers }) {
+export function useSession({ initialRecord, sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
   callbacks.current = handlers;
   const [selection, setSelection] = useState(initialRecord);
@@ -151,7 +151,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, revis
 
   useEffect(() => {
     if (inspectsCandidates(page)&&!selectedRef.current) void verifyCandidates(false);
-  }, [page,restoreAttempt,revisionRef.current]);
+  }, [page,restoreAttempt,routeRevision]);
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
@@ -163,7 +163,6 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, revis
   }), []);
 
 
-  const routeRevision = revisionRef.current;
   const { verifiedCandidates, candidateUnavailable, candidatesPending } = useMemo(() => {
     const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === routeRevision
       ? candidateCheck.results : [];

@@ -6,14 +6,14 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 export default function GoogleFlow({ children, startup }) {
   const auth = useAuth();
   const account = useAccount();
-  const { pageRef, setPage } = useNavigation();
+  const { pageRef, revisionRef, setPage } = useNavigation();
   const sessionState = useSession();
   const { selectedRef } = sessionState;
   const { staySignedIn } = auth;
   const { perform } = useFeedback();
   const google = useGoogleConnection({
     initialCallback: startup.initialCallback?.intent === 'link' ? startup.initialCallback : null,
-    pageRef, selectedRef, staySignedIn, perform,
+    pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: sessionState.signInMethodChanged,
     onLinkFinished: () => setPage('account'),

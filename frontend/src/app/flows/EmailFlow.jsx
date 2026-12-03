@@ -6,7 +6,7 @@ import { useEmailChange } from '../../hooks/useEmailChange.js';
 
 export default function EmailFlow({ children, startup }) {
   const account = useAccount();
-  const { pageRef, setPage } = useNavigation();
+  const { pageRef, revisionRef, setPage } = useNavigation();
   const sessionState = useSession();
   const { selectedRef, user } = sessionState;
   const { perform, setNotice } = useFeedback();
@@ -14,7 +14,7 @@ export default function EmailFlow({ children, startup }) {
   const { initialEmailChangeLink, initialEmailChangeAuthorization } = startup;
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
-    pageRef, selectedRef, user, perform, newEmail: account.newEmail, setNewEmail: account.setNewEmail,
+    pageRef, revisionRef, selectedRef, user, perform, newEmail: account.newEmail, setNewEmail: account.setNewEmail,
     onMailboxSent: () => setPage('change-email-mailbox-sent'),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);

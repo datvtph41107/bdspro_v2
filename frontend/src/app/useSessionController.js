@@ -10,7 +10,7 @@ import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } f
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
-  runtime, page, pageRef, revisionRef, setPage, navigate, perform,
+  runtime, page, pageRef, revision, revisionRef, setPage, navigate, perform,
   clearProof, setEmail, setStaySignedIn, setNotice, setFailure,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
@@ -22,7 +22,7 @@ export function useSessionController({
   const [expired, setExpired] = useState(null);
   const { selection, selectedRef, session, user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
-    initialRecord, sessionRuntime, page, pageRef, revisionRef,
+    initialRecord, sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
       if (!preservesProofOnSessionChange(nextPage)) clearProof();

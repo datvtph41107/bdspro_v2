@@ -4,7 +4,7 @@ import { message,requestErrorMessage } from '../core/i18n/index.js';
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
 export function usePasswordRecovery({
-  initialLink, page, pageRef, email, perform, cooldown,
+  initialLink, page, pageRef, revisionRef, email, perform, cooldown,
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
@@ -31,8 +31,9 @@ export function usePasswordRecovery({
     if (page !== 'reset-link' || !proof?.token) return;
     const controller = new AbortController();
     const version = revision.current;
+    const routeRevision = revisionRef.current;
     const current = () => !controller.signal.aborted &&
-      revision.current === version && pageRef.current === 'reset-link';
+      revision.current === version && revisionRef.current === routeRevision && pageRef.current === 'reset-link';
     setValidation('loading');
     async function validate() {
       try {
@@ -56,7 +57,8 @@ export function usePasswordRecovery({
   function send(origin, address) {
     return perform(async () => {
       const version = revision.current;
-      const current = () => revision.current === version && pageRef.current === origin;
+      const routeRevision = revisionRef.current;
+      const current = () => revision.current === version && revisionRef.current === routeRevision && pageRef.current === origin;
       try {
         const { authService } = await import('../services/authService.js');
         if (!current()) return;
@@ -84,7 +86,8 @@ export function usePasswordRecovery({
     return perform(async () => {
       if (!proof?.token || validation !== 'valid') return;
       const version = revision.current;
-      const current = () => revision.current === version && pageRef.current === 'reset-link';
+      const routeRevision = revisionRef.current;
+      const current = () => revision.current === version && revisionRef.current === routeRevision && pageRef.current === 'reset-link';
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
         if (!current()) return;

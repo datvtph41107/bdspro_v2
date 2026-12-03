@@ -6,7 +6,7 @@ import { message } from '../core/i18n/index.js';
 
 // One registration attempt. Proofs stay within the existing browser-proof policy.
 // The caller owns navigation and the exclusive action/error boundary.
-export function useRegistration({ initialToken, seconds, cooldown, perform, onBegin, onVerified, onNotice }) {
+export function useRegistration({ initialToken, revisionRef, seconds, cooldown, perform, onBegin, onVerified, onNotice }) {
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [linkToken, setLinkToken] = useState(initialToken || '');
@@ -54,26 +54,30 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
   async function submitCode() {
     if(!challenge||Date.now()>=challenge.expiresAt||!isValidFactorCode('totp', code))return;
     const attempt = revision.current;
+    const routeRevision = revisionRef.current;
+    const current = () => revision.current === attempt && revisionRef.current === routeRevision;
     const payload = { ...proof(), code };
     try {
       const { authService } = await import('../services/authService.js');
-      if (revision.current !== attempt) return;
+      if (!current()) return;
       await authService.verifyRegistration(payload);
-      if (revision.current === attempt) finish(payload.email);
+      if (current()) finish(payload.email);
     } catch (error) {
-      if (revision.current === attempt) throw error;
+      if (current()) throw error;
     }
   }
 
   function check() {
     return perform(async () => {
       const attempt = revision.current;
+      const routeRevision = revisionRef.current;
+      const current = () => revision.current === attempt && revisionRef.current === routeRevision;
       const payload = proof();
       try {
         const { authService } = await import('../services/authService.js');
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         const result = await authService.registrationStatus(payload);
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         if (result.status === 'account_verified') finish(payload.email);
         else {
           applyTiming(result, challenge,['verification_required','verification_expired']);
@@ -82,7 +86,7 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
             : 'feedback.registration.notVerified'));
         }
       } catch (error) {
-        if (revision.current === attempt) throw error;
+        if (current()) throw error;
       }
     });
   }
@@ -93,18 +97,20 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
       if (!pending || !linkToken) throw new Error('invalid_or_expired_verification_link');
       const payload = { email: pending.email, browserToken: pending.browserToken };
       const attempt = revision.current;
+      const routeRevision = revisionRef.current;
+      const current = () => revision.current === attempt && revisionRef.current === routeRevision;
       try {
         const { authService } = await import('../services/authService.js');
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         // A completed attempt may show success; it never issues a session.
         const status = await authService.registrationStatus(payload);
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         if (status.status !== 'account_verified') {
           await authService.verifyRegistrationLink({ ...payload, linkToken });
         }
-        if (revision.current === attempt) finish(pending.email);
+        if (current()) finish(pending.email);
       } catch (error) {
-        if (revision.current === attempt) throw error;
+        if (current()) throw error;
       }
     });
   }
@@ -113,17 +119,19 @@ export function useRegistration({ initialToken, seconds, cooldown, perform, onBe
     return perform(async () => {
       if (seconds > 0 || !challenge || Date.now()>=challenge.until) return;
       const attempt = revision.current;
+      const routeRevision = revisionRef.current;
+      const current = () => revision.current === attempt && revisionRef.current === routeRevision;
       const payload = proof();
       try {
         const { authService } = await import('../services/authService.js');
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         const result = await authService.resendRegistration(payload);
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         applyTiming(result, challenge,['verification_required']);
         setCode('');
         onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
-        if (revision.current !== attempt) return;
+        if (!current()) return;
         if (error.status === 429 || error.status === 503) cooldown(error.retryAfter || 60);
         if (error.status === 503) {
           setCode('');
