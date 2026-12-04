@@ -1,6 +1,7 @@
 import { httpConfig } from '../../config/http.config.js';
 import { request } from './request.js';
-import { publicPolicy, issuancePolicy, sessionPolicy } from './policy.js';
+import { decode } from './contract.js';
+import { publicTransport, issuanceTransport, sessionTransport } from './transport.js';
 
 /** @typedef {{signal?:AbortSignal}} RequestOptions */
 /**
@@ -18,9 +19,9 @@ function apiPath(path) {
 }
 
 /** @returns {HttpClient} */
-function createClient(policy) {
+function createClient(transport) {
   const send = (method, path, body, options) =>
-    request(apiPath(path), { method, body, policy, signal: options?.signal });
+    request(apiPath(path), { method, body, transport, signal: options?.signal });
   return Object.freeze({
     get: (path, options) => send('GET', path, undefined, options),
     post: (path, body, options) => send('POST', path, body, options),
@@ -30,11 +31,12 @@ function createClient(policy) {
   });
 }
 
-const issuance = createClient(issuancePolicy);
+const issuance = createClient(issuanceTransport);
 export const api = Object.freeze({
-  public: createClient(publicPolicy),
+  public: createClient(publicTransport),
   issuance: Object.freeze({ post: issuance.post }),
   // Capture the explicit session ID; never resolve a mutable global session during a write.
-  session: sessionId => createClient(sessionPolicy(sessionId)),
-  ready: options => request('/ready', { signal: options?.signal }),
+  session: sessionId => createClient(sessionTransport(sessionId)),
+  ready: options => request('/ready', { signal: options?.signal })
+    .then(data => decode(data, value => value?.status === 'ready')),
 });

@@ -97,7 +97,7 @@ test('transport internals and application bootstrap have a single caller boundar
     for(const spec of imports(source)){
       const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       if(target==='core/http/request.js')assert.equal(path,'core/http/api.js',path);
-      if(target==='core/http/policy.js')assert.ok(['core/http/api.js','core/http/request.js'].includes(path),path);
+      if(target==='core/http/transport.js')assert.ok(['core/http/api.js','core/http/request.js'].includes(path),path);
       if(target==='app/bootstrap.js')assert.equal(path,'main.jsx',path);
       if(target==='styles/index.css')assert.equal(path,'main.jsx',path);
     }

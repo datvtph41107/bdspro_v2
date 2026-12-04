@@ -1,7 +1,7 @@
 import { httpConfig } from '../../config/http.config.js';
 import { getSnapshot } from '../i18n/store.js';
 import { ApiError } from './error.js';
-import { applyPolicy, publicPolicy } from './policy.js';
+import { applyTransport, publicTransport } from './transport.js';
 
 // Retry-After permits delay-seconds or an HTTP date. Never turn malformed
 // or negative values into a client cooldown.
@@ -20,7 +20,7 @@ function retryAfterSeconds(value) {
 }
 
 /** Internal transport; callers use api.js, not fetch or header flags. */
-export async function request(path, { method = 'GET', body, policy = publicPolicy, signal } = {}) {
+export async function request(path, { method = 'GET', body, transport = publicTransport, signal } = {}) {
   if (typeof path !== 'string' || !(path.startsWith(httpConfig.prefix + '/') || path === '/health' || path === '/ready') ||
       path.includes('#') || path.includes('\\') || /[\u0000-\u001f\u007f]/.test(path)) throw new Error('invalid_api_path');
   const target = new URL(path, 'https://bdspro.invalid');
@@ -30,12 +30,12 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
   if (target.origin !== 'https://bdspro.invalid' || target.hash ||
       target.pathname !== path.split('?')[0] ||
       (apiRequest ? !target.pathname.startsWith(httpConfig.prefix + '/') : target.pathname !== path)) throw new Error('invalid_api_path');
-  if (!apiRequest && (method !== 'GET' || body !== undefined || policy.kind !== 'public')) {
+  if (!apiRequest && (method !== 'GET' || body !== undefined || transport.kind !== 'public')) {
     throw new Error('invalid_session_transport');
   }
   const headers = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  applyPolicy(headers, policy, method, target.pathname);
+  applyTransport(headers, transport, method, target.pathname);
   const timeout = AbortSignal.timeout(httpConfig.timeout);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   requestSignal.throwIfAborted();
