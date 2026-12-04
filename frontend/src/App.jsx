@@ -6,7 +6,11 @@ import AppRoutes from './routes/index.jsx';
 import ApplicationProvider from './app/ApplicationProvider.jsx';
 
 export default function App({ runtime }) {
-    const [store] = useState(() => createStore(runtime.initialRecord));
+    const [store] = useState(() => createStore(
+        runtime.initialRecord,
+        runtime.initialRegistrationLink?.email || runtime.initialResetLink?.email || '',
+        runtime.initialCallback?.from === 'register',
+    ));
     return (
         <Provider store={store}>
             <BrowserRouter>

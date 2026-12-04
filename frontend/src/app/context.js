@@ -41,21 +41,8 @@ export function useFeedback() {
   return value;
 }
 
-// Shared sign-in address and remember preference only.
-export const AuthContext = createContext(null);
-export function useAuth() {
-  const value = useContext(AuthContext);
-  if (!value) throw new Error('Auth provider missing');
-  return value;
-}
-
-// Shared email-change address draft only; no mutation capabilities.
-export const AccountContext = createContext(null);
-export function useAccount() {
-  const value = useContext(AccountContext);
-  if (!value) throw new Error('Account provider missing');
-  return value;
-}
+// Shared non-credential authentication drafts and deadline are Redux state.
+export { useAuth, useAccount, useClock } from '../redux/hooks.js';
 
 // Flow lifecycle and internal proof-preserving transitions; not ordinary navigation.
 export const FlowContext = createContext(null);
@@ -65,10 +52,3 @@ export function useFlowControl() {
   return value;
 }
 
-// Deadline policy only; ticking values belong to the active flow/view.
-export const ClockContext = createContext(null);
-export function useClock() {
-  const value = useContext(ClockContext);
-  if (!value) throw new Error('Clock provider missing');
-  return value;
-}

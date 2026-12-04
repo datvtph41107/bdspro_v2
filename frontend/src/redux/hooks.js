@@ -1,5 +1,9 @@
-import { useMemo } from 'react';
-import { useSelector, useStore } from 'react-redux';
+import { useCallback, useMemo } from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import {
+    setEmail, setStaySignedIn, setNewEmail, setCooldown,
+    selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
+} from './slices/authentication.slice.js';
 import { sessionKey } from '../core/session/session-store.js';
 import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.js';
 
@@ -23,4 +27,31 @@ export function useSession() {
 
 export function useSessionCandidates(page, revision) {
     return useSelector(state => selectSessionCandidates(state, page, revision));
+}
+
+export function useAuth() {
+    const dispatch = useDispatch();
+    const email = useSelector(selectEmail);
+    const staySignedIn = useSelector(selectStaySignedIn);
+    const updateEmail = useCallback(value => dispatch(setEmail(value)), [dispatch]);
+    const updateStaySignedIn = useCallback(value => dispatch(setStaySignedIn(value)), [dispatch]);
+    return { email, staySignedIn, setEmail: updateEmail, setStaySignedIn: updateStaySignedIn };
+}
+
+export function useAccount() {
+    const dispatch = useDispatch();
+    const newEmail = useSelector(selectNewEmail);
+    const updateNewEmail = useCallback(value => dispatch(setNewEmail(value)), [dispatch]);
+    return { newEmail, setNewEmail: updateNewEmail };
+}
+
+export function useClock() {
+    const dispatch = useDispatch();
+    const until = useSelector(selectCooldown);
+    const cooldown = useCallback((value = 60) => {
+        const seconds = Number(value);
+        dispatch(setCooldown(Date.now() + Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 1000));
+    }, [dispatch]);
+    const clearCountdown = useCallback(() => dispatch(setCooldown(0)), [dispatch]);
+    return { until, cooldown, clearCountdown };
 }

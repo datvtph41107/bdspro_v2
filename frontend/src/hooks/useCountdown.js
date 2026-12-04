@@ -1,14 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-
-// Application owns the cooldown deadline, not a continuously ticking clock.
-export function useCooldown() {
-  const [until, setUntil] = useState(0);
-  const cooldown = useCallback((value = 60) => {
-    setUntil(Date.now() + Math.max(0, Number(value) || 0) * 1000);
-  }, []);
-  const clearCountdown = useCallback(() => setUntil(0), []);
-  return useMemo(() => ({ until, cooldown, clearCountdown }), [until, cooldown, clearCountdown]);
-}
+import { useEffect, useState } from 'react';
 
 // Only the visible owner of a countdown or proof mounts this UI clock.
 // Server expiration remains authoritative. Hidden tabs have no interval.

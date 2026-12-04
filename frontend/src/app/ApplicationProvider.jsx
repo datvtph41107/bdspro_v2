@@ -1,10 +1,12 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useDispatch } from 'react-redux';
+import { useAuth, useClock } from '../redux/hooks.js';
+import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.js';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
+import { NavigationContext, SessionActionsContext, OperationContext, FeedbackContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useFeedbackState, useOperationFeedback } from './useOperationFeedback.js';
-import { useFlowController } from './useFlowController.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useNavigation } from '../routes/useNavigation.js';
@@ -20,10 +22,19 @@ export default function ApplicationProvider({ runtime, children }) {
     const ready = user && sameRecord(selection, selectedRef.current);
     prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
   });
-  const { auth, account, clock, flow, resetNavigationDraft } = useFlowController(runtime, commitRoute);
-  const { setEmail, setStaySignedIn } = auth;
-  const { clearProof } = flow;
-  const { cooldown } = clock;
+  const dispatch = useDispatch();
+  const { setEmail, setStaySignedIn } = useAuth();
+  const { cooldown } = useClock();
+  // One active verification owner; its callback and startup proofs never enter Redux.
+  const verification = useRef({ cancel: { current: null }, startup: { current: runtime } }).current;
+  const clearProof = useCallback(() => {
+    verification.cancel.current?.();
+    verification.startup.current = {};
+    dispatch(clearVerificationDraft());
+  }, [verification, dispatch]);
+  const flow = useMemo(() => ({
+    ...verification, clearProof, transition: commitRoute,
+  }), [verification, clearProof, commitRoute]);
   const feedbackState = useFeedbackState(runtime);
   const { setNotice, setFailure, clearFeedback } = feedbackState;
 
@@ -38,8 +49,8 @@ export default function ApplicationProvider({ runtime, children }) {
     clearProof();
     clearFeedback();
     commitRoute(next, { teamId, replace, restart: true });
-    resetNavigationDraft(next);
-  }, [clearProof, clearFeedback, commitRoute, pageRef, teamIdRef, resetNavigationDraft]);
+    dispatch(resetNavigationDraft(next));
+  }, [clearProof, clearFeedback, commitRoute, pageRef, teamIdRef, dispatch]);
 
   const { identity, candidates, actions, connection, expired, setExpired } = useSessionController({
     runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform: (action, intent, options) => perform(action, intent, options),
@@ -91,27 +102,21 @@ export default function ApplicationProvider({ runtime, children }) {
       <SessionActionsContext.Provider value={actions}>
         <OperationContext.Provider value={operation}>
           <FeedbackContext.Provider value={feedback}>
-            <AuthContext.Provider value={auth}>
-              <AccountContext.Provider value={account}>
-                <ClockContext.Provider value={clock}>
-                  <FlowContext.Provider value={flow}>
-                    <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
-                      <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
-                        {children}
-                      </RuntimeBoundary>
-                      {expired && (
-                        <RuntimeBoundary>
-                          <SessionExpiredDialog busy={busy} expired={expired}
-                            signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
-                            signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
-                          />
-                        </RuntimeBoundary>
-                      )}
-                    </main>
-                  </FlowContext.Provider>
-                </ClockContext.Provider>
-              </AccountContext.Provider>
-            </AuthContext.Provider>
+            <FlowContext.Provider value={flow}>
+              <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+                <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
+                  {children}
+                </RuntimeBoundary>
+                {expired && (
+                  <RuntimeBoundary>
+                    <SessionExpiredDialog busy={busy} expired={expired}
+                      signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
+                      signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
+                    />
+                  </RuntimeBoundary>
+                )}
+              </main>
+            </FlowContext.Provider>
           </FeedbackContext.Provider>
         </OperationContext.Provider>
       </SessionActionsContext.Provider>
