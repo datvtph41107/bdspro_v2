@@ -1,12 +1,13 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useDispatch } from 'react-redux';
-import { useAuth, useClock } from '../redux/hooks.js';
+import { useDispatch, useSelector } from 'react-redux';
+import { selectBusy } from '../redux/slices/operation.slice.js';
+import { useAuth, useClock, useFeedbackActions } from '../redux/hooks.js';
 import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.js';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionActionsContext, OperationContext, FeedbackContext, FlowContext } from './context.js';
+import { NavigationContext, SessionActionsContext, OperationContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
-import { useFeedbackState, useOperationFeedback } from './useOperationFeedback.js';
+import { useOperationFeedback } from './useOperationFeedback.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useNavigation } from '../routes/useNavigation.js';
@@ -35,7 +36,7 @@ export default function ApplicationProvider({ runtime, children }) {
   const flow = useMemo(() => ({
     ...verification, clearProof, transition: commitRoute,
   }), [verification, clearProof, commitRoute]);
-  const feedbackState = useFeedbackState(runtime);
+  const feedbackState = useFeedbackActions();
   const { setNotice, setFailure, clearFeedback } = feedbackState;
 
   // Ordinary navigation cancels transient proofs. Workspace links do not
@@ -52,7 +53,7 @@ export default function ApplicationProvider({ runtime, children }) {
     dispatch(resetNavigationDraft(next));
   }, [clearProof, clearFeedback, commitRoute, pageRef, teamIdRef, dispatch]);
 
-  const { identity, candidates, actions, connection, expired, setExpired } = useSessionController({
+  const { identity, candidates, actions, expired, setExpired } = useSessionController({
     runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform: (action, intent, options) => perform(action, intent, options),
     clearProof,
     setEmail, setStaySignedIn, setNotice, setFailure,
@@ -61,12 +62,11 @@ export default function ApplicationProvider({ runtime, children }) {
   const { available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = candidates;
   const { checkSelected, choose } = actions;
 
-  const { operation, feedback, inFlight } = useOperationFeedback({
-    page, revision, selection, connection, expired,
+  const { perform, isBusy } = useOperationFeedback({
     pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown,
-    state: feedbackState,
+    feedback: feedbackState,
   });
-  const { busy, perform } = operation;
+  const busy = useSelector(selectBusy);
 
   // A remembered address is not a resumable session. Do not render an empty chooser.
   useEffect(()=>{
@@ -77,7 +77,7 @@ export default function ApplicationProvider({ runtime, children }) {
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
   // Back/forward is an ordinary navigation. Never restore a transient proof.
   onBack.current = (next,id) => {
-    if (inFlight.current || expired) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
+    if (isBusy() || expired) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
     if (next && protectedPages.includes(next)) {
       if (!selectedRef.current || !user) { commitRoute(routePublic.signIn.id, { replace: true }); return; }
       navigate(next, { teamId: id, replace: true });
@@ -100,24 +100,22 @@ export default function ApplicationProvider({ runtime, children }) {
   return (
     <NavigationContext.Provider value={navigation}>
       <SessionActionsContext.Provider value={actions}>
-        <OperationContext.Provider value={operation}>
-          <FeedbackContext.Provider value={feedback}>
-            <FlowContext.Provider value={flow}>
-              <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
-                <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
-                  {children}
+        <OperationContext.Provider value={perform}>
+          <FlowContext.Provider value={flow}>
+            <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+              <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
+                {children}
+              </RuntimeBoundary>
+              {expired && (
+                <RuntimeBoundary>
+                  <SessionExpiredDialog busy={busy} expired={expired}
+                    signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
+                    signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
+                  />
                 </RuntimeBoundary>
-                {expired && (
-                  <RuntimeBoundary>
-                    <SessionExpiredDialog busy={busy} expired={expired}
-                      signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
-                      signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
-                    />
-                  </RuntimeBoundary>
-                )}
-              </main>
-            </FlowContext.Provider>
-          </FeedbackContext.Provider>
+              )}
+            </main>
+          </FlowContext.Provider>
         </OperationContext.Provider>
       </SessionActionsContext.Provider>
     </NavigationContext.Provider>

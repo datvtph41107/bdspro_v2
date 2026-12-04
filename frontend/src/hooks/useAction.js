@@ -1,4 +1,6 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useStore } from 'react-redux';
+import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.js';
 
 // Explicit cancellation outcome for a scoped operation that could not continue.
 // It is not a server rollback or authorization decision.
@@ -6,8 +8,8 @@ export const staleOperation = Symbol('staleOperation');
 
 // A single exclusive UI operation, never an HTTP retry mechanism.
 export function useAction({ capture, onStart, onError }) {
-    const inFlight = useRef(false);
-    const [busy, setBusy] = useState(false);
+    const store = useStore();
+    const isBusy = useCallback(() => selectBusy(store.getState()), [store]);
     const handlers = useRef({ capture, onStart, onError });
 
     useLayoutEffect(() => {
@@ -18,14 +20,13 @@ export function useAction({ capture, onStart, onError }) {
         // Reject a superseded caller before claiming admission or clearing feedback.
         // The caller must still guard continuation after any await.
         if (isCurrent && !isCurrent()) return { status: 'stale' };
-        if (inFlight.current) return { status: 'skipped' };
+        if (isBusy()) return { status: 'skipped' };
 
-        inFlight.current = true;
+        store.dispatch(startOperation());
         const owner = handlers.current;
         let scope;
         try {
             scope = owner.capture(intent);
-            setBusy(true);
             owner.onStart();
 
             const value = await action();
@@ -39,10 +40,9 @@ export function useAction({ capture, onStart, onError }) {
             }
             return { status: 'failed' };
         } finally {
-            inFlight.current = false;
-            setBusy(false);
+            store.dispatch(finishOperation());
         }
-    }, []);
+    }, [store, isBusy]);
 
-    return { busy, inFlight, perform };
+    return { isBusy, perform };
 }

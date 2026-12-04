@@ -51,6 +51,7 @@ export function initialSession(record = null, candidates = []) {
         available: candidateRecords(candidates),
         candidateCheck: null,
         connection: 'online',
+        expired: null,
     };
 }
 
@@ -101,6 +102,15 @@ const slice = createSlice({
                 }
             },
         },
+        setExpired: {
+            prepare: expired => ({ payload: expired ? {
+                user: { id: expired.user.id, email: expired.user.email, displayName: expired.user.displayName },
+                reason: expired.reason,
+            } : null }),
+            reducer(state, { payload }) {
+                state.expired = payload;
+            },
+        },
         setConnection(state, { payload }) {
             state.connection = payload;
         },
@@ -117,11 +127,12 @@ const slice = createSlice({
 });
 
 export const {
-    selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection,
+    selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, setExpired,
 } = slice.actions;
 export const selectSelectedSession = state => state.session.selection;
 export const selectProfile = state => state.session.profile;
 export const selectConnection = state => state.session.connection;
+export const selectExpired = state => state.session.expired;
 
 // Results belong to the exact chooser visit, not simply a matching URL.
 export const selectSessionCandidates = createSelector(

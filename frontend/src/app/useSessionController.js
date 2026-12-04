@@ -1,5 +1,7 @@
 import { RouteGroup } from '../config/route.constants.js';
-import { useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setExpired as updateExpired, selectExpired } from '../redux/slices/session.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSession } from '../hooks/useSession.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -22,7 +24,9 @@ export function useSessionController({
   const restoreTarget = useRef(initialRecord && protectedPages.includes(requestedPage)
     ? { page: requestedPage, teamId: requestedTeamId }
     : null);
-  const [expired, setExpired] = useState(null);
+  const dispatch = useDispatch();
+  const expired = useSelector(selectExpired);
+  const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
   const { identity, candidates, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,

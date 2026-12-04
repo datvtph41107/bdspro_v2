@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
-import { useSessionCandidates as useCandidates } from '../redux/hooks.js';
+import { useSelector } from 'react-redux';
+import { selectBusy } from '../redux/slices/operation.slice.js';
+import { useSessionCandidates as useCandidates, useFeedback as useReduxFeedback } from '../redux/hooks.js';
 
 export const NavigationContext = createContext(null);
 export function useNavigation() {
@@ -25,20 +27,18 @@ export function useSessionActions() {
   return value;
 }
 
-// Exclusive operation admission and busy status, independent of feedback.
+// Only the executable command belongs in Context; Redux owns admission.
 export const OperationContext = createContext(null);
 export function useOperation() {
-  const value = useContext(OperationContext);
-  if (!value) throw new Error('Operation provider missing');
-  return value;
+  const perform = useContext(OperationContext);
+  const busy = useSelector(selectBusy);
+  if (!perform) throw new Error('Operation provider missing');
+  return { busy, perform };
 }
 
-// Presentation feedback and field errors, not operation admission.
-export const FeedbackContext = createContext(null);
 export function useFeedback() {
-  const value = useContext(FeedbackContext);
-  if (!value) throw new Error('Feedback provider missing');
-  return value;
+  const { page, revision } = useNavigation();
+  return useReduxFeedback(page, revision);
 }
 
 // Shared non-credential authentication drafts and deadline are Redux state.
