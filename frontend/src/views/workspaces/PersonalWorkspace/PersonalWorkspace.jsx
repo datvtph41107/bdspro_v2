@@ -29,7 +29,7 @@ export default function PersonalWorkspace() {
   const {busy,perform}=useOperation();
   const sessionId=scope.record.id,onInvalidSession=scope.onInvalidSession,isRouteCurrent=scope.current;
   const back=()=>navigate(routePrivate.workspaces.id);
-  const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.Workspaces;
+  const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.PersonalWorkspace;
   const roles=resources.roles,kinds=resources.workspaceKind;
   const [detailID,setDetailID]=useState(null);
   const [name,setName]=useState('');

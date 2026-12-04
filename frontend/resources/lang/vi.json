@@ -818,7 +818,7 @@
       "set_a_bdspro_password_in": "Đặt mật khẩu BDSPro trong Tài khoản trước khi tiếp tục.",
       "current_password_required": "Mật khẩu hiện tại (bắt buộc)"
     },
-    "TeamRoutes": {
+    "TeamPage": {
       "you_can_leave": "Bạn có thể rời ",
       "without_an_active_team_grant": " mà không cần quyền truy cập nhóm đang hoạt động. ",
       "leave_team": "Rời nhóm",
@@ -832,46 +832,22 @@
     }
   },
   "workspaces": {
-    "Workspaces": {
-      "username_or_email": "Tên người dùng hoặc email",
+    "PersonalWorkspace": {
       "current_password": "Mật khẩu hiện tại",
       "i_understand_the_consequences": " Tôi hiểu các hệ quả",
       "members": "Thành viên",
-      "make": "Chuyển thành ",
-      "transfer_ownership": "Chuyển quyền sở hữu",
-      "invite_a_registered_account": "Mời tài khoản đã đăng ký",
-      "role": "Vai trò",
-      "viewer": "Người xem",
-      "editor": "Người chỉnh sửa",
-      "invite_member": "Mời thành viên",
-      "pending_invitations": "Lời mời đang chờ",
-      "cancel_invitation": "Hủy lời mời",
       "delete_workspace": "Xóa không gian làm việc",
-      "leave_team": "Rời nhóm",
       "back_to_teams": "Quay lại danh sách nhóm",
-      "remove_this_member": "Xóa thành viên này?",
-      "revoke_your_access_to_this": "Thu hồi quyền truy cập nhóm trên tất cả phiên đủ điều kiện?",
       "account_security_status_unavailable_or": "Trạng thái bảo mật tài khoản không khả dụng hoặc đang tải. Hủy và thử lại nếu không tải được.",
       "set_a_bdspro_password_in": "Đặt mật khẩu BDSPro trong Cài đặt tài khoản trước khi tiếp tục.",
-      "confirm": "Xác nhận ",
-      "team_access_expires": "Quyền truy cập nhóm hết hạn ",
-      "revoke_my_team_sessions": "Thu hồi các phiên nhóm của tôi",
       "workspace_name": "Tên không gian làm việc",
       "save_workspace_name": "Lưu tên không gian làm việc",
-      "remove_member": "Xóa thành viên",
-      "leave_workspace": "Rời không gian làm việc",
       "back_to_workspaces": "Quay lại không gian làm việc",
       "your_workspaces": "Không gian làm việc của bạn",
       "workspace_list_not_loaded": "Chưa tải danh sách không gian làm việc.",
       "no_workspaces_yet": "Chưa có không gian làm việc.",
       "create_workspace": "Tạo không gian làm việc",
-      "transfer_workspace_ownership": "Chuyển quyền sở hữu không gian làm việc",
-      "you_will_become_an_editor": "Bạn sẽ trở thành người chỉnh sửa và thành viên được chọn sẽ trở thành chủ sở hữu.",
       "this_permanently_deletes_the_empty": "Thao tác này xóa vĩnh viễn không gian làm việc trống và lời mời đang chờ.",
-      "end_all_your_sessions_for": "Kết thúc mọi phiên của bạn cho nhóm này? Phiên cá nhân vẫn hoạt động.",
-      "leave_this_workspace": "Rời không gian làm việc này?",
-      "leave_this_team": "Rời nhóm này?",
-      "confirmTransfer": "Xác nhận chuyển quyền",
       "confirmDelete": "Xác nhận xóa"
     }
   },

@@ -45,7 +45,7 @@ export default function TeamPage({children}){
   function signInAgain(){const address=selection.user.email;addAccount();dispatch(setEmail(address))}
 
   const snapshot=useLocale();
-  const copy=snapshot.resources.teams.TeamRoutes;
+  const copy=snapshot.resources.teams.TeamPage;
   const [result,setResult]=useState(null);
   const [revision,setRevision]=useState(0);
   const revisionRef=useRef(0);
@@ -111,7 +111,7 @@ export default function TeamPage({children}){
         if(page!==routePrivate.leaveTeam.id)setCurrentTeam(team);
       }catch(error){
         if(!readCurrent())return;
-        failure=error?.message?requestErrorMessage(error):message('teams.TeamRoutes.loadFailed');
+        failure=error?.message?requestErrorMessage(error):message('teams.TeamPage.loadFailed');
         if(isSessionInvalid(error))onInvalidSession();
       }finally{
         if(readCurrent())setResult({revision,list,detail,failure});
