@@ -1,8 +1,10 @@
 import React, { useEffect } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 
-import { useSelector } from 'react-redux';
+import { useSelector, useStore } from 'react-redux';
 import { selectSelectedSession, selectProfile } from '~/redux/slices/session.slice.js';
+import { selectNavigation } from '~/redux/slices/navigation.slice.js';
+import { sameRecord } from '~/core/session/session-store.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 import { pages, routePath, routeCollection } from './pages.js';
@@ -16,14 +18,22 @@ function RequireSession() {
 }
 
 function RequireGuest({ children }) {
+    const store = useStore();
     const selection = useSelector(selectSelectedSession);
     const { choose } = useSessionActions();
-    const { page } = useNavigation();
+    const { page, revision } = useNavigation();
 
-    // Release selection, not the remembered account's cookie.
+    // Release selection, not the remembered account's cookie. A passive
+    // effect from an earlier guest screen must not release a newer selection.
     useEffect(() => {
-        if (selection) choose(null, page);
-    }, [selection, page]);
+        if (!selection) return;
+        const state = store.getState();
+        const current = selectNavigation(state);
+        if (current.page !== page || current.revision !== revision ||
+            pages[current.page]?.access !== RouteAccess.Guest ||
+            !sameRecord(selection, selectSelectedSession(state))) return;
+        choose(null, page);
+    }, [store, selection, page, revision, choose]);
 
     return selection ? null : children;
 }

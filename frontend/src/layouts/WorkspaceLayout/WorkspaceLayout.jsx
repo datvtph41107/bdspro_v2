@@ -5,17 +5,21 @@ import { useVerification } from '~/app/authentication/verification.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useSession, useFeedback } from '~/redux/hooks.js';
+import { useSelector } from 'react-redux';
+import { useSession } from '~/redux/hooks.js';
+import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.js';
+import { selectBusy } from '~/redux/slices/operation.slice.js';
+import { sessionKey } from '~/core/session/session-store.js';
 import { useNavigation } from '~/routes/context.js';
-import { useSessionActions, useOperation } from '~/app/context.js';
+import { useSessionActions } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
   const { page, viewPage, teamId, revision, navigate } = useNavigation();
   const { selectionKey, user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
-  const { busy } = useOperation();
-  const { expired } = useFeedback();
+  const busy = useSelector(selectBusy);
+  const expired = useSelector(selectExpired);
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
@@ -34,6 +38,6 @@ function SelectedWorkspace() {
 }
 
 export default function WorkspaceLayout() {
-  const { selectionKey } = useSession();
+  const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
   return <SelectedWorkspace key={selectionKey}/>;
 }
