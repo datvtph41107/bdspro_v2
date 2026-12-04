@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
-import { useLoginFlow } from '~/app/flows/context.js';
+import { useAuthentication } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
@@ -12,7 +12,7 @@ export default function RegistrationLink() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
   const { email } = useAuth();
-  const { registration } = useLoginFlow();
+  const { registration } = useAuthentication();
   const copy = useResources('app', 'App');
   return (
     <>

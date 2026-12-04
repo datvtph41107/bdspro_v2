@@ -2,7 +2,7 @@ import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteAccess } from '../config/route.constants.js';
 import { pages, routeCollection } from './pages.js';
 import { routePublic } from '../config/routes.config.js';
-import { providerForPage } from '../app/flows/providers.js';
+import { providerForPage } from '../app/authentication/providers.js';
 import { routeGroups, deferredViews } from './route-groups.js';
 
 export const groupFeatures = Object.freeze(Object.fromEntries(

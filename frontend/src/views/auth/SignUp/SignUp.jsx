@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
-import { useLoginFlow } from '~/app/flows/context.js';
+import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';
@@ -20,7 +20,7 @@ export default function SignUp() {
   const { busy, perform } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
-  const { register, startGoogle } = useLoginFlow();
+  const { register, startGoogle } = useAuthentication();
   const common = useResources('common');
   const copy = useResources('auth', 'SignUp');
   const [username, setUsername] = useState('');

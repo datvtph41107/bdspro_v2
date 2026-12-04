@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { captureFlowRevision } from './authFlowScope.js';
+import { captureVerificationRevision } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
@@ -55,7 +55,7 @@ export function useRegistration({ initialToken, revisionRef, seconds, cooldown, 
 
   async function submitCode() {
     if(!challenge||Date.now()>=challenge.expiresAt||!isValidFactorCode('totp', code))return;
-    const current = captureFlowRevision({ revision, revisionRef });
+    const current = captureVerificationRevision({ revision, revisionRef });
     const payload = { ...proof(), code };
     try {
       const { authService } = await import('../services/authService.js');
@@ -71,7 +71,7 @@ export function useRegistration({ initialToken, revisionRef, seconds, cooldown, 
 
   function check() {
     return perform(async () => {
-      const current = captureFlowRevision({ revision, revisionRef });
+      const current = captureVerificationRevision({ revision, revisionRef });
       const payload = proof();
       try {
         const { authService } = await import('../services/authService.js');
@@ -97,7 +97,7 @@ export function useRegistration({ initialToken, revisionRef, seconds, cooldown, 
       const pending = pendingRegistration(email);
       if (!pending || !linkToken) throw new Error('invalid_or_expired_verification_link');
       const payload = { email: pending.email, browserToken: pending.browserToken };
-      const current = captureFlowRevision({ revision, revisionRef });
+      const current = captureVerificationRevision({ revision, revisionRef });
       try {
         const { authService } = await import('../services/authService.js');
         if (!current()) return staleOperation;
@@ -119,7 +119,7 @@ export function useRegistration({ initialToken, revisionRef, seconds, cooldown, 
   function resend() {
     return perform(async () => {
       if (seconds > 0 || !challenge || Date.now()>=challenge.until) return;
-      const current = captureFlowRevision({ revision, revisionRef });
+      const current = captureVerificationRevision({ revision, revisionRef });
       const payload = proof();
       try {
         const { authService } = await import('../services/authService.js');

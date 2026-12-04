@@ -3,7 +3,8 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
-import { useNavigation, useSession, useSessionActions, useOperation, useAccount, useClock, useFlowControl } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useOperation, useAccount, useClock } from '~/app/context.js';
+import { useVerification } from '~/app/authentication/verification.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
@@ -14,7 +15,7 @@ export default function EmailSent() {
   const { choose } = useSessionActions();
   const { busy } = useOperation();
   const { newEmail, setNewEmail } = useAccount();
-  const { clearProof } = useFlowControl();
+  const { clear: clearProof } = useVerification();
   const { until } = useClock();
   const { seconds } = useLocalClock(until);
   const copy = useResources('app', 'App');

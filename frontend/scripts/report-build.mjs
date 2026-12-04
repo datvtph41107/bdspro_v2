@@ -8,7 +8,7 @@ import { build } from 'vite';
 import { pages, routeCollection } from '../src/routes/pages.js';
 import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
 import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
-import { providerForPage } from '../src/app/flows/providers.js';
+import { providerForPage } from '../src/app/authentication/providers.js';
 import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));

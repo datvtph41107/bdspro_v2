@@ -1,13 +1,13 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
-import { captureAuthFlowScope } from './authFlowScope.js';
+import { captureVerificationRequest } from './verification-request.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
   initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, revisionRef, selectedRef,
-  user, perform, newEmail, setNewEmail, onMailboxSent, onVerificationSent,
+  user, perform, setNewEmail, onMailboxSent, onVerificationSent,
   onEmailChanged,
 }) {
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
@@ -17,13 +17,12 @@ export function useEmailChange({
 
   function clear() {
     revision.current++;
-    setNewEmail('');
     setEmailChangeLink(null);
     setEmailChangeAuthorization(null);
   }
 
   function capture() {
-    return captureAuthFlowScope({revision,revisionRef,pageRef,selectedRef});
+    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef});
   }
 
   function changeEmail(input, stepUp) {
@@ -71,7 +70,7 @@ export function useEmailChange({
   }
 
   return {
-    newEmail, setNewEmail, emailChangeLink, emailChangeAuthorization,
+    emailChangeLink, emailChangeAuthorization,
     clear, changeEmail,
   };
 }

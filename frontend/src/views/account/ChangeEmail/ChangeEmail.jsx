@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useNavigation, useSession, useSessionCandidates, useFeedback, useOperation, useAccount } from '~/app/context.js';
-import { useEmailChangeFlow } from '~/app/flows/context.js';
+import { useEmailVerification } from '~/app/authentication/context.js';
 import ChangeEmailContent from './ChangeEmailContent.jsx';
 
 export default function ChangeEmail() {
@@ -14,7 +14,7 @@ export default function ChangeEmail() {
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { newEmail } = useAccount();
-  const { changeEmail } = useEmailChangeFlow();
+  const { changeEmail } = useEmailVerification();
   const stepUp = useSensitiveAction();
   return (
     <>

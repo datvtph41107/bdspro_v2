@@ -2,7 +2,7 @@ import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfa-login.js';
 import { staleOperation } from './useAction.js';
-import { captureAuthFlowScope } from './authFlowScope.js';
+import { captureVerificationRequest } from './verification-request.js';
 
 // Both password and Google login feed the same primary authentication result.
 // MFA proof is transient UI state, not a resumable session or storage record.
@@ -20,7 +20,7 @@ export function usePrimaryLogin({
   }
 
   function capture(origin) {
-    return captureAuthFlowScope({revision,revisionRef,pageRef,selectedRef,page:origin}).current;
+    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page:origin}).current;
   }
 
   async function accept(data, browserToken, current = () => true) {

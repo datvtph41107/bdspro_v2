@@ -5,7 +5,7 @@ import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigation, useSession, useOperation, useAuth } from '~/app/context.js';
-import { useGoogleFlow } from '~/app/flows/context.js';
+import { useGoogleAccount } from '~/app/authentication/context.js';
 import AuthorizedAppsContent from './AuthorizedAppsContent.jsx';
 
 export default function AuthorizedApps() {
@@ -14,7 +14,7 @@ export default function AuthorizedApps() {
   const { selection, user } = useSession();
   const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
-  const { startGoogle } = useGoogleFlow();
+  const { startGoogle } = useGoogleAccount();
   const read = useAccountRead({
     reader: async () => (await import('~/services/accountService.js')).accountService.signInMethods,
     enabled: Boolean(user),

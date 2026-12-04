@@ -44,11 +44,3 @@ export function useFeedback() {
 // Shared non-credential authentication drafts and deadline are Redux state.
 export { useAuth, useAccount, useClock } from '../redux/hooks.js';
 
-// Flow lifecycle and internal proof-preserving transitions; not ordinary navigation.
-export const FlowContext = createContext(null);
-export function useFlowControl() {
-  const value = useContext(FlowContext);
-  if (!value) throw new Error('Flow provider missing');
-  return value;
-}
-

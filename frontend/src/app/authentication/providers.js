@@ -4,22 +4,22 @@ import { lazyFeature } from '../lazy-feature.js';
 // Each provider shares its import promise between rendering and preloading.
 // The build report uses the same entry and page membership.
 const authentication = {
-    entry: 'src/app/flows/AuthenticationProvider.jsx',
+    entry: 'src/app/authentication/AuthenticationProvider.jsx',
     ...lazyFeature(() => import('./AuthenticationProvider.jsx')),
 };
 
 const passwordReset = {
-    entry: 'src/app/flows/PasswordResetProvider.jsx',
+    entry: 'src/app/authentication/PasswordResetProvider.jsx',
     ...lazyFeature(() => import('./PasswordResetProvider.jsx')),
 };
 
 const emailChange = {
-    entry: 'src/app/flows/EmailChangeProvider.jsx',
+    entry: 'src/app/authentication/EmailChangeProvider.jsx',
     ...lazyFeature(() => import('./EmailChangeProvider.jsx')),
 };
 
 const googleAccount = {
-    entry: 'src/app/flows/GoogleAccountProvider.jsx',
+    entry: 'src/app/authentication/GoogleAccountProvider.jsx',
     ...lazyFeature(() => import('./GoogleAccountProvider.jsx')),
 };
 

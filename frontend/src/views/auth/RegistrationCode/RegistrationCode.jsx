@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
-import { useLoginFlow } from '~/app/flows/context.js';
+import { useAuthentication } from '~/app/authentication/context.js';
 import RegistrationCodeContent from './RegistrationCodeContent.jsx';
 
 export default function RegistrationCode() {
@@ -11,7 +11,7 @@ export default function RegistrationCode() {
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
   const { setEmail } = useAuth();
-  const { registration, now, seconds } = useLoginFlow();
+  const { registration, now, seconds } = useAuthentication();
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

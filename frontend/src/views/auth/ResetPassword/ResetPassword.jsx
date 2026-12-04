@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
 import { useNavigation, useFeedback, useOperation } from '~/app/context.js';
-import { useRecoveryFlow } from '~/app/flows/context.js';
+import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { resetPasswordRules } from '~/core/validation/identity.js';
 import { useFormValidation } from '~/hooks/useFormValidation.js';
@@ -16,7 +16,7 @@ export default function ResetPassword() {
   const { navigate, backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
-  const { validation, retry, reset } = useRecoveryFlow();
+  const { validation, retry, reset } = usePasswordReset();
   const copy = useResources('auth', 'ResetPassword');
   const common = useResources('common');
   const linkValid = validation === 'valid';

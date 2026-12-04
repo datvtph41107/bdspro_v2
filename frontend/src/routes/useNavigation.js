@@ -17,7 +17,7 @@ export function useNavigation(initialPage, prepare) {
     teamId: pages[initialPage]?.path?.includes(teamIdParameter) ? readRoute().teamId : null,
   }));
   const pageRef = useRef(route.page), teamIdRef = useRef(route.teamId), onBack = useRef(null);
-  // Increment synchronously at every committed route change, including flow
+  // Increment synchronously at every committed route change, including verification
   // transitions; explicit restarts also invalidate the old same-page instance.
   const revisionRef = useRef(0);
   const seenLocation = useRef(browserLocation.key);

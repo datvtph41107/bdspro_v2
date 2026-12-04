@@ -1,8 +1,8 @@
 import { routePublic, routePrivate } from '../../config/routes.config.js';
 import React, { useEffect } from 'react';
-import { useAuth, useFlowControl, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
-import { LoginFlowContext } from './context.js';
-import { useFlowLifecycle } from './lifecycle.js';
+import { useAuth, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { AuthenticationContext } from './context.js';
+import { useVerification, useVerificationCleanup } from './verification.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { message, errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
 import { staleOperation } from '../../hooks/useAction.js';
@@ -12,7 +12,7 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function AuthenticationProvider({ children, startup }) {
   const auth = useAuth();
-  const { page, pageRef, revisionRef, navigate } = useNavigation();
+  const { page, pageRef, revisionRef, navigate, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
@@ -22,16 +22,16 @@ export default function AuthenticationProvider({ children, startup }) {
   const { cooldown } = clock;
   const { now, seconds } = useLocalClock(clock.until, [routePublic.mfaLogin.id,routePublic.registrationCode.id].includes(page));
   const { initialRegistrationLink, initialCallback } = startup;
-  const { clearProof, transition } = useFlowControl();
+  const { clear: clearProof } = useVerification();
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token, revisionRef,
     seconds, cooldown, perform,
     onBegin: () => {
-      transition(routePublic.registrationCode.id);
+      commitRoute(routePublic.registrationCode.id);
     },
     onVerified: address => {
       setEmail(address);
-      transition(routePublic.registrationVerified.id);
+      commitRoute(routePublic.registrationVerified.id);
     },
     onNotice: setNotice,
   });
@@ -54,7 +54,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const google = useGoogleConnection({
     initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => transition(routePrivate.account.id), onFailure: setFailure,
+    onLinkFinished: () => commitRoute(routePrivate.account.id), onFailure: setFailure,
   });
 
   function register(input) {
@@ -81,7 +81,7 @@ export default function AuthenticationProvider({ children, startup }) {
   }
 
 
-  useFlowLifecycle(() => {
+  useVerificationCleanup(() => {
     primaryLogin.clear();
     registration.clear();
     google.clear();
@@ -106,5 +106,5 @@ export default function AuthenticationProvider({ children, startup }) {
     seconds,
   };
 
-  return <LoginFlowContext.Provider value={value}>{children}</LoginFlowContext.Provider>;
+  return <AuthenticationContext.Provider value={value}>{children}</AuthenticationContext.Provider>;
 }

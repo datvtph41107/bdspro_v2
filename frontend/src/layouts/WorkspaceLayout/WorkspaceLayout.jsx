@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { providerForPage } from '~/app/flows/providers.js';
+import { providerForPage } from '~/app/authentication/providers.js';
+import { useVerification } from '~/app/authentication/verification.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useNavigation, useSession, useSessionActions, useFeedback, useOperation, useFlowControl } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
@@ -16,7 +17,7 @@ function SelectedWorkspace() {
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
-  const { startup } = useFlowControl();
+  const verification = useVerification();
   const Provider = providerForPage(viewPage)?.Component;
   const content = <PageFrame page={page} signedInWorkspace>
     <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
@@ -25,7 +26,7 @@ function SelectedWorkspace() {
     <WorkspaceLayoutContent page={page} teamId={teamId} routeTeam={routeTeam?.id === teamId ? routeTeam : null}
       currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigate}
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
-      {Provider ? <Provider startup={startup.current}>{content}</Provider> : content}
+      {Provider ? <Provider startup={verification.readStartup()}>{content}</Provider> : content}
     </WorkspaceLayoutContent>
   </WorkspaceContext.Provider>;
 }

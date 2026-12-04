@@ -4,7 +4,7 @@ import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
 import { staleOperation } from './useAction.js';
-import { captureAuthFlowScope } from './authFlowScope.js';
+import { captureVerificationRequest } from './verification-request.js';
 
 function callbackBody(proof, password) {
   return {
@@ -29,7 +29,7 @@ export function useGoogleConnection({
   }
 
   function capture() {
-    return captureAuthFlowScope({revision,revisionRef,pageRef,selectedRef});
+    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef});
   }
 
   useEffect(() => {

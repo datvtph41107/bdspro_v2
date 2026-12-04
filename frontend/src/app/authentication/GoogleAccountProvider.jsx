@@ -1,14 +1,13 @@
 import { routePrivate } from '../../config/routes.config.js';
 import React from 'react';
-import { useAuth, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation } from '../context.js';
-import { GoogleFlowContext } from './context.js';
-import { useFlowLifecycle } from './lifecycle.js';
+import { useAuth, useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '../context.js';
+import { GoogleAccountContext } from './context.js';
+import { useVerificationCleanup } from './verification.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function GoogleAccountProvider({ children, startup }) {
   const auth = useAuth();
-  const { pageRef, revisionRef } = useNavigation();
-  const { transition } = useFlowControl();
+  const { pageRef, revisionRef, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const { signInMethodChanged } = useSessionActions();
   const { staySignedIn } = auth;
@@ -19,13 +18,13 @@ export default function GoogleAccountProvider({ children, startup }) {
     pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => transition(routePrivate.account.id), onFailure: setFailure,
+    onLinkFinished: () => commitRoute(routePrivate.account.id), onFailure: setFailure,
   });
-  useFlowLifecycle(google.clear);
+  useVerificationCleanup(google.clear);
   const value = {
     startGoogle: google.start,
     changeGoogleConnection: google.change,
   };
 
-  return <GoogleFlowContext.Provider value={value}>{children}</GoogleFlowContext.Provider>;
+  return <GoogleAccountContext.Provider value={value}>{children}</GoogleAccountContext.Provider>;
 }

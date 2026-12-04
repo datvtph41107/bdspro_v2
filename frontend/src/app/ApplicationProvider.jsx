@@ -1,11 +1,12 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectBusy } from '../redux/slices/operation.slice.js';
 import { useAuth, useClock, useFeedbackActions } from '../redux/hooks.js';
 import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.js';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionActionsContext, OperationContext, FlowContext } from './context.js';
+import { NavigationContext, SessionActionsContext, OperationContext } from './context.js';
+import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
@@ -26,16 +27,10 @@ export default function ApplicationProvider({ runtime, children }) {
   const dispatch = useDispatch();
   const { setEmail, setStaySignedIn } = useAuth();
   const { cooldown } = useClock();
-  // One active verification owner; its callback and startup proofs never enter Redux.
-  const verification = useRef({ cancel: { current: null }, startup: { current: runtime } }).current;
-  const clearProof = useCallback(() => {
-    verification.cancel.current?.();
-    verification.startup.current = {};
-    dispatch(clearVerificationDraft());
-  }, [verification, dispatch]);
-  const flow = useMemo(() => ({
-    ...verification, clearProof, transition: commitRoute,
-  }), [verification, clearProof, commitRoute]);
+  const [verification] = useState(() => createVerification(
+    runtime, () => dispatch(clearVerificationDraft()),
+  ));
+  const clearProof = verification.clear;
   const feedbackState = useFeedbackActions();
   const { setNotice, setFailure, clearFeedback } = feedbackState;
 
@@ -95,13 +90,13 @@ export default function ApplicationProvider({ runtime, children }) {
   const sessionPending = pages[page]?.access === RouteAccess.Session && !(selection && user);
   const viewPage = sessionPending ? routePublic.loading.id : page;
   const displayPage = chooserWaiting || sessionPending ? routePublic.loading.id : page;
-  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage }),
-    [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage]);
+  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage }),
+    [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage]);
   return (
     <NavigationContext.Provider value={navigation}>
       <SessionActionsContext.Provider value={actions}>
         <OperationContext.Provider value={perform}>
-          <FlowContext.Provider value={flow}>
+          <VerificationContext.Provider value={verification}>
             <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
               <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
                 {children}
@@ -115,7 +110,7 @@ export default function ApplicationProvider({ runtime, children }) {
                 </RuntimeBoundary>
               )}
             </main>
-          </FlowContext.Provider>
+          </VerificationContext.Provider>
         </OperationContext.Provider>
       </SessionActionsContext.Provider>
     </NavigationContext.Provider>

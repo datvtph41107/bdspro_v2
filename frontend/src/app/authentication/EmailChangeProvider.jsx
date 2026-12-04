@@ -1,15 +1,14 @@
 import { routePrivate, routePublic } from '../../config/routes.config.js';
 import React from 'react';
-import { useAccount, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
-import { EmailChangeFlowContext } from './context.js';
-import { useFlowLifecycle } from './lifecycle.js';
+import { useAccount, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { EmailVerificationContext } from './context.js';
+import { useVerificationCleanup } from './verification.js';
 import { message } from '../../core/i18n/index.js';
 import { useEmailChange } from '../../hooks/useEmailChange.js';
 
 export default function EmailChangeProvider({ children, startup }) {
   const account = useAccount();
-  const { pageRef, revisionRef } = useNavigation();
-  const { transition } = useFlowControl();
+  const { pageRef, revisionRef, commitRoute } = useNavigation();
   const { selectedRef, user } = useSession();
   const { onEmailChanged } = useSessionActions();
   const { perform } = useOperation();
@@ -18,22 +17,22 @@ export default function EmailChangeProvider({ children, startup }) {
   const { initialEmailChangeLink, initialEmailChangeAuthorization } = startup;
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
-    pageRef, revisionRef, selectedRef, user, perform, newEmail: account.newEmail, setNewEmail: account.setNewEmail,
-    onMailboxSent: () => transition(routePrivate.changeEmailMailboxSent.id),
+    pageRef, revisionRef, selectedRef, user, perform, setNewEmail: account.setNewEmail,
+    onMailboxSent: () => commitRoute(routePrivate.changeEmailMailboxSent.id),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);
-      transition(origin === routePublic.emailChangeAuthorize.id ? routePublic.emailChangeSentMailbox.id : routePrivate.changeEmailSent.id);
+      commitRoute(origin === routePublic.emailChangeAuthorize.id ? routePublic.emailChangeSentMailbox.id : routePrivate.changeEmailSent.id);
       setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
     },
     onEmailChanged: onEmailChanged,
   });
 
-  useFlowLifecycle(emailChange.clear);
+  useVerificationCleanup(emailChange.clear);
   const value = {
     emailChangeLink: emailChange.emailChangeLink,
     emailChangeAuthorization: emailChange.emailChangeAuthorization,
     changeEmail: emailChange.changeEmail,
   };
 
-  return <EmailChangeFlowContext.Provider value={value}>{children}</EmailChangeFlowContext.Provider>;
+  return <EmailVerificationContext.Provider value={value}>{children}</EmailVerificationContext.Provider>;
 }

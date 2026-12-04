@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useNavigation, useFeedback, useOperation } from '~/app/context.js';
-import { useLoginFlow } from '~/app/flows/context.js';
+import { useAuthentication } from '~/app/authentication/context.js';
 import MFALoginContent from './MFALoginContent.jsx';
 
 export default function MFALogin() {
@@ -10,7 +10,7 @@ export default function MFALogin() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
   const { setFailure } = useFeedback();
-  const { verifyFactor, mfaLogin, now } = useLoginFlow();
+  const { verifyFactor, mfaLogin, now } = useAuthentication();
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

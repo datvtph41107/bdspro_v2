@@ -1,6 +1,6 @@
 import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useRef, useState } from 'react';
-import { captureFlowRevision } from './authFlowScope.js';
+import { captureVerificationRevision } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 
@@ -33,7 +33,7 @@ export function usePasswordRecovery({
   useEffect(() => {
     if (page !== routePublic.resetPassword.id || !proof?.token) return;
     const controller = new AbortController();
-    const currentRevision = captureFlowRevision({ revision, revisionRef });
+    const currentRevision = captureVerificationRevision({ revision, revisionRef });
     const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === routePublic.resetPassword.id;
     setValidation('loading');
     async function validate() {
@@ -57,7 +57,7 @@ export function usePasswordRecovery({
 
   function send(origin, address) {
     return perform(async () => {
-      const currentRevision = captureFlowRevision({ revision, revisionRef });
+      const currentRevision = captureVerificationRevision({ revision, revisionRef });
       const current = () => currentRevision() && pageRef.current === origin;
       try {
         const { authService } = await import('../services/authService.js');
@@ -86,7 +86,7 @@ export function usePasswordRecovery({
   function reset(password) {
     return perform(async () => {
       if (!proof?.token || validation !== 'valid') return;
-      const currentRevision = captureFlowRevision({ revision, revisionRef });
+      const currentRevision = captureVerificationRevision({ revision, revisionRef });
       const current = () => currentRevision() && pageRef.current === routePublic.resetPassword.id;
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');

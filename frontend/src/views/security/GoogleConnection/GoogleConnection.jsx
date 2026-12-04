@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useNavigation, useSession, useOperation } from '~/app/context.js';
-import { useGoogleFlow } from '~/app/flows/context.js';
+import { useGoogleAccount } from '~/app/authentication/context.js';
 import GoogleConnectionContent from './GoogleConnectionContent.jsx';
 
 export default function GoogleConnection() {
@@ -11,7 +11,7 @@ export default function GoogleConnection() {
   const { page, backToAccount } = useNavigation();
   const { selection, selectionKey, user, session } = useSession();
   const { busy } = useOperation();
-  const { changeGoogleConnection } = useGoogleFlow();
+  const { changeGoogleConnection } = useGoogleAccount();
   const stepUp = useSensitiveAction();
   return (
     <>

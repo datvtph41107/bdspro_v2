@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
-import { useRecoveryFlow } from '~/app/flows/context.js';
+import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { InputField } from '~/components/ui/Input';
 import { Form, FormActions } from '~/components/ui/Form';
@@ -14,7 +14,7 @@ export default function ForgotPassword() {
   const { backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { email, setEmail } = useAuth();
-  const recovery = useRecoveryFlow();
+  const recovery = usePasswordReset();
   const copy = useResources('auth', 'ForgotPassword');
   const form = useFormValidation({ email }, recoveryRules);
 

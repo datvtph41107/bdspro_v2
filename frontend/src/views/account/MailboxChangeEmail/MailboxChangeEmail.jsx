@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useNavigation, useSession, useSessionCandidates, useOperation, useAccount } from '~/app/context.js';
-import { useEmailChangeFlow } from '~/app/flows/context.js';
+import { useEmailVerification } from '~/app/authentication/context.js';
 import { ChangeEmailContent as ChangeEmail } from '~/views/account/ChangeEmail/index.js';
 
 export default function MailboxChangeEmail() {
@@ -12,7 +12,7 @@ export default function MailboxChangeEmail() {
   const { available } = useSessionCandidates();
   const { busy } = useOperation();
   const { newEmail } = useAccount();
-  const { changeEmail, emailChangeAuthorization, emailChangeLink } = useEmailChangeFlow();
+  const { changeEmail, emailChangeAuthorization, emailChangeLink } = useEmailVerification();
   return (
     <>
       <PageHeading {...heading}/>
