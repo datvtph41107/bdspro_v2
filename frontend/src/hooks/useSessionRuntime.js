@@ -4,7 +4,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useSession } from '../redux/hooks.js';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.js';
 import { isSessionInvalid } from '../core/http/error.js';
-import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
+import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage } from '../routes/pages.js';
 import { routePublic } from '../config/routes.config.js';
@@ -21,8 +21,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const dispatch = useDispatch();
   const store = useStore();
   const identity = useSession();
-  const { selection, selectedRef } = identity;
-  const selectionIdentity = sessionKey(selection);
+  const { selection, selectedRef, selectionKey: selectionIdentity } = identity;
   const restoreRevision = useSelector(selectRestoreRevision);
   const candidates = useSelector(state => selectSessionCandidates(state, page, routeRevision));
   const candidateRevision=useRef(0);

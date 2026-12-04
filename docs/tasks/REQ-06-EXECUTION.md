@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S01 WIP — cumulative session restoration review and synchronous attempt invalidation; remaining source closure pending.
+State: S01 WIP — foundation import-path audit and baseline path reconciliation; full semantic and runtime closure pending.
 
 ## Working rules
 
@@ -93,40 +93,40 @@ Each row records original blob SHA prefix, primary phase, category and review st
 
 | Path | Baseline blob | Kind | Review / evidence |
 |---|---|---|---|
-| `frontend/src/App.jsx` | `0892cd0de40e` | SOURCE | INVENTORIED |
-| `frontend/src/app/actions/account-actions.js` | `8b41f59a47b0` | SOURCE | INVENTORIED |
-| `frontend/src/app/actions/auth-actions.js` | `d0d884849824` | SOURCE | INVENTORIED |
-| `frontend/src/app/actions/security-actions.js` | `a54da08a1dfc` | SOURCE | INVENTORIED |
-| `frontend/src/app/ApplicationProvider.jsx` | `0cd3e6883fcd` | SOURCE | INVENTORIED |
-| `frontend/src/app/bootstrap.js` | `aefc9b06a2b6` | SOURCE | INVENTORIED |
-| `frontend/src/app/context.js` | `8510adac2353` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/context.js` | `5905d8bc2757` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/EmailFlow.jsx` | `d4d88b6a4a11` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/GoogleFlow.jsx` | `84673a138ba3` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/lifecycle.js` | `b510936f9d43` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/LoginFlow.jsx` | `0c38c604c006` | SOURCE | INVENTORIED |
-| `frontend/src/app/flows/RecoveryFlow.jsx` | `cff5feda7eb4` | SOURCE | INVENTORIED |
-| `frontend/src/app/initial-page.js` | `586e06af4ae1` | SOURCE | INVENTORIED |
-| `frontend/src/app/useFlowController.js` | `6e5ecab9c89e` | SOURCE | INVENTORIED |
-| `frontend/src/app/useOperationFeedback.js` | `a8fdefddef6c` | SOURCE | INVENTORIED |
-| `frontend/src/app/useSessionController.js` | `402e845bf919` | SOURCE | INVENTORIED |
-| `frontend/src/main.jsx` | `8595e343cec1` | SOURCE | INVENTORIED |
-| `frontend/src/routes/auth.policy.js` | `09980ade4dac` | SOURCE | INVENTORIED |
-| `frontend/src/routes/auth.routes.jsx` | `c7fa08c0de95` | SOURCE | INVENTORIED |
-| `frontend/src/routes/compose.jsx` | `0dae893d91c0` | SOURCE | INVENTORIED |
-| `frontend/src/routes/FlowBoundary.jsx` | `0ae521ce3dc6` | SOURCE | INVENTORIED |
-| `frontend/src/routes/flows.js` | `752b9af5ac03` | SOURCE | INVENTORIED |
-| `frontend/src/routes/index.jsx` | `e570bbac544d` | SOURCE | INVENTORIED |
-| `frontend/src/routes/lazy-feature.js` | `17207cc3cd0f` | SOURCE | INVENTORIED |
-| `frontend/src/routes/load.js` | `3bfd9e0d9d03` | SOURCE | INVENTORIED |
-| `frontend/src/routes/location.js` | `0bae7f998702` | SOURCE | INVENTORIED |
-| `frontend/src/routes/pages.js` | `668f3b4fa64f` | SOURCE | INVENTORIED |
-| `frontend/src/routes/public.routes.js` | `91c266fa64b7` | SOURCE | INVENTORIED |
-| `frontend/src/routes/route-groups.js` | `02c7a5dffba6` | SOURCE | INVENTORIED |
-| `frontend/src/routes/useNavigation.js` | `ee987acacdce` | SOURCE | INVENTORIED |
-| `frontend/src/routes/useRouteAction.js` | `cb4ca8a44dd8` | SOURCE | INVENTORIED |
-| `frontend/src/routes/workspace.policy.js` | `40c97b2ecfd9` | SOURCE | INVENTORIED |
-| `frontend/src/routes/workspace.routes.jsx` | `2b7b7a9d12a8` | SOURCE | INVENTORIED |
+| `frontend/src/App.jsx` | `0892cd0de40e` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/actions/account-actions.js` | `8b41f59a47b0` | SOURCE | INVENTORIED — baseline blob unchanged; see checkpoint 14 |
+| `frontend/src/app/actions/auth-actions.js` | `d0d884849824` | SOURCE | INVENTORIED — baseline blob unchanged; see checkpoint 14 |
+| `frontend/src/app/actions/security-actions.js` | `a54da08a1dfc` | SOURCE | INVENTORIED — baseline blob unchanged; see checkpoint 14 |
+| `frontend/src/app/ApplicationProvider.jsx` | `0cd3e6883fcd` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/bootstrap.js` | `aefc9b06a2b6` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/context.js` | `8510adac2353` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/flows/context.js` | `5905d8bc2757` | SOURCE | INVENTORIED — old path removed; successor app/authentication/context.js; see checkpoint 14 |
+| `frontend/src/app/flows/EmailFlow.jsx` | `d4d88b6a4a11` | SOURCE | INVENTORIED — old path removed; successor app/authentication/EmailChangeProvider.jsx; see checkpoint 14 |
+| `frontend/src/app/flows/GoogleFlow.jsx` | `84673a138ba3` | SOURCE | INVENTORIED — old path removed; successor app/authentication/GoogleAccountProvider.jsx; see checkpoint 14 |
+| `frontend/src/app/flows/lifecycle.js` | `b510936f9d43` | SOURCE | INVENTORIED — old path removed; successor app/authentication/verification.js; see checkpoint 14 |
+| `frontend/src/app/flows/LoginFlow.jsx` | `0c38c604c006` | SOURCE | INVENTORIED — old path removed; successor app/authentication/AuthenticationProvider.jsx; see checkpoint 14 |
+| `frontend/src/app/flows/RecoveryFlow.jsx` | `cff5feda7eb4` | SOURCE | INVENTORIED — old path removed; successor app/authentication/PasswordResetProvider.jsx; see checkpoint 14 |
+| `frontend/src/app/initial-page.js` | `586e06af4ae1` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/useFlowController.js` | `6e5ecab9c89e` | SOURCE | INVENTORIED — old path removed; successor redux/slices/authentication.slice.js + app/authentication/verification.js; see checkpoint 14 |
+| `frontend/src/app/useOperationFeedback.js` | `a8fdefddef6c` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/app/useSessionController.js` | `402e845bf919` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/main.jsx` | `8595e343cec1` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/auth.policy.js` | `09980ade4dac` | SOURCE | INVENTORIED — old path removed; successor config/routes.config.js; see checkpoint 14 |
+| `frontend/src/routes/auth.routes.jsx` | `c7fa08c0de95` | SOURCE | INVENTORIED — old path removed; successor routes/public.routes.jsx; see checkpoint 14 |
+| `frontend/src/routes/compose.jsx` | `0dae893d91c0` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/FlowBoundary.jsx` | `0ae521ce3dc6` | SOURCE | INVENTORIED — old path removed; successor layouts/AuthLayout/AuthLayout.jsx + layouts/WorkspaceLayout/WorkspaceLayout.jsx; see checkpoint 14 |
+| `frontend/src/routes/flows.js` | `752b9af5ac03` | SOURCE | INVENTORIED — old path removed; successor app/authentication/providers.js; see checkpoint 14 |
+| `frontend/src/routes/index.jsx` | `e570bbac544d` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/lazy-feature.js` | `17207cc3cd0f` | SOURCE | INVENTORIED — old path removed; successor app/lazy-feature.js; see checkpoint 14 |
+| `frontend/src/routes/load.js` | `3bfd9e0d9d03` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/location.js` | `0bae7f998702` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/pages.js` | `668f3b4fa64f` | SOURCE | INVENTORIED — current implementation changed; see checkpoint 14 |
+| `frontend/src/routes/public.routes.js` | `91c266fa64b7` | SOURCE | INVENTORIED — old path removed; successor routes/public-entry.js; see checkpoint 14 |
+| `frontend/src/routes/route-groups.js` | `02c7a5dffba6` | SOURCE | INVENTORIED — old path removed; successor routes/load.js; see checkpoint 14 |
+| `frontend/src/routes/useNavigation.js` | `ee987acacdce` | SOURCE | INVENTORIED — old path removed; successor routes/useRouteNavigation.js + redux/slices/navigation.slice.js; see checkpoint 14 |
+| `frontend/src/routes/useRouteAction.js` | `cb4ca8a44dd8` | SOURCE | INVENTORIED — old path removed; successor hooks/useRouteAction.js; see checkpoint 14 |
+| `frontend/src/routes/workspace.policy.js` | `40c97b2ecfd9` | SOURCE | INVENTORIED — old path removed; successor config/routes.config.js; see checkpoint 14 |
+| `frontend/src/routes/workspace.routes.jsx` | `2b7b7a9d12a8` | SOURCE | INVENTORIED — old path removed; successor routes/private.routes.jsx; see checkpoint 14 |
 
 ### S02 (165 paths)
 
@@ -811,3 +811,10 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 25172d856aa61197115deefcbbedba7678ac8ac5. Reviewed current session slice, runtime hook, session-store metadata and identity checks, actual restore-profile decoder, server-field error contract, verification and cooldown hooks, navigation readiness and baseline 2b82196 implementation. Found same-record restore/retry race: a previous read can finish before React effect cleanup; checking only sameRecord and active cannot distinguish two attempts of the same record. Move restoreAttempt and verifiedProfile marker into existing session slice as restoreRevision and confirmedRevision. selectSession invalidates the old attempt synchronously; retryProfile increments revision but retains visible profile (as previously). receiveProfile marks current attempt confirmed; selectSessionConfirmed derives eligibility from matched profile plus current confirmation revision. Runtime effect checks live revision and identity before applying result or publishing failure, also at effect start; existing AbortController cleanup retained. Monitor, activity and preload use one confirmation predicate. Candidate inspection keeps its independent request sequence; no added retries or mutation replay. POP continues to require matching selection/profile as before. Remove redundant preload from initial restore because commitRoute already prepares its destination using current Redux state; retain explicit preload for restoration on an unchanged workspace route. Preserve server reconciliation of invalid sessions, one-time proof handling and browser URLs. No dependency, API, schema, tests/CI or dev ref change.
 - Source comparison only, not runtime proof. Actual container probe: node v22.16.0, npm 10.9.2, npm view @reduxjs/toolkit@2.8.2 version --fetch-retries=0 --fetch-timeout=5000 returned EAI_AGAIN for registry.npmjs.org. Lockfile/install/build/browser acceptance still blocked. Exhaustive import/consumer and 34 baseline S01 file decisions not closed; no PASS, no publication. Next finish residual source inspection and reconcile cumulative coverage rather than introduce another framework.
+
+
+## S01 checkpoint 14 — Source reconciliation and redundant cleanup/subscriptions
+
+- Parent 3d332110b57d2ce3a6c491fb685f01624cbb1760. Enumerated full parent Git tree (613 blobs, not truncated), including 297 frontend src/script JS/JSX/MJS paths (includes tests/vendor). Checked 43 distinct foundation modules: all 38 app/config/redux/routes modules, App, main, report-build, trace-ui, useSessionRuntime. All 230 lexical local import specifiers resolved to actual tree paths (99 + 46 + 85); no selected obsolete Flow/context/route-group/old session-hook references in that scope. This is path resolution, not named-export, compilation, dynamic data or semantic proof. Other modules still need final residual verification. Reviewed startup, actions, auth providers and their verification hooks, route compiler, lazy entries, current Redux and session runtime. Keep one shared lazy import promise, matching override for non-resumable screens, layout grouping and separate proof lifecycle; they implement distinct requirements, not generic wrappers.
+- Remove seven redundant post-selection clearProof invocations in useSessionController. choose synchronously calls onSelect, which clears for these seven destinations (none are in verificationPages); preserve all intentional pre-selection cleanup and recovery exception. Do not change MFA onMFARequired, proof issuance, server writes or reconciliation. All four auth providers now use existing dispatch-only useFeedbackActions rather than subscribing to unrelated feedback. PasswordReset and EmailChange dispatch the existing startCooldown action directly; EmailChange no longer subscribes to newEmail it only writes. Google selects only staySignedIn instead of the entire useAuth contract. SessionRuntime uses the already computed identity selectionKey. No new helper or dependency. No measured render claim.
+- Reconcile all 34 S01 baseline paths against parent tree: 3 unchanged, 13 changed, 18 removed/moved with successor listed. Register rows remain INVENTORIED because path disposition and targeted source review do not prove complete symbol/consumer review. No claim of 34 semantic reviews or S01 PASS. Existing tests/CI unchanged, dev untouched. Previous npm registry error remains unresolved; no install/build performed in this checkpoint. Finish named-export/residual callers and genuine build/lockfile before publication. S01 WIP.

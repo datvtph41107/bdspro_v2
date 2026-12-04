@@ -1,6 +1,6 @@
 import { routePublic, routePrivate } from '../../config/routes.config.js';
 import React, { useEffect } from 'react';
-import { useAuth, useSession, useFeedback, useClock } from '~/redux/hooks.js';
+import { useAuth, useSession, useFeedbackActions, useClock } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { AuthenticationContext } from './context.js';
@@ -19,7 +19,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
   const { busy, perform } = useOperation();
-  const { setNotice, setFailure } = useFeedback();
+  const { setNotice, setFailure } = useFeedbackActions();
   const clock = useClock();
   const { cooldown } = clock;
   const { now, seconds } = useLocalClock(clock.until, [routePublic.mfaLogin.id,routePublic.registrationCode.id].includes(page));

@@ -55,7 +55,7 @@ export function useSessionController({
       const recovery = preservesProofOnSessionChange(previousPage);
       choose(null, recovery ? previousPage : routePublic.continueAccount.id);
       if (!recovery) {
-        clearProof(); setExpired({ user: record.user, reason });
+        setExpired({ user: record.user, reason });
       }
     },
     onRestore: data => {
@@ -167,7 +167,6 @@ export function useSessionController({
     await verifyCandidates();
     if(sameRecord(selectedRef.current,record)){
       choose(null,routePublic.signIn.id);
-      clearProof();
       setEmail(record.user.email);
       setExpired(null);
       setNotice(message('app.App.two_factor_authentication_was_disabled'));
@@ -185,7 +184,6 @@ export function useSessionController({
       setExpired(null);
       choose(null, reason === 'google_linked' ? routePublic.googleLinked.id : routePublic.googleUnlinked.id);
       setEmail(record.user.email);
-      clearProof();
     }
     publishSessionChange();
     await verifyCandidates();
@@ -229,7 +227,6 @@ export function useSessionController({
       publishSessionChange();
       if (sameRecord(selectedRef.current, record)) {
         choose(null, routePublic.continueAccount.id);
-        clearProof();
         setNotice(message('app.App.a_ang_xuat'));
       }
     }, undefined, { isCurrent: current });
@@ -260,7 +257,6 @@ export function useSessionController({
       setExpired(null);
       choose(null, routePublic.passwordChanged.id);
       setEmail(record.user.email);
-      clearProof();
     }
     publishSessionChange();
     await verifyCandidates();
@@ -273,7 +269,6 @@ export function useSessionController({
     removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
     if (current()) {
       choose(null, routePublic.signIn.id);
-      clearProof();
       setEmail('');
       setExpired(null);
       setNotice(message('feedback.account-actions.your_account_was_permanently_deleted'));
@@ -287,7 +282,6 @@ export function useSessionController({
       setExpired(null);
       choose(null, routePublic.emailChanged.id);
       setEmail(result.email);
-      clearProof();
     }
     publishSessionChange();
     await verifyCandidates();

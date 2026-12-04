@@ -1,6 +1,8 @@
 import { routePublic } from '../../config/routes.config.js';
 import React from 'react';
-import { useAuth, useFeedback, useClock } from '~/redux/hooks.js';
+import { useDispatch } from 'react-redux';
+import { useAuth, useFeedbackActions } from '~/redux/hooks.js';
+import { startCooldown } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { PasswordResetContext } from './context.js';
@@ -13,8 +15,9 @@ export default function PasswordResetProvider({ children, startup }) {
   const { onPasswordReset } = useSessionActions();
   const { email, setEmail } = auth;
   const { perform } = useOperation();
-  const { setNotice, setFailure } = useFeedback();
-  const { cooldown } = useClock();
+  const { setNotice, setFailure } = useFeedbackActions();
+  const dispatch = useDispatch();
+  const cooldown = seconds => dispatch(startCooldown(seconds));
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
     initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, email, perform, cooldown,
