@@ -1,12 +1,23 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
+import { useSession, useSessionCandidates, useAccount } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useOperation } from '~/app/context.js';
 import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
-export default function ChangeEmail({page,user,initialEmail,emailChangeAuthorization,emailChangeLink,available,busy,changeEmail,back,stepUp,stepUpDisabled,serverErrors,clearFieldError}) {
+export default function ChangeEmailForm({
+  emailChangeAuthorization, emailChangeLink, changeEmail,
+  stepUp = null, stepUpDisabled = false, serverErrors, clearFieldError,
+}) {
+  const { page, backToAccount } = useNavigation();
+  const { user } = useSession();
+  const { available } = useSessionCandidates();
+  const { newEmail: initialEmail } = useAccount();
+  const { busy } = useOperation();
   const copy=useResources('account', 'ChangeEmail');
   const [newEmail,setNewEmail]=useState(initialEmail || '');
   const [currentPassword,setCurrentPassword]=useState('');
@@ -42,6 +53,6 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
                 <small>{copy.use_the_latest_link_in}</small>
               </>}
     {stepUp}
-    <FormActions submitLabel={page===routePrivate.changeEmailMailbox.id?copy.send_security_link:page===routePublic.emailChangeVerify.id?copy.confirm_and_update_email:copy.send_verification_link} busy={busy} disabled={disabled} onBack={back}/>
+    <FormActions submitLabel={page===routePrivate.changeEmailMailbox.id?copy.send_security_link:page===routePublic.emailChangeVerify.id?copy.confirm_and_update_email:copy.send_verification_link} busy={busy} disabled={disabled} onBack={backToAccount}/>
   </Form>;
 }
