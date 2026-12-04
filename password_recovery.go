@@ -58,23 +58,21 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if err != nil && !errors.Is(err,pgx.ErrNoRows) { return err }
 		valid := err == nil && hmac.Equal(link.TokenHash,hash) && time.Now().Before(link.ExpiresAt.Time)
 		if !valid { return nil }
-		if a.passwordBlocked(req.Password,user.Email,user.Username.String){return workspaceProblem(400,"password_blocked")}
+		if a.passwordBlocked(req.Password,user.Email,user.Username.String){return requestProblem(http.StatusBadRequest, "password_blocked")}
 		if err = q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID:user.ID, PasswordHash:pgtype.Text{String:password,Valid:true}}); err != nil {
 			return err
 		}
 		if _, err = q.RevokeUserSessions(ctx, db.RevokeUserSessionsParams{UserID: user.ID, Reason: "password_reset"}); err != nil {
 			return err
 		}
-		if err = q.DeletePasswordResetLink(ctx,user.ID); err != nil { return err }
-		if err = q.DeleteUserReauthenticationProofs(ctx,user.ID); err != nil { return err }
-		if _,err = q.DeleteUserMFALoginProofs(ctx,user.ID);err!=nil { return err }
-		if _,err = q.DeleteUserPendingTOTPEnrollments(ctx,user.ID);err!=nil { return err }
-		if err = q.DeleteUserEmailChangeRequests(ctx,user.ID); err != nil { return err }
+		if err := invalidateAccountProofs(ctx, q, user.ID); err != nil {
+			return err
+		}
 		changed = true
 		return nil
 	})
 	if err != nil {
-		writeWorkspaceError(w,err)
+		writeRequestError(w, "reset password", err)
 		return
 	}
 	if !changed {

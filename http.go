@@ -39,3 +39,25 @@ func writeStatus(w http.ResponseWriter, code int, status string) {
 		Status string `json:"status"`
 	}{Status: status})
 }
+
+type requestError struct {
+	status int
+	code   string
+}
+
+func (e requestError) Error() string { return e.code }
+
+func requestProblem(status int, code string) error {
+	return requestError{status: status, code: code}
+}
+
+// Only explicit domain errors are exposed. Unexpected database errors are
+// logged by operation and never reported as an unrelated resource failure.
+func writeRequestError(w http.ResponseWriter, operation string, err error) {
+	var problem requestError
+	if errors.As(err, &problem) {
+		writeStatus(w, problem.status, problem.code)
+		return
+	}
+	authFailure(w, operation, err)
+}

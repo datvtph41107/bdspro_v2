@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// BDSPro policy: short-lived, single-use recovery capability.
+// Short-lived, single-use recovery capability.
 // This is not a published Postman reset-link duration.
 const resetLinkTTL = 30*time.Minute
 
@@ -49,7 +49,13 @@ func (a *authService) forgotPasswordLink(w http.ResponseWriter,r *http.Request) 
 		err=a.mail.Send(r.Context(),renderMail(r.Context(),"password_reset",req.Email,mailTemplateData{Link:link,Minutes:int(resetLinkTTL/time.Minute)}))
 		if err!=nil { log.Print("password reset link delivery failed") }
 	}
-	authJSON(w,http.StatusAccepted,map[string]any{"status":"recovery_requested","retryAfter":60})
+	authJSON(w, http.StatusAccepted, struct {
+		Status     string `json:"status"`
+		RetryAfter int    `json:"retryAfter"`
+	}{
+		Status:     "recovery_requested",
+		RetryAfter: int(resendInterval / time.Second),
+	})
 }
 
 // Validation does not consume the link. The password update transaction

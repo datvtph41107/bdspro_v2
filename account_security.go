@@ -118,7 +118,7 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
 		if !user.PasswordHash.Valid { return nil }
-		if a.passwordBlocked(req.NewPassword,user.Email,user.Username.String) { return workspaceProblem(400,"password_blocked") }
+		if a.passwordBlocked(req.NewPassword,user.Email,user.Username.String) { return requestProblem(http.StatusBadRequest, "password_blocked") }
 		n,err:=q.ConsumeReauthenticationProof(ctx,db.ConsumeReauthenticationProofParams{
 			SessionID:s.ID,Purpose:changePasswordPurpose,TokenHash:proofHash,
 		})
@@ -126,11 +126,9 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		if err:=q.UpdateUserPassword(ctx,db.UpdateUserPasswordParams{
 			ID:user.ID,PasswordHash:pgtype.Text{String:password,Valid:true},
 		});err!=nil { return err }
-		if err:=q.DeletePasswordResetLink(ctx,user.ID);err!=nil { return err }
-		if err:=q.DeleteUserReauthenticationProofs(ctx,user.ID);err!=nil { return err }
-		if _,err:=q.DeleteUserMFALoginProofs(ctx,user.ID);err!=nil { return err }
-		if _,err:=q.DeleteUserPendingTOTPEnrollments(ctx,user.ID);err!=nil { return err }
-		if err:=q.DeleteUserEmailChangeRequests(ctx,user.ID);err!=nil { return err }
+		if err := invalidateAccountProofs(ctx, q, user.ID); err != nil {
+			return err
+		}
 		if *req.SignOutOthers {
 			_,err=q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:user.ID,Reason:"password_changed"})
 		} else {
@@ -141,12 +139,30 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		changed=true
 		return nil
 	})
-	if err!=nil { writeWorkspaceError(w,err); return }
+	if err!=nil { writeRequestError(w, "change password", err); return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if !changed { writeStatus(w,http.StatusBadRequest,"invalid_or_expired_reauth_proof"); return }
 	a.notifyPasswordChanged(r.Context(),email)
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"password_changed","signInRequired":true})
+}
+
+// Invalidate outstanding proofs inside the credential-change transaction.
+// Session revocation stays with the caller: password change can retain other sessions.
+func invalidateAccountProofs(ctx context.Context, q *db.Queries, userID int64) error {
+	if err := q.DeletePasswordResetLink(ctx, userID); err != nil {
+		return err
+	}
+	if err := q.DeleteUserReauthenticationProofs(ctx, userID); err != nil {
+		return err
+	}
+	if _, err := q.DeleteUserMFALoginProofs(ctx, userID); err != nil {
+		return err
+	}
+	if _, err := q.DeleteUserPendingTOTPEnrollments(ctx, userID); err != nil {
+		return err
+	}
+	return q.DeleteUserEmailChangeRequests(ctx, userID)
 }
 
 // SMTP is outside the transaction. A delivery failure cannot undo a committed

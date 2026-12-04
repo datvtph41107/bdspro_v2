@@ -40,13 +40,13 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 	var email string
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		u,err:=q.GetUserByID(ctx,s.UserID);if err!=nil{return err}
-		if u.Email!=req.ConfirmEmail{return workspaceProblem(400,"confirmation_email_mismatch")}
-		if !u.PasswordHash.Valid{return workspaceProblem(409,"password_not_set")}
-		if !verifyPassword(req.CurrentPassword,u.PasswordHash.String){return workspaceProblem(401,"invalid_credentials")}
+		if u.Email!=req.ConfirmEmail{return requestProblem(400,"confirmation_email_mismatch")}
+		if !u.PasswordHash.Valid{return requestProblem(409,"password_not_set")}
+		if !verifyPassword(req.CurrentPassword,u.PasswordHash.String){return requestProblem(401,"invalid_credentials")}
 		// Invitations acquire this same row lock before creating a reference.
 		if _,err:=q.LockUserForDeletion(ctx,u.ID);err!=nil{return err}
 		count,err:=q.CountTeamResponsibilities(ctx,u.ID);if err!=nil{return err}
-		if count!=0{return workspaceProblem(409,"leave_teams_before_deletion")}
+		if count!=0{return requestProblem(409,"leave_teams_before_deletion")}
 		if err:=a.consumeSessionMFA(ctx,q,u.ID,generation,req.Factor,req.Code);err!=nil{return err}
 		if err:=q.PutAccountDeletionGuard(ctx,a.deletionGuard("email",u.Email));err!=nil{return err}
 		o,err:=q.GetUserOAuthAccount(ctx,db.GetUserOAuthAccountParams{UserID:u.ID,Provider:googleProvider})
@@ -67,7 +67,7 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 		n,err:=q.DeleteCanonicalUser(ctx,u.ID);if err!=nil{return err};if n!=1{return errors.New("account deletion did not delete exactly one identity")}
 		email=u.Email;return nil
 	})
-	if err!=nil {if !writeMFALoginError(w,err){writeWorkspaceError(w,err)};return}
+	if err!=nil {if !writeMFALoginError(w,err){writeRequestError(w, "delete account", err)};return}
 	if !active {writeStatus(w,401,"invalid_session");return}
 	a.clearSelectedSessionCookie(w,r)
 	a.notifySignInChange(r.Context(),email,"Your BDSPro account was permanently deleted. If you did not request this, contact support.")
