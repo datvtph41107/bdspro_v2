@@ -19,7 +19,10 @@ export function bioIssue(value) {
 export function websiteIssue(value) {
   const address=value.trim();
   if (!address) return null;
-  if (utf8Length(address)>2048 || !/^https?:\/\//.test(address)) return 'websiteInvalid';
+  // WHATWG URL can repair a missing host or discard empty userinfo.
+  // Check the original authority before parsing, as the Go API requires it.
+  const authority=/^https?:\/\/([^/?#\\]+)(?:[/?#]|$)/.exec(address)?.[1];
+  if (!address.isWellFormed() || utf8Length(address)>2048 || !authority || authority.includes('@')) return 'websiteInvalid';
   try {
     const url=new URL(address);
     return url.hostname && !url.username && !url.password && !/\s/.test(address) ? null : 'websiteInvalid';

@@ -1,3 +1,5 @@
+import { isValidFactorCode } from './mfa-factor.js';
+
 // Treat the provisioning URI as a secret. Parse locally; never navigate to it
 // or send it to a remote QR renderer.
 export function parseEnrollment(data) {
@@ -23,7 +25,7 @@ export function parseEnrollment(data) {
 export function readRecoverySet(data, expectedStatus) {
   const codes = data?.recoveryCodes;
   if (data?.status !== expectedStatus || !Array.isArray(codes) || codes.length !== 10 ||
-      codes.some(code => typeof code !== 'string' || !/^(?:[A-Z2-7]{4}-){6}[A-Z2-7][AEIMQUY4]$/.test(code)) ||
+      codes.some(code => typeof code !== 'string' || code.length !== 32 || !isValidFactorCode('recovery', code)) ||
       new Set(codes).size !== 10) throw new Error('unexpected_response');
   return [...codes];
 }

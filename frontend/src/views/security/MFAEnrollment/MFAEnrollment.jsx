@@ -14,7 +14,7 @@ import { useLocalClock } from '../../../hooks/useCountdown.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
-import { currentPasswordIssue } from '../../../core/validation/identity.js';
+import { currentPasswordRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
@@ -41,7 +41,7 @@ export default function MFAEnrollment() {
   // Only the setup step needs a live timer; no ticking on password/recovery.
   const { now } = useLocalClock(0, step === 'setup' && Boolean(pending));
 
-  const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
+  const passwordForm=useFormValidation({password},currentPasswordRules);
   const codeForm=useFormValidation({code},{code:value=>factorIssue('totp',value)});
   const mounted = useMountedRef();
   useEffect(() => {

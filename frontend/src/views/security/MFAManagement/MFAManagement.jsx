@@ -13,7 +13,7 @@ import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
-import { currentPasswordIssue } from '../../../core/validation/identity.js';
+import { currentPasswordRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
@@ -41,7 +41,7 @@ export default function MFAManagement() {
   const [codes, setCodes] = useState(null);
   const [review, setReview] = useState(false);
 
-  const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
+  const passwordForm=useFormValidation({password},currentPasswordRules);
   const codeForm=useFormValidation({code},{code:value=>factorIssue(factor,value)});
   const mounted = useMountedRef();
 

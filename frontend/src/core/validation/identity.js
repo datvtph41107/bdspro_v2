@@ -8,7 +8,7 @@ const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_]*$/;
 export function emailIssue(value) {
   const address = value.trim();
   if (!address) return 'emailRequired';
-  if (utf8Length(address) > 254 || !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+$/.test(address)) return 'emailInvalid';
+  if (!address.isWellFormed() || utf8Length(address) > 254 || !/^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+$/.test(address)) return 'emailInvalid';
   return null;
 }
 
@@ -30,6 +30,7 @@ export function identifierIssue(value) {
 export function passwordIssue(value, isNew = false) {
   if (!value) return 'passwordRequired';
   if (isNew) return newPasswordIssue(value);
+  if (typeof value !== 'string' || !value.isWellFormed()) return 'invalidUnicode';
   if (utf8Length(value) > MAX_PASSWORD_BYTES) return 'tooLong';
   return null;
 }
