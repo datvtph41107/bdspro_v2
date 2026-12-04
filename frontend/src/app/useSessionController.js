@@ -1,7 +1,7 @@
 import { RouteGroup } from '../config/route.constants.js';
 import { useCallback, useRef } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { setExpired as updateExpired, selectExpired } from '../redux/slices/session.slice.js';
+import { useDispatch, useSelector, useStore } from 'react-redux';
+import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -40,6 +40,7 @@ export function useSessionController({
     ? { page: requestedPage, teamId: requestedTeamId }
     : null);
   const dispatch = useDispatch();
+  const store = useStore();
   const expired = useSelector(selectExpired);
   const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
   const { identity, candidates,
@@ -76,7 +77,6 @@ export function useSessionController({
     onFailure: setFailure,
   });
   const { selection, selectedRef } = identity;
-  const { verifiedCandidates } = candidates;
 
 
   async function acceptSession(data, current = () => true) {
@@ -119,7 +119,11 @@ export function useSessionController({
 
   function continueSession(record) {
     const current = currentChooser;
-    const isCurrent = () => current() && verifiedCandidates.some(candidate => sameRecord(candidate, record));
+    // Admission must use the latest verification, not the rendered list.
+    // A registry refresh may complete before the account button re-renders.
+    const isCurrent = () => current() &&
+      selectSessionCandidates(store.getState(), pageRef.current, revisionRef.current)
+        .verifiedCandidates.some(candidate => sameRecord(candidate, record));
     return perform(async () => {
       const result = await sessionRuntime.inspectProfile(record);
       if (result.kind === 'unavailable') {

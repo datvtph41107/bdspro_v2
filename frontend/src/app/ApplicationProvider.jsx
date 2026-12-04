@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { selectBusy } from '../redux/slices/operation.slice.js';
+import { selectNavigation } from '../redux/slices/navigation.slice.js';
 import { useFeedbackActions } from '../redux/hooks.js';
 import { clearVerificationDraft, resetNavigationDraft, setEmail, setStaySignedIn, startCooldown } from '../redux/slices/authentication.slice.js';
 import { prepareRoute } from '../routes/load.js';
@@ -14,7 +15,7 @@ import { useOperationFeedback } from './useOperationFeedback.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useRouteNavigation } from '../routes/useRouteNavigation.js';
-import { selectSelectedSession, selectProfile, selectExpired, selectSessionConfirmed } from '../redux/slices/session.slice.js';
+import { selectSelectedSession, selectProfile, selectExpired, selectSessionConfirmed, selectSessionCandidates } from '../redux/slices/session.slice.js';
 import { records, matchesProfile } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
 
@@ -71,9 +72,18 @@ export default function ApplicationProvider({ runtime, children }) {
   const busy = useSelector(selectBusy);
 
   // A remembered address is not a resumable session. Do not render an empty chooser.
-  useEffect(()=>{
-    if(page===routePublic.continueAccount.id&&!busy&&(!available.length||(!verifiedCandidates.length&&!candidatesPending&&!candidateUnavailable)))commitRoute(routePublic.signIn.id,{ replace: true });
-  },[page,busy,available.length,verifiedCandidates.length,candidatesPending,candidateUnavailable]);
+  useEffect(() => {
+    // A candidate refresh or route change can commit before a scheduled
+    // React effect executes. Redirect only from the current store snapshot.
+    const state = store.getState();
+    const current = selectNavigation(state);
+    if (current.page !== routePublic.continueAccount.id || selectBusy(state)) return;
+    const { available, verifiedCandidates, candidatesPending, candidateUnavailable } =
+      selectSessionCandidates(state, current.page, current.revision);
+    if (!available.length || (!verifiedCandidates.length && !candidatesPending && !candidateUnavailable)) {
+      commitRoute(routePublic.signIn.id, { replace: true });
+    }
+  }, [store, commitRoute, page, busy, available.length, verifiedCandidates.length, candidatesPending, candidateUnavailable]);
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
