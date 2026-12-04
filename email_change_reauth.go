@@ -43,9 +43,7 @@ func (a *authService) requestEmailChangeReauth(w http.ResponseWriter,r *http.Req
 		if _,err:=q.GetUserTOTPCredential(ctx,user.ID);err==nil { return errMFARequired } else if !errors.Is(err,pgx.ErrNoRows) { return err }
 		allowed,err:=emailChangeAllowed(ctx,q,user)
 		if err!=nil || !allowed { return err }
-		deadline=time.Now().Add(reauthenticationTTL)
-		if s.ExpiresAt.Time.Before(deadline) { deadline=s.ExpiresAt.Time }
-		if s.IdleExpiresAt.Time.Before(deadline) { deadline=s.IdleExpiresAt.Time }
+		deadline = sessionProofDeadline(s, reauthenticationTTL)
 		n,err:=q.IssueReauthenticationProof(ctx,db.IssueReauthenticationProofParams{
 			SessionID:s.ID,Purpose:changeEmailPurpose,TokenHash:proofHash,ExpiresAt:dbTime(deadline),
 		})
@@ -62,5 +60,8 @@ func (a *authService) requestEmailChangeReauth(w http.ResponseWriter,r *http.Req
 		"session":{strconv.FormatInt(sessionID,10)},"token":{token},
 	}.Encode()
 	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"email_authorize",email,mailTemplateData{Link:link,Minutes:int(reauthenticationTTL/time.Minute)}));err!=nil { log.Print("email change mailbox verification delivery failed");writeStatus(w,http.StatusServiceUnavailable,"delivery_failed");return }
-	authJSON(w,status,map[string]any{"status":message,"expiresIn":max(0,int(time.Until(deadline)/time.Second))})
+	authJSON(w, status, struct {
+		Status    string `json:"status"`
+		ExpiresIn int    `json:"expiresIn"`
+	}{message, max(0, int(time.Until(deadline)/time.Second))})
 }

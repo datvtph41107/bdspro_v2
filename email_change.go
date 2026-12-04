@@ -21,7 +21,7 @@ func emailChangeVerificationMessage(email,link string) mailMessage {
 }
 
 // A new address is not reserved while verification is pending. Registration
-// and the final change compete under the same email locks and UNIQUE guard.
+// and the final change compete under the same application email locks.
 func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) {
 	var req struct {
 		NewEmail string `json:"newEmail"`
@@ -41,6 +41,7 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	status,message:=http.StatusBadRequest,"invalid_or_expired_reauth_proof"
 	var sessionID int64
 	var deadline time.Time
+	retryAfter := int(resendInterval / time.Second)
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		user,err:=q.GetUserByID(ctx,s.UserID)
 		if err!=nil { return err }
@@ -53,30 +54,32 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 		n,err:=q.ConsumeReauthenticationProof(ctx,db.ConsumeReauthenticationProofParams{
 			SessionID:s.ID,Purpose:changeEmailPurpose,TokenHash:proofHash,
 		})
-		if err!=nil || n==0 { return err }
+		if err != nil || n == 0 { return err }
+		if n != 1 { return errors.New("unexpected reauthentication proof count") }
 		_,err=q.GetUserByEmail(ctx,req.NewEmail)
 		if err==nil { status,message=http.StatusConflict,"email_already_exists"; return nil }
 		if !errors.Is(err,pgx.ErrNoRows) { return err }
 		previous,err:=q.GetEmailChangeRequest(ctx,s.ID)
-		if err==nil && time.Since(previous.SentAt.Time)<resendInterval {
-			status,message=http.StatusTooManyRequests,"resend_cooldown"; return nil
+		if err == nil {
+			if seconds := remainingSeconds(previous.SentAt.Time.Add(resendInterval)); seconds > 0 {
+				retryAfter = seconds
+				status, message = http.StatusTooManyRequests, "resend_cooldown"
+				return nil
+			}
 		}
 		if err!=nil && !errors.Is(err,pgx.ErrNoRows) { return err }
 		sessionID=s.ID
-		expires:=time.Now().Add(emailChangeLinkTTL)
-		if s.ExpiresAt.Time.Before(expires) { expires=s.ExpiresAt.Time }
-		if s.IdleExpiresAt.Time.Before(expires) { expires=s.IdleExpiresAt.Time }
-		deadline=expires
+		deadline = sessionProofDeadline(s, emailChangeLinkTTL)
 		err=q.UpsertEmailChangeRequest(ctx,db.UpsertEmailChangeRequestParams{
 			SessionID:s.ID,OldEmail:user.Email,NewEmail:req.NewEmail,
-			LinkHash:linkHash,ExpiresAt:dbTime(expires),
+			LinkHash:linkHash,ExpiresAt:dbTime(deadline),
 		})
 		if err==nil { status,message=http.StatusAccepted,"email_change_verification_required" }
 		return err
 	})
 	if err!=nil { authFailure(w,"request email change",err); return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
-	if status==http.StatusTooManyRequests { w.Header().Set("Retry-After","60") }
+	if status==http.StatusTooManyRequests { w.Header().Set("Retry-After", strconv.Itoa(retryAfter)) }
 	if status!=http.StatusAccepted { writeStatus(w,status,message); return }
 
 	// The fragment is not sent in the initial HTTP GET. The link alone
@@ -86,11 +89,16 @@ func (a *authService) requestEmailChange(w http.ResponseWriter,r *http.Request) 
 	}.Encode()
 	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"email_verify",req.NewEmail,mailTemplateData{Link:link,Minutes:int(emailChangeLinkTTL/time.Minute)})); err!=nil {
 		log.Print("email change verification delivery failed")
-		w.Header().Set("Retry-After","60")
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 		writeStatus(w,http.StatusServiceUnavailable,"delivery_failed")
 		return
 	}
-	authJSON(w,status,map[string]any{"status":message,"newEmail":req.NewEmail,"expiresIn":max(0,int(time.Until(deadline)/time.Second)),"retryAfter":60})
+	authJSON(w, status, struct {
+		Status     string `json:"status"`
+		NewEmail   string `json:"newEmail"`
+		ExpiresIn  int    `json:"expiresIn"`
+		RetryAfter int    `json:"retryAfter"`
+	}{message, req.NewEmail, max(0, int(time.Until(deadline)/time.Second)), retryAfter})
 }
 
 func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {

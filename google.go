@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -82,10 +83,14 @@ func (a *authService) googleStart(w http.ResponseWriter, r *http.Request) {
 		"state": {state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(challenge[:])},
 		"code_challenge_method": {"S256"}, "prompt": {"select_account"},
 	}
-	authJSON(w,http.StatusOK,map[string]string{
-		"authorizationUrl":"https://accounts.google.com/o/oauth2/v2/auth?"+params.Encode(),
-		"browserToken":browser,
-		"expiresIn":"600",
+	authJSON(w, http.StatusOK, struct {
+		AuthorizationURL string `json:"authorizationUrl"`
+		BrowserToken     string `json:"browserToken"`
+		ExpiresIn        string `json:"expiresIn"`
+	}{
+		AuthorizationURL: "https://accounts.google.com/o/oauth2/v2/auth?" + params.Encode(),
+		BrowserToken: browser,
+		ExpiresIn: strconv.Itoa(int(googleRequestTTL / time.Second)),
 	})
 }
 
@@ -129,7 +134,10 @@ func googleJSON(client *http.Client, req *http.Request, dst any) error {
 	if resp.StatusCode != http.StatusOK { return errors.New("google rejected request") }
 	body,err := io.ReadAll(io.LimitReader(resp.Body, 64*1024+1))
 	if err != nil || len(body)>64*1024 { return errors.New("invalid google response") }
-	if err := json.NewDecoder(bytes.NewReader(body)).Decode(dst); err != nil {
+	body = bytes.TrimSpace(body)
+	// Both provider responses must be one JSON object, not null or a
+	// valid object followed by trailing data. Allow new provider fields.
+	if len(body) == 0 || body[0] != '{' || json.Unmarshal(body, dst) != nil {
 		return errors.New("invalid google JSON")
 	}
 	return nil
@@ -322,11 +330,16 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		user,err := q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err != nil { return err }
-		if err := q.LockIdentity(ctx,"email:"+user.Email); err != nil { return err }
-		// Password reset may have revoked this session while we waited.
+		lockedUserID, lockedEmail := user.ID, user.Email
+		if err := q.LockIdentity(ctx, "email:"+lockedEmail); err != nil { return err }
+		// Revalidate identity after waiting for the email lock.
 		user,err = q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err != nil { return err }
+		if user.ID != lockedUserID || user.Email != lockedEmail {
+			status, message = http.StatusUnauthorized, "invalid_session"
+			return nil
+		}
 		_,err = q.GetOAuthAccount(ctx,db.GetOAuthAccountParams{Provider:googleProvider,ProviderUserID:p.Sub})
 		if err == nil {
 			// No automatic merge or silent success for a stale link flow.

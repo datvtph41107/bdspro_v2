@@ -103,6 +103,7 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 			SessionID:s.ID,Purpose:unlinkGooglePurpose,TokenHash:proofHash,
 		})
 		if err != nil || n == 0 { return err }
+		if n != 1 { return errors.New("unexpected reauthentication proof count") }
 		n,err = q.DeleteGoogleAccountWithPassword(ctx,db.DeleteGoogleAccountWithPasswordParams{
 			ID:linked.ID,UserID:current.ID,ProviderUserID:linked.ProviderUserID,
 		})
@@ -118,7 +119,11 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	if status != http.StatusOK { writeStatus(w,status,message); return }
 	a.notifySignInChange(r.Context(),email,"google_disconnected")
 	a.clearSelectedSessionCookie(w,r)
-	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true,"googleConsentRevoked":false})
+	authJSON(w, http.StatusOK, struct {
+		Status               string `json:"status"`
+		SignInRequired       bool   `json:"signInRequired"`
+		GoogleConsentRevoked bool   `json:"googleConsentRevoked"`
+	}{Status: message, SignInRequired: true, GoogleConsentRevoked: false})
 }
 
 // Called inside the identity transaction only on an actual mapping change.

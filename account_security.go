@@ -122,7 +122,8 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 		n,err:=q.ConsumeReauthenticationProof(ctx,db.ConsumeReauthenticationProofParams{
 			SessionID:s.ID,Purpose:changePasswordPurpose,TokenHash:proofHash,
 		})
-		if err!=nil || n==0 { return err }
+		if err != nil || n == 0 { return err }
+		if n != 1 { return errors.New("unexpected reauthentication proof count") }
 		if err:=q.UpdateUserPassword(ctx,db.UpdateUserPasswordParams{
 			ID:user.ID,PasswordHash:pgtype.Text{String:password,Valid:true},
 		});err!=nil { return err }
@@ -145,6 +146,18 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 	a.notifyPasswordChanged(r.Context(),email)
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"password_changed","signInRequired":true})
+}
+
+// Session-bound proofs must not outlive either session deadline.
+func sessionProofDeadline(s db.Session, ttl time.Duration) time.Time {
+	deadline := time.Now().Add(ttl)
+	if s.ExpiresAt.Time.Before(deadline) {
+		deadline = s.ExpiresAt.Time
+	}
+	if s.IdleExpiresAt.Time.Before(deadline) {
+		deadline = s.IdleExpiresAt.Time
+	}
+	return deadline
 }
 
 // Invalidate outstanding proofs inside the credential-change transaction.
