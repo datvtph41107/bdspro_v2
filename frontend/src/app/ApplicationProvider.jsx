@@ -61,7 +61,7 @@ export default function ApplicationProvider({ runtime, children }) {
     clearProof,
     setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, setNotice, setFailure,
   });
-  const { selection, selectedRef, user, session } = identity;
+  const { selection, selectedRef, user } = identity;
   const { available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = candidates;
   const { checkSelected, choose } = actions;
 
@@ -105,7 +105,11 @@ export default function ApplicationProvider({ runtime, children }) {
       else navigate(routePublic.signIn.id);
     }
   };
-  const backToAccount = useCallback(() => navigate(session && user ? routePrivate.account.id : routePublic.signIn.id), [navigate, session, user]);
+  const backToAccount = useCallback(() => {
+    const state = store.getState();
+    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
+    navigate(ready ? routePrivate.account.id : routePublic.signIn.id);
+  }, [store, navigate]);
   const sessionPending = pages[page]?.access === RouteAccess.Session && !(selection && user);
   const viewPage = sessionPending ? routePublic.loading.id : page;
   const displayPage = chooserWaiting || sessionPending ? routePublic.loading.id : page;
