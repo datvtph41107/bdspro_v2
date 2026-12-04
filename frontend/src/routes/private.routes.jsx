@@ -22,8 +22,11 @@ import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
 import { routePrivate } from '~/config/routes.config.js';
 import { RouteCollection } from '~/config/route.constants.js';
-import { viewFeatures } from './load.js';
+import { mfaEnrollmentModule, mfaManagementModule } from './load.js';
 import { createRoutes, RouteRenderer } from './compose.jsx';
+
+const MFAEnrollment = mfaEnrollmentModule.Component;
+const MFAManagement = mfaManagementModule.Component;
 
 /** @type {import('./compose.jsx').RouteBinding[]} */
 export const privateRoutes = [
@@ -135,19 +138,19 @@ export const privateRoutes = [
     {
         id: routePrivate.mfaEnrollment.id,
         path: routePrivate.mfaEnrollment.renderPath,
-        component: viewFeatures[routePrivate.mfaEnrollment.deferredView].Component,
+        component: MFAEnrollment,
         layout: WorkspaceLayout,
     },
     {
         id: routePrivate.mfaRegenerate.id,
         path: routePrivate.mfaRegenerate.renderPath,
-        component: viewFeatures[routePrivate.mfaRegenerate.deferredView].Component,
+        component: MFAManagement,
         layout: WorkspaceLayout,
     },
     {
         id: routePrivate.mfaDisable.id,
         path: routePrivate.mfaDisable.renderPath,
-        component: viewFeatures[routePrivate.mfaDisable.deferredView].Component,
+        component: MFAManagement,
         layout: WorkspaceLayout,
     },
 

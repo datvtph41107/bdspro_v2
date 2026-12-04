@@ -6,11 +6,26 @@ import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.js';
-import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/pages.js';
+import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
 import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/session-store.js';
+
+// These verification screens intentionally survive a change of selected session.
+const verificationPages = new Set([
+  routePublic.recoverySent.id,
+  routePublic.resetPassword.id,
+  routePublic.resetSuccess.id,
+  routePublic.forgotPassword.id,
+  routePublic.registrationCode.id,
+  routePublic.registrationLink.id,
+  routePublic.registrationVerified.id,
+]);
+
+function preservesProofOnSessionChange(page) {
+  return verificationPages.has(page);
+}
 
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.

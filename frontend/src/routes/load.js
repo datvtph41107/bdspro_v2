@@ -1,27 +1,51 @@
 import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteAccess } from '../config/route.constants.js';
-import { pages, routeCollection } from './pages.js';
-import { routePublic } from '../config/routes.config.js';
+import { pages } from './pages.js';
+import { routePublic, routePrivate } from '../config/routes.config.js';
 import { providerForPage } from '../app/authentication/providers.js';
-import { routeGroups, deferredViews } from './route-groups.js';
 
-export const groupFeatures = Object.freeze(Object.fromEntries(
-    Object.entries(routeGroups).map(([id, group]) => [id, lazyFeature(group.component)]),
-));
+// One named module per lazy entry. Rendering, preloading and the build
+// report share the same import promise and source entry.
+export const publicRouteModule = Object.freeze({
+    entry: 'src/routes/public.routes.jsx',
+    ...lazyFeature(() => import('./public.routes.jsx')),
+});
+export const privateRouteModule = Object.freeze({
+    entry: 'src/routes/private.routes.jsx',
+    ...lazyFeature(() => import('./private.routes.jsx')),
+});
+export const mfaEnrollmentModule = Object.freeze({
+    entry: 'src/views/security/MFAEnrollment/index.js',
+    ...lazyFeature(() => import('../views/security/MFAEnrollment/index.js')),
+});
+export const mfaManagementModule = Object.freeze({
+    entry: 'src/views/security/MFAManagement/index.js',
+    ...lazyFeature(() => import('../views/security/MFAManagement/index.js')),
+});
 
-export const viewFeatures = Object.freeze(Object.fromEntries(
-    Object.entries(deferredViews).map(([id, view]) => [id, lazyFeature(view.component)]),
-));
+export function routeModuleForPage(page) {
+    return pages[page]?.access === RouteAccess.Session ? privateRouteModule : publicRouteModule;
+}
+
+export function deferredModuleForPage(page) {
+    switch (page) {
+        case routePrivate.mfaEnrollment.id:
+            return mfaEnrollmentModule;
+        case routePrivate.mfaRegenerate.id:
+        case routePrivate.mfaDisable.id:
+            return mfaManagementModule;
+        default:
+            return null;
+    }
+}
 
 export function prepareRoute(page) {
-    const route = pages[page];
-    if (!route) return;
-
-    // Share import promises with React.lazy; preload route collection and authentication together.
-    void groupFeatures[routeCollection(route)].load().catch(() => {});
+    if (!Object.hasOwn(pages, page)) return;
+    void routeModuleForPage(page).load().catch(() => {});
     const provider = providerForPage(page);
     if (provider) void provider.load().catch(() => {});
-    if (route.deferredView) void viewFeatures[route.deferredView].load().catch(() => {});
+    const deferred = deferredModuleForPage(page);
+    if (deferred) void deferred.load().catch(() => {});
 }
 
 export function prepareInitialRoute(page) {

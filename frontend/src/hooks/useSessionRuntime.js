@@ -6,8 +6,12 @@ import { selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
-import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
+import { isActivityPage } from '../routes/pages.js';
 import { routePublic } from '../config/routes.config.js';
+
+function inspectsCandidates(page) {
+  return page === routePublic.signIn.id || page === routePublic.continueAccount.id;
+}
 
 // Redux owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.

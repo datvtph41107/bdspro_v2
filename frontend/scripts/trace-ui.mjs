@@ -7,7 +7,7 @@ import { pages, routePath, routeCollection } from '../src/routes/pages.js';
 import { routePublic, routePrivate } from '../src/config/routes.config.js';
 import { RouteCollection } from '../src/config/route.constants.js';
 import { pageCopyKey } from '../src/layouts/PageFrame/copy.js';
-import { routeGroups } from '../src/routes/route-groups.js';
+import { routeModuleForPage } from '../src/routes/load.js';
 
 // Developer-only catalog lookup. Source candidates are lexical references,
 // not an AST call graph or proof that a key is used at runtime.
@@ -77,13 +77,13 @@ for (const { key } of matches.slice(0, 30)) {
   const [namespace, routeKey, field] = key.split('.');
   if (namespace === 'routes' && ['title', 'subtitle'].includes(field)) {
     const routes = Object.entries(pages).filter(([id]) => pageCopyKey(id) === routeKey);
-    for (const [id, policy] of routes) {
-      const collection = routeCollection(policy);
+    for (const [id, route] of routes) {
+      const collection = routeCollection(route);
       const configName = collection === RouteCollection.Private ? 'routePrivate' : 'routePublic';
       const config = collection === RouteCollection.Private ? routePrivate : routePublic;
       const key = Object.keys(config).find(name => config[name].id === id);
       const definition = key ? configName + '.' + key : null;
-      const file = files.find(entry => entry.path === routeGroups[collection].entry);
+      const file = files.find(entry => entry.path === routeModuleForPage(id).entry);
       const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'id: ' + definition + '.id,') ?? -1 : -1;
       console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {

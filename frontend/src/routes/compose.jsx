@@ -41,8 +41,8 @@ export function createRoutes(bindings, collection) {
 
     const layouts = new Map();
     for (const { id, path, component: View, layout: Layout } of bindings) {
-        const policy = pages[id];
-        if (!policy || path !== routePath(id) || !View || !Layout)
+        const route = pages[id];
+        if (!route || path !== routePath(id) || !View || !Layout)
             throw new Error('invalid_route_binding');
 
         let group = layouts.get(Layout);
@@ -51,7 +51,7 @@ export function createRoutes(bindings, collection) {
             layouts.set(Layout, group);
         }
         let element = <View />;
-        if (policy.access === RouteAccess.Guest) element = <RequireGuest>{element}</RequireGuest>;
+        if (route.access === RouteAccess.Guest) element = <RequireGuest>{element}</RequireGuest>;
         group.push({ id, path, caseSensitive: true, element });
     }
 

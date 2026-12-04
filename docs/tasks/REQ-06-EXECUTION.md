@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S01 WIP — Redux ownership and direct imports, explicit navigation and session runtime contracts; source closure pending.
+State: S01 WIP — Redux ownership and direct imports; route configuration and lazy module simplification; source closure pending.
 
 ## Working rules
 

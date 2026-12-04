@@ -5,8 +5,8 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { pages, routeCollection } from '../src/routes/pages.js';
-import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
+import { pages } from '../src/routes/pages.js';
+import { routeModuleForPage, deferredModuleForPage } from '../src/routes/load.js';
 import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
 import { providerForPage } from '../src/app/authentication/providers.js';
 import { publicEntries } from '../src/routes/public-entry.js';
@@ -66,8 +66,8 @@ try {
     ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
     ...publicEntries.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
-      routeGroups[routeCollection(pages[page])].entry,
-      ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
+      routeModuleForPage(page).entry,
+      ...(deferredModuleForPage(page) ? [deferredModuleForPage(page).entry] : []),
       ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(providerForPage(page) ? [providerForPage(page).entry] : [])]]),
   ];
@@ -91,7 +91,7 @@ try {
   console.log('\nRoute artifact closures (locale '+locale+', viewport '+(desktop?'desktop':'mobile')+', bytes, gzip estimates)');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
-  console.log('Includes modeled route group, declared deferred view, authentication provider and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
+  console.log('Includes modeled route group, deferred view, authentication provider and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
 } finally {
   rmSync(dist,{recursive:true,force:true});
 }

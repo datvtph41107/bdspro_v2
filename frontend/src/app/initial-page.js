@@ -1,5 +1,5 @@
 import { routePublic, routePrivate } from '../config/routes.config.js';
-// Startup navigation policy. No browser I/O, React state or authentication decisions.
+// Startup route selection. No browser I/O, React state or authentication decisions.
 // Proof routes precede remembered candidates; protected routes require server validation.
 export function resolveInitialPage(runtime, hasCandidates, protectedPages) {
   const { initialEmailChangeAuthorization, initialEmailChangeLink, initialRegistrationLink,

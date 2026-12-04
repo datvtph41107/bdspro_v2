@@ -1,4 +1,4 @@
-import { RouteAccess, RouteGroup, DeferredView, RouteFeature } from './route.constants.js';
+import { RouteAccess, RouteGroup } from './route.constants.js';
 
 // path is a resumable browser URL; renderPath also covers in-memory verification screens.
 export const transientRoutePath = id => '/_flow/' + id;
@@ -11,256 +11,171 @@ function defineRoute(layout, route) {
     });
 }
 
-// Verified session routes. These are the canonical config objects.
+function privateRoute(route, layout = RouteGroup.Workspace) {
+    return defineRoute(layout, { ...route, access: RouteAccess.Session });
+}
+
+function publicRoute(route, access = RouteAccess.Public) {
+    return defineRoute(RouteGroup.Auth, { ...route, access });
+}
+
+// Verified session routes.
 export const routePrivate = Object.freeze({
-    workspaces: defineRoute(RouteGroup.Workspace, {
+    workspaces: privateRoute({
         id: 'workspaces',
-        activity: true,
         path: '/workspaces',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    authorizedApps: defineRoute(RouteGroup.Workspace, {
+    authorizedApps: privateRoute({
         id: 'authorized-apps',
-        activity: true,
         path: '/account/authorized-apps',
-        access: RouteAccess.Session,
     }),
-    googleLink: defineRoute(RouteGroup.Workspace, {
+    googleLink: privateRoute({
         id: 'google-link',
-        stepUp: true,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    account: defineRoute(RouteGroup.Workspace, {
+    account: privateRoute({
         id: 'account',
-        activity: true,
         path: '/account',
-        access: RouteAccess.Session,
     }),
-    profile: defineRoute(RouteGroup.Workspace, {
+    profile: privateRoute({
         id: 'profile',
-        activity: true,
         path: '/account/profile',
-        access: RouteAccess.Session,
     }),
-    createTeam: defineRoute(RouteGroup.Workspace, {
+    createTeam: privateRoute({
         id: 'team-create',
-        activity: true,
         path: '/workspaces/create',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    teamProfile: defineRoute(RouteGroup.Workspace, {
+    teamProfile: privateRoute({
         id: 'team-profile',
-        activity: true,
         path: '/workspaces/:teamId/settings/profile',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    teamMembers: defineRoute(RouteGroup.Workspace, {
+    teamMembers: privateRoute({
         id: 'team-members',
-        activity: true,
         path: '/workspaces/:teamId/settings/members',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    teamAccess: defineRoute(RouteGroup.Workspace, {
+    teamAccess: privateRoute({
         id: 'team-access',
-        activity: true,
         path: '/workspaces/:teamId/settings/access',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    leaveTeam: defineRoute(RouteGroup.Workspace, {
+    leaveTeam: privateRoute({
         id: 'team-leave',
-        activity: true,
         path: '/workspaces/:teamId/leave',
-        feature: RouteFeature.Teams,
-        access: RouteAccess.Session,
     }),
-    personalWorkspace: defineRoute(RouteGroup.Workspace, {
+    personalWorkspace: privateRoute({
         id: 'personal-workspace',
-        activity: true,
         path: '/workspaces/personal',
-        access: RouteAccess.Session,
     }),
-    deleteAccount: defineRoute(RouteGroup.Workspace, {
+    deleteAccount: privateRoute({
         id: 'delete-account',
-        stepUp: true,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    activeSessions: defineRoute(RouteGroup.Workspace, {
+    activeSessions: privateRoute({
         id: 'sessions',
-        activity: true,
         path: '/account/sessions',
-        access: RouteAccess.Session,
     }),
-    notifications: defineRoute(RouteGroup.Workspace, {
+    notifications: privateRoute({
         id: 'notifications',
-        activity: true,
         path: '/account/notifications',
-        access: RouteAccess.Session,
     }),
-    mfaSettings: defineRoute(RouteGroup.Workspace, {
+    mfaSettings: privateRoute({
         id: 'mfa-settings',
-        activity: true,
         path: '/account/security',
-        access: RouteAccess.Session,
     }),
-    mfaEnrollment: defineRoute(RouteGroup.Workspace, {
+    mfaEnrollment: privateRoute({
         id: 'mfa-enrollment',
-        deferredView: DeferredView.MFAEnrollment,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    mfaRegenerate: defineRoute(RouteGroup.Workspace, {
+    mfaRegenerate: privateRoute({
         id: 'mfa-regenerate',
-        deferredView: DeferredView.MFAManagement,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    mfaDisable: defineRoute(RouteGroup.Workspace, {
+    mfaDisable: privateRoute({
         id: 'mfa-disable',
-        deferredView: DeferredView.MFAManagement,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    googleUnlink: defineRoute(RouteGroup.Workspace, {
+    googleUnlink: privateRoute({
         id: 'unlink-google',
-        stepUp: true,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    changeEmailMailbox: defineRoute(RouteGroup.Workspace, {
+    changeEmailMailbox: privateRoute({
         id: 'change-email-mailbox',
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    changeEmailMailboxSent: defineRoute(RouteGroup.Workspace, {
+    changeEmailMailboxSent: privateRoute({
         id: 'change-email-mailbox-sent',
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    changeEmail: defineRoute(RouteGroup.Workspace, {
+    changeEmail: privateRoute({
         id: 'change-email',
-        stepUp: true,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    changeEmailSent: defineRoute(RouteGroup.Workspace, {
+    changeEmailSent: privateRoute({
         id: 'change-email-sent',
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    changePassword: defineRoute(RouteGroup.Workspace, {
+    changePassword: privateRoute({
         id: 'change-password',
-        stepUp: true,
-        activity: true,
-        access: RouteAccess.Session,
     }),
-    onboarding: defineRoute(RouteGroup.Auth, {
+    onboarding: privateRoute({
         id: 'onboarding',
-        activity: true,
-        access: RouteAccess.Session,
-    }),
+    }, RouteGroup.Auth),
 });
 
 // Guest, proof and startup routes. These are the canonical config objects.
 export const routePublic = Object.freeze({
-    signInTimeout: defineRoute(RouteGroup.Auth, {
+    signInTimeout: publicRoute({
         id: 'sign-in-timeout',
-        access: RouteAccess.Guest,
-    }),
-    signIn: defineRoute(RouteGroup.Auth, {
+    }, RouteAccess.Guest),
+    signIn: publicRoute({
         id: 'login',
-        inspectCandidates: true,
         path: '/sign-in',
-        access: RouteAccess.Guest,
-    }),
-    mfaLogin: defineRoute(RouteGroup.Auth, {
+    }, RouteAccess.Guest),
+    mfaLogin: publicRoute({
         id: 'mfa-login',
-        access: RouteAccess.Public,
     }),
-    continueAccount: defineRoute(RouteGroup.Auth, {
+    continueAccount: publicRoute({
         id: 'continue',
-        inspectCandidates: true,
         path: '/continue',
-        access: RouteAccess.Guest,
-    }),
-    recoverySent: defineRoute(RouteGroup.Auth, {
+    }, RouteAccess.Guest),
+    recoverySent: publicRoute({
         id: 'email-sent',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    resetPassword: defineRoute(RouteGroup.Auth, {
+    resetPassword: publicRoute({
         id: 'reset-link',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    resetSuccess: defineRoute(RouteGroup.Auth, {
+    resetSuccess: publicRoute({
         id: 'reset-success',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    signUp: defineRoute(RouteGroup.Auth, {
+    signUp: publicRoute({
         id: 'register',
         path: '/sign-up',
-        access: RouteAccess.Guest,
-    }),
-    forgotPassword: defineRoute(RouteGroup.Auth, {
+    }, RouteAccess.Guest),
+    forgotPassword: publicRoute({
         id: 'forgot',
-        preserveProofOnSessionChange: true,
         path: '/forgot-password',
-        access: RouteAccess.Public,
     }),
-    registrationCode: defineRoute(RouteGroup.Auth, {
+    registrationCode: publicRoute({
         id: 'register-code',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    registrationLink: defineRoute(RouteGroup.Auth, {
+    registrationLink: publicRoute({
         id: 'register-link',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    registrationVerified: defineRoute(RouteGroup.Auth, {
+    registrationVerified: publicRoute({
         id: 'register-verified',
-        preserveProofOnSessionChange: true,
-        access: RouteAccess.Public,
     }),
-    googleLinked: defineRoute(RouteGroup.Auth, {
+    googleLinked: publicRoute({
         id: 'google-linked',
-        access: RouteAccess.Public,
     }),
-    googleUnlinked: defineRoute(RouteGroup.Auth, {
+    googleUnlinked: publicRoute({
         id: 'google-unlinked',
-        access: RouteAccess.Public,
     }),
-    emailChangeAuthorize: defineRoute(RouteGroup.Auth, {
+    emailChangeAuthorize: publicRoute({
         id: 'change-email-authorize',
-        access: RouteAccess.Public,
     }),
-    emailChangeSentMailbox: defineRoute(RouteGroup.Auth, {
+    emailChangeSentMailbox: publicRoute({
         id: 'change-email-sent-mailbox',
-        access: RouteAccess.Public,
     }),
-    emailChangeVerify: defineRoute(RouteGroup.Auth, {
+    emailChangeVerify: publicRoute({
         id: 'change-email-verify',
-        access: RouteAccess.Public,
     }),
-    emailChanged: defineRoute(RouteGroup.Auth, {
+    emailChanged: publicRoute({
         id: 'email-changed',
-        access: RouteAccess.Public,
     }),
-    passwordChanged: defineRoute(RouteGroup.Auth, {
+    passwordChanged: publicRoute({
         id: 'password-changed',
-        access: RouteAccess.Public,
     }),
-    loading: defineRoute(RouteGroup.Auth, {
+    loading: publicRoute({
         id: 'loading',
-        access: RouteAccess.Public,
     }),
 });
 

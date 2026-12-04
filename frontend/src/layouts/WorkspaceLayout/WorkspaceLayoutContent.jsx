@@ -1,4 +1,3 @@
-import { TeamChrome } from '~/config/route.constants.js';
 import { useResources } from '../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { routePrivate } from '~/config/routes.config.js';
@@ -44,7 +43,7 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
   const selected = teamPage ? routePrivate.workspaces.id
     : connectionPage ? routePrivate.authorizedApps.id
     : sections.some(([id]) => id === page) ? page : routePrivate.account.id;
-  const chrome = teamSettings ? TeamChrome.Team : fullTeamPage ? TeamChrome.Full : undefined;
+  const chrome = teamSettings ? 'team' : fullTeamPage ? 'full' : 'account';
   const [search,setSearch]=useState('');
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
   useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,user.id]);
@@ -87,15 +86,15 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
         </details>
       </div>
     </header>
-    <div className={styles['workspace-body']} data-chrome={chrome||'account'}>
-      {chrome===TeamChrome.Team?<aside className={styles['workspace-sidebar']}>
+    <div className={styles['workspace-body']} data-chrome={chrome}>
+      {teamSettings?<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor} size="xs"/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
           {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id, { teamId })}><Icon name={icon}/><span>{label}</span></Button>)}
           <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate(routePrivate.workspaces.id)}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
         </nav>
-      </aside>:chrome!==TeamChrome.Full&&(<aside className={styles['workspace-sidebar']}>
+      </aside>:!fullTeamPage&&(<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><span className={styles['workspace-avatar']}>{avatar}</span><strong>{user.username||name}</strong></div>
         <nav aria-label={copy.account_settings}>
           {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
