@@ -60,3 +60,24 @@ Logical relationships, not database foreign keys. Keep existing migrations immut
 **Integrity boundaries:** `security_events` and `account_deletion_guards` are intentionally retained after identity deletion; do not treat all rows with missing user IDs as corrupt or delete them automatically. Session-bound proofs and grants are explicitly removed with their parent session. Credential-generation rows are explicitly removed with credential deletion. The application does not authorize a membership row with role `owner`; ownership comes from the locked workspace row. Personal workspace access is owner-only; unknown workspace kinds are rejected.
 
 **Outstanding production gates:** verify duplicates (email, username, provider mappings, token hash, credential generation, personal workspace, invitation pair), orphan dependents, enum/value domains and query plans on disposable data. Existing generated `db/sqlc/workspace.sql.go` still contains `ON CONFLICT(workspace_id,user_id)` in PutWorkspaceInvitation; current migration 18 only has id PK and query source uses lock + update/insert. Regenerate using canonical SQL, not hand editing. This register is source review, not a data audit or migration execution. No new database constraints, indexes or destructive cleanup applied.
+
+## SQLC source/binding inventory (S07.03)
+
+Canonical `sqlc.yaml`: PostgreSQL, schema `db/migrations`, queries `db/query`, Go package `db`, output `db/sqlc`, pgx/v5. Use sqlc v1.31.1 (the version in committed generated headers and the existing gate). `make sqlc`, `make build` and `make server` now reject a different generator version. No generator was executed in this environment.
+
+| Observed mismatch | Source contract | Checked-in binding |
+|---|---|---|
+| maintenance.sql | 13 purge operations | File absent |
+| mfa_key_lifecycle.sql | 4 key lifecycle operations | File absent |
+| account_lifecycle.sql | LockUserForDeletion :one | Method absent |
+| security_events.sql | RecordSecurityEvent :exec | Method absent |
+| user_profiles.sql | GetProfileSnapshot :one | Method absent |
+| workspace.sql | PutWorkspaceInvitation, DeleteWorkspace, DeleteConfirmedEmptyTeam :one | All three still :execrows |
+| workspace.sql / mfa_login_proofs.sql | Replacement under application lock | Legacy ON CONFLICT on non-PK pair |
+| sessions.sql | Resolve unique token across all sessions before validity | Legacy active-session view references and direct token lookup |
+| user_oauth_accounts.sql / pending_totp_enrollments.sql / reauthentication_proofs.sql | Inline active-session predicates | Legacy active-session view references |
+| models.go | 22 baseline tables | Extra ActiveSession model from retired view |
+
+All 23 query sources inspected; 21 matching generated query files inspected for named operation/kind inventory, plus models.go. 125 source operations; 20 missing named bindings and 3 known annotation mismatches by static inspection. Matching names are not proof of SQL equivalence. Preserve generated files until reproducible regeneration; never hand-edit generated SQL or Go. SQLC generation, compiler type inference, Go build, and PostgreSQL execution remain blocked (sqlc absent, github.com binary download DNS failure, local Go 1.23.2 vs repository 1.27.1).
+
+S07.03 source hardening: MFA proof discovery resolves generation through a scalar user lookup (duplicate generations fail closed with cardinality error rather than arbitrary first row); invitation acceptance only copies editor/viewer roles. Existing query names, arguments, result columns/annotation and migration history unchanged. These changes require regeneration before they take effect in a compiled application. Full integrity/performance and caller audit follows separately.

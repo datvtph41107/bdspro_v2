@@ -73,6 +73,7 @@ WITH changed AS (
     INSERT INTO workspace_memberships(workspace_id,user_id,role)
 SELECT i.workspace_id,i.user_id,i.role FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id
 WHERE i.id=sqlc.arg(id)::bigint AND i.workspace_id=sqlc.arg(workspace_id)::bigint AND i.user_id=sqlc.arg(user_id)::bigint AND i.expires_at>statement_timestamp() AND w.kind='team' AND w.owner_user_id<>sqlc.arg(user_id)::bigint
+AND i.role IN ('editor', 'viewer')
 ON CONFLICT(workspace_id,user_id) DO NOTHING
     RETURNING user_id
 )

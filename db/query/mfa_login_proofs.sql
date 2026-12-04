@@ -20,7 +20,10 @@ FROM credential c;
 -- identity locks; recheck current credential and primary-method policy.
 SELECT c.user_id,p.generation,p.primary_method,p.google_subject,p.stay_signed_in,p.expires_at
 FROM mfa_login_proofs p
-JOIN user_totp_credentials c ON c.generation=p.generation
+JOIN user_totp_credentials c ON c.user_id = (
+    SELECT owner.user_id FROM user_totp_credentials owner
+    WHERE owner.generation = p.generation
+)
 WHERE p.token_hash=sqlc.arg(token_hash)::bytea
   AND p.browser_hash=sqlc.arg(browser_hash)::bytea
   AND p.transport=sqlc.arg(transport)::text

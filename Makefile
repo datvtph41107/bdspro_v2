@@ -1,11 +1,14 @@
 BINARY := bin/bdspro
 MIGRATION_DIR := db/migrations
+SQLC_VERSION := v1.31.1
 
 include .env
 
 .DEFAULT_GOAL := server
 
 sqlc:
+	@command -v sqlc >/dev/null || { echo "sqlc $(SQLC_VERSION) is required" >&2; exit 1; }
+	@test "$$(sqlc version)" = "$(SQLC_VERSION)" || { echo "expected sqlc $(SQLC_VERSION); found $$(sqlc version)" >&2; exit 1; }
 	sqlc generate
 
 migrate:

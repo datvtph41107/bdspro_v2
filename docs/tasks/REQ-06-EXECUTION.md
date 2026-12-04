@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S07 WIP — table ownership and integrity boundaries (S07.02); S01–S06 acceptance remain BLOCKED.
+State: S07 WIP — SQLC source inventory and generator gate (S07.03); S01–S06 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -577,7 +577,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `db/query/locks.sql` | `6f1e37d89c17` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/maintenance.sql` | `ed91cfd90eed` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/mfa_key_lifecycle.sql` | `161b177a6265` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/mfa_login_proofs.sql` | `3ca580396d1f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/mfa_login_proofs.sql` | `3ca580396d1f` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Review all five operations; scalar credential-owner lookup fails closed on duplicate generations, retain proof/browser/transport/expiry and consume/delete semantics. Regeneration and live cardinality/concurrency check pending. |
 | `db/query/mfa_verification_budgets.sql` | `d3bdf2ce2666` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/notification_preferences.sql` | `86939493ee49` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/password_reset_links.sql` | `8b6481936338` | SOURCE_OR_CONFIG | INVENTORIED |
@@ -591,7 +591,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `db/query/user_totp_credentials.sql` | `eecafac550bd` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/users.sql` | `97fd306c232c` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/workspace_session_grants.sql` | `1dcd71aee733` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/workspace.sql` | `c64621412597` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/workspace.sql` | `c64621412597` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Review 24 query definitions and current Go workspace callers; restrict invitation acceptance to editor/viewer, preserve result shape and transaction lock. Existing :one vs :execrows binding mismatch, broader lock/data cleanup review pending. |
 | `db/sqlc/account_lifecycle.sql.go` | `825264967040` | GENERATED | INVENTORIED |
 | `db/sqlc/auth_rate_limits.sql.go` | `2c71c0a20d7e` | GENERATED | INVENTORIED |
 | `db/sqlc/db.go` | `468d1fa3b688` | GENERATED | INVENTORIED |
@@ -624,7 +624,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `Makefile` | `25ec9f73c209` | SOURCE_OR_CONFIG | INVENTORIED |
 | `scripts/auth-gate.sh` | `81ad981975cd` | SOURCE_OR_CONFIG | INVENTORIED |
 | `scripts/report-http-latency.py` | `5f298fbeb276` | SOURCE_OR_CONFIG | INVENTORIED |
-| `sqlc.yaml` | `c3b93845a15b` | SOURCE_OR_CONFIG | INVENTORIED |
+| `sqlc.yaml` | `c3b93845a15b` | SOURCE_OR_CONFIG | REVIEWED_KEEP — One PostgreSQL schema source and query directory; pgx/v5 Go output. No custom plugin or duplicate schema. Generator v1.31.1 enforced by Makefile; parity blocked. |
 
 ### S08 (101 paths)
 
@@ -1157,3 +1157,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent d0b044dc6a34c95e4f6e09e93cac9d049f46048a; tree 7e364d3a51c4aa82d31b582a3d8379ff73dd5a7b. Read complete up/down SQL for versions 6–22, confirm each contains one CREATE TABLE and matching DROP TABLE; preserve all 44 migration files and table-only design. Compare lifecycle queries account_lifecycle, maintenance, user_totp_credentials, mfa_login_proofs, totp_recovery_codes, workspace_session_grants, notification_preferences, workspace, user_profiles, password_reset_links, reauthentication_proofs and email_change_requests. Register all 22 table keys/ownership and cleanup dependencies in RQ-DB-BASELINE-001.md. Logical references are not enforced by FK; retained deletion guard and security event data intentionally outlive identity. No database contents examined; duplicate/orphan/domain checks and indexes need separate acceptance. No migration or OTP naming change.
 - Fix workspaceMembership to use owner ID returned by LockWorkspace: owner authorization only if actual locked owner matches session user, skip redundant GetWorkspaceRole for true owner; non-owner only editor/viewer. Personal workspace access owner-only and enterWorkspace rejects unknown kind. Preserve workspace row lock, team grant creation and expiry, session transaction and existing error code workspace_not_found. No new query or generated change. Found concrete stale generated workspace binding PutWorkspaceInvitation still uses ON CONFLICT(workspace_id,user_id), whereas migration 18 only defines id PK and canonical source uses update/insert. SQLC regeneration remains blocked, no generated hand edits. 34 new migration baseline dispositions; S07 44/132, total 414/603, remaining 189. Source review of all 22 pairs complete, no full build or database execution, no test/CI changes. Next S07.03 SQLC query organization and stale binding inventory; no dev publication.
+
+
+## S07 checkpoint 03 — SQLC source inventory and reproducibility
+
+- Parent 49e49de5b09f4a744555ad9a409895bc6d4f349a; tree 2b420dc01767c92020cd9ee6c61d2a5b0e5567bf. Read all 23 SQL query files and sqlc.yaml; inspect named operations and annotations of all 21 existing generated query files plus models.go. Missing maintenance.sql.go (13 operations), mfa_key_lifecycle.sql.go (4), LockUserForDeletion, RecordSecurityEvent and GetProfileSnapshot (3). Three workspace annotations stale (:one vs :execrows); obsolete active_sessions view dependencies, removed uniqueness targets in invitation/MFA proof upsert, and extra ActiveSession model documented in RQ-DB-BASELINE-001.md. 125 source operations, 20 missing named generated bindings. No assertion of full SQL equivalence from names; no generated disposition yet. Attempted binary availability: sqlc absent, curl to GitHub release failed Could not resolve host; Go 1.23.2, no psql/docker. Add existing v1.31.1 generator gate to Makefile sqlc target (build/server already depend on it), no extra wrapper or dependency. Makefile remains INVENTORIED for full infrastructure review.
+- Correct two SQL source boundaries without changing named query signatures: GetMFALoginProof scalar lookup of credential owner by generation rejects ambiguity (cardinality failure), AcceptWorkspaceInvitation restricts stored invitation role to editor/viewer. Preserve token/browser/transport/expiry, workspace locks, existing PK conflict and all migrations; no arbitrary first-row or role elevation from corrupted input. Source changes NOT in compiled generated bindings yet. No SQLC execution, Go build, DB runtime, new test or CI. Three new baseline dispositions: S07 47/132, total 417/603, remaining 186. Next S07.04 duplicate session predicates and query ownership; then integrity, index/locking and retention. No dev publication.
