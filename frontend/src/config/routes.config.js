@@ -1,14 +1,13 @@
-import { RouteAccess, RouteGroup, FlowKind, DeferredView, RouteFeature } from './route.constants.js';
+import { RouteAccess, RouteGroup, DeferredView, RouteFeature } from './route.constants.js';
 
-// One policy owner. path is a resumable browser URL when supplied;
-// renderPath also covers transient, in-memory proof routes.
+// path is a resumable browser URL; renderPath also covers in-memory verification screens.
 export const transientRoutePath = id => '/_flow/' + id;
 
-function defineRoute(layout, policy) {
+function defineRoute(layout, route) {
     return Object.freeze({
-        ...policy,
+        ...route,
         layout,
-        renderPath: policy.path ?? transientRoutePath(policy.id),
+        renderPath: route.path ?? transientRoutePath(route.id),
     });
 }
 
@@ -23,14 +22,12 @@ export const routePrivate = Object.freeze({
     }),
     authorizedApps: defineRoute(RouteGroup.Workspace, {
         id: 'authorized-apps',
-        flow: FlowKind.Google,
         activity: true,
         path: '/account/authorized-apps',
         access: RouteAccess.Session,
     }),
     googleLink: defineRoute(RouteGroup.Workspace, {
         id: 'google-link',
-        flow: FlowKind.Google,
         stepUp: true,
         activity: true,
         access: RouteAccess.Session,
@@ -132,33 +129,28 @@ export const routePrivate = Object.freeze({
     }),
     googleUnlink: defineRoute(RouteGroup.Workspace, {
         id: 'unlink-google',
-        flow: FlowKind.Google,
         stepUp: true,
         activity: true,
         access: RouteAccess.Session,
     }),
     changeEmailMailbox: defineRoute(RouteGroup.Workspace, {
         id: 'change-email-mailbox',
-        flow: FlowKind.Email,
         activity: true,
         access: RouteAccess.Session,
     }),
     changeEmailMailboxSent: defineRoute(RouteGroup.Workspace, {
         id: 'change-email-mailbox-sent',
-        flow: FlowKind.Email,
         activity: true,
         access: RouteAccess.Session,
     }),
     changeEmail: defineRoute(RouteGroup.Workspace, {
         id: 'change-email',
-        flow: FlowKind.Email,
         stepUp: true,
         activity: true,
         access: RouteAccess.Session,
     }),
     changeEmailSent: defineRoute(RouteGroup.Workspace, {
         id: 'change-email-sent',
-        flow: FlowKind.Email,
         activity: true,
         access: RouteAccess.Session,
     }),
@@ -184,13 +176,11 @@ export const routePublic = Object.freeze({
     signIn: defineRoute(RouteGroup.Auth, {
         id: 'login',
         inspectCandidates: true,
-        flow: FlowKind.Login,
         path: '/sign-in',
         access: RouteAccess.Guest,
     }),
     mfaLogin: defineRoute(RouteGroup.Auth, {
         id: 'mfa-login',
-        flow: FlowKind.Login,
         access: RouteAccess.Public,
     }),
     continueAccount: defineRoute(RouteGroup.Auth, {
@@ -202,13 +192,11 @@ export const routePublic = Object.freeze({
     recoverySent: defineRoute(RouteGroup.Auth, {
         id: 'email-sent',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Recovery,
         access: RouteAccess.Public,
     }),
     resetPassword: defineRoute(RouteGroup.Auth, {
         id: 'reset-link',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Recovery,
         access: RouteAccess.Public,
     }),
     resetSuccess: defineRoute(RouteGroup.Auth, {
@@ -218,33 +206,28 @@ export const routePublic = Object.freeze({
     }),
     signUp: defineRoute(RouteGroup.Auth, {
         id: 'register',
-        flow: FlowKind.Login,
         path: '/sign-up',
         access: RouteAccess.Guest,
     }),
     forgotPassword: defineRoute(RouteGroup.Auth, {
         id: 'forgot',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Recovery,
         path: '/forgot-password',
         access: RouteAccess.Public,
     }),
     registrationCode: defineRoute(RouteGroup.Auth, {
         id: 'register-code',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Login,
         access: RouteAccess.Public,
     }),
     registrationLink: defineRoute(RouteGroup.Auth, {
         id: 'register-link',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Login,
         access: RouteAccess.Public,
     }),
     registrationVerified: defineRoute(RouteGroup.Auth, {
         id: 'register-verified',
         preserveProofOnSessionChange: true,
-        flow: FlowKind.Login,
         access: RouteAccess.Public,
     }),
     googleLinked: defineRoute(RouteGroup.Auth, {
@@ -257,17 +240,14 @@ export const routePublic = Object.freeze({
     }),
     emailChangeAuthorize: defineRoute(RouteGroup.Auth, {
         id: 'change-email-authorize',
-        flow: FlowKind.Email,
         access: RouteAccess.Public,
     }),
     emailChangeSentMailbox: defineRoute(RouteGroup.Auth, {
         id: 'change-email-sent-mailbox',
-        flow: FlowKind.Email,
         access: RouteAccess.Public,
     }),
     emailChangeVerify: defineRoute(RouteGroup.Auth, {
         id: 'change-email-verify',
-        flow: FlowKind.Email,
         access: RouteAccess.Public,
     }),
     emailChanged: defineRoute(RouteGroup.Auth, {

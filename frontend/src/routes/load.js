@@ -2,7 +2,7 @@ import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteAccess } from '../config/route.constants.js';
 import { pages, routeCollection } from './pages.js';
 import { routePublic } from '../config/routes.config.js';
-import { flowFeatures } from '../app/flows/flows.js';
+import { providerForPage } from '../app/flows/providers.js';
 import { routeGroups, deferredViews } from './route-groups.js';
 
 export const groupFeatures = Object.freeze(Object.fromEntries(
@@ -17,9 +17,10 @@ export function prepareRoute(page) {
     const route = pages[page];
     if (!route) return;
 
-    // Share the same promise with React.lazy; preload groups and flows in parallel.
+    // Share import promises with React.lazy; preload route collection and authentication together.
     void groupFeatures[routeCollection(route)].load().catch(() => {});
-    if (route.flow) void flowFeatures[route.flow].load().catch(() => {});
+    const provider = providerForPage(page);
+    if (provider) void provider.load().catch(() => {});
     if (route.deferredView) void viewFeatures[route.deferredView].load().catch(() => {});
 }
 

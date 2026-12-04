@@ -10,7 +10,7 @@ import { useRegistration } from '../../hooks/useRegistration.js';
 import { usePrimaryLogin } from '../../hooks/usePrimaryLogin.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
-export default function LoginFlow({ children, startup }) {
+export default function AuthenticationProvider({ children, startup }) {
   const auth = useAuth();
   const { page, pageRef, revisionRef, navigate } = useNavigation();
   const { selectedRef } = useSession();

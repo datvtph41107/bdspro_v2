@@ -5,7 +5,7 @@ import { GoogleFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
-export default function GoogleFlow({ children, startup }) {
+export default function GoogleAccountProvider({ children, startup }) {
   const auth = useAuth();
   const { pageRef, revisionRef } = useNavigation();
   const { transition } = useFlowControl();

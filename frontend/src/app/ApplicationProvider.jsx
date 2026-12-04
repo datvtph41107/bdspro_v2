@@ -88,35 +88,35 @@ export default function ApplicationProvider({ runtime, children }) {
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage]);
   return (
     <NavigationContext.Provider value={navigation}>
-        <SessionCandidatesContext.Provider value={candidates}>
-          <SessionActionsContext.Provider value={actions}>
-            <OperationContext.Provider value={operation}>
-              <FeedbackContext.Provider value={feedback}>
-                <AuthContext.Provider value={auth}>
-                  <AccountContext.Provider value={account}>
-                    <ClockContext.Provider value={clock}>
-                      <FlowContext.Provider value={flow}>
-                        <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
-                          <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
-                            {children}
+      <SessionCandidatesContext.Provider value={candidates}>
+        <SessionActionsContext.Provider value={actions}>
+          <OperationContext.Provider value={operation}>
+            <FeedbackContext.Provider value={feedback}>
+              <AuthContext.Provider value={auth}>
+                <AccountContext.Provider value={account}>
+                  <ClockContext.Provider value={clock}>
+                    <FlowContext.Provider value={flow}>
+                      <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+                        <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
+                          {children}
+                        </RuntimeBoundary>
+                        {expired && (
+                          <RuntimeBoundary>
+                            <SessionExpiredDialog busy={busy} expired={expired}
+                              signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
+                              signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
+                            />
                           </RuntimeBoundary>
-                          {expired && (
-                            <RuntimeBoundary>
-                              <SessionExpiredDialog busy={busy} expired={expired}
-                                signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
-                                signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
-                              />
-                            </RuntimeBoundary>
-                          )}
-                        </main>
-                      </FlowContext.Provider>
-                    </ClockContext.Provider>
-                  </AccountContext.Provider>
-                </AuthContext.Provider>
-              </FeedbackContext.Provider>
-            </OperationContext.Provider>
-          </SessionActionsContext.Provider>
-        </SessionCandidatesContext.Provider>
+                        )}
+                      </main>
+                    </FlowContext.Provider>
+                  </ClockContext.Provider>
+                </AccountContext.Provider>
+              </AuthContext.Provider>
+            </FeedbackContext.Provider>
+          </OperationContext.Provider>
+        </SessionActionsContext.Provider>
+      </SessionCandidatesContext.Provider>
     </NavigationContext.Provider>
   );
 }

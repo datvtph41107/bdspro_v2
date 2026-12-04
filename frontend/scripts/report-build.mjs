@@ -8,7 +8,7 @@ import { build } from 'vite';
 import { pages, routeCollection } from '../src/routes/pages.js';
 import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
 import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
-import { flows } from '../src/app/flows/flows.js';
+import { providerForPage } from '../src/app/flows/providers.js';
 import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -69,7 +69,7 @@ try {
       routeGroups[routeCollection(pages[page])].entry,
       ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
       ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
-      ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
+      ...(providerForPage(page) ? [providerForPage(page).entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
   const baseline = from === null ? null : new Set(closure(groups.find(([route]) => route === from)[1]));
@@ -91,7 +91,7 @@ try {
   console.log('\nRoute artifact closures (locale '+locale+', viewport '+(desktop?'desktop':'mobile')+', bytes, gzip estimates)');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
-  console.log('Includes modeled route group, declared deferred view, declared flow and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
+  console.log('Includes modeled route group, declared deferred view, authentication provider and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
 } finally {
   rmSync(dist,{recursive:true,force:true});
 }

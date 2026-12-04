@@ -5,7 +5,7 @@ import { RecoveryFlowContext } from './context.js';
 import { useFlowLifecycle } from './lifecycle.js';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
-export default function RecoveryFlow({ children, startup }) {
+export default function PasswordResetProvider({ children, startup }) {
   const auth = useAuth();
   const { page, pageRef, revision, revisionRef } = useNavigation();
   const { transition } = useFlowControl();

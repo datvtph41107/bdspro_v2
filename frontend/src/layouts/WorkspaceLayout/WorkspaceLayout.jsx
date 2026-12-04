@@ -1,14 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import FlowBoundary from '~/app/flows/FlowBoundary.jsx';
+import { providerForPage } from '~/app/flows/providers.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
+import { useNavigation, useSession, useSessionActions, useFeedback, useOperation, useFlowControl } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {
-  const { page, teamId, revision, navigate } = useNavigation();
+  const { page, viewPage, teamId, revision, navigate } = useNavigation();
   const { selectionKey, user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const { busy } = useOperation();
@@ -16,13 +16,16 @@ function SelectedWorkspace() {
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
+  const { startup } = useFlowControl();
+  const Provider = providerForPage(viewPage)?.Component;
+  const content = <PageFrame page={page} signedInWorkspace>
+    <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
+  </PageFrame>;
   return <WorkspaceContext.Provider value={workspace}>
     <WorkspaceLayoutContent page={page} teamId={teamId} routeTeam={routeTeam?.id === teamId ? routeTeam : null}
       currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigate}
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
-      <FlowBoundary><PageFrame page={page} signedInWorkspace>
-        <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
-      </PageFrame></FlowBoundary>
+      {Provider ? <Provider startup={startup.current}>{content}</Provider> : content}
     </WorkspaceLayoutContent>
   </WorkspaceContext.Provider>;
 }

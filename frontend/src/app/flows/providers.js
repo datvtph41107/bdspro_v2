@@ -1,0 +1,54 @@
+import { routePublic, routePrivate } from '../../config/routes.config.js';
+import { lazyFeature } from '../lazy-feature.js';
+
+// Each provider shares its import promise between rendering and preloading.
+// The build report uses the same entry and page membership.
+const authentication = {
+    entry: 'src/app/flows/AuthenticationProvider.jsx',
+    ...lazyFeature(() => import('./AuthenticationProvider.jsx')),
+};
+
+const passwordReset = {
+    entry: 'src/app/flows/PasswordResetProvider.jsx',
+    ...lazyFeature(() => import('./PasswordResetProvider.jsx')),
+};
+
+const emailChange = {
+    entry: 'src/app/flows/EmailChangeProvider.jsx',
+    ...lazyFeature(() => import('./EmailChangeProvider.jsx')),
+};
+
+const googleAccount = {
+    entry: 'src/app/flows/GoogleAccountProvider.jsx',
+    ...lazyFeature(() => import('./GoogleAccountProvider.jsx')),
+};
+
+export function providerForPage(page) {
+    switch (page) {
+        case routePublic.signIn.id:
+        case routePublic.mfaLogin.id:
+        case routePublic.signUp.id:
+        case routePublic.registrationCode.id:
+        case routePublic.registrationLink.id:
+        case routePublic.registrationVerified.id:
+            return authentication;
+        case routePublic.recoverySent.id:
+        case routePublic.resetPassword.id:
+        case routePublic.forgotPassword.id:
+            return passwordReset;
+        case routePrivate.changeEmailMailbox.id:
+        case routePrivate.changeEmailMailboxSent.id:
+        case routePrivate.changeEmail.id:
+        case routePrivate.changeEmailSent.id:
+        case routePublic.emailChangeAuthorize.id:
+        case routePublic.emailChangeSentMailbox.id:
+        case routePublic.emailChangeVerify.id:
+            return emailChange;
+        case routePrivate.authorizedApps.id:
+        case routePrivate.googleLink.id:
+        case routePrivate.googleUnlink.id:
+            return googleAccount;
+        default:
+            return null;
+    }
+}

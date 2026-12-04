@@ -6,7 +6,7 @@ import { useFlowLifecycle } from './lifecycle.js';
 import { message } from '../../core/i18n/index.js';
 import { useEmailChange } from '../../hooks/useEmailChange.js';
 
-export default function EmailFlow({ children, startup }) {
+export default function EmailChangeProvider({ children, startup }) {
   const account = useAccount();
   const { pageRef, revisionRef } = useNavigation();
   const { transition } = useFlowControl();
