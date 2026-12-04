@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S04 source dispositions complete (S04.05); S01/S02/S03/S04 acceptance remain BLOCKED; next S05.
+State: S05 WIP — Vite production artifact and environment boundaries (S05.01); S01–S04 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -417,11 +417,11 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/dev/components/index.html` | `c76ef1cf6444` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/dev/components/main.jsx` | `8cdd2d2a6774` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/dev/components/Showcase.module.css` | `a4a5e68d81b6` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
-| `frontend/index.html` | `1820bf19c456` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/index.html` | `1820bf19c456` | SOURCE_CONFIG_OR_ASSET | REVIEWED_KEEP — Single Vite module entry, root mount, viewport, no-referrer and color-scheme metadata; compare dist validator and main.jsx startup. No claim CSP/ingress or deployed security. |
 | `frontend/jsconfig.json` | `2076aee266b5` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/package.json` | `09ff0be47002` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
-| `frontend/README.md` | `4138d80a9eaa` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
-| `frontend/scripts/check-dist.mjs` | `5b1263b761ef` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/README.md` | `4138d80a9eaa` | SOURCE_CONFIG_OR_ASSET | REVIEWED_CHANGED — Document custom environment exposure disabled, development-only Mailpit links and direct local preview access. Lockfile absent at current HEAD, existing generation acceptance procedure retained; historical backend statements not revalidated. |
+| `frontend/scripts/check-dist.mjs` | `5b1263b761ef` | SOURCE_CONFIG_OR_ASSET | REVIEWED_CHANGED — Existing generated HTML validator now checks reference type (.js module/script/preload, .css stylesheet), module entry and duplicate parsed attributes. Preserve strict hashed assets-only layout and sourcemap check; not a general HTML parser or secret scanner. |
 | `frontend/scripts/report-build.mjs` | `38d5cdc19b6b` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/scripts/trace-ui.mjs` | `30c1ddff168a` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/src/core/browser/download.js` | `87868d86ce73` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
@@ -436,7 +436,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/styles/utilities.css` | `8c5e9a531ac2` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
 | `frontend/src/vendor/qrcode.LICENSE` | `150770c0fc29` | VENDOR | INVENTORIED |
 | `frontend/src/vendor/qrcode.mjs` | `444522524987` | VENDOR | INVENTORIED |
-| `frontend/vite.config.js` | `fe5b3c4c9128` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/vite.config.js` | `fe5b3c4c9128` | SOURCE_CONFIG_OR_ASSET | REVIEWED_CHANGED — Preserve explicit single entry, disabled publicDir/source maps/manifest, loopback dev/preview and proxy; disable custom client env exposure with envPrefix: [] (Vite built-in flags remain). Build/runtime verification pending. |
 
 ### S06 (46 paths)
 
@@ -1064,3 +1064,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Parent 5ca391497f8de5e2bdde49e1581027bf7ac8be94; tree e744e3cfabd20c3b82193f086523e8ca915c0254. Re-read all 21 S04 ledger dispositions and changed HTTP boundary, api.test.js, architecture.test.js, Vite config/build checks, AuthLayout/AuthFooter, RegistrationCode, RecoverySent, useHealth, bootstrap/session runtime/store, Go main.go readiness, session.go/session_transport.go, auth/account service and decoder cross-edges, useEmailChange. Complete remaining two config dispositions. Rename core/http/policy.js to core/http/transport.js, delete old file; update internal names/imports and request option together. New path origin is the existing policy.js baseline row, not extra coverage. Update exactly the path in existing architecture.test.js to preserve the same caller-boundary assertion; no new tests or assertion weakening. Retain invalid_request_policy code for compatibility and unchanged public api.public/issuance/session signatures, headers, timeout, errors and registration 503 body.
 - api.ready validates exact Go ready status rather than arbitrary successful JSON. runtime.js gates existing Mailpit and local readiness UI behind Vite import.meta.env.DEV plus HTTP loopback (Vite docs https://vite.dev/guide/env-and-mode); production preview on localhost intentionally no longer displays developer links, direct Mailpit access remains possible. No claim of bundle elimination until S05 artifact inspection. session.config.js clarifies browser cadence, no timeout values changed. Model checks: 4 readiness payloads and 6 dev/host combinations. Source/diff and isolated logic only, no app build, existing checks not executed; no backend, schema, dependency or CI changes.
 - S04 source coverage 21/21, total 300/603, remaining 303; no repeat credit for api/request/transport or check. Acceptance BLOCKED for S01–S04: production build, browser/manual auth/MFA/mail/OAuth and multi-account verification remain unverified; prior route-copy/recovery-code check discrepancies unchanged. Registration proof storage expiry/cross-tab replacement, uncertain committed mutation response and full source/import graph verification remain S05/S08 cross-edges. No claim all cross-edges closed. Keep Native Fetch, explicit transport modes, scoped read owner; no RTK Query cache introduced without measured benefit and migration design. Next S05 — frontend build, assets, locale, JS/CSS, dependency graph, performance and developer experience; no dev publication.
+
+
+## S05 checkpoint 01 — Vite build and artifact boundary
+
+- Parent 58af09f6fae10a28af2a3b028ac3418fdce1bb09; tree 77f9963423aba1bf73ad2b2090ba561348d13ebc. Read Vite config, package.json, index/main, jsconfig, check-dist/report-build, frontend README, .gitignore, developer showcase HTML, browser gate and prior HTTP runtime configuration. Attempted exact frontend/package-lock.json read returned 404: lockfile absent on this branch; do not synthesize dependency graph, npm ci acceptance remains blocked until generated/reviewed lockfile. Compared Vite 7 shared/build options (https://v7.vite.dev/config/shared-options and https://v7.vite.dev/config/build-options). Keep single production HTML entry, publicDir false, no source maps or manifest, loopback dev server and proxy. Disable custom env exposure using envPrefix: [] (built-in DEV/MODE etc remain); no arbitrary client config or backend secret in frontend. No dependency changes. Not a claim of secret scanning or ingress acceptance.
+- Existing check-dist script validates exact assets-only layout; tighten generated HTML references to expected extensions and script module type, reject duplicate parsed value-bearing attributes. Keep report build isolated temporary manifest; no manual chunk optimization before measurement. README documents runtime change from S04.05 and development/production distinction; existing historical statements not independently validated. No test or CI change. Isolated HTML reference predicate model only, actual npm build and artifact validation remain pending. Four new baseline dispositions; S05 4/24, total 304/603. Next S05.02 dependency reproducibility, report/trace build tooling and IDE configuration; do not hand-author lockfile. S01–S04 acceptance remains BLOCKED.

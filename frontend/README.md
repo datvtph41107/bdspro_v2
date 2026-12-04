@@ -3,6 +3,10 @@
 # Current frontend development gate (FE-02 / FE-UI-013)
 
 The production build has one explicitly configured entry, `frontend/index.html`.
+The Vite client has no custom environment-variable exposure (`envPrefix: []`);
+its built-in `DEV` flag still controls local Mailpit/readiness links. Do not
+put secrets in browser code. `npm run preview` also uses the built application,
+so open Mailpit directly at http://localhost:8025 when reviewing local artifacts.
 Vite development serves source modules by design; do not publish the development
 server or the repository as the production web root. Deploy only the verified
 `frontend/dist` directory with same-origin API ingress. Client-side bundles are
@@ -62,7 +66,7 @@ Google-only email changes use current-mailbox step-up and new-mailbox verificati
 
 ## Current runtime environment contract (IAM-B01)
 
-See [baseline delivery](../docs/tasks/RQ-IAM-BASELINE-RELEASE.md). Current tested schema is 23 (not the historical migration 18/19 checkpoint above). APP_ENV=local, FRONTEND_URL=http://localhost:3000 and Mailpit for local; Google optional but callback must exactly match FRONTEND_URL + /auth/google/callback. Deployed dev and production use a distinct HTTPS origin, same-origin built React assets/API reverse proxy, loopback Go listener, configured Google and implicit TLS SMTP. Mailpit convenience links appear only on HTTP loopback UI. No real provider or deployment acceptance yet. Optional MFA expansion deferred, private activation remains closed.
+See [baseline delivery](../docs/tasks/RQ-IAM-BASELINE-RELEASE.md). Current tested schema is 23 (not the historical migration 18/19 checkpoint above). APP_ENV=local, FRONTEND_URL=http://localhost:3000 and Mailpit for local; Google optional but callback must exactly match FRONTEND_URL + /auth/google/callback. Deployed dev and production use a distinct HTTPS origin, same-origin built React assets/API reverse proxy, loopback Go listener, configured Google and implicit TLS SMTP. Mailpit convenience links appear only in Vite development on HTTP loopback UI. No real provider or deployment acceptance yet. Optional MFA expansion deferred, private activation remains closed.
 
 ## Frontend engineering standard
 

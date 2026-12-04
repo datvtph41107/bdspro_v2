@@ -12,6 +12,9 @@ const proxy = {
 
 export default defineConfig({
   root,
+  // Browser configuration is static and same-origin. Do not expose custom
+  // environment variables through import.meta.env (Vite built-ins remain).
+  envPrefix: [],
   resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Only imported, built assets are public. No automatic copy of arbitrary files.
   publicDir: false,

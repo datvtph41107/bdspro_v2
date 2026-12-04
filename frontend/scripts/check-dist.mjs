@@ -30,15 +30,23 @@ const html=readFileSync(join(root,'index.html'),'utf8');
 let entryScripts=0;
 for(const match of html.matchAll(/<(script|link)\b([^>]*)>/gi)){
   const tag=match[1].toLowerCase();
-  const attributes=new Map([...match[2].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)]
-    .map(([,name,double,single,bare])=>[name.toLowerCase(),double??single??bare]));
+  const attributes=new Map();
+  for(const [,name,double,single,bare] of match[2].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)){
+    const key=name.toLowerCase();
+    if(attributes.has(key))throw new Error('Duplicate bundled HTML attribute: '+key);
+    attributes.set(key,double??single??bare);
+  }
   const rel=(attributes.get('rel')??'').toLowerCase().split(/\s+/);
   if(tag==='link'&&!rel.some(value=>value==='stylesheet'||value==='modulepreload'))continue;
   const url=attributes.get(tag==='script'?'src':'href');
   if(tag==='script'&&url===undefined)throw new Error('Unexpected inline script in built entry');
-  if(!url?.startsWith('/assets/')||!names.has(url.slice('/assets/'.length)))
+  const expectedExtension=tag==='script'||rel.includes('modulepreload')?'.js':'.css';
+  if(!url?.startsWith('/assets/')||!names.has(url.slice('/assets/'.length))||!url.endsWith(expectedExtension))
     throw new Error('Unexpected or missing bundled HTML reference: '+String(url));
-  if(tag==='script')entryScripts++;
+  if(tag==='script'){
+    if(attributes.get('type')?.toLowerCase()!=='module')throw new Error('Expected a module entry script');
+    entryScripts++;
+  }
 }
 if(entryScripts!==1)throw new Error('Expected exactly one bundled entry script');
 console.table([{assets:assets.length,totalBytes:bytes,jsBytes:js,cssBytes:css,gzipJSAndCSS:gzip}]);
