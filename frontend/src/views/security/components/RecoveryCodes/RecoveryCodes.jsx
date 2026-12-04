@@ -12,7 +12,7 @@ export default function RecoveryCodes({ codes, busy, message, done }) {
 
   function download() {
     const file = new Blob([
-      'BDSPro recovery codes\nKeep these codes private. Each code can be used once.\n\n',
+      copy.downloadHeader, '\n\n',
       codes.join('\n'), '\n',
     ], { type: 'text/plain;charset=utf-8' });
     downloadBlob(file, 'bdspro-recovery-codes.txt');

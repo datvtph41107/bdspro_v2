@@ -1,5 +1,13 @@
 {
   "account": {
+    "EmailVerification": {
+      "requestNewLink": "Request a new link",
+      "requestLinkCountdown": "Request a new link in {seconds}s",
+      "we_sent_a_verification_link": "We sent a verification link to ",
+      "it_expires_within_10_minutes": ". It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.",
+      "your_current_email_remains_unchanged": "Your current email remains unchanged until confirmation.",
+      "open_the_security_link_in": "Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session."
+    },
     "AccountData": {
       "download_your_account_information_and": "Download your account information and review recent security activity.",
       "account_export_contains_your_iam": "Account export contains your IAM profile, saved notification preferences, sign-in methods, session metadata, workspace roles and up to 100 recent security events. It does not include credentials or other members' private information. The file contains personal information; store it securely.",
@@ -133,6 +141,7 @@
       "other": "Other"
     },
     "ProfileCover": {
+      "avatarLabel": "Profile avatar {initial}",
       "default_profile_cover": "Default profile cover"
     },
     "PublicProfile": {
@@ -151,9 +160,7 @@
       "emailVerified": "✓ Your email has been verified.",
       "resetIfAccountExists": " if a BDSPro account exists with this email.",
       "resendEmail": "Resend email",
-      "requestNewLink": "Request a new link",
       "resendEmailCountdown": "Send again in {seconds}s",
-      "requestLinkCountdown": "Request a new link in {seconds}s",
       "checking_account_information": "Checking account information…",
       "retry": "Retry",
       "switch_account": "Switch account",
@@ -163,11 +170,7 @@
       "continue_to_sign_in": "Continue to Sign In",
       "a_password_reset_email_has": "A password reset email has been sent to ",
       "open_mailpit": "Open Mailpit",
-      "open_the_security_link_in": "Open the security link in your current email inbox. It expires within five minutes and only works with the original signed-in session.",
       "return_to_account": "Return to Account",
-      "we_sent_a_verification_link": "We sent a verification link to ",
-      "it_expires_within_10_minutes": ". It expires within 10 minutes or earlier if your session ends. Open it in this browser and confirm the change.",
-      "your_current_email_remains_unchanged": "Your current email remains unchanged until confirmation.",
       "return_to_bdspro": "Return to BDSPro",
       "the_request_could_not_be": "The request could not be authenticated. Please retry.",
       "session_expired_sign_in_again": "Session expired. Sign in again.",
@@ -786,6 +789,7 @@
       "two_factor_authentication_is_not": "Two-factor authentication is not enabled"
     },
     "RecoveryCodes": {
+      "downloadHeader": "BDSPro recovery codes\nKeep these codes private. Each code can be used once.",
       "recovery_codes": "Recovery codes",
       "save_your_recovery_codes": "Save your recovery codes",
       "these_codes_are_shown_once": " These codes are shown once; each can be used once. Store them securely before continuing.",

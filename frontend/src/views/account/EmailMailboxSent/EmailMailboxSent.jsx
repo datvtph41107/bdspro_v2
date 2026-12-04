@@ -11,12 +11,13 @@ export default function EmailMailboxSent() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources($ => $.app.App);
+  const copy = useResources($ => $.account.EmailVerification);
+  const appCopy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/>
       <PageFeedback/>
-      <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePrivate.account.id)}>{copy.return_to_account}</Button></div>
+      <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePrivate.account.id)}>{appCopy.return_to_account}</Button></div>
     </>
   );
 }

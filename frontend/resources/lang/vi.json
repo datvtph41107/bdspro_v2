@@ -1,5 +1,13 @@
 {
   "account": {
+    "EmailVerification": {
+      "requestNewLink": "Yêu cầu liên kết mới",
+      "requestLinkCountdown": "Yêu cầu liên kết mới sau {seconds} giây",
+      "we_sent_a_verification_link": "Chúng tôi đã gửi liên kết xác minh đến ",
+      "it_expires_within_10_minutes": ". Liên kết hết hạn trong 10 phút hoặc sớm hơn nếu phiên kết thúc. Mở trong trình duyệt này và xác nhận thay đổi.",
+      "your_current_email_remains_unchanged": "Email hiện tại không thay đổi cho đến khi xác nhận.",
+      "open_the_security_link_in": "Mở liên kết bảo mật trong hộp thư hiện tại. Liên kết hết hạn sau năm phút và chỉ hoạt động với phiên đăng nhập ban đầu."
+    },
     "AccountData": {
       "download_account_data": "Tải dữ liệu tài khoản",
       "recent_security_activity": "Hoạt động bảo mật gần đây",
@@ -133,6 +141,7 @@
       "let_people_know_who_you": "Giúp mọi người biết bạn là ai và có thể tìm bạn ở đâu trên Internet."
     },
     "ProfileCover": {
+      "avatarLabel": "Ảnh đại diện {initial}",
       "default_profile_cover": "Ảnh bìa mặc định"
     },
     "PublicProfile": {
@@ -156,20 +165,14 @@
       "emailVerified": "✓ Email của bạn đã được xác minh.",
       "resetIfAccountExists": " nếu có tài khoản BDSPro sử dụng email này.",
       "resendEmail": "Gửi lại email",
-      "requestNewLink": "Yêu cầu liên kết mới",
       "resendEmailCountdown": "Gửi lại sau {seconds} giây",
-      "requestLinkCountdown": "Yêu cầu liên kết mới sau {seconds} giây",
       "checking_account_information": "Đang kiểm tra thông tin tài khoản…",
       "verify_email": "Xác minh email",
       "if_you_opened_this_link": "Nếu bạn mở liên kết này trong trình duyệt khác, hãy quay lại tab đăng ký ban đầu và nhập mã sáu chữ số.",
       "return_to_sign_in": "Quay lại đăng nhập",
       "continue_to_sign_in": "Tiếp tục đăng nhập",
       "a_password_reset_email_has": "Email đặt lại mật khẩu đã được gửi đến ",
-      "open_the_security_link_in": "Mở liên kết bảo mật trong hộp thư hiện tại. Liên kết hết hạn sau năm phút và chỉ hoạt động với phiên đăng nhập ban đầu.",
       "return_to_account": "Quay lại tài khoản",
-      "we_sent_a_verification_link": "Chúng tôi đã gửi liên kết xác minh đến ",
-      "it_expires_within_10_minutes": ". Liên kết hết hạn trong 10 phút hoặc sớm hơn nếu phiên kết thúc. Mở trong trình duyệt này và xác nhận thay đổi.",
-      "your_current_email_remains_unchanged": "Email hiện tại không thay đổi cho đến khi xác nhận.",
       "return_to_bdspro": "Quay lại BDSPro",
       "the_request_could_not_be": "Không thể xác thực yêu cầu. Vui lòng thử lại.",
       "session_expired_sign_in_again": "Phiên đã hết hạn. Hãy đăng nhập lại.",
@@ -675,6 +678,7 @@
       "recovery_code_regeneration_and_disabling": "Hiện chưa thể tạo lại mã khôi phục hoặc tắt MFA cho tài khoản hoặc môi trường này. Liên hệ quản trị viên."
     },
     "RecoveryCodes": {
+      "downloadHeader": "Mã khôi phục BDSPro\nHãy giữ bí mật các mã này. Mỗi mã chỉ được sử dụng một lần.",
       "recovery_codes": "Mã khôi phục",
       "save_your_recovery_codes": "Lưu mã khôi phục",
       "download_recovery_codes": "Tải xuống mã khôi phục",
