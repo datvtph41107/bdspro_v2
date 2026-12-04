@@ -55,8 +55,9 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const refresh = useCallback(() => {
     // An old event or post-mutation callback cannot invalidate a newer read.
     if (committed.current !== attempt || revisionRef.current !== attempt.revision ||
-        !(callbacks.current?.isCurrent?.() ?? true)) return;
+        !(callbacks.current?.isCurrent?.() ?? true)) return false;
     setRevision(++revisionRef.current);
+    return true;
   }, [attempt]);
   // Accept a canonical response returned by a feature-owned mutation only
   // for the ready read attempt that initiated it. Never replay a write.

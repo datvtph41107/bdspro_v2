@@ -93,6 +93,7 @@ export function useGoogleConnection({
           await onConnectionChanged(record, 'google_unlinked', current);
         }
       } catch (error) {
+        if (!current() && !isSessionInvalid(error)) return staleOperation;
         // Link completion intentionally returns to account even on failure.
         // Transfer feedback before that transition; invalid sessions still
         // go through the session reconciliation policy.

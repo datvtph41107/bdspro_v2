@@ -1,6 +1,7 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
+import { isSessionInvalid } from '../core/http/error.js';
 import { captureVerificationRequest } from './verification-request.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
@@ -54,6 +55,9 @@ export function useEmailChange({
         setNewEmail(result.newEmail);
         onVerificationSent(result, page);
       } catch (error) {
+        // Keep the originating selected session's invalidity visible to
+        // operation feedback even after local proof/route invalidation.
+        if (record && isSessionInvalid(error)) throw error;
         if (!current()) return staleOperation;
         if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
         throw error;

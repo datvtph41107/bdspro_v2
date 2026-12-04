@@ -1,32 +1,38 @@
 const OAUTH = 'bdspro.local.google';
 
-export function readResetLink() {
-  if (location.pathname !== '/auth/password/reset') return null;
+// Keep the external mail-link paths independent of internal screen IDs.
+// Consume the fragment before interpreting its contents. Ambiguous or missing
+// required parameters retain the matching error screen but never a usable token.
+function readEmailProof(path, fields) {
+  if (location.pathname !== path) return null;
   const params = new URLSearchParams(location.hash.slice(1));
   history.replaceState(null, '', '/');
-  return { email: params.get('email') || '', token: params.get('token') || '' };
+  const proof = Object.fromEntries(fields.map(field => [
+    field, params.getAll(field).length === 1 ? params.get(field) : '',
+  ]));
+  if (fields.some(field => !proof[field])) proof.token = '';
+  return proof;
 }
 
+export function readResetLink() {
+  return readEmailProof('/auth/password/reset', ['email', 'token']);
+}
 
 export function readRegistrationLink() {
-  if (location.pathname !== '/auth/register/verify') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { email: (params.get('email') || '').trim().toLowerCase(), token: params.get('token') || '' };
+  const proof = readEmailProof('/auth/register/verify', ['email', 'token']);
+  if (!proof) return null;
+  const email = proof.email.trim().toLowerCase();
+  return { email, token: email ? proof.token : '' };
 }
 
 export function readEmailChangeLink() {
-  if (location.pathname !== '/auth/email/change/verify') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { id: params.get('session') || '', email: params.get('email') || '', token: params.get('token') || '' };
+  const proof = readEmailProof('/auth/email/change/verify', ['session', 'email', 'token']);
+  return proof && { id: proof.session, email: proof.email, token: proof.token };
 }
 
 export function readEmailChangeAuthorization() {
-  if (location.pathname !== '/auth/email/change/authorize') return null;
-  const params = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', '/');
-  return { id: params.get('session') || '', token: params.get('token') || '' };
+  const proof = readEmailProof('/auth/email/change/authorize', ['session', 'token']);
+  return proof && { id: proof.session, token: proof.token };
 }
 
 export function readCallback() {
@@ -54,8 +60,8 @@ export function readCallback() {
   return { intent: stored.intent, code: params.get('code'), state: stored.state, browserToken: stored.browserToken, staySignedIn: stored.staySignedIn === true, from: stored.from };
 }
 
-export function saveOAuthAttempt(attempt) {
-  sessionStorage.setItem(OAUTH, JSON.stringify(attempt));
+export function saveOAuthAttempt({ intent, browserToken, state, startedAt, staySignedIn, from }) {
+  sessionStorage.setItem(OAUTH, JSON.stringify({ intent, browserToken, state, startedAt, staySignedIn, from }));
 }
 
 // Consume and scrub callback URLs synchronously, before loading application chunks.

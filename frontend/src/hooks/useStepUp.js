@@ -51,8 +51,7 @@ export function useStepUp({ page, enabled }) {
     }));
   }
   function retry() {
-    setDraft(null);
-    read.refresh();
+    if (read.refresh()) setDraft(null);
   }
 
   function stepUpBody() {
