@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Private until the complete MFA lifecycle and client have been accepted.
 // A regeneration does not replace the authenticator or reset its replay counter.
 func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Request) {
 	var req struct {
@@ -76,20 +75,12 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 		if _, err := q.DeleteTOTPRecoveryCodes(ctx, db.DeleteTOTPRecoveryCodesParams{UserID: user.ID, Generation: generation}); err != nil {
 			return err
 		}
-		for _, code := range codes {
-			n, err := q.CreateTOTPRecoveryCode(ctx, db.CreateTOTPRecoveryCodeParams{
-				UserID: user.ID, Generation: generation, CodeHash: code.Hash[:],
-			})
-			if err != nil {
-				return err
-			}
-			if n != 1 {
-				return errors.New("recovery replacement lost credential")
-			}
+		if err := persistRecoveryCodes(ctx, q, user.ID, generation, codes); err != nil {
+			return err
 		}
 		// A security change invalidates outstanding authorization and other
 		// sessions. The verified issuing session remains valid.
-		if err := invalidateMFAChangeProofs(ctx, q, user.ID); err != nil {
+		if err := invalidateAccountProofs(ctx, q, user.ID); err != nil {
 			return err
 		}
 		if _, err := q.RevokeOtherSessions(ctx, db.RevokeOtherSessionsParams{UserID: user.ID, CurrentID: s.ID}); err != nil {
@@ -114,33 +105,8 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 		writeStatus(w, status, message)
 		return
 	}
-	raw := make([]string, 0, len(codes))
-	for _, code := range codes {
-		raw = append(raw, code.Code)
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	authJSON(w, status, map[string]any{"status": message, "recoveryCodes": raw})
+	writeRecoveryCodes(w, status, message, codes)
 	if err := a.mail.Send(r.Context(),renderMail(r.Context(),"recovery_replaced",email,mailTemplateData{})); err != nil {
 		log.Print("recovery regeneration notification delivery failed")
 	}
-}
-
-// Invalidate outstanding authorization after an MFA lifecycle mutation.
-// Caller holds the identity lock; session revocation is selected separately
-// by the operation and must commit in this same transaction.
-func invalidateMFAChangeProofs(ctx context.Context, q *db.Queries, userID int64) error {
-	if err := q.DeleteUserReauthenticationProofs(ctx, userID); err != nil {
-		return err
-	}
-	if err := q.DeleteUserEmailChangeRequests(ctx, userID); err != nil {
-		return err
-	}
-	if err := q.DeletePasswordResetLink(ctx, userID); err != nil {
-		return err
-	}
-	if _, err := q.DeleteUserMFALoginProofs(ctx, userID); err != nil {
-		return err
-	}
-	_, err := q.DeleteUserPendingTOTPEnrollments(ctx, userID)
-	return err
 }

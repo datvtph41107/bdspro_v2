@@ -2,16 +2,15 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"strconv"
 	"strings"
-	"encoding/binary"
 )
 
-// A single configured key is sufficient for the pending-only stage.
-// Do not rotate or discard a key that still protects retained credentials.
-// Live key rotation and restore are required before active MFA is released.
+// The active key encrypts new credentials; previous keys decrypt retained
+// envelopes. Do not discard a key that still protects credentials or backups.
 type totpKeyConfig struct {
 	ID  uint32
 	Key []byte
@@ -41,17 +40,18 @@ func parseTOTPKey(rawKey, rawID string, registrationKey []byte) (totpKeyConfig, 
 func (k *totpKeyConfig) loadPrevious(raw string, registrationKey []byte) error {
 	if raw == "" { return nil }
 	if k.ID == 0 { return errors.New("previous MFA keys require an active key") }
-	k.Previous = make(map[uint32][]byte)
+	previous := make(map[uint32][]byte)
 	for _, entry := range strings.Split(raw,",") {
 		id, hexKey, ok := strings.Cut(entry,":")
 		if !ok { return errors.New("invalid MFA_TOTP_PREVIOUS_KEYS format") }
 		p, err := parseTOTPKey(hexKey,id,registrationKey)
-		if err != nil || p.ID == 0 || p.ID == k.ID || bytes.Equal(p.Key,k.Key) || k.Previous[p.ID] != nil {
+		if err != nil || p.ID == 0 || p.ID == k.ID || bytes.Equal(p.Key,k.Key) || previous[p.ID] != nil {
 			return errors.New("invalid or duplicate previous MFA key")
 		}
-		for _, existing := range k.Previous { if bytes.Equal(existing,p.Key) { return errors.New("duplicate MFA key material") } }
-		k.Previous[p.ID] = p.Key
+		for _, existing := range previous { if bytes.Equal(existing,p.Key) { return errors.New("duplicate MFA key material") } }
+		previous[p.ID] = p.Key
 	}
+	k.Previous = previous
 	return nil
 }
 

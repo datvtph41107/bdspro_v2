@@ -1,11 +1,15 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base32"
 	"errors"
+	"net/http"
 	"strings"
+
+	db "github.com/bdspro/db/sqlc"
 )
 
 const (
@@ -32,10 +36,12 @@ func newRecoveryCodes() ([]recoveryCode, error) {
 		}
 		hash := sha256.Sum256(secret[:])
 		if _, exists := seen[hash]; exists {
+			clear(secret[:])
 			continue
 		}
 		seen[hash] = struct{}{}
 		raw := encoding.EncodeToString(secret[:])
+		clear(secret[:])
 		codes = append(codes, recoveryCode{
 			Code: raw[:4] + "-" + raw[4:8] + "-" + raw[8:12] + "-" +
 				raw[12:16] + "-" + raw[16:20] + "-" + raw[20:24] + "-" + raw[24:],
@@ -67,5 +73,38 @@ func recoveryCodeHash(code string) ([sha256.Size]byte, bool) {
 	if err != nil || len(raw) != recoveryCodeBytes || encoding.EncodeToString(raw) != code {
 		return zero, false
 	}
-	return sha256.Sum256(raw), true
+	hash := sha256.Sum256(raw)
+	clear(raw)
+	return hash, true
+}
+
+// Caller owns the identity lock and transaction. Return no partial set.
+func persistRecoveryCodes(ctx context.Context, q *db.Queries, userID int64, generation []byte, codes []recoveryCode) error {
+	if len(codes) != recoveryCodeCount {
+		return errors.New("invalid recovery code set")
+	}
+	for _, code := range codes {
+		n, err := q.CreateTOTPRecoveryCode(ctx, db.CreateTOTPRecoveryCodeParams{
+			UserID: userID, Generation: generation, CodeHash: code.Hash[:],
+		})
+		if err != nil {
+			return err
+		}
+		if n != 1 {
+			return errors.New("recovery issuance lost credential")
+		}
+	}
+	return nil
+}
+
+// Call only after a successful commit. Never marshal the internal hashes.
+func writeRecoveryCodes(w http.ResponseWriter, status int, message string, codes []recoveryCode) {
+	raw := make([]string, 0, len(codes))
+	for _, code := range codes {
+		raw = append(raw, code.Code)
+	}
+	authJSON(w, status, struct {
+		Status string `json:"status"`
+		RecoveryCodes []string `json:"recoveryCodes"`
+	}{Status: message, RecoveryCodes: raw})
 }

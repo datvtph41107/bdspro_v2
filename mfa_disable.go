@@ -11,8 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Private until lifecycle/client/key acceptance. Email recovery alone never
-// authorizes retirement of an enrolled authenticator.
+// Email recovery alone never authorizes retirement of an enrolled authenticator.
 func (a *authService) disableTOTP(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		CurrentPassword string `json:"currentPassword"`
@@ -66,7 +65,7 @@ func (a *authService) disableTOTP(w http.ResponseWriter, r *http.Request) {
 		if err := a.consumeMFAFactor(ctx, q, credential, req.Factor, req.Code); err != nil {
 			return err
 		}
-		if err := invalidateMFAChangeProofs(ctx, q, user.ID); err != nil {
+		if err := invalidateAccountProofs(ctx, q, user.ID); err != nil {
 			return err
 		}
 		n, err := q.DeleteUserTOTPCredential(ctx, db.DeleteUserTOTPCredentialParams{

@@ -10,9 +10,8 @@ import (
 
 // Envelope v1: version (1) || key ID (4) || nonce (12) || ciphertext (20+16).
 // The key must be a dedicated randomly generated 256-bit MFA encryption key.
-// Key selection, loading, retention and rotation belong to the future key
-// lifecycle, not this cryptographic primitive. No v1 envelopes were persisted before
-// generation binding was added.
+// Key selection, loading, retention and rotation belong to the key
+// lifecycle. Preserve the v1 generation-bound envelope format.
 const (
 	totpSecretVersion = byte(1)
 	totpSecretHeader  = 5

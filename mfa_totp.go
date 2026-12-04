@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"time"
 )
 
@@ -47,8 +48,8 @@ func totpProvisioningURI(secret []byte, account string) (string, error) {
 		"secret":    {base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret)},
 		"issuer":    {issuer},
 		"algorithm": {"SHA1"},
-		"digits":    {"6"},
-		"period":    {"30"},
+		"digits":    {strconv.Itoa(totpDigits)},
+		"period":    {strconv.FormatInt(totpPeriod, 10)},
 	}
 	u := url.URL{Scheme: "otpauth", Host: "totp", Path: "/" + issuer + ":" + account, RawQuery: q.Encode()}
 	return u.String(), nil

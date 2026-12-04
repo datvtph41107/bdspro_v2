@@ -67,9 +67,11 @@ func (a *authService) beginMFALogin(ctx context.Context, q *db.Queries, r *http.
 	}
 	// A missing or wrong encryption key never converts an enabled credential
 	// into a password-only account. Also require it for recovery-code login.
-	if _, err := a.totpKey.open(userID, credential.Generation, credential.SecretEnvelope); err != nil {
+	secret, err := a.totpKey.open(userID, credential.Generation, credential.SecretEnvelope)
+	if err != nil {
 		return "", errMFAUnavailable
 	}
+	clear(secret)
 	// Deliberately keep one current login proof per account for this initial
 	// runtime. Starting another login invalidates older unfinished logins,
 	// not existing sessions and not the shared attempt budget.

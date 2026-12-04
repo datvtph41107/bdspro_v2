@@ -13,8 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Private candidate handlers: do not register in newRouter until lifecycle,
-// client compatibility and key restore acceptance are complete.
+// Enrollment routes are registered only when the server enables enrollment.
 func (a *authService) startTOTPEnrollment(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		CurrentPassword string `json:"currentPassword"`
@@ -45,6 +44,7 @@ func (a *authService) startTOTPEnrollment(w http.ResponseWriter, r *http.Request
 		} else if !errors.Is(err,pgx.ErrNoRows) { return err }
 		secret,err:=newTOTPSecret()
 		if err!=nil { return err }
+		defer clear(secret)
 		generation=make([]byte,totpGenerationSize)
 		if _,err:=rand.Read(generation);err!=nil { return err }
 		uri,err=totpProvisioningURI(secret,user.Email)
@@ -106,6 +106,7 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 		if err!=nil { return err }
 		secret,err:=a.totpKey.open(user.ID,gen,pending.SecretEnvelope)
 		if err!=nil { return errMFAUnavailable }
+		defer clear(secret)
 		step,valid:=matchTOTP(secret,req.Code,time.Now())
 		if !valid { status,message=http.StatusUnauthorized,"invalid_mfa_code"; return nil }
 		codes,err=newRecoveryCodes()
@@ -115,13 +116,11 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 		n,err:=q.ActivatePendingTOTPCredential(ctx,db.ActivatePendingTOTPCredentialParams{SessionID:s.ID, Generation:gen, Step:step})
 		if err!=nil { return err }
 		if n!=1 { return errMFAProofInvalid }
-		for _,code:=range codes {
-			n,err:=q.CreateTOTPRecoveryCode(ctx,db.CreateTOTPRecoveryCodeParams{UserID:user.ID,Generation:gen,CodeHash:code.Hash[:]})
-			if err!=nil { return err }
-			if n!=1 { return errors.New("recovery issuance lost credential") }
+		if err := persistRecoveryCodes(ctx, q, user.ID, gen, codes); err != nil {
+			return err
 		}
 		// Old proofs were issued under a weaker security policy.
-		if err := invalidateMFAChangeProofs(ctx, q, user.ID); err != nil {
+		if err := invalidateAccountProofs(ctx, q, user.ID); err != nil {
 			return err
 		}
 		if _,err:=q.RevokeOtherSessions(ctx,db.RevokeOtherSessionsParams{UserID:user.ID,CurrentID:s.ID});err!=nil { return err }
@@ -132,10 +131,7 @@ func (a *authService) confirmTOTPEnrollment(w http.ResponseWriter,r *http.Reques
 	if err!=nil { if !writeMFALoginError(w,err) { authFailure(w,"activate MFA",err) }; return }
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
-	raw:=make([]string,0,len(codes))
-	for _,code:=range codes { raw=append(raw,code.Code) }
-	w.Header().Set("Cache-Control","no-store")
-	authJSON(w,status,map[string]any{"status":message,"recoveryCodes":raw})
+	writeRecoveryCodes(w, status, message, codes)
 	if err:=a.mail.Send(r.Context(),renderMail(r.Context(),"mfa_enabled",email,mailTemplateData{}));err!=nil { log.Print("MFA activation notification delivery failed") }
 }
 

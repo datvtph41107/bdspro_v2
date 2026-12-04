@@ -23,6 +23,7 @@ func (a *authService) consumeMFAFactor(ctx context.Context, q *db.Queries, crede
 	if err != nil {
 		return errMFAUnavailable
 	}
+	defer clear(secret)
 	var n int64
 	switch factor {
 	case "totp":
