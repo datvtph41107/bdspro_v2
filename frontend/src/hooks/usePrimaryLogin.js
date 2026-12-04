@@ -1,5 +1,5 @@
 import { routePublic } from '~/config/routes.config.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfa-login.js';
 import { staleOperation } from './useAction.js';
 import { captureVerificationRequest } from './verification-request.js';
@@ -12,7 +12,7 @@ export function usePrimaryLogin({
 }) {
   const [proof, setProof] = useState(null);
   const revision = useRef(0);
-  useEffect(() => () => { revision.current++; }, []);
+  useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
@@ -43,18 +43,18 @@ export function usePrimaryLogin({
   }, [page, routeRevision, busy, proof, now]);
 
   function signIn(password) {
+    const current = capture(routePublic.signIn.id);
     return perform(async () => {
-      const current = capture(routePublic.signIn.id);
       const { submitLogin } = await import('../app/actions/auth-actions.js');
       if (!current()) return staleOperation;
       const { data, browserToken } = await submitLogin({ email, password, staySignedIn });
       return accept(data, browserToken, current);
-    });
+    }, undefined, { isCurrent: current });
   }
 
   function verifyFactor(input) {
+    const current = capture(routePublic.mfaLogin.id);
     return perform(async () => {
-      const current = capture(routePublic.mfaLogin.id);
       let data;
       try {
         const { submitMFA } = await import('../app/actions/auth-actions.js');
@@ -70,7 +70,7 @@ export function usePrimaryLogin({
       // even if session confirmation subsequently fails.
       if (current()) setProof(null);
       return onSession(data, current);
-    });
+    }, undefined, { isCurrent: current });
   }
 
   return { proof, clear, accept, signIn, verifyFactor };

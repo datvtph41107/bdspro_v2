@@ -1,5 +1,5 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
 import { captureVerificationRequest } from './verification-request.js';
 
@@ -13,7 +13,7 @@ export function useEmailChange({
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
   const revision = useRef(0);
-  useEffect(() => () => { revision.current++; }, []);
+  useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
@@ -26,8 +26,8 @@ export function useEmailChange({
   }
 
   function changeEmail(input, stepUp) {
+    const { page, record, current } = capture();
     return perform(async () => {
-      const { page, record, current } = capture();
       try {
         const actions = await import('../app/actions/account-actions.js');
         if (!current()) return staleOperation;
@@ -66,7 +66,7 @@ export function useEmailChange({
         }
         if (current()) stepUp?.clearCode();
       }
-    }, 'change-email');
+    }, 'change-email', { isCurrent: current });
   }
 
   return {

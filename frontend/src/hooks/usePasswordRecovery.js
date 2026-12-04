@@ -1,20 +1,20 @@
 import { routePublic } from '~/config/routes.config.js';
-import { useEffect, useRef, useState } from 'react';
-import { captureVerificationRevision } from './verification-request.js';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
 export function usePasswordRecovery({
-  initialLink, page, pageRef, routeRevision, revisionRef, email, perform, cooldown,
+  initialLink, page, pageRef, routeRevision, revisionRef, selectedRef, email, perform, cooldown,
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
   const [validation, setValidation] = useState(initialLink ? 'loading' : 'invalid');
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
-  useEffect(() => () => { revision.current++; }, []);
+  useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
@@ -33,8 +33,8 @@ export function usePasswordRecovery({
   useEffect(() => {
     if (page !== routePublic.resetPassword.id || !proof?.token) return;
     const controller = new AbortController();
-    const currentRevision = captureVerificationRevision({ revision, revisionRef });
-    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === routePublic.resetPassword.id;
+    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
+    const current = () => !controller.signal.aborted && scope.current();
     setValidation('loading');
     async function validate() {
       try {
@@ -56,9 +56,8 @@ export function usePasswordRecovery({
   }, [page, proof, attempt, routeRevision]);
 
   function send(origin, address) {
+    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin });
     return perform(async () => {
-      const currentRevision = captureVerificationRevision({ revision, revisionRef });
-      const current = () => currentRevision() && pageRef.current === origin;
       try {
         const { authService } = await import('../services/authService.js');
         if (!current()) return staleOperation;
@@ -71,7 +70,7 @@ export function usePasswordRecovery({
         if (current()) throw error;
         return staleOperation;
       }
-    });
+    }, undefined, { isCurrent: current });
   }
 
   function request(event) {
@@ -84,10 +83,9 @@ export function usePasswordRecovery({
   }
 
   function reset(password) {
+    if (!proof?.token || validation !== 'valid') return;
+    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
     return perform(async () => {
-      if (!proof?.token || validation !== 'valid') return;
-      const currentRevision = captureVerificationRevision({ revision, revisionRef });
-      const current = () => currentRevision() && pageRef.current === routePublic.resetPassword.id;
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
         if (!current()) return staleOperation;
@@ -103,7 +101,7 @@ export function usePasswordRecovery({
         if (current()) throw error;
         return staleOperation;
       }
-    }, 'reset-password');
+    }, 'reset-password', { isCurrent: current });
   }
 
   return { validation, retry, clear, request, resend, reset };

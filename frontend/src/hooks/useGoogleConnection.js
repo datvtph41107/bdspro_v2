@@ -1,5 +1,5 @@
 import { routePrivate } from '~/config/routes.config.js';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
@@ -21,7 +21,7 @@ export function useGoogleConnection({
 }) {
   const callback = useRef(initialCallback);
   const revision = useRef(0);
-  useEffect(() => () => { revision.current++; }, []);
+  useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
@@ -48,7 +48,7 @@ export function useGoogleConnection({
         if (scope.current()) throw error;
         return staleOperation;
       }
-    }, 'primary-auth');
+    }, 'primary-auth', { isCurrent: scope.current });
   }, []);
 
   async function start(intent) {
@@ -75,10 +75,9 @@ export function useGoogleConnection({
   }
 
   function change(password, stepUp) {
+    const { page, record, current } = capture();
+    const proof = callback.current;
     return perform(async () => {
-      const scope = capture();
-      const { page, record, current } = scope;
-      const proof = callback.current;
       try {
         const { submitGoogleLink, submitGoogleUnlink } = await import('../app/actions/security-actions.js');
         if (!current()) return staleOperation;
@@ -107,7 +106,7 @@ export function useGoogleConnection({
           if (current()) onLinkFinished();
         } else if (current()) stepUp?.clearCode();
       }
-    });
+    }, undefined, { isCurrent: current });
   }
 
   return { clear, start, change };
