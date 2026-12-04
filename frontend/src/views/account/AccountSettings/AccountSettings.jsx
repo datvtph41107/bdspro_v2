@@ -2,7 +2,9 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import React from 'react';
-import { useNavigation, useSession, useSessionActions, useOperation, useAuth, useAccount } from '~/app/context.js';
+import { useSession, useAuth, useAccount } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import AccountSettingsContent from './AccountSettingsContent.jsx';
 

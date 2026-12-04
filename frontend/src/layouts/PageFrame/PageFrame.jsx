@@ -6,7 +6,8 @@ import { isCompactPage, isCompactFrame, hasSignupIntro } from '../AuthLayout/pre
 import { pageCopyKey } from './copy.js';
 import { pages } from '~/routes/pages.js';
 import { RouteGroup } from '~/config/route.constants.js';
-import { useNavigation, useFeedback, useSession } from '~/app/context.js';
+import { useFeedback, useSession } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
 import { routePrivate } from '~/config/routes.config.js';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {

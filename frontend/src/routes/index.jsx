@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigation } from '~/app/context.js';
+import { useNavigation } from '~/routes/context.js';
 import { RouteCollection } from '~/config/route.constants.js';
 import { groupFeatures } from './load.js';
 import { pages, routeCollection } from './pages.js';

@@ -1,5 +1,7 @@
 import React from 'react';
-import { useNavigation, useSession, useSessionActions, useOperation, useAuth } from '~/app/context.js';
+import { useSession, useAuth } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { writeTeamSelection } from '~/core/session/team-selection.js';

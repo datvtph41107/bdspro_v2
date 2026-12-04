@@ -3,7 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setExpired as updateExpired, selectExpired } from '../redux/slices/session.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
-import { useSession } from '../hooks/useSession.js';
+import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.js';
 import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/pages.js';
@@ -27,8 +27,8 @@ export function useSessionController({
   const dispatch = useDispatch();
   const expired = useSelector(selectExpired);
   const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
-  const { identity, candidates, connection,
-    choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
+  const { identity, candidates,
+    choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
@@ -298,5 +298,5 @@ export function useSessionController({
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
 
-  return { identity, candidates, actions, connection, expired, setExpired };
+  return { identity, candidates, actions, expired, setExpired };
 }

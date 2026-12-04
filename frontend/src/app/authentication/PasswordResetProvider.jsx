@@ -1,6 +1,8 @@
 import { routePublic } from '../../config/routes.config.js';
 import React from 'react';
-import { useAuth, useNavigation, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { useAuth, useFeedback, useClock } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { PasswordResetContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';

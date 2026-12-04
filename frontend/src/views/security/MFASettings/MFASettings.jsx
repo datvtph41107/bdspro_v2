@@ -4,7 +4,9 @@ import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useNavigation, useSession, useOperation } from '~/app/context.js';
+import { useSession } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useOperation } from '~/app/context.js';
 import MFASettingsContent from './MFASettingsContent.jsx';
 
 export default function MFASettings() {

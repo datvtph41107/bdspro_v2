@@ -1,8 +1,8 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSession as useSelectedSession, useSessionCandidates } from '../redux/hooks.js';
-import { selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectConnection } from '../redux/slices/session.slice.js';
+import { useSession } from '../redux/hooks.js';
+import { selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates } from '../redux/slices/session.slice.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -11,18 +11,17 @@ import { routePublic } from '../config/routes.config.js';
 
 // Redux owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
-export function useSession({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
+export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
   const dispatch = useDispatch();
-  const identity = useSelectedSession();
+  const identity = useSession();
   const { selection, selectedRef } = identity;
   const selectionIdentity = sessionKey(selection);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
-  const candidates = useSessionCandidates(page, routeRevision);
+  const candidates = useSelector(state => selectSessionCandidates(state, page, routeRevision));
   const candidateRevision=useRef(0);
   const verifiedProfile = useRef(null);
-  const connection = useSelector(selectConnection);
 
   function refreshRegistry() {
     dispatch(receiveCandidates(records()));
@@ -157,7 +156,7 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
   }), []);
 
 
-  return { identity, candidates, connection,
+  return { identity, candidates,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
       if (!selectedRef.current) return;

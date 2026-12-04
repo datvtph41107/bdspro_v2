@@ -1,6 +1,8 @@
 import { routePrivate, routePublic } from '../../config/routes.config.js';
 import React from 'react';
-import { useAccount, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
+import { useAccount, useSession, useFeedback, useClock } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { EmailVerificationContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';
 import { message } from '../../core/i18n/index.js';

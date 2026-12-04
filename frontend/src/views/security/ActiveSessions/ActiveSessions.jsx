@@ -3,7 +3,8 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useSession, useSessionActions, useOperation } from '~/app/context.js';
+import { useSession } from '~/redux/hooks.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import ActiveSessionsContent from './ActiveSessionsContent.jsx';
 
 export default function ActiveSessions() {

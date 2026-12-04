@@ -2,7 +2,9 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
-import { useNavigation, useSession, useSessionActions, useOperation } from '~/app/context.js';
+import { useSession } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/session-store.js';
 import MFAEnrollmentContent from './MFAEnrollmentContent.jsx';
 

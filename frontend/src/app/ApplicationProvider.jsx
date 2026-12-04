@@ -1,11 +1,13 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { bindActionCreators } from '@reduxjs/toolkit';
 import { selectBusy } from '../redux/slices/operation.slice.js';
-import { useAuth, useClock, useFeedbackActions } from '../redux/hooks.js';
-import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.js';
+import { useFeedbackActions } from '../redux/hooks.js';
+import { clearVerificationDraft, resetNavigationDraft, setEmail, setStaySignedIn, startCooldown } from '../redux/slices/authentication.slice.js';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionActionsContext, OperationContext } from './context.js';
+import { SessionActionsContext, OperationContext } from './context.js';
+import { NavigationContext } from '../routes/context.js';
 import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
@@ -25,8 +27,10 @@ export default function ApplicationProvider({ runtime, children }) {
     prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
   });
   const dispatch = useDispatch();
-  const { setEmail, setStaySignedIn } = useAuth();
-  const { cooldown } = useClock();
+  const authenticationActions = useMemo(() => bindActionCreators({
+    setEmail, setStaySignedIn, cooldown: startCooldown,
+  }, dispatch), [dispatch]);
+  const { setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, cooldown } = authenticationActions;
   const [verification] = useState(() => createVerification(
     runtime, () => dispatch(clearVerificationDraft()),
   ));
@@ -51,7 +55,7 @@ export default function ApplicationProvider({ runtime, children }) {
   const { identity, candidates, actions, expired, setExpired } = useSessionController({
     runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform: (action, intent, options) => perform(action, intent, options),
     clearProof,
-    setEmail, setStaySignedIn, setNotice, setFailure,
+    setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, setNotice, setFailure,
   });
   const { selection, selectedRef, user, session } = identity;
   const { available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = candidates;
@@ -105,7 +109,7 @@ export default function ApplicationProvider({ runtime, children }) {
                 <RuntimeBoundary>
                   <SessionExpiredDialog busy={busy} expired={expired}
                     signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
-                    signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
+                    signIn={() => { updateEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
                   />
                 </RuntimeBoundary>
               )}

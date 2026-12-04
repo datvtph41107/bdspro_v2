@@ -1,7 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
-import { useSession, useOperation } from '~/app/context.js';
+import { useSession } from '~/redux/hooks.js';
+import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import NotificationsContent from './NotificationsContent.jsx';
 

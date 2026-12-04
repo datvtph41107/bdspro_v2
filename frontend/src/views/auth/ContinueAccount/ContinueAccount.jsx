@@ -1,7 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
-import { useSessionCandidates, useSessionActions, useOperation } from '~/app/context.js';
+import { useSessionCandidates } from '~/redux/hooks.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { sessionKey } from '~/core/session/session-store.js';

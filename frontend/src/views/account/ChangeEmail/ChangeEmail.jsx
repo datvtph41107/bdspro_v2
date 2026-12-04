@@ -2,7 +2,9 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useSessionCandidates, useFeedback, useOperation, useAccount } from '~/app/context.js';
+import { useSession, useSessionCandidates, useFeedback, useAccount } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useOperation } from '~/app/context.js';
 import { useEmailVerification } from '~/app/authentication/context.js';
 import ChangeEmailContent from './ChangeEmailContent.jsx';
 

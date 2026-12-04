@@ -3,10 +3,11 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback, selectNotice, selectFailure, selectServerErrors } from './slices/operation.slice.js';
 import {
-    setEmail, setStaySignedIn, setNewEmail, setCooldown,
+    setEmail, setStaySignedIn, setNewEmail, startCooldown, clearCountdown,
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
 } from './slices/authentication.slice.js';
 import { sessionKey } from '../core/session/session-store.js';
+import { useNavigation } from '../routes/context.js';
 import { selectSelectedSession, selectProfile, selectSessionCandidates, selectConnection, selectExpired } from './slices/session.slice.js';
 
 export function useSession() {
@@ -27,7 +28,8 @@ export function useSession() {
     }), [selection, selectedRef, profile]);
 }
 
-export function useSessionCandidates(page, revision) {
+export function useSessionCandidates() {
+    const { page, revision } = useNavigation();
     return useSelector(state => selectSessionCandidates(state, page, revision));
 }
 
@@ -50,12 +52,8 @@ export function useAccount() {
 export function useClock() {
     const dispatch = useDispatch();
     const until = useSelector(selectCooldown);
-    const cooldown = useCallback((value = 60) => {
-        const seconds = Number(value);
-        dispatch(setCooldown(Date.now() + Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 1000));
-    }, [dispatch]);
-    const clearCountdown = useCallback(() => dispatch(setCooldown(0)), [dispatch]);
-    return { until, cooldown, clearCountdown };
+    const actions = useMemo(() => bindActionCreators({ cooldown: startCooldown, clearCountdown }, dispatch), [dispatch]);
+    return { until, ...actions };
 }
 
 export function useFeedbackActions() {
@@ -65,7 +63,8 @@ export function useFeedbackActions() {
     }, dispatch), [dispatch]);
 }
 
-export function useFeedback(page, revision) {
+export function useFeedback() {
+    const { page, revision } = useNavigation();
     const { setNotice, setFailure, clearFieldError } = useFeedbackActions();
     const notice = useSelector(selectNotice);
     const failure = useSelector(selectFailure);

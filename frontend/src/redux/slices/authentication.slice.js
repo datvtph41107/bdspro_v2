@@ -25,8 +25,17 @@ const slice = createSlice({
         setNewEmail(state, { payload }) {
             state.newEmail = payload;
         },
-        setCooldown(state, { payload }) {
-            state.until = payload;
+        startCooldown: {
+            prepare(value = 60) {
+                const seconds = Number(value);
+                return { payload: Date.now() + Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 1000 };
+            },
+            reducer(state, { payload }) {
+                state.until = payload;
+            },
+        },
+        clearCountdown(state) {
+            state.until = 0;
         },
         clearVerificationDraft(state) {
             state.newEmail = '';
@@ -42,7 +51,7 @@ const slice = createSlice({
 });
 
 export const {
-    setEmail, setStaySignedIn, setNewEmail, setCooldown,
+    setEmail, setStaySignedIn, setNewEmail, startCooldown, clearCountdown,
     clearVerificationDraft, resetNavigationDraft,
 } = slice.actions;
 

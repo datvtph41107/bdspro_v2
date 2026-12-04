@@ -5,7 +5,9 @@ import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useNavigation, useSession, useSessionActions, useOperation, useAuth } from '~/app/context.js';
+import { useSession, useAuth } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import DeleteAccountContent from './DeleteAccountContent.jsx';
 
 export default function DeleteAccount() {

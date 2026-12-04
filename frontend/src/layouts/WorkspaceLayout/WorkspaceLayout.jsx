@@ -5,7 +5,9 @@ import { useVerification } from '~/app/authentication/verification.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import WorkspaceLayoutContent from './WorkspaceLayoutContent.jsx';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
+import { useSession, useFeedback } from '~/redux/hooks.js';
+import { useNavigation } from '~/routes/context.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
 function SelectedWorkspace() {

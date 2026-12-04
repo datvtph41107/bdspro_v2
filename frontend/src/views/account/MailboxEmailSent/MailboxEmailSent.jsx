@@ -1,7 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
-import { useSessionActions, useOperation, useAccount } from '~/app/context.js';
+import { useAccount } from '~/redux/hooks.js';
+import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
