@@ -65,8 +65,8 @@ export function useSessionController({
         restoreTarget.current = null;
         const next = data.onboardingCompleted ? target?.page ?? routePrivate.account.id : routePrivate.onboarding.id;
         const id = data.onboardingCompleted ? target?.teamId ?? null : null;
-        // The server snapshot is already valid, even before React commits user state.
-        prepareRoute(next);
+        // commitRoute reads the just-confirmed Redux snapshot and preloads
+        // the destination. Do not preload the same destination again here.
         commitRoute(next, { replace: true, teamId: id });
       } else if (pages[pageRef.current]?.layout === RouteGroup.Workspace) {
         setFailure('');

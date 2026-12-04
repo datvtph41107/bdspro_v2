@@ -1,5 +1,5 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
-import { sessionMetadata, sameRecord } from '../../core/session/session-store.js';
+import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/session-store.js';
 import { routePublic } from '../../config/routes.config.js';
 
 // Explicit projection of the decoded profile contract. Unknown fields and
@@ -48,6 +48,8 @@ export function initialSession(record = null, candidates = []) {
     return {
         selection: sessionMetadata(record),
         profile: null,
+        restoreRevision: 0,
+        confirmedRevision: null,
         available: candidateRecords(candidates),
         candidateCheck: null,
         connection: 'online',
@@ -64,9 +66,14 @@ const slice = createSlice({
             reducer(state, { payload }) {
                 state.selection = payload;
                 state.profile = null;
+                state.restoreRevision++;
+                state.confirmedRevision = null;
                 state.candidateCheck = null;
                 state.connection = 'online';
             },
+        },
+        retryProfile(state) {
+            if (state.selection) state.restoreRevision++;
         },
         receiveCandidates: {
             prepare: records => ({ payload: candidateRecords(records) }),
@@ -121,16 +128,22 @@ const slice = createSlice({
             reducer(state, { payload }) {
                 state.selection = payload.selection;
                 state.profile = payload.profile;
+                state.confirmedRevision = state.restoreRevision;
             },
         },
     },
 });
 
 export const {
-    selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, setExpired,
+    selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, setExpired,
 } = slice.actions;
 export const selectSelectedSession = state => state.session.selection;
 export const selectProfile = state => state.session.profile;
+export const selectRestoreRevision = state => state.session.restoreRevision;
+export const selectSessionConfirmed = state => {
+    const { selection, profile, restoreRevision, confirmedRevision } = state.session;
+    return restoreRevision === confirmedRevision && matchesProfile(selection, profile);
+};
 export const selectConnection = state => state.session.connection;
 export const selectExpired = state => state.session.expired;
 

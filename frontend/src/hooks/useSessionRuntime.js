@@ -1,8 +1,8 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useSession } from '../redux/hooks.js';
-import { selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates } from '../redux/slices/session.slice.js';
+import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -19,13 +19,13 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
   const dispatch = useDispatch();
+  const store = useStore();
   const identity = useSession();
   const { selection, selectedRef } = identity;
   const selectionIdentity = sessionKey(selection);
-  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const restoreRevision = useSelector(selectRestoreRevision);
   const candidates = useSelector(state => selectSessionCandidates(state, page, routeRevision));
   const candidateRevision=useRef(0);
-  const verifiedProfile = useRef(null);
 
   function refreshRegistry() {
     dispatch(receiveCandidates(records()));
@@ -45,7 +45,6 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       saveRecord(current);
       selectRecord(current);
     }
-    verifiedProfile.current = record;
     dispatch(receiveProfile(current, data));
     rememberAccount(data.user, 'active');
     refreshRegistry();
@@ -56,9 +55,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     candidateRevision.current++;
     selectRecord(record);
-    verifiedProfile.current = null;
     dispatch(selectSession(record));
-    setRestoreAttempt(attempt => attempt + 1);
     callbacks.current.onSelect(nextPage);
     if (record && snapshot) {
       // applyProfile owns the registry refresh for a successful snapshot.
@@ -106,12 +103,18 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     const record = selection;
     // A freshly confirmed selection is applied synchronously in choose().
     // Initial reload and explicit retry still require a server snapshot.
-    if (sameRecord(verifiedProfile.current, record)) return;
+    const state = store.getState();
+    if (selectRestoreRevision(state) !== restoreRevision || !sameRecord(selectedRef.current, record)) return;
+    if (selectSessionConfirmed(state)) return;
     const controller = new AbortController();
     let active = true;
+    // A same-record reselection or retry invalidates the older attempt
+    // synchronously, even before React runs this effect's cleanup.
+    const current = () => active && selectRestoreRevision(store.getState()) === restoreRevision &&
+      sameRecord(selectedRef.current, record);
     async function loadProfile() {
       const result = await sessionRuntime.inspectProfile(record, { signal: controller.signal });
-      if (!active || !sameRecord(selectedRef.current, record)) return;
+      if (!current()) return;
       if (result.kind === 'invalid') {
         expire(record, result.reason);
         return;
@@ -129,17 +132,17 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       dispatch(setConnection('online'));
     }
     void loadProfile().catch(() => {
-      if (!active || !sameRecord(selectedRef.current, record)) return;
+      if (!current()) return;
       dispatch(setConnection('unavailable'));
       callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
     });
     return () => { active = false; controller.abort(); };
   // A metadata update is not a new selection or a restore request.
-  }, [selectionIdentity, restoreAttempt]);
+  }, [selectionIdentity, restoreRevision]);
 
   useEffect(() => sessionRuntime.monitor({
     // Restore owns the first verification. Polling starts only once it succeeds.
-    current: () => sameRecord(verifiedProfile.current, selectedRef.current) ? selectedRef.current : null,
+    current: () => selectSessionConfirmed(store.getState()) ? selectedRef.current : null,
     checkSelected,
     checkCandidates: verifyCandidates,
     shouldCheckCandidates: () => inspectsCandidates(pageRef.current)&&!selectedRef.current,
@@ -148,11 +151,11 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
   useEffect(() => {
     if (inspectsCandidates(page)&&!selectedRef.current) void verifyCandidates(false);
-  }, [page,restoreAttempt,routeRevision]);
+  }, [page,restoreRevision,routeRevision]);
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
-    enabled: () => sameRecord(verifiedProfile.current, selectedRef.current) && isActivityPage(pageRef.current),
+    enabled: () => selectSessionConfirmed(store.getState()) && isActivityPage(pageRef.current),
     onError: (record, error) => {
       if (isSessionInvalid(error)) return checkSelected(record, true);
       else if (sameRecord(selectedRef.current, record)) dispatch(setConnection('unavailable'));
@@ -163,8 +166,6 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   return { identity, candidates,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
-      if (!selectedRef.current) return;
-      verifiedProfile.current = null;
-      setRestoreAttempt(attempt => attempt + 1);
+      dispatch(retryProfile());
     } };
 }

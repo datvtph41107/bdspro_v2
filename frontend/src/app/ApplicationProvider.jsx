@@ -14,7 +14,7 @@ import { useOperationFeedback } from './useOperationFeedback.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useRouteNavigation } from '../routes/useRouteNavigation.js';
-import { selectSelectedSession, selectProfile, selectExpired } from '../redux/slices/session.slice.js';
+import { selectSelectedSession, selectProfile, selectExpired, selectSessionConfirmed } from '../redux/slices/session.slice.js';
 import { records, matchesProfile } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
 
@@ -26,7 +26,7 @@ export default function ApplicationProvider({ runtime, children }) {
     // A restore may have committed its profile before React renders again.
     // Read the current confirmed selection/profile, not a previous render.
     const state = store.getState();
-    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
+    const ready = selectSessionConfirmed(state);
     prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
   });
   const dispatch = useDispatch();
