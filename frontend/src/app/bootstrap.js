@@ -1,7 +1,8 @@
 import { consumeAuthProofs } from '../core/security/auth-links.js';
 import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/session-store.js';
 import { createSessionRuntime } from '../core/session/session.js';
-import { readRoute, protectedPages } from '../routes/location.js';
+import { readRoute } from '../routes/location.js';
+import { protectedPages } from '../routes/pages.js';
 import { resolveInitialPage } from './initial-page.js';
 
 // Called exactly once at entry; callback credentials are consumed before React mounts.

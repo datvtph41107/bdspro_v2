@@ -15,13 +15,15 @@ export function readRoute(pathname = location.pathname) {
   return { page: match.route.id, teamId };
 }
 export const readPage = () => readRoute().page;
-export function pagePath(page, teamId = null) {
-  const path = pages[page]?.path ?? '/';
-  return path.includes(teamIdParameter)
-    ? (validTeamId(teamId) ? generatePath(path, { teamId }) : routePrivate.workspaces.path)
-    : path;
+function resolvePath(path, teamId) {
+  if (!path.includes(teamIdParameter)) return path;
+  return validTeamId(teamId) ? generatePath(path, { teamId }) : routePrivate.workspaces.path;
 }
+
+export function pagePath(page, teamId = null) {
+  return resolvePath(pages[page]?.path ?? '/', teamId);
+}
+
 export function renderPath(page, teamId = null) {
-  const path = routePath(page);
-  return path.includes(teamIdParameter) ? pagePath(page, teamId) : path;
+  return resolvePath(routePath(page), teamId);
 }

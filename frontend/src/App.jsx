@@ -15,12 +15,14 @@ function startupNotice(runtime) {
 }
 
 export default function App({ runtime }) {
-    const [store] = useState(() => createStore(
-        runtime.initialRecord,
-        runtime.initialRegistrationLink?.email || runtime.initialResetLink?.email || '',
-        runtime.initialCallback?.from === 'register',
-        startupNotice(runtime),
-    ));
+    const [store] = useState(() => createStore({
+        record: runtime.initialRecord,
+        email: runtime.initialRegistrationLink?.email || runtime.initialResetLink?.email || '',
+        staySignedIn: runtime.initialCallback?.from === 'register',
+        notice: startupNotice(runtime),
+        page: runtime.initialPage,
+        teamId: runtime.requestedTeamId,
+    }));
     return (
         <Provider store={store}>
             <BrowserRouter>

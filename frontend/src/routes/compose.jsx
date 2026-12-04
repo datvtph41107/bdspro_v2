@@ -1,7 +1,8 @@
 import React, { useEffect } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 
-import { useSession } from '~/redux/hooks.js';
+import { useSelector } from 'react-redux';
+import { selectSelectedSession, selectProfile } from '~/redux/slices/session.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 import { pages, routePath, routeCollection } from './pages.js';
@@ -9,12 +10,13 @@ import { RouteAccess, RouteCollection } from '~/config/route.constants.js';
 import { renderPath } from './location.js';
 
 function RequireSession() {
-    const { selection, user } = useSession();
+    const selection = useSelector(selectSelectedSession);
+    const user = useSelector(state => selectProfile(state)?.user ?? null);
     return selection && user ? <Outlet /> : null;
 }
 
 function RequireGuest({ children }) {
-    const { selection } = useSession();
+    const selection = useSelector(selectSelectedSession);
     const { choose } = useSessionActions();
     const { page } = useNavigation();
 

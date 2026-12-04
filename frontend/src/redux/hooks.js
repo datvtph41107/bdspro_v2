@@ -7,7 +7,7 @@ import {
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
 } from './slices/authentication.slice.js';
 import { sessionKey } from '../core/session/session-store.js';
-import { useNavigation } from '../routes/context.js';
+import { selectNavigation } from './slices/navigation.slice.js';
 import { selectSelectedSession, selectProfile, selectSessionCandidates, selectConnection, selectExpired } from './slices/session.slice.js';
 
 export function useSession() {
@@ -29,8 +29,10 @@ export function useSession() {
 }
 
 export function useSessionCandidates() {
-    const { page, revision } = useNavigation();
-    return useSelector(state => selectSessionCandidates(state, page, revision));
+    return useSelector(state => {
+        const { page, revision } = selectNavigation(state);
+        return selectSessionCandidates(state, page, revision);
+    });
 }
 
 export function useAuth() {
@@ -64,12 +66,14 @@ export function useFeedbackActions() {
 }
 
 export function useFeedback() {
-    const { page, revision } = useNavigation();
     const { setNotice, setFailure, clearFieldError } = useFeedbackActions();
     const notice = useSelector(selectNotice);
     const failure = useSelector(selectFailure);
     const connection = useSelector(selectConnection);
     const expired = useSelector(selectExpired);
-    const serverErrors = useSelector(state => selectServerErrors(state, page, revision));
+    const serverErrors = useSelector(state => {
+        const { page, revision } = selectNavigation(state);
+        return selectServerErrors(state, page, revision);
+    });
     return { notice, failure, connection, expired, setNotice, setFailure, clearFieldError, serverErrors };
 }

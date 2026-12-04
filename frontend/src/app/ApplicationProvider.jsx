@@ -1,6 +1,6 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { selectBusy } from '../redux/slices/operation.slice.js';
 import { useFeedbackActions } from '../redux/hooks.js';
@@ -13,17 +13,20 @@ import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
 import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
-import { useNavigation } from '../routes/useNavigation.js';
-import { records, sameRecord } from '../core/session/session-store.js';
+import { useRouteNavigation } from '../routes/useRouteNavigation.js';
+import { selectSelectedSession, selectProfile, selectExpired } from '../redux/slices/session.slice.js';
+import { records, matchesProfile } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
 
 export default function ApplicationProvider({ runtime, children }) {
-  const { initialPage } = runtime;
-  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useNavigation(initialPage, next => {
-    // A committed workspace navigation may preload code only after restore.
-    const ready = user && sameRecord(selection, selectedRef.current);
+  const store = useStore();
+  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useRouteNavigation(next => {
+    // A restore may have committed its profile before React renders again.
+    // Read the current confirmed selection/profile, not a previous render.
+    const state = store.getState();
+    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
     prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
   });
   const dispatch = useDispatch();
@@ -76,9 +79,11 @@ export default function ApplicationProvider({ runtime, children }) {
   const signedInWorkspace = canRenderWorkspace(page, selection, user);
   // Back/forward is an ordinary navigation. Never restore a transient proof.
   onBack.current = (next,id) => {
-    if (isBusy() || expired) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
+    const state = store.getState();
+    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
+    if (isBusy() || selectExpired(state)) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
     if (next && protectedPages.includes(next)) {
-      if (!selectedRef.current || !user) { commitRoute(routePublic.signIn.id, { replace: true }); return; }
+      if (!ready) { commitRoute(routePublic.signIn.id, { replace: true }); return; }
       navigate(next, { teamId: id, replace: true });
       return;
     }
@@ -86,7 +91,7 @@ export default function ApplicationProvider({ runtime, children }) {
       if (selectedRef.current && next !== routePublic.forgotPassword.id) choose(null, next);
       navigate(next, { replace: true });
     } else {
-      if (selectedRef.current && user) navigate(routePrivate.account.id);
+      if (ready) navigate(routePrivate.account.id);
       else navigate(routePublic.signIn.id);
     }
   };

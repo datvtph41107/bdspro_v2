@@ -1,0 +1,30 @@
+import { createSlice } from '@reduxjs/toolkit';
+import { pages } from '../../routes/pages.js';
+import { routePublic } from '../../config/routes.config.js';
+import { teamIdParameter } from '../../config/route.constants.js';
+
+export function initialNavigation(page = routePublic.signIn.id, teamId = null) {
+    return {
+        page,
+        teamId: pages[page]?.path?.includes(teamIdParameter) ? teamId : null,
+        revision: 0,
+    };
+}
+
+// The internal screen is not necessarily a browser URL. Proof screens
+// and explicit restarts require their own in-memory identity.
+const slice = createSlice({
+    name: 'navigation',
+    initialState: initialNavigation(),
+    reducers: {
+        commitNavigation(state, { payload }) {
+            state.page = payload.page;
+            state.teamId = payload.teamId;
+            state.revision++;
+        },
+    },
+});
+
+export const { commitNavigation } = slice.actions;
+export const selectNavigation = state => state.navigation;
+export default slice.reducer;
