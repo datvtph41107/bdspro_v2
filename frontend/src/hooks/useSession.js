@@ -1,35 +1,31 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
-import { useSession as useSelectedSession } from '../redux/hooks.js';
-import { selectSession, receiveProfile } from '../redux/slices/session.slice.js';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useSession as useSelectedSession, useSessionCandidates } from '../redux/hooks.js';
+import { selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectConnection } from '../redux/slices/session.slice.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
 import { routePublic } from '../config/routes.config.js';
 
-// React owns presentation state; the injected runtime owns transport and browser lifecycle.
+// Redux owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
 export function useSession({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
   const dispatch = useDispatch();
-  const { selection, selectedRef, profile, user } = useSelectedSession();
+  const identity = useSelectedSession();
+  const { selection, selectedRef } = identity;
   const selectionIdentity = sessionKey(selection);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
-  const [available, setAvailable] = useState(records);
-  const [candidateCheck,setCandidateCheck]=useState(null);
+  const candidates = useSessionCandidates(page, routeRevision);
   const candidateRevision=useRef(0);
   const verifiedProfile = useRef(null);
-  const [connection, setConnection] = useState('online');
+  const connection = useSelector(selectConnection);
 
   function refreshRegistry() {
-    const next=records();
-    // Registry reads need not render App again when no visible metadata changed.
-    setAvailable(previous=>previous.length===next.length && previous.every((record,index)=>
-      sameRecord(record,next[index]) && record.user.email===next[index].user.email &&
-      record.user.displayName===next[index].user.displayName) ? previous : next);
+    dispatch(receiveCandidates(records()));
   }
 
   // Profile data is authoritative only after a server read for the selected
@@ -56,12 +52,10 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
   function choose(record, nextPage = routePublic.loading.id, snapshot = null) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     candidateRevision.current++;
-    setCandidateCheck(null);
     selectRecord(record);
     verifiedProfile.current = null;
     dispatch(selectSession(record));
     setRestoreAttempt(attempt => attempt + 1);
-    setConnection('online');
     callbacks.current.onSelect(nextPage);
     if (record && snapshot) {
       // applyProfile owns the registry refresh for a successful snapshot.
@@ -85,11 +79,11 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
   async function checkSelected(record, confirmedUnauthorized = false, fresh = false) {
     const result = await sessionRuntime.inspect(record, { fresh: fresh || confirmedUnauthorized });
     if (result.kind === 'valid') {
-      if (sameRecord(selectedRef.current, record)) setConnection('online');
+      if (sameRecord(selectedRef.current, record)) dispatch(setConnection('online'));
       return result.result;
     }
     if (result.kind === 'invalid') expire(record, result.reason);
-    else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+    else if (sameRecord(selectedRef.current, record)) dispatch(setConnection('unavailable'));
     return null;
   }
 
@@ -100,9 +94,7 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
     const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
     refreshRegistry();
     if(revision===candidateRevision.current&&revisionRef.current===routeRevision&&pageRef.current===origin){
-      setCandidateCheck(previous=>previous?.page===origin && previous.routeRevision===routeRevision && previous.results.length===results.length &&
-        previous.results.every((item,index)=>sameRecord(item.record,results[index].record) && item.kind===results[index].kind)
-        ? previous : {page:origin,routeRevision,results});
+      dispatch(receiveCandidateCheck(origin, routeRevision, results));
     }
   }
 
@@ -122,7 +114,7 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
         return;
       }
       if (result.kind === 'unavailable') {
-        if (result.sessionUnavailable) setConnection('unavailable');
+        if (result.sessionUnavailable) dispatch(setConnection('unavailable'));
         const err = result.error;
         callbacks.current.onFailure(result.profileInconsistent
           ? message('feedback.useSession.could_not_load_profile_retry')
@@ -131,11 +123,11 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
       }
       if (!applyProfile(record, result.result)) return;
       callbacks.current.onRestore(result.result);
-      setConnection('online');
+      dispatch(setConnection('online'));
     }
     void loadProfile().catch(() => {
       if (!active || !sameRecord(selectedRef.current, record)) return;
-      setConnection('unavailable');
+      dispatch(setConnection('unavailable'));
       callbacks.current.onFailure(message('feedback.useSession.could_not_load_profile_retry'));
     });
     return () => { active = false; controller.abort(); };
@@ -160,21 +152,12 @@ export function useSession({ sessionRuntime, page, pageRef, routeRevision, revis
     enabled: () => sameRecord(verifiedProfile.current, selectedRef.current) && isActivityPage(pageRef.current),
     onError: (record, error) => {
       if (isSessionInvalid(error)) return checkSelected(record, true);
-      else if (sameRecord(selectedRef.current, record)) setConnection('unavailable');
+      else if (sameRecord(selectedRef.current, record)) dispatch(setConnection('unavailable'));
     },
   }), []);
 
 
-  const { verifiedCandidates, candidateUnavailable, candidatesPending } = useMemo(() => {
-    const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === routeRevision
-      ? candidateCheck.results : [];
-    return {
-      verifiedCandidates: available.filter(record => inspected.some(item => item.kind === 'valid' && sameRecord(item.record, record))),
-      candidateUnavailable: available.some(record => inspected.some(item => item.kind === 'unavailable' && sameRecord(item.record, record))),
-      candidatesPending: available.some(record => !inspected.some(item => sameRecord(item.record, record))),
-    };
-  }, [available, candidateCheck, page, routeRevision]);
-  return { selection, selectedRef, session: selection?.id || '', user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
+  return { identity, candidates, connection,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
       if (!selectedRef.current) return;

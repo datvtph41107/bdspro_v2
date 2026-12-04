@@ -1,5 +1,6 @@
-import { createSlice } from '@reduxjs/toolkit';
-import { sessionMetadata } from '../../core/session/session-store.js';
+import { createSelector, createSlice } from '@reduxjs/toolkit';
+import { sessionMetadata, sameRecord } from '../../core/session/session-store.js';
+import { routePublic } from '../../config/routes.config.js';
 
 // Explicit projection of the decoded profile contract. Unknown fields and
 // credential/proof values must not be dispatched into Redux.
@@ -39,8 +40,18 @@ function profileData({ user, occupation, onboardingCompleted, details, session }
     };
 }
 
-export function initialSession(record = null) {
-    return { selection: sessionMetadata(record), profile: null };
+function candidateRecords(records) {
+    return records.map(sessionMetadata).filter(Boolean);
+}
+
+export function initialSession(record = null, candidates = []) {
+    return {
+        selection: sessionMetadata(record),
+        profile: null,
+        available: candidateRecords(candidates),
+        candidateCheck: null,
+        connection: 'online',
+    };
 }
 
 const slice = createSlice({
@@ -52,7 +63,46 @@ const slice = createSlice({
             reducer(state, { payload }) {
                 state.selection = payload;
                 state.profile = null;
+                state.candidateCheck = null;
+                state.connection = 'online';
             },
+        },
+        receiveCandidates: {
+            prepare: records => ({ payload: candidateRecords(records) }),
+            reducer(state, { payload }) {
+                const previous = state.available;
+                if (previous.length !== payload.length || previous.some((record, index) =>
+                    !sameRecord(record, payload[index]) ||
+                    record.user.email !== payload[index].user.email ||
+                    record.user.displayName !== payload[index].user.displayName)) {
+                    state.available = payload;
+                }
+            },
+        },
+        receiveCandidateCheck: {
+            prepare: (page, routeRevision, results) => ({
+                payload: {
+                    page,
+                    routeRevision,
+                    results: results.map(({ record, kind }) => ({
+                        record: sessionMetadata(record), kind,
+                    })).filter(item => item.record && ['valid', 'invalid', 'unavailable'].includes(item.kind)),
+                },
+            }),
+            reducer(state, { payload }) {
+                const previous = state.candidateCheck;
+                if (!previous || previous.page !== payload.page ||
+                    previous.routeRevision !== payload.routeRevision ||
+                    previous.results.length !== payload.results.length ||
+                    previous.results.some((item, index) =>
+                        !sameRecord(item.record, payload.results[index].record) ||
+                        item.kind !== payload.results[index].kind)) {
+                    state.candidateCheck = payload;
+                }
+            },
+        },
+        setConnection(state, { payload }) {
+            state.connection = payload;
         },
         receiveProfile: {
             prepare: (record, profile) => ({
@@ -66,7 +116,35 @@ const slice = createSlice({
     },
 });
 
-export const { selectSession, receiveProfile } = slice.actions;
+export const {
+    selectSession, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection,
+} = slice.actions;
 export const selectSelectedSession = state => state.session.selection;
 export const selectProfile = state => state.session.profile;
+export const selectConnection = state => state.session.connection;
+
+// Results belong to the exact chooser visit, not simply a matching URL.
+export const selectSessionCandidates = createSelector(
+    [
+        state => state.session.available,
+        state => state.session.candidateCheck,
+        (_state, page) => page,
+        (_state, _page, revision) => revision,
+    ],
+    (available, candidateCheck, page, revision) => {
+        const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision
+            ? candidateCheck.results : [];
+        const verifiedCandidates = available.filter(record =>
+            inspected.some(item => item.kind === 'valid' && sameRecord(item.record, record)));
+        return {
+            available,
+            verifiedCandidates,
+            candidateUnavailable: available.some(record =>
+                inspected.some(item => item.kind === 'unavailable' && sameRecord(item.record, record))),
+            candidatesPending: available.some(record =>
+                !inspected.some(item => sameRecord(item.record, record))),
+            chooserWaiting: page === routePublic.continueAccount.id && !verifiedCandidates.length,
+        };
+    },
+);
 export default slice.reducer;

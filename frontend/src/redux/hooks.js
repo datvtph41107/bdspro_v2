@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useSelector, useStore } from 'react-redux';
 import { sessionKey } from '../core/session/session-store.js';
-import { selectSelectedSession, selectProfile } from './slices/session.slice.js';
+import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.js';
 
 export function useSession() {
     const store = useStore();
@@ -19,4 +19,8 @@ export function useSession() {
         user: profile?.user ?? null,
         session: selection?.id || '',
     }), [selection, selectedRef, profile]);
+}
+
+export function useSessionCandidates(page, revision) {
+    return useSelector(state => selectSessionCandidates(state, page, revision));
 }

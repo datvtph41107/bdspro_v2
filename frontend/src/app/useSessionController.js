@@ -1,5 +1,5 @@
 import { RouteGroup } from '../config/route.constants.js';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSession } from '../hooks/useSession.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -8,7 +8,7 @@ import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
-import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from '../core/session/session-store.js';
+import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/session-store.js';
 
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
@@ -23,7 +23,7 @@ export function useSessionController({
     ? { page: requestedPage, teamId: requestedTeamId }
     : null);
   const [expired, setExpired] = useState(null);
-  const { selection, selectedRef, session, user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
+  const { identity, candidates, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: nextPage => {
@@ -56,6 +56,8 @@ export function useSessionController({
     },
     onFailure: setFailure,
   });
+  const { selection, selectedRef } = identity;
+  const { verifiedCandidates } = candidates;
 
 
   async function acceptSession(data, current = () => true) {
@@ -282,12 +284,7 @@ export function useSessionController({
     return data;
   }
 
-  const selectionKey = sessionKey(selection);
-  const chooserWaiting = page === routePublic.continueAccount.id && !verifiedCandidates.length;
-  const identity = useMemo(() => ({ selection, selectionKey, selectedRef, user, profile, session }),
-    [selection, selectionKey, selectedRef, user, profile, session]);
-  const candidates = useMemo(() => ({ available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting }),
-    [available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting]);
+
 
   // Commands deliberately keep their originating route/session captures.
   // Do not substitute callbacks from a later render.

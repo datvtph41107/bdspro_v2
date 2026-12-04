@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { useSessionCandidates as useCandidates } from '../redux/hooks.js';
 
 export const NavigationContext = createContext(null);
 export function useNavigation() {
@@ -10,12 +11,10 @@ export function useNavigation() {
 // Selected session data has one owner: the Redux store.
 export { useSession } from '../redux/hooks.js';
 
-// Candidate metadata and chooser inspection state; not authentication evidence.
-export const SessionCandidatesContext = createContext(null);
+// Inspection state is selected from Redux for the current route visit.
 export function useSessionCandidates() {
-  const value = useContext(SessionCandidatesContext);
-  if (!value) throw new Error('Session candidates provider missing');
-  return value;
+  const { page, revision } = useNavigation();
+  return useCandidates(page, revision);
 }
 
 // Commands retain the render scope in which they were acquired.

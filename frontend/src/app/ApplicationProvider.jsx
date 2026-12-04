@@ -1,7 +1,7 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionCandidatesContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
+import { NavigationContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useFeedbackState, useOperationFeedback } from './useOperationFeedback.js';
 import { useFlowController } from './useFlowController.js';
@@ -88,35 +88,33 @@ export default function ApplicationProvider({ runtime, children }) {
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage]);
   return (
     <NavigationContext.Provider value={navigation}>
-      <SessionCandidatesContext.Provider value={candidates}>
-        <SessionActionsContext.Provider value={actions}>
-          <OperationContext.Provider value={operation}>
-            <FeedbackContext.Provider value={feedback}>
-              <AuthContext.Provider value={auth}>
-                <AccountContext.Provider value={account}>
-                  <ClockContext.Provider value={clock}>
-                    <FlowContext.Provider value={flow}>
-                      <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
-                        <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
-                          {children}
+      <SessionActionsContext.Provider value={actions}>
+        <OperationContext.Provider value={operation}>
+          <FeedbackContext.Provider value={feedback}>
+            <AuthContext.Provider value={auth}>
+              <AccountContext.Provider value={account}>
+                <ClockContext.Provider value={clock}>
+                  <FlowContext.Provider value={flow}>
+                    <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+                      <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
+                        {children}
+                      </RuntimeBoundary>
+                      {expired && (
+                        <RuntimeBoundary>
+                          <SessionExpiredDialog busy={busy} expired={expired}
+                            signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
+                            signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
+                          />
                         </RuntimeBoundary>
-                        {expired && (
-                          <RuntimeBoundary>
-                            <SessionExpiredDialog busy={busy} expired={expired}
-                              signOut={() => { setExpired(null); navigate(routePublic.continueAccount.id); }}
-                              signIn={() => { setEmail(expired.reason === 'email_changed' ? '' : expired.user.email); setExpired(null); navigate(routePublic.signIn.id); }}
-                            />
-                          </RuntimeBoundary>
-                        )}
-                      </main>
-                    </FlowContext.Provider>
-                  </ClockContext.Provider>
-                </AccountContext.Provider>
-              </AuthContext.Provider>
-            </FeedbackContext.Provider>
-          </OperationContext.Provider>
-        </SessionActionsContext.Provider>
-      </SessionCandidatesContext.Provider>
+                      )}
+                    </main>
+                  </FlowContext.Provider>
+                </ClockContext.Provider>
+              </AccountContext.Provider>
+            </AuthContext.Provider>
+          </FeedbackContext.Provider>
+        </OperationContext.Provider>
+      </SessionActionsContext.Provider>
     </NavigationContext.Provider>
   );
 }
