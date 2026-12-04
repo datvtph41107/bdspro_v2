@@ -40,7 +40,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-013 | P1 | Typed route bindings | PARTIAL | Policy/binding parity checked at group load; type checks pending |
 | TD-014 | P1 | Public navigation API | CODE | Named navigate options, workspace navigation merged, proof-preserving transitions removed from public navigation context; runtime acceptance pending |
 | TD-015 | P1 | Capability contexts | PARTIAL | Auth/Account/Clock root shapes fixed; four dedicated flow capability contexts, 13 consumers migrated; remaining Session/Feedback context breadth and compile-time type contracts |
-| TD-016 | P1 | App composition | PARTIAL | Operation feedback extracted; root draft/clock fixed, proof clearing belongs to flow control; session and navigation ownership still mixed |
+| TD-016 | P1 | App composition | PARTIAL | Flow draft/proof lifecycle and feedback state moved to their owners; session projections owned by controller; root retains cross-subsystem routing/history coordination, runtime acceptance pending |
 | TD-017 | P1 | Component props | PARTIAL | Native props and JSDoc; type enforcement pending |
 | TD-018 | P1 | Form engine | OPEN | Decide single implementation; no parallel permanent form engines |
 | TD-019 | P1 | Field binding | PARTIAL | Existing form.field pattern; migrate all control consumers |
@@ -103,3 +103,7 @@ The broad SessionContext is replaced by narrow selected identity/profile, candid
 ## Navigation contract checkpoint — TD-014
 
 Public `navigate(page, { teamId, replace, restart })` replaces positional navigation and navigateWorkspace. Internal `commitRoute` owns browser routing; flow providers use `transition` from FlowContext to preserve proofs. Workspace same-target links are no-ops by default; ordinary auth navigation restarts, replace defaults to restart, and callers can request a same-workspace restart explicitly. History blocking and one-time startup restoration use the internal commit without proof cancellation. Source migration only (CODE); manual acceptance required for auth flows, team links, same-page restarts, browser history and startup deep links.
+
+## Application composition checkpoint — TD-016
+
+ApplicationProvider no longer allocates draft/feedback state or assembles session capability projections. useFlowController owns auth/account drafts, cooldown and proof cancellation, while useFeedbackState and useOperationFeedback own feedback allocation, clearing, scoped projection and the existing exclusive operation contract. useSessionController returns identity, candidates and actions directly. No new context, duplicate state, generic provider composer, dependency or external consumer contract. Root retains navigation/history and session-expiry shell coordination. TD-016 remains PARTIAL pending runtime acceptance and remaining cross-subsystem policy review.

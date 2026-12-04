@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSession } from '../hooks/useSession.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -279,12 +279,20 @@ export function useSessionController({
     return data;
   }
 
+  const selectionKey = sessionKey(selection);
   const chooserWaiting = page === 'continue' && !verifiedCandidates.length;
-  return {
-    selection, selectionKey: sessionKey(selection), selectedRef, user, profile, session, available,
-    verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting, connection, expired, setExpired,
+  const identity = useMemo(() => ({ selection, selectionKey, selectedRef, user, profile, session }),
+    [selection, selectionKey, selectedRef, user, profile, session]);
+  const candidates = useMemo(() => ({ available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting }),
+    [available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting]);
+
+  // Commands deliberately keep their originating route/session captures.
+  // Do not substitute callbacks from a later render.
+  const actions = {
     choose, checkSelected, verifyCandidates, retrySelection, openAccountChooser, addAccount,
     continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
+
+  return { identity, candidates, actions, connection, expired, setExpired };
 }
