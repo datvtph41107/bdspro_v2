@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S06 WIP — startup, config and database resource lifecycle (S06.01); S01–S05 acceptance remain BLOCKED.
+State: S06 WIP — router, HTTP JSON and ingress transport (S06.02); S01–S05 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -453,7 +453,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `go.mod` | `ccff9cd7464e` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — x/crypto is directly imported by password.go (Argon2id); declare direct dependency without version change. Keep pgx and existing transitive versions. Full module graph/tidy/build not verified. |
 | `go.sum` | `367b7d29e8db` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Existing checksum entries match declared pgx and x/crypto versions; no version changes or fabricated sum; module download/verification pending. |
 | `google.go` | `1553173b13e4` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `ingress.go` | `be76fd39cfe0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `ingress.go` | `be76fd39cfe0` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Response status wrapper preserves informational writes; request log marks abort, panic logs type only and preserves native abort via ErrAbortHandler. Trusted proxy/origin/header and matched route semantics retained. Actual HTTP runtime pending. |
 | `mail_locale.go` | `0e7eddc4ad67` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mail_templates.go` | `8f3f025d3289` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mail.go` | `8863d8fcb7c3` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -482,7 +482,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `resources/templates/mail/layout.html` | `cf4c836418b9` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `resources/templates/mail/layout.txt` | `fb894db24cca` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `schema.go` | `2f02d7e83dd5` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Embedded migrations and exact expected version/dirty check; retain startup and readiness gate, no automatic migration. Duplicate version/name and schema integrity cross-check belongs S07; runtime_contract_test read only. |
-| `session_transport.go` | `217850844442` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `session_transport.go` | `217850844442` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Share exact POST issuance predicate across both admission branches; reject multiple Sec-Fetch-Site values. Preserve selector, origin, cookie flags and retained/active row lookup; subsequent session lifecycle cross-review in S06.06. |
 | `session.go` | `0ddccfacb3c9` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `sign_in_methods.go` | `1f6ff6997ac4` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `user.go` | `ae45fb7ae61e` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -1097,3 +1097,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 05e25c6776295487b28a4c29ea230181e2900b5e; tree 41851c6c07e3e5f6bba939f178d5e4ae943aa416. Read main/config/database/schema/maintenance/go.mod/go.sum, ingress, user newAuth/readAuthJSON, MFA key configuration, password hashing import, SMTP timeout usage, .env.example, Makefile and existing config_environment/runtime_contract checks. Preserve stdlib configuration, single pgx pool, production prohibition, embedded schema verification, rotation command and existing HTTP routes. Unknown command rejected before side effects. Signal-context listener acquired before maintenance starts; existing graceful HTTP Shutdown drains with independent timeout; defer server close before waiting for maintenance and pool close last. Suppress expected canceled cleanup error. SMTP timeout addition checked against signed duration limit; same defaults and write budget. No new package hierarchy/DI/router dependency.
 - pgx v5.13.0 pgconn Config documentation (https://pkg.go.dev/github.com/jackc/pgx/v5@v5.13.0/pgconn) documents fallback hosts/TLS settings; validate all effective endpoints before pool creation, preserve explicit URL verify-full requirement for remote deployed PostgreSQL and local exemptions. Effective TLS must be non-nil with verification enabled and ServerName matching host. This is config admission, not live TLS/host resolution proof. Declare already directly imported x/crypto as direct dependency, no version/checksum change. Existing Go checks read only. Container Go is 1.23.2; repository requires 1.27.1, no full compile/module verification or live DB/server acceptance. No test/CI/schema/FE changes. Further router, HTTP decoder and lifecycle audit S06.02; transaction/lock audit later. Seven new baseline dispositions; S06 7/46, total 331/603, remaining 272. No dev publication.
+
+
+## S06 checkpoint 02 — Router, HTTP JSON and ingress transport
+
+- Parent fe9030465826bbe65668bb6e3a20cfcef4496277; tree 8371ed66e015bfc2635a4853f6e7a5163f3d17ce. Read main/router declarations, ingress/session transport, user HTTP helpers, representative google/MFA/profile/workspace handlers, locale middleware and existing runtime/session transport/auth integration/browser/mail checks. Retain net/http ServeMux (Go 1.22 method and wildcard support; https://go.dev/blog/routing-enhancements), no Chi dependency; move newRouter/health/ready unchanged into router.go, apart from formatting, and compare every ordered method/path/handler binding (50 declarations), MFA enrollment conditional and middleware ordering preserved. main.go now owns application startup/shutdown only. New router.go derives from main.go; new http.go derives from main.go/user.go, no new baseline credit. Move readAuthJSON/authJSON/writeStatus into http.go; status delegates to existing JSON writer, same application/json/no-store and newline wire shape. Reject top-level JSON null while preserving 16 KiB limit, unknown-field and trailing-data checks. Isolated Go 1.23.2 decoder model passed 6 cases (object/null/array/unknown/trailing/empty object); not full repository execution. user.go further auth/transaction review pending; no disposition credit yet.
+- sessionTransport shares existing three exact issuance paths/method check; reject duplicate Sec-Fetch-Site header values, retain absent/single-empty compatibility and exact Origin checks. ingress tracks final response status without swallowing informational writes; on handler panic preserve net/http native connection/stream abort with ErrAbortHandler, avoid logging panic value or misleading status 200 when no final response. Panic type and request ID logged; deliberate trade-off: no automatic stack trace, operational debugging follow-up if needed. No synthetic 500 or claim about whether transaction committed. Preserve trusted proxy checks and request pattern capture. No new test/CI/dependency/schema/frontend changes. Two new baseline dispositions; S06 9/46, total 333/603, remaining 270. Full Go 1.27.1 compile/runtime remains BLOCKED; next S06.03 handler/service signatures, request decoding and user/auth ownership, then security and transaction review.

@@ -6,10 +6,8 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"math/big"
 	"net"
@@ -132,30 +130,6 @@ func validEmail(email string) bool {
 
 func validPassword(password string) bool {
 	return len(password) <= 256 && utf8.ValidString(password) && utf8.RuneCountInString(password) >= 15
-}
-
-func readAuthJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(dst); err != nil {
-		writeStatus(w, http.StatusBadRequest, "invalid_request")
-		return false
-	}
-	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
-		writeStatus(w, http.StatusBadRequest, "invalid_request")
-		return false
-	}
-	return true
-}
-
-func authJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		log.Print("write auth response failed")
-	}
 }
 
 func authFailure(w http.ResponseWriter, operation string, err error) {

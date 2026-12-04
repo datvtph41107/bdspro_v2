@@ -43,6 +43,19 @@ func (a *authService) sessionCookiePolicy() (prefix string, secure bool, ok bool
 	return "", false, false
 }
 
+// Issuance is allowed only on these exact POST endpoints.
+func isSessionIssuance(r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	switch r.URL.Path {
+	case "/api/v1/auth/login", "/api/v1/auth/google/complete", "/api/v1/auth/mfa/complete":
+		return true
+	default:
+		return false
+	}
+}
+
 func validSessionSelector(id string) bool {
 	n, err := strconv.ParseInt(id, 10, 64)
 	return err == nil && n > 0 && strconv.FormatInt(n, 10) == id
@@ -57,8 +70,7 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 		selectors := r.Header.Values(sessionSelectorHeader)
 		transports := r.Header.Values(sessionTransportHeader)
 		if len(selectors) == 0 && len(transports) == 0 {
-			if a.cookieOnly && (len(r.Header.Values("Authorization"))>0 || (r.Method==http.MethodPost &&
-				(r.URL.Path=="/api/v1/auth/login" || r.URL.Path=="/api/v1/auth/google/complete" || r.URL.Path=="/api/v1/auth/mfa/complete"))) {
+			if a.cookieOnly && (len(r.Header.Values("Authorization")) > 0 || isSessionIssuance(r)) {
 				writeStatus(w,http.StatusBadRequest,"cookie_transport_required");return
 			}
 			next.ServeHTTP(w, r)
@@ -77,12 +89,13 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 		if len(origins)>1 || (len(origins)==1 && origins[0]!=a.frontendURL) || (!safe && len(origins)!=1) {
 			writeStatus(w,http.StatusForbidden,"invalid_request_origin"); return
 		}
-		if site:=r.Header.Get("Sec-Fetch-Site"); site!="" && site!="same-origin" {
+		if sites := r.Header.Values("Sec-Fetch-Site"); len(sites) > 1 ||
+			(len(sites) == 1 && sites[0] != "" && sites[0] != "same-origin") {
 			writeStatus(w,http.StatusForbidden,"invalid_request_origin"); return
 		}
 		var selected browserSession
 		if len(transports)==1 {
-			if transports[0]!="cookie" || r.Method!=http.MethodPost || (r.URL.Path!="/api/v1/auth/login" && r.URL.Path!="/api/v1/auth/google/complete" && r.URL.Path!="/api/v1/auth/mfa/complete") {
+			if transports[0] != "cookie" || !isSessionIssuance(r) {
 				writeStatus(w,http.StatusBadRequest,"invalid_session_transport"); return
 			}
 			// Bound the number of credential cookies observed on the request.

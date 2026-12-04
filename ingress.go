@@ -14,9 +14,16 @@ import (
 
 type responseStatus struct { http.ResponseWriter; status int }
 func (w *responseStatus) WriteHeader(status int) {
-	if w.status!=0 { return }
-	w.status=status
+	if w.status != 0 {
+		return
+	}
+	// Informational responses (except protocol switching) are not final.
+	if status >= 100 && status < 200 && status != http.StatusSwitchingProtocols {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
 	w.ResponseWriter.WriteHeader(status)
+	w.status = status
 }
 func (w *responseStatus) Write(p []byte) (int,error) {
 	if w.status==0 { w.WriteHeader(http.StatusOK) }
@@ -53,10 +60,26 @@ func ingress(cfg config,next http.Handler) http.Handler {
 		var matchedRoute string
 		r = r.WithContext(context.WithValue(r.Context(), matchedRouteKey{}, &matchedRoute))
 		defer func(){
-			status:=sw.status;if status==0 {status=200}
+			// Preserve net/http's abort semantics on panic, without logging a
+			// potentially sensitive panic value or reporting a false success.
+			failure := recover()
+			status := sw.status
+			if status == 0 && failure == nil {
+				status = http.StatusOK
+			}
 			// Log matched route, not raw URL/query/body/headers or tokens.
-			route:=matchedRoute;if route=="" {route="unmatched"}
-			log.Printf("http request_id=%s method=%s route=%q status=%d duration_ms=%d",requestID,r.Method,route,status,time.Since(started).Milliseconds())
+			route := matchedRoute
+			if route == "" {
+				route = "unmatched"
+			}
+			log.Printf("http request_id=%s method=%s route=%q status=%d aborted=%t duration_ms=%d",
+				requestID, r.Method, route, status, failure != nil, time.Since(started).Milliseconds())
+			if failure != nil {
+				if failure != http.ErrAbortHandler {
+					log.Printf("http request_id=%s handler_panic_type=%T", requestID, failure)
+				}
+				panic(http.ErrAbortHandler)
+			}
 			if status==401||status==403||status==429 {
 				log.Printf("security event=request_rejected request_id=%s route=%q status=%d",requestID,route,status)
 			}
