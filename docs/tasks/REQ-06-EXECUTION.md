@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S07 WIP — SQLC source inventory and generator gate (S07.03); S01–S06 acceptance remain BLOCKED.
+State: S07 WIP — direct session predicates and query ownership (S07.04); S01–S06 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -581,16 +581,16 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `db/query/mfa_verification_budgets.sql` | `d3bdf2ce2666` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/notification_preferences.sql` | `86939493ee49` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/password_reset_links.sql` | `8b6481936338` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/pending_totp_enrollments.sql` | `f9630f4eea32` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/reauthentication_proofs.sql` | `5d85bf2f8581` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/security_events.sql` | `3477cc01c9ce` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/sessions.sql` | `809d05c43683` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/pending_totp_enrollments.sql` | `f9630f4eea32` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Direct joined checks for issuance; correlated active-session EXISTS for read/cancel. Preserve generation, 5-minute cap, password prerequisite, expired-cancel behavior, PK upsert and user cleanup. |
+| `db/query/reauthentication_proofs.sql` | `5d85bf2f8581` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Issue checks active session directly on joined rows, consume uses correlated EXISTS; preserve session/purpose/hash binding, single-use deletion and absolute/idle cap; user-wide cleanup unchanged. |
+| `db/query/security_events.sql` | `3477cc01c9ce` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Export reuses current_session and verified user join, retains recent sign-in/MFA and explicit allowlisted JSON projection. History limit/order and recording queries unchanged; export size and consistency pending. |
+| `db/query/sessions.sql` | `809d05c43683` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Nine operations reviewed against session.go. Four update statements use active checks on target row and verified-user EXISTS rather than separate active_sessions CTE; retain scalar token ambiguity guard, event insertion, row counts, expiry and activity throttle. TouchSession acknowledgement race and index/locking validation pending. |
 | `db/query/totp_recovery_codes.sql` | `823c2586baf2` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/user_oauth_accounts.sql` | `8aff7bbcdacb` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/user_profiles.sql` | `fdc85bc8e8cc` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/user_totp_credentials.sql` | `eecafac550bd` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/user_totp_credentials.sql` | `eecafac550bd` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Activation reuses existing session/user join, retains password/generation/expiry predicates and atomic audit insert. Replay and dependent cleanup unchanged; generation lock/integrity review remains. |
 | `db/query/users.sql` | `97fd306c232c` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/query/workspace_session_grants.sql` | `1dcd71aee733` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/workspace_session_grants.sql` | `1dcd71aee733` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Issue, deadline lookup and terminal marker revocation use direct joined active predicates; retain membership requirement on issue, 12-hour auth cap, nonrenewal and existing Go workspace authorization/row lock. No sliding grant. |
 | `db/query/workspace.sql` | `c64621412597` | SOURCE_OR_CONFIG | REVIEWED_CHANGED — Review 24 query definitions and current Go workspace callers; restrict invitation acceptance to editor/viewer, preserve result shape and transaction lock. Existing :one vs :execrows binding mismatch, broader lock/data cleanup review pending. |
 | `db/sqlc/account_lifecycle.sql.go` | `825264967040` | GENERATED | INVENTORIED |
 | `db/sqlc/auth_rate_limits.sql.go` | `2c71c0a20d7e` | GENERATED | INVENTORIED |
@@ -1163,3 +1163,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 49e49de5b09f4a744555ad9a409895bc6d4f349a; tree 2b420dc01767c92020cd9ee6c61d2a5b0e5567bf. Read all 23 SQL query files and sqlc.yaml; inspect named operations and annotations of all 21 existing generated query files plus models.go. Missing maintenance.sql.go (13 operations), mfa_key_lifecycle.sql.go (4), LockUserForDeletion, RecordSecurityEvent and GetProfileSnapshot (3). Three workspace annotations stale (:one vs :execrows); obsolete active_sessions view dependencies, removed uniqueness targets in invitation/MFA proof upsert, and extra ActiveSession model documented in RQ-DB-BASELINE-001.md. 125 source operations, 20 missing named generated bindings. No assertion of full SQL equivalence from names; no generated disposition yet. Attempted binary availability: sqlc absent, curl to GitHub release failed Could not resolve host; Go 1.23.2, no psql/docker. Add existing v1.31.1 generator gate to Makefile sqlc target (build/server already depend on it), no extra wrapper or dependency. Makefile remains INVENTORIED for full infrastructure review.
 - Correct two SQL source boundaries without changing named query signatures: GetMFALoginProof scalar lookup of credential owner by generation rejects ambiguity (cardinality failure), AcceptWorkspaceInvitation restricts stored invitation role to editor/viewer. Preserve token/browser/transport/expiry, workspace locks, existing PK conflict and all migrations; no arbitrary first-row or role elevation from corrupted input. Source changes NOT in compiled generated bindings yet. No SQLC execution, Go build, DB runtime, new test or CI. Three new baseline dispositions: S07 47/132, total 417/603, remaining 186. Next S07.04 duplicate session predicates and query ownership; then integrity, index/locking and retention. No dev publication.
+
+
+## S07 checkpoint 04 — Direct session predicates and query ownership
+
+- Parent 649e2e02e9651239310c069925d240376221a3a3; tree 5a70a63144cb54ba1d3e9f1578b26680e81e89e5. Read six query files plus session.go, account_security.go, mfa_enrollment.go, workspace.go, account_data.go and maintenance.go caller paths. Remove 14 repeated active_sessions CTEs, replacing with direct joined row predicates or correlated EXISTS. Four UPDATE statements apply revocation/absolute/idle conditions to the target row and check verified user existence rather than testing membership in a separate session subquery; preserve security-event CTEs and count semantics. Other changes reuse existing session/user joins or use EXISTS on the proof's session ID. All 14 retain four active-session conditions; static checks preserve every query declaration/annotation and named argument multiset in all six files. Preserve token cardinality checks, proof expiry, password prerequisite, generation binding, team membership on issue, terminal grant markers, 12-hour cap, export allowlist/recent authentication/MFA, and original statement_timestamp semantics. No new view, function, migration, index, dependency or extra round trip. The remaining three maintenance CTEs are intentionally left for the retention checkpoint; Go sessionTx still owns identity lock. Direct target predicates improve eligibility expression but do not prove race freedom; TouchSession no-op acknowledgement and SQL lock ordering still open. No measured plan or latency claim.
+- Current container check confirms Go 1.23.2, sqlc/psql/docker absent. SQL changes are canonical source only; generated files remain stale, not hand edited. No SQLC compiler or live PostgreSQL execution, full build and concurrency acceptance BLOCKED. Six new baseline dispositions: S07 53/132, total 423/603, remaining 180. Next S07.05 index candidates and query-plan review, then transaction/locking and retention; no dev publication.

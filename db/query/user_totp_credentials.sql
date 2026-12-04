@@ -12,14 +12,7 @@ WHERE user_id = sqlc.arg(user_id)::bigint
 
 -- name: ActivatePendingTOTPCredential :execrows
 -- Caller holds identity and generation locks.
-WITH active_sessions AS (
-    SELECT s.id, s.user_id, s.token_hash
-    FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.revoked_at IS NULL
-      AND s.expires_at > statement_timestamp()
-      AND s.idle_expires_at > statement_timestamp()
-      AND u.email_verified_at IS NOT NULL
-), changed AS (
+WITH changed AS (
     INSERT INTO user_totp_credentials(user_id,generation,secret_envelope,last_used_step)
 SELECT s.user_id,p.generation,p.secret_envelope,sqlc.arg(step)::bigint
 FROM pending_totp_enrollments p
@@ -29,7 +22,10 @@ WHERE p.session_id=sqlc.arg(session_id)::bigint
   AND p.generation=sqlc.arg(generation)::bytea
   AND p.expires_at>statement_timestamp()
   AND u.password_hash IS NOT NULL
-  AND s.id IN (SELECT a.id FROM active_sessions a)
+  AND s.revoked_at IS NULL
+  AND s.expires_at > statement_timestamp()
+  AND s.idle_expires_at > statement_timestamp()
+  AND u.email_verified_at IS NOT NULL
 AND NOT EXISTS (SELECT 1 FROM user_totp_credentials other WHERE other.generation = p.generation)
 ON CONFLICT (user_id) DO NOTHING
     RETURNING user_id
