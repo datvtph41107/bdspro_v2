@@ -18,7 +18,7 @@ export default function ChangeEmailForm({
   const { available } = useSessionCandidates();
   const { newEmail: initialEmail } = useAccount();
   const { busy } = useOperation();
-  const copy=useResources('account', 'ChangeEmail');
+  const copy=useResources($ => $.account.ChangeEmail);
   const [newEmail,setNewEmail]=useState(initialEmail || '');
   const [currentPassword,setCurrentPassword]=useState('');
   const currentEmail = user?.email || available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || '';

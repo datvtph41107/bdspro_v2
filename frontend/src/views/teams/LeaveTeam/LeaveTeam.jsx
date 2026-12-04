@@ -26,8 +26,8 @@ export default function LeaveTeam() {
 }
 
 function LeaveTeamForm({team,detail,sessionId,busy,leave,back,manageMembers,onInvalidSession}){
-  const common = useResources('common');
-  const copy = useResources('teams', 'LeaveTeam');
+  const common = useResources($ => $.common);
+  const copy = useResources($ => $.teams.LeaveTeam);
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
   const [confirmation,setConfirmation]=useState(''),[choice,setChoice]=useState('');
   const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');

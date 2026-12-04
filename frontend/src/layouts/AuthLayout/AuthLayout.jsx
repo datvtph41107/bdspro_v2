@@ -69,8 +69,8 @@ function ShowcaseSlot({ blocked }) {
 // Readiness is a local-development footer concern, not an auth state.
 function AuthFooter({blocked,compactBrand}) {
   const health=useHealth(localMailbox);
-  const copy=useResources('layout', 'AuthLayout');
-  const pageFrameText=useResources('layout', 'PageFrame');
+  const copy=useResources($ => $.layout.AuthLayout);
+  const pageFrameText=useResources($ => $.layout.PageFrame);
   return <footer className={styles.footer} inert={blocked}>
       <LanguageSetting compact busy={blocked}/>
       <span>{copy.bdspro_2}</span>
@@ -81,7 +81,7 @@ function AuthFooter({blocked,compactBrand}) {
 }
 
 export default function AuthLayout() {
-  const signInText = useResources('auth', 'SignIn');
+  const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
   const { verifiedCandidates } = useSessionCandidates();
@@ -97,7 +97,7 @@ export default function AuthLayout() {
   const content = <PageFrame after={links} page={displayPage} signedInWorkspace={false}>
     <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
   </PageFrame>;
-  const copy=useResources('layout', 'AuthLayout');
+  const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);
   const registration = hasSignupIntro(displayPage);
   const compactBrand = isCompactFrame(displayPage);

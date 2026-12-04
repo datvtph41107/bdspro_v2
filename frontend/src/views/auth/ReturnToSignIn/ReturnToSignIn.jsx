@@ -11,7 +11,7 @@ export default function ReturnToSignIn() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/>

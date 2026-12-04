@@ -24,7 +24,7 @@ export default function CreateTeam() {
 }
 
 function CreateTeamForm({busy,create,back,teamHrefTemplate}){
-  const copy=useResources('teams', 'CreateTeam');
+  const copy=useResources($ => $.teams.CreateTeam);
   const [name,setName]=useState(''),[color,setColor]=useState('orange');
 
   const form=useFormValidation({name},createTeamRules);

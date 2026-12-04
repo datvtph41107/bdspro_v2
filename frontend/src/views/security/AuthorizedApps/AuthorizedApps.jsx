@@ -43,8 +43,8 @@ export default function AuthorizedApps() {
       dispatch(setEmail(user?.email || selection?.user.email || ''));
     }
   }
-  const copy = useResources('security', 'AuthorizedApps');
-  const common = useResources('common');
+  const copy = useResources($ => $.security.AuthorizedApps);
+  const common = useResources($ => $.common);
   return <>
     <PageHeading {...heading}/>
     <PageFeedback/>

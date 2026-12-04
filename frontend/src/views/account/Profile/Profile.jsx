@@ -34,7 +34,7 @@ export default function Profile() {
   }, profile?.user?.username ? undefined : 'save-editable-username');
   const profileHref = profile?.details?.isPublic && profile?.user?.username
     ? publicProfileHref(profile.user.username) : null;
-  const copy=useResources('account', 'Profile');
+  const copy=useResources($ => $.account.Profile);
   const {user,details:savedDetails}=profile;
   const [displayName,setDisplayName]=useState(user.displayName||'');
   const [username,setUsername]=useState(user.username||'');

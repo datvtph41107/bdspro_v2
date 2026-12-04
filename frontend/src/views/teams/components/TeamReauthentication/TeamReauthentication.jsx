@@ -7,8 +7,8 @@ import { useFormValidation } from '../../../../hooks/useFormValidation.js';
 import { Button } from '../../../../components/ui/Button/index.js';
 import { InputField } from '../../../../components/ui/Input/index.js';
 export default function TeamReauthentication({security,password,setPassword,factor,setFactor,code,setCode,busy,securityError,retry}){
-  const copy = useResources('teams', 'TeamReauthentication');
-  const common = useResources('common');
+  const copy = useResources($ => $.teams.TeamReauthentication);
+  const common = useResources($ => $.common);
   const form=useFormValidation({password},{password:currentPasswordIssue});
   if(securityError)return <div><p role="alert">{copy.statusUnavailable}</p><Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button></div>;
   if(!security)return <p role="status">{copy.checking_account_security}</p>;

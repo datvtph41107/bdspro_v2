@@ -8,7 +8,7 @@ import { InputField } from '../../ui/Input/index.js';
 /** @param {{label: import('react').ReactNode, name?: string, value: string, onChange: import('react').ChangeEventHandler<HTMLInputElement>, busy?: boolean, reveal?: boolean, error?: string, onBlur?: import('react').FocusEventHandler<HTMLInputElement>}} props */
 export default function NewPasswordField({ label, name = 'password', value, onChange, busy, reveal = false, error = '', onBlur }) {
   const id = useId();
-  const common = useResources('common');
+  const common = useResources($ => $.common);
   const [visible, setVisible] = useState(false);
   return <InputField id={id} name={name} label={label} type={visible ? 'text' : 'password'}
     labelAction={reveal && <Button type="button" variant="link" disabled={busy} aria-controls={id}

@@ -19,7 +19,7 @@ export default function MFALogin() {
   const { busy } = useOperation();
   const { setFailure } = useFeedbackActions();
   const { verifyFactor, mfaLogin, now } = useAuthentication();
-  const copy=useResources('auth', 'MFALogin');
+  const copy=useResources($ => $.auth.MFALogin);
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
 

@@ -24,7 +24,7 @@ export default function TeamProfile() {
 }
 
 function TeamProfileForm({detail,teamHref,busy,save,back}){
-  const copy=useResources('teams', 'TeamProfile');
+  const copy=useResources($ => $.teams.TeamProfile);
   const team=detail.workspace;
   const [name,setName]=useState(team.name),[tagline,setTagline]=useState(team.tagline||''),[color,setColor]=useState(team.logoColor||'pink');
   const owner=detail.role==='owner';

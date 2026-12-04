@@ -44,7 +44,7 @@ export default function ChangePassword() {
     dispatch(setEmail(user?.email || ''));
   }
 
-  const copy = useResources('account', 'ChangePassword');
+  const copy = useResources($ => $.account.ChangePassword);
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

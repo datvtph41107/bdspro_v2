@@ -31,7 +31,7 @@ export default function MFAEnrollment() {
   const email = user?.email || selection.user.email;
   function activated() { publishSessionChange(); void verifyCandidates(); }
   function back() { navigate(routePrivate.mfaSettings.id); }
-  const copy=useResources('security', 'MFAEnrollment');
+  const copy=useResources($ => $.security.MFAEnrollment);
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(null);

@@ -6,7 +6,7 @@ import { usePreferences,changeTheme,changeTimeZone,timeZones,themeModes } from '
 import styles from './RegionalSettings.module.css';
 
 export default function RegionalSettings({busy=false}){
-  const copy=useResources('preferences'), preferences=usePreferences();
+  const copy=useResources($ => $.preferences), preferences=usePreferences();
   const [feedback,setFeedback]=useState('');
   function update(fn,value){setFeedback(fn(value)?'saved':'storageUnavailable')}
   return <>

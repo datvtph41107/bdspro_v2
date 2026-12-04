@@ -23,7 +23,7 @@ export default function RegistrationCode() {
   const dispatch = useDispatch();
   const { registration, now, seconds } = useAuthentication();
   const { challenge, code, setCode, submitCode, check, resend } = registration;
-  const copy=useResources('auth', 'RegistrationCode');
+  const copy=useResources($ => $.auth.RegistrationCode);
   const resendExpired=!challenge||now>=challenge.until;
   const codeExpired=!challenge||now>=challenge.expiresAt;
 

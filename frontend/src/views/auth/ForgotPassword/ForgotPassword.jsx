@@ -19,7 +19,7 @@ export default function ForgotPassword() {
   const email = useSelector(selectEmail);
   const dispatch = useDispatch();
   const recovery = usePasswordReset();
-  const copy = useResources('auth', 'ForgotPassword');
+  const copy = useResources($ => $.auth.ForgotPassword);
   const form = useFormValidation({ email }, recoveryRules);
 
   function submit(event) {

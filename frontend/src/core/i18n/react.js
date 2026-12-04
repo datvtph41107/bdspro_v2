@@ -2,42 +2,20 @@ import { useSyncExternalStore } from 'react';
 import { getPreferences, subscribePreferences } from '../preferences/store.js';
 import { formatDate } from './date.js';
 import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.js';
-/** @typedef {import('./store.js').Resources} Resources */
-/** @typedef {ReturnType<typeof getSnapshot> & {resources: Resources}} LocaleSnapshot */
+/** @typedef {import('./resource-types').Resources} Resources */
 
-/** @returns {LocaleSnapshot} */
 export function useLocale() {
-  return /** @type {LocaleSnapshot} */ (useSyncExternalStore(subscribe, getSnapshot, getSnapshot));
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
-// Select the exact existing namespace/section. The JSON catalog itself
-// supplies IDE completion; no separate hand-maintained resource type file.
-// Whole-tree callers should use useLocale only when they also need its
-// locale/message snapshot (e.g. rendering a stored error descriptor).
+// Select an existing immutable branch or leaf. Selectors must be pure and
+// return stable values from the catalog, not freshly allocated objects/arrays.
 /**
- * @overload
- * @returns {Resources}
+ * @template T
+ * @param {(resources: Resources) => T} selector
+ * @returns {T}
  */
-/**
- * @template {keyof Resources} N
- * @overload
- * @param {N} namespace
- * @returns {Resources[N]}
- */
-/**
- * @template {keyof Resources} N
- * @template {keyof Resources[N]} S
- * @overload
- * @param {N} namespace
- * @param {S} section
- * @returns {Resources[N][S]}
- */
-/** @param {string} [namespace] @param {string} [section] */
-export function useResources(namespace, section) {
-  const select = () => {
-    const resources = getSnapshot().resources;
-    if (namespace === undefined) return resources;
-    return section === undefined ? resources[namespace] : resources[namespace][section];
-  };
+export function useResources(selector) {
+  const select = () => selector(getSnapshot().resources);
   return useSyncExternalStore(subscribe, select, select);
 }
 export function useTranslation(namespace){

@@ -8,7 +8,7 @@ import styles from './ConfirmDialog.module.css';
 // The feature owns the target identity and performs the server mutation.
 /** @param {{title: import('react').ReactNode, description?: import('react').ReactNode, action: import('react').ReactNode, busy?: boolean, cancel: () => void, confirm: () => void}} props */
 export function ConfirmDialog({title,description,action,busy,cancel,confirm}){
-  const common = useResources('common');
+  const common = useResources($ => $.common);
   const id=useId();
   return <Dialog className={styles.dialog} aria-labelledby={id} aria-describedby={description?id+'-description':undefined} onCancel={()=>{if(!busy)cancel()}}>
     <h3 id={id}>{title}</h3>

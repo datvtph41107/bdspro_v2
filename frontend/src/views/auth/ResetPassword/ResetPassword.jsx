@@ -19,8 +19,8 @@ export default function ResetPassword() {
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { validation, retry, reset } = usePasswordReset();
-  const copy = useResources('auth', 'ResetPassword');
-  const common = useResources('common');
+  const copy = useResources($ => $.auth.ResetPassword);
+  const common = useResources($ => $.common);
   const linkValid = validation === 'valid';
   const [password, setPassword] = useState('');
   const form = useFormValidation({ password }, resetPasswordRules, serverErrors, clearFieldError);

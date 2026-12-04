@@ -5,8 +5,8 @@ import { emptyServerErrors } from '../core/validation/server-errors.js';
 // One UI lifecycle for small controlled forms. Values and server mutations
 // stay with their feature. Rules return issue keys, never translated strings.
 export function useFormValidation(values, rules, serverErrors = emptyServerErrors, clearServerError) {
-  const messages = useResources('auth', 'validation');
-  const errors = useResources('errors');
+  const messages = useResources($ => $.auth.validation);
+  const errors = useResources($ => $.errors);
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   // Evaluate each rule exactly once, including cross-field rules.

@@ -9,7 +9,7 @@ export default function Loading() {
   const heading = usePageCopy();
   const { retrySelection, openAccountChooser } = useSessionActions();
   const { busy } = useOperation();
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

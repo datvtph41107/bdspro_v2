@@ -8,8 +8,8 @@ import ProfileCover from '../components/ProfileCover/index.js';
 import styles from './PublicProfile.module.css';
 function safeWebsite(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:''}catch{return ''}}
 export default function PublicProfile({username}){
-  const copy = useResources('account', 'PublicProfile');
-  const common = useResources('common');
+  const copy = useResources($ => $.account.PublicProfile);
+  const common = useResources($ => $.common);
   const read=useScopedRead({
     scopeKey:username,
     read:({signal})=>readPublicProfile(username,{signal}),

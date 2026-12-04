@@ -10,7 +10,7 @@ import styles from './SignInTimeout.module.css';
 export default function SignInTimeout() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources('routes', routePublic.signInTimeout.id);
+  const copy = useResources($ => $.routes[routePublic.signInTimeout.id]);
   return (
     <>
       <PageFeedback/>

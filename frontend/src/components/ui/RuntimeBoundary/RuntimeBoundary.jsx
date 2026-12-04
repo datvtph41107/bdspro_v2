@@ -4,7 +4,7 @@ import { Button } from '../Button/index.js';
 import styles from './RuntimeBoundary.module.css';
 
 function RuntimeFeedback({failed=false}) {
-  const copy=useResources('app', 'RuntimeBoundary');
+  const copy=useResources($ => $.app.RuntimeBoundary);
   return failed
     ? <section className={styles.feedback} role="alert">
         <p>{copy.failed}</p>

@@ -92,7 +92,7 @@ function SelectedWorkspace() {
   const content = <PageFrame page={page} signedInWorkspace>
     <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
   </PageFrame>;
-  const copy=useResources('layout', 'WorkspaceLayout');
+  const copy=useResources($ => $.layout.WorkspaceLayout);
   const sections=[
   [routePrivate.profile.id,copy.profile,'profile'],
   [routePrivate.account.id,copy.account,'account'],

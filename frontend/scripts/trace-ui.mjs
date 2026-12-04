@@ -58,8 +58,11 @@ function references(key) {
   const [namespace, section] = parts;
   const leaf = parts.at(-1);
   const literal = new RegExp("['\"]" + escapePattern(key) + "['\"]");
-  const sectionCall = new RegExp("useResources\\(\\s*['\"]" + escapePattern(namespace) + "['\"]" +
-    (parts.length > 2 ? "\\s*,\\s*['\"]" + escapePattern(section) + "['\"]" : "\\s*\\)"));
+  const property = name => /^[A-Za-z_$][\w$]*$/.test(name)
+    ? '\\.' + escapePattern(name)
+    : '\\[\\s*["\\\']' + escapePattern(name) + '["\\\']\\s*\\]';
+  const selection = property(namespace) + (parts.length > 2 ? property(section) : '');
+  const sectionCall = new RegExp('useResources\\(\\s*\\$\\s*=>\\s*\\$' + selection + '(?![\\w$])');
   const member = new RegExp("\\." + escapePattern(leaf) + "\\b");
   const sectionRead = parts.length > 2 ? namespace + '.' + section : 'resources.' + namespace;
   return files.flatMap(file => {

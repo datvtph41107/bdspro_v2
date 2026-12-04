@@ -18,7 +18,7 @@ export default function EmailSent() {
   const { newEmail, setNewEmail } = useAccount();
   const { until } = useClock();
   const { seconds } = useLocalClock(until);
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/>

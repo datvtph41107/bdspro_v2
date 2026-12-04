@@ -5,7 +5,7 @@ import qrcode from '../../../../vendor/qrcode.mjs';
 // Generate the QR matrix in the browser, no network, HTML injection or
 // external service. The URI contains a confidential enrollment secret.
 export default function AuthenticatorQR({ uri }) {
-  const copy=useResources('security', 'AuthenticatorQR');
+  const copy=useResources($ => $.security.AuthenticatorQR);
   const matrix = useMemo(() => {
     try {
       const qr = qrcode(0,'M');

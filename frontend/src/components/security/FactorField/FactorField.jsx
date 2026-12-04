@@ -6,7 +6,7 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { factorInput, factorIssue, normalizeFactorCode } from '../../../core/security/mfa-factor.js';
 
 function Field({ factor, value, onChange, label, ...props }) {
-  const copy = useResources('security', 'FactorField');
+  const copy = useResources($ => $.security.FactorField);
   return <InputField {...props} label={label ?? (factor === 'totp' ? copy.authenticator_code : copy.recovery_code)} {...factorInput(factor)} type="text" required autoComplete="one-time-code"
     value={value} onChange={event=>onChange(normalizeFactorCode(factor,event.target.value))}/>;
 }
@@ -35,7 +35,7 @@ export default function FactorField(props) {
 // Presentation only: the owner clears its proof and validation feedback.
 /** @param {{factor:'totp'|'recovery', onChange:(factor:'totp'|'recovery')=>void, disabled?:boolean, variant?:Parameters<typeof Button>[0]['variant']}} props */
 export function FactorSwitch({ factor, onChange, disabled, variant = 'secondary' }) {
-  const copy = useResources('security', 'FactorField');
+  const copy = useResources($ => $.security.FactorField);
   const recovery = factor === 'recovery';
   return <Button type="button" variant={variant} disabled={disabled}
     onClick={() => onChange(recovery ? 'totp' : 'recovery')}>

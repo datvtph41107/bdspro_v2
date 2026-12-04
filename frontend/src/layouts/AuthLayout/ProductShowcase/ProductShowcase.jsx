@@ -136,9 +136,9 @@ const scenes = Object.freeze([
 ]);
 
 export default function ProductShowcase({ blocked }) {
-  const copy = useResources('layout', 'ProductShowcase');
-  const roles = useResources('roles');
-  const membersText = useResources('teams', 'TeamMembers');
+  const copy = useResources($ => $.layout.ProductShowcase);
+  const roles = useResources($ => $.roles);
+  const membersText = useResources($ => $.teams.TeamMembers);
   const { active, revision, rotation, motion, region, progress, select, inspect } =
     useSceneController(scenes.length, blocked);
   const { id } = scenes[active];

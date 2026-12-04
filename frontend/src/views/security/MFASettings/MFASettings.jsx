@@ -34,8 +34,8 @@ export default function MFASettings() {
     if (read.isReady() && status?.managementAvailable === true) navigate(routePrivate.mfaDisable.id);
   }
   function back() { navigate(routePrivate.account.id); }
-  const common = useResources('common');
-  const copy = useResources('security', 'MFASettings');
+  const common = useResources($ => $.common);
+  const copy = useResources($ => $.security.MFASettings);
   return <>
     <PageHeading {...heading}/>
     <PageFeedback/>

@@ -4,7 +4,7 @@ import { Button } from '../Button/index.js';
 import styles from './Breadcrumb.module.css';
 /** @param {{items: Array<{label: string, onClick?: import('react').MouseEventHandler<HTMLButtonElement>}>, busy?: boolean}} props */
 export function Breadcrumb({items,busy=false}){
-  const copy=useResources('components', 'Breadcrumb');
+  const copy=useResources($ => $.components.Breadcrumb);
   return <nav aria-label={copy.breadcrumb} className={styles.breadcrumb}>{items.map((item,index)=><React.Fragment key={item.label}>
     {index>0&&<span aria-hidden="true">›</span>}
     {item.onClick?<Button variant="ghost" type="button" disabled={busy} onClick={item.onClick}>{item.label}</Button>:<span aria-current="page">{item.label}</span>}

@@ -11,7 +11,7 @@ export default function MailboxEmailSent() {
   const { openAccountChooser } = useSessionActions();
   const { busy } = useOperation();
   const { newEmail } = useAccount();
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/>

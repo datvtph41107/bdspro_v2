@@ -16,7 +16,7 @@ export default function RegistrationLink() {
   const { busy } = useOperation();
   const email = useSelector(selectEmail);
   const { registration } = useAuthentication();
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

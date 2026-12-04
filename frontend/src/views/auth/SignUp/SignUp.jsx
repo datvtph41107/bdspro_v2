@@ -17,14 +17,14 @@ import { signUpRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignUp() {
-  const heading = useResources('routes', routePublic.signUp.id);
+  const heading = useResources($ => $.routes[routePublic.signUp.id]);
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { register, startGoogle } = useAuthentication();
-  const common = useResources('common');
-  const copy = useResources('auth', 'SignUp');
+  const common = useResources($ => $.common);
+  const copy = useResources($ => $.auth.SignUp);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const form = useFormValidation({ email, username, password }, signUpRules, serverErrors, clearFieldError);

@@ -21,7 +21,7 @@ export default function RecoverySent() {
   const recovery = usePasswordReset();
   const until = useSelector(selectCooldown);
   const { seconds } = useLocalClock(until);
-  const copy = useResources('app', 'App');
+  const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

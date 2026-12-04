@@ -42,7 +42,7 @@ export default function DeleteAccount() {
     dispatch(setAuthenticationEmail(user?.email || ''));
   }
 
-  const copy = useResources('account', 'DeleteAccount');
+  const copy = useResources($ => $.account.DeleteAccount);
   const [currentPassword, setCurrentPassword] = useState('');
   const [email, setEmail] = useState('');
   const [confirmed, setConfirmed] = useState(false);

@@ -21,7 +21,7 @@ export default function GoogleConnection() {
   const { busy } = useOperation();
   const { changeGoogleConnection } = useGoogleAccount();
   const stepUp = useSensitiveAction();
-  const copy=useResources('security', 'GoogleConnection');
+  const copy=useResources($ => $.security.GoogleConnection);
   const [password,setPassword]=useState('');
   const unlink=page===routePrivate.googleUnlink.id;
   const form = useFormValidation({ password }, currentPasswordRules);

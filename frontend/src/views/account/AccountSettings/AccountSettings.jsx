@@ -68,8 +68,8 @@ function AccountSettingsPanel() {
     dispatch(setAuthenticationEmail(address));
   }
 
-  const common = useResources('common');
-  const copy = useResources('account', 'AccountSettings');
+  const common = useResources($ => $.common);
+  const copy = useResources($ => $.account.AccountSettings);
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});

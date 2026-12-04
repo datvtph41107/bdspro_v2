@@ -32,7 +32,7 @@ export default function MFAManagement() {
   const retiring = page === routePrivate.mfaDisable.id;
   function regenerated() { publishSessionChange(); void verifyCandidates(); }
   function back() { navigate(routePrivate.mfaSettings.id); }
-  const copy=useResources('security', 'MFAManagement');
+  const copy=useResources($ => $.security.MFAManagement);
   const [password, setPassword] = useState('');
   const [factor, setFactor] = useState('totp');
   const [code, setCode] = useState('');

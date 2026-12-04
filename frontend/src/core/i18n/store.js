@@ -3,14 +3,18 @@ import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale,localeStorageKey } from './locale.js';
 
-/** @typedef {typeof english} Resources */
+/** @typedef {import('./resource-types').Resources} Resources */
 
 // English is the synchronous fallback. Load the optional overlay only on demand.
 let pendingVietnamese;
 const listeners=new Set(),cache=new Map();
 
+/** @param {string} locale @param {unknown} [overlay] */
 function build(locale,overlay){
-  return Object.freeze({locale,...compileResource(english,overlay)});
+  const {resources,messages}=compileResource(english,overlay);
+  // compileResource visits every canonical English branch and leaf, using
+  // English fallback for missing/malformed overlay values, then freezes it.
+  return Object.freeze({locale,resources:/** @type {Resources} */ (resources),messages});
 }
 let current=build(defaultLocale);
 cache.set(defaultLocale,current);

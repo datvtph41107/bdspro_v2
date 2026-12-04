@@ -13,8 +13,8 @@ export default function ContinueAccount() {
   const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
   const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
   const { busy } = useOperation();
-  const appText = useResources('app', 'App');
-  const copy = useResources('auth', 'ContinueAccount');
+  const appText = useResources($ => $.app.App);
+  const copy = useResources($ => $.auth.ContinueAccount);
   if (chooserWaiting) return (<><PageHeading {...heading}/><PageFeedback/><div className="stack">
               {candidateUnavailable&&!candidatesPending?<><p role="alert">{appText.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></>:<p role="status">{appText.checkingSessions}</p>}
               <Button variant="link" disabled={busy} onClick={addAccount}>{appText.return_to_sign_in}</Button>

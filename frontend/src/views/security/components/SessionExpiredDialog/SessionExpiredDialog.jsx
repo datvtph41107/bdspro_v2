@@ -5,8 +5,8 @@ import { Dialog } from '../../../../components/ui/Dialog/index.js';
 import { Button } from '../../../../components/ui/Button/index.js';
 
 export default function SessionExpiredDialog({expired,busy,signOut,signIn}) {
-  const copy = useResources('security', 'SessionExpiredDialog');
-  const sessionReasons = useResources('sessionReasons');
+  const copy = useResources($ => $.security.SessionExpiredDialog);
+  const sessionReasons = useResources($ => $.sessionReasons);
   const titleId=useId(),reasonId=useId();
   return <Dialog className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={reasonId}>
     <h3 id={titleId}>{copy.session_expired}</h3>

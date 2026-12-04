@@ -8,7 +8,7 @@ import { Button } from '../Button/index.js';
 export function FormActions({
   submitLabel, busy = false, disabled = false, variant = 'primary', onBack, children,
 }) {
-  const common = useResources('common');
+  const common = useResources($ => $.common);
   return <>
     <Button type="submit" variant={variant} loading={busy} disabled={disabled}>
       {busy ? common.busy : submitLabel}

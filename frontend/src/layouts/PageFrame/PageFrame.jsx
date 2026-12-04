@@ -1,4 +1,4 @@
-import { useLocale, renderMessage } from '../../core/i18n/index.js';
+import { useLocale, useResources, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect, useRef } from 'react';
 import { localMailbox } from '../../config/runtime.js';
@@ -14,9 +14,9 @@ import { routePrivate } from '~/config/routes.config.js';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {
   const { viewPage, displayPage } = useNavigation();
-  const snapshot = useLocale();
   const key = pageCopyKey(pages[viewPage]?.layout === RouteGroup.Workspace ? viewPage : displayPage);
-  return { ...snapshot.resources.routes[key], resourceKey: 'routes.' + key };
+  const copy = useResources($ => $.routes[key]);
+  return { ...copy, resourceKey: 'routes.' + key };
 }
 
 export function PageFeedback() {
@@ -34,10 +34,9 @@ export function PageFeedback() {
 }
 
 export default function PageFrame({page,signedInWorkspace,children,after}) {
-  const snapshot=useLocale();
-  const copy=snapshot.resources.layout.PageFrame;
+  const copy=useResources($ => $.layout.PageFrame);
   const copyKey = pageCopyKey(page);
-  const { title } = snapshot.resources.routes[copyKey] ?? {};
+  const title = useResources($ => $.routes[copyKey]?.title);
   const simplePage = isCompactPage(page);
   const frame=useRef(null),previousPage=useRef(page);
   useEffect(()=>{

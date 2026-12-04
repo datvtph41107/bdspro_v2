@@ -7,7 +7,7 @@ import { downloadBlob } from '../../../../core/browser/download.js';
 // Raw recovery codes are an ephemeral response. Never fetch them again,
 // serialize them into session metadata, or send them to a download service.
 export default function RecoveryCodes({ codes, busy, message, done }) {
-  const copy=useResources('security', 'RecoveryCodes');
+  const copy=useResources($ => $.security.RecoveryCodes);
   const [saved, setSaved] = useState(false);
 
   function download() {
