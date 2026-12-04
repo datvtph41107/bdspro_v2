@@ -28,10 +28,14 @@ const slice = createSlice({
         startCooldown: {
             prepare(value = 60) {
                 const seconds = Number(value);
-                return { payload: Date.now() + Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 1000 };
+                const now = Date.now();
+                const deadline = now + seconds * 1000;
+                return { payload: Number.isSafeInteger(seconds) && seconds >= 0 &&
+                    Number.isSafeInteger(deadline) ? deadline : now };
             },
             reducer(state, { payload }) {
-                state.until = payload;
+                // A shorter retry hint cannot remove an existing live restriction.
+                state.until = Math.max(state.until, payload);
             },
         },
         clearCountdown(state) {

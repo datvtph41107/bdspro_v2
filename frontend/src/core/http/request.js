@@ -9,12 +9,14 @@ function retryAfterSeconds(value) {
   if (!value) return 0;
   if (/^\d+$/.test(value)) {
     const seconds = Number(value);
-    return Number.isSafeInteger(seconds) && Number.isSafeInteger(seconds * 1000) ? seconds : 0;
+    return Number.isSafeInteger(seconds) && Number.isSafeInteger(Date.now() + seconds * 1000) ? seconds : 0;
   }
   // Require the HTTP-date form, rather than Date.parse's loose numeric dates.
   if (!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)) return 0;
   const deadline = Date.parse(value);
-  return Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0;
+  // Date.parse normalizes invalid dates and ignores a mismatched weekday.
+  if (!Number.isFinite(deadline) || new Date(deadline).toUTCString() !== value) return 0;
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 
 /** Internal transport; callers use api.js, not fetch or header flags. */
@@ -50,6 +52,7 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
     if (error instanceof TypeError) throw new Error('network_error', { cause: error });
     throw error;
   }
+  requestSignal.throwIfAborted();
   const requestId = response.headers.get('X-Request-ID');
   const retryAfter = response.ok ? 0 : retryAfterSeconds(response.headers.get('Retry-After'));
   let data;

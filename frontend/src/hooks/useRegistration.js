@@ -147,10 +147,12 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
         onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
         if (!current()) return staleOperation;
-        if (error.status === 429 || error.status === 503) cooldown(error.retryAfter || 60);
-        if (error.status === 503) {
-          setCode('');
-          if (error.body?.expiresAt && error.body?.resendUntil) applyTiming(error.body, challenge,['delivery_failed']);
+        if (error.status === 503) setCode('');
+        if (error.status === 503 && error.body?.status === 'delivery_failed') {
+          applyTiming(error.body, challenge, ['delivery_failed']);
+        } else if ((error.status === 429 || error.status === 503) && !error.retryAfter) {
+          // Valid Retry-After headers are handled once by operation feedback.
+          cooldown(60);
         }
         throw error;
       }

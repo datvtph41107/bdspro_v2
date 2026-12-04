@@ -1,5 +1,7 @@
 import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useStore } from 'react-redux';
+import { selectCooldown } from '../redux/slices/authentication.slice.js';
 import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { message,requestErrorMessage } from '../core/i18n/index.js';
@@ -14,6 +16,7 @@ export function usePasswordRecovery({
   const [validation, setValidation] = useState(initialLink ? 'loading' : 'invalid');
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
+  const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
@@ -47,7 +50,8 @@ export function usePasswordRecovery({
         if (current()) setValidation('valid');
       } catch (error) {
         if (!current()) return;
-        setValidation(error.status === 400 ? 'invalid' : 'unavailable');
+        setValidation(error.status === 400 && error.code === 'invalid_or_expired_reset_token'
+          ? 'invalid' : 'unavailable');
         onFailure(requestErrorMessage(error));
       }
     }
@@ -56,11 +60,14 @@ export function usePasswordRecovery({
   }, [page, proof, attempt, routeRevision]);
 
   function send(origin, address) {
-    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin });
+    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin });
+    const current = () => revisionRef.current === routeRevision && scope.current();
+    const ready = () => current() && (origin !== routePublic.recoverySent.id ||
+      Date.now() >= selectCooldown(store.getState()));
     return perform(async () => {
       try {
         const { authService } = await import('../services/authService.js');
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
         cooldown(result.retryAfter);
@@ -70,7 +77,7 @@ export function usePasswordRecovery({
         if (current()) throw error;
         return staleOperation;
       }
-    }, undefined, { isCurrent: current });
+    }, undefined, { isCurrent: ready });
   }
 
   function request(event) {

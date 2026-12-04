@@ -25,6 +25,7 @@ export function isRequestTimeout(error) {
 }
 
 export function requestErrorCode(error) {
+  if (error?.name === 'AbortError') return 'network_error';
   if (isRequestTimeout(error)) return 'request_timeout';
   return error?.code || error?.message || 'network_error';
 }
