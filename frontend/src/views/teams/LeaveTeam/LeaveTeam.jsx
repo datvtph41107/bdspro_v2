@@ -51,7 +51,7 @@ function LeaveTeamForm({team,detail,busy,leave,back,manageMembers}){
           <label><Radio name="workspace-disposition" value="keep" disabled/><span>{copy.keep_the_team_s_workspaces}<small>{copy.not_available_in_the_current}</small></span></label>
           <label><Radio name="workspace-disposition" value="delete" checked={choice==='delete'} onChange={()=>setChoice('delete')} disabled={busy}/><span>{copy.delete_workspace}<small>{copy.only_this_team_and_its}</small></span></label>
         </fieldset></>}
-      <InputField label={copy.enter_team_name_to_confirm} name="confirmation" required value={confirmation} disabled={busy} {...form.field('confirmation', e=>setConfirmation(e.target.value))}/>
+      <InputField label={copy.enter_team_name_to_confirm} required disabled={busy} {...form.field('confirmation', e=>setConfirmation(e.target.value))}/>
       {soleOwner&&<TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={retrySecurity}/>}
       <div className={teamStyles.actions}><Button type="submit" variant="destructive" disabled={busy||!allowed}>{soleOwner?copy.leave_and_delete_team:copy.leave_team_2}</Button><Button variant="secondary" disabled={busy} onClick={back}>{common.cancel}</Button></div>
     </Form>}

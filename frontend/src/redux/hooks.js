@@ -68,11 +68,21 @@ export function useFeedbackActions() {
 // Form errors are scoped to the active route revision and session.
 // Notice, failure and connection presentation are owned by PageFeedback.
 export function useFieldErrors() {
+    const store = useStore();
     const dispatch = useDispatch();
     const serverErrors = useSelector(state => {
         const { page, revision } = selectNavigation(state);
         return selectServerErrors(state, page, revision);
     });
-    const clear = useCallback(field => dispatch(clearFieldError(field)), [dispatch]);
+    const clear = useCallback(field => {
+        if (!Object.hasOwn(serverErrors, field)) return;
+        const state = store.getState();
+        const { page, revision } = selectNavigation(state);
+        // A prior field callback must not clear a replacement account/visit's
+        // error or a newer issue published during its native change handler.
+        if (selectServerErrors(state, page, revision) === serverErrors) {
+            dispatch(clearFieldError(field));
+        }
+    }, [store, dispatch, serverErrors]);
     return { serverErrors, clearFieldError: clear };
 }

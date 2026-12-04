@@ -41,10 +41,12 @@ export function useFormValidation(values, rules, serverErrors = emptyServerError
     return key ? messages[key] || (serverErrors[name] === key ? errors[key] : '') || '' : '';
   }
 
-  // The feature supplies the native change handler. When supplied, compose
-  // only field feedback cleanup; never own values or rewrite event payloads.
+  // Bind the field to the values already owned by its feature. Native change
+  // handlers stay explicit; no duplicate form state or event transformation.
   function field(name, onChange) {
     return {
+      name,
+      value: values[name],
       error: message(name),
       onBlur: () => touch(name),
       ...(onChange ? {

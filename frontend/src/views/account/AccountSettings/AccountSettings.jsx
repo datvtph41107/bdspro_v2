@@ -97,7 +97,7 @@ function AccountSettingsPanel() {
     :copy.mfaUnavailable;
   return <div className={styles.settings}>
     <Form noValidate className={styles.email} onSubmit={e=>{e.preventDefault();if(!busy&&(!user.hasPassword||form.validate()))changeEmail(nextEmail)}}>
-      <InputField id="account-email" name="newEmail" label={common.email} type="email" autoComplete="email" required value={email} readOnly={!user.hasPassword} disabled={busy} {...form.field('newEmail', e=>setEmail(e.target.value))} error={user.hasPassword&&nextEmail!==user.email?form.message('newEmail'):''}/>
+      <InputField id="account-email" label={common.email} type="email" autoComplete="email" required readOnly={!user.hasPassword} disabled={busy} {...form.field('newEmail', e=>setEmail(e.target.value))} error={user.hasPassword&&nextEmail!==user.email?form.message('newEmail'):''}/>
       <Button type="submit" disabled={busy||(user.hasPassword&&nextEmail===user.email)}>{copy.updateEmailAction}</Button>
       {!user.hasPassword&&<small>{copy.mailboxVerificationHint}</small>}
     </Form>

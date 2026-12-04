@@ -36,7 +36,7 @@ export default function ResetPassword() {
     <>
       <PageHeading {...heading}/><PageFeedback/>
       <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <NewPasswordField label={common.newPassword} value={password} busy={busy || !linkValid}
+    <NewPasswordField label={common.newPassword} busy={busy || !linkValid}
       {...form.field('password', event => setPassword(event.target.value))}/>
     <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={backToAccount}>
       {validation === 'loading' ? <p role="status">{common.loading}</p>

@@ -40,12 +40,12 @@ export default function ChangeEmailForm({
     {page===routePrivate.changeEmailMailbox.id && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
     {page===routePublic.emailChangeAuthorize.id && <>
                 <p>{copy.account}<strong>{available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || copy.issuingSessionUnavailable}</strong></p>
-                <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
+                <InputField label={copy.new_email} required type="email" autoComplete="email" disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
               </>}
     {page===routePrivate.changeEmail.id && <>
                 <p className="identity">{copy.current_email}{user?.email}</p>
-                <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
-                <InputField label={common.currentPassword} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+                <InputField label={copy.new_email} required type="email" autoComplete="email" disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
+                <InputField label={common.currentPassword} required type="password" autoComplete="current-password" disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
                 <small>{copy.your_linked_google_identity_stays}</small>
               </>}
     {page===routePublic.emailChangeVerify.id && <>

@@ -47,7 +47,7 @@ export default function RegistrationCode() {
     <div className="stack">
                 <span className={styles.recipient}>{copy.we_have_sent_a_verification}<strong>{challenge?.email}</strong></span>
                 {Number.isFinite(challenge?.expiresAt)&&<small>{now>=challenge.expiresAt?copy.code_and_link_expired_request:formatCopy(copy.expirationCountdown,{seconds:Math.ceil((challenge.expiresAt-now)/1000)})}{copy.server_verifies_the_actual_deadline}</small>}
-                <FactorField factor="totp" name="code" label={copy.verificationCode} placeholder={copy.enter_6_digit_code} disabled={busy||codeExpired} value={code} onChange={setCode} {...form.field('code')}/>
+                <FactorField factor="totp" label={copy.verificationCode} placeholder={copy.enter_6_digit_code} disabled={busy||codeExpired} onChange={setCode} {...form.field('code')}/>
               </div>
     <FormActions submitLabel={copy.verify_account} busy={busy} disabled={codeExpired}>
 

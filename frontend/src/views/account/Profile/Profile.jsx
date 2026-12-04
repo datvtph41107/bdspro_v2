@@ -62,8 +62,8 @@ export default function Profile() {
     <PageHeading {...heading}/>
     <PageFeedback/>
     {page===routePrivate.onboarding.id ? <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField label={copy.what_is_your_name} name="displayName" required disabled={busy} value={displayName} {...form.field('displayName', e=>setDisplayName(e.target.value))}/>
-    <InputField label={copy.username} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
+    <InputField label={copy.what_is_your_name} required disabled={busy} {...form.field('displayName', e=>setDisplayName(e.target.value))}/>
+    <InputField label={copy.username} required autoComplete="username" readOnly={Boolean(user?.username)} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
     <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Radio name="occupation" value={value} checked={occupation===value} disabled={busy} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div>{occupationError&&<p role="alert" className="error">{occupationError}</p>}</fieldset>
     <FormActions submitLabel={copy.continue} busy={busy}/>
     </Form> : <div className={styles.profile}>
@@ -71,20 +71,20 @@ export default function Profile() {
     <section><h3>{copy.profile_picture_and_cover}</h3><ProfileCover name={user?.displayName||displayName||username}/></section>
     <Form noValidate className={styles.form} onSubmit={submit}>
       <section><h3>{copy.profile_details}</h3>
-        <InputField label={copy.name} description={copy.your_name_as_you_d} name="displayName" required value={displayName} disabled={busy} {...form.field('displayName', e=>setDisplayName(e.target.value))}/>
-        <InputField label={copy.username} description={copy.your_username_can_be_used} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
+        <InputField label={copy.name} description={copy.your_name_as_you_d} required disabled={busy} {...form.field('displayName', e=>setDisplayName(e.target.value))}/>
+        <InputField label={copy.username} description={copy.your_username_can_be_used} required autoComplete="username" readOnly={Boolean(user?.username)} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
       </section>
       <section><h3>{copy.public_profile}</h3>
         <label className={styles.choice}><Checkbox checked={details.isPublic} disabled={busy} onChange={e=>field('isPublic',e.target.checked)}/><span>{copy.make_my_profile_public}<small>{copy.this_will_allow_others_to}</small></span></label>
         {!savedDetails.isPublic&&<small>{copy.save_your_public_profile_to}</small>}
       </section>
       <section><h3>{copy.tell_people_more_about_you}</h3><p>{copy.let_people_know_who_you}</p>
-        <InputField as="textarea" label={copy.bio} counter={`${bioLength(details.bio)}/${BIO_MAX_LENGTH}`} name="bio" value={details.bio} rows={4} disabled={busy} {...form.field('bio', e=>field('bio',e.target.value))}/>
-        <InputField label={copy.website} name="website" type="url" placeholder={copy.https} value={details.website} disabled={busy} {...form.field('website', e=>field('website',e.target.value))}/>
-        <InputField label={copy.twitter_username} name="twitterUsername" value={details.twitterUsername} disabled={busy} {...form.field('twitterUsername', e=>field('twitterUsername',e.target.value))}/>
-        <InputField label={copy.github_username} name="githubUsername" value={details.githubUsername} disabled={busy} {...form.field('githubUsername', e=>field('githubUsername',e.target.value))}/>
+        <InputField as="textarea" label={copy.bio} counter={`${bioLength(details.bio)}/${BIO_MAX_LENGTH}`} rows={4} disabled={busy} {...form.field('bio', e=>field('bio',e.target.value))}/>
+        <InputField label={copy.website} type="url" placeholder={copy.https} disabled={busy} {...form.field('website', e=>field('website',e.target.value))}/>
+        <InputField label={copy.twitter_username} disabled={busy} {...form.field('twitterUsername', e=>field('twitterUsername',e.target.value))}/>
+        <InputField label={copy.github_username} disabled={busy} {...form.field('githubUsername', e=>field('githubUsername',e.target.value))}/>
       </section>
-      {!occupation&&<InputField as="select" label={copy.occupation} name="occupation" {...form.field('occupation', e=>setOccupation(e.target.value))} required value={occupation} disabled={busy}><option value="">{copy.select_your_role}</option>{occupations.map(([id,label])=><option key={id} value={id}>{label}</option>)}</InputField>}
+      {!occupation&&<InputField as="select" label={copy.occupation} {...form.field('occupation', e=>setOccupation(e.target.value))} required disabled={busy}><option value="">{copy.select_your_role}</option>{occupations.map(([id,label])=><option key={id} value={id}>{label}</option>)}</InputField>}
       <Button type="submit" disabled={busy||!changed}>{copy.update_profile}</Button>
     </Form>
     </div>}

@@ -47,10 +47,9 @@ export default function SignIn() {
     <>
       <PageHeading {...heading}/><PageFeedback/>
       <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField name="email" required label={copy.username_or_email} type="text" autoComplete="username" value={email}
+    <InputField required label={copy.username_or_email} type="text" autoComplete="username"
       disabled={busy} {...form.field('email', event => { setEmail(event.target.value); clearCredentialError(); })}/>
-    <InputField label={common.password} name="password" required type="password" autoComplete="current-password"
-      value={password} disabled={busy} {...form.field('password', event => { setPassword(event.target.value); clearCredentialError(); })}/>
+    <InputField label={common.password} required type="password" autoComplete="current-password" disabled={busy} {...form.field('password', event => { setPassword(event.target.value); clearCredentialError(); })}/>
     <div className={styles.options}>
       <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{common.staySignedIn}</label>
       <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.forgot_password}</Button>

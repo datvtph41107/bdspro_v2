@@ -31,7 +31,7 @@ export default function ForgotPassword() {
     <>
       <PageHeading {...heading}/><PageFeedback/>
       <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email}
+    <InputField required type="email" autoComplete="email" label={copy.email}
       {...form.field('email', event => dispatch(setEmail(event.target.value)))} disabled={busy}/>
     <FormActions submitLabel={copy.submit} busy={busy} onBack={backToAccount}/>
   </Form>

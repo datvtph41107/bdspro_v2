@@ -34,8 +34,7 @@ export default function MFALogin() {
     <PageHeading {...heading}/>
     <PageFeedback/>
     <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <FactorField factor={factor} name="mfaCode"
-      value={code} disabled={busy} onChange={setCode} {...form.field('code')}/>
+    <FactorField factor={factor} disabled={busy} onChange={setCode} {...form.field('code')} name="mfaCode"/>
     <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
     <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
     <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');form.reset();setFailure('')}}/>

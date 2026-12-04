@@ -90,9 +90,9 @@ export default function MFAManagement() {
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
       : copy.generating_a_new_recovery_set}</p>
-    <InputField label={common.currentPassword} name="password" required type="password" autoComplete="current-password"
-      disabled={busy} value={password} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
-    <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode}
+    <InputField label={common.currentPassword} required type="password" autoComplete="current-password"
+      disabled={busy} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
+    <FactorField factor={factor} disabled={busy} onChange={setCode}
       {...codeForm.field('code')}/>
     <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');codeForm.reset()}}/>
     <label><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_the_consequences}</label>

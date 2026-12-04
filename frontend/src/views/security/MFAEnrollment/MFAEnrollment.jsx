@@ -94,7 +94,7 @@ export default function MFAEnrollment() {
   if (step === 'password') screen = <Form noValidate className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
-    <InputField label={common.currentPassword} name="password" type="password" required autoComplete="current-password" value={password}
+    <InputField label={common.currentPassword} type="password" required autoComplete="current-password"
       disabled={busy} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
     <Button type="submit" disabled={busy}>{copy.continue_to_setup}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
@@ -106,7 +106,7 @@ export default function MFAEnrollment() {
     <InputField label={copy.setup_key} type="text" value={pending.secret} readOnly autoComplete="off" spellCheck={false}/>
     <small>{copy.time_based_sha_1_6}</small>
     <small>{copy.setup_expires_in}{Math.max(0,Math.ceil((pending.deadline-now)/1000))}{copy.seconds}</small>
-    <FactorField factor="totp" label={copy.authenticator_code} name="code" disabled={busy} value={code} onChange={setCode}
+    <FactorField factor="totp" label={copy.authenticator_code} disabled={busy} onChange={setCode}
       {...codeForm.field('code')}/>
     <Button type="submit" disabled={busy || now >= pending.deadline}>{copy.enable_two_factor_authentication}</Button>
     <Button type="button" variant="secondary" disabled={busy} onClick={cancel}>{copy.cancel_setup}</Button>

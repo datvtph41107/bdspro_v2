@@ -44,10 +44,10 @@ export default function SignUp() {
         resourceKey={'routes.' + routePublic.signUp.id} className={styles.heading}/>
       <PageFeedback/>
       <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
-    <InputField label={copy.username} name="username" required autoComplete="username" value={username}
+    <InputField required type="email" autoComplete="email" label={copy.work_email} {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
+    <InputField label={copy.username} required autoComplete="username"
       disabled={busy} {...form.field('username', event => setUsername(event.target.value))}/>
-    <NewPasswordField label={common.password} name="password" value={password} busy={busy} reveal
+    <NewPasswordField label={common.password} busy={busy} reveal
       {...form.field('password', event => setPassword(event.target.value))}/>
     <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{common.staySignedIn}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
