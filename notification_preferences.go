@@ -49,6 +49,11 @@ func readNotificationPreferences(ctx context.Context, q *db.Queries, userID int6
 	return items,nil
 }
 
+type notificationPreferencesResponse struct {
+	Preferences []notificationPreference `json:"preferences"`
+	DeliveryAvailable bool `json:"deliveryAvailable"`
+}
+
 func (a *authService) notificationPreferences(w http.ResponseWriter,r *http.Request) {
 	hash,ok:=bearerHash(r)
 	if !ok {writeStatus(w,401,"invalid_session");return}
@@ -60,7 +65,7 @@ func (a *authService) notificationPreferences(w http.ResponseWriter,r *http.Requ
 	})
 	if err!=nil{authFailure(w,"read notification preferences",err);return}
 	if !active{writeStatus(w,401,"invalid_session");return}
-	authJSON(w,200,map[string]any{"preferences":items,"deliveryAvailable":false})
+	authJSON(w, http.StatusOK, notificationPreferencesResponse{Preferences: items})
 }
 
 func (a *authService) updateNotificationPreference(w http.ResponseWriter,r *http.Request) {
@@ -84,5 +89,5 @@ func (a *authService) updateNotificationPreference(w http.ResponseWriter,r *http
 	})
 	if err!=nil{authFailure(w,"update notification preference",err);return}
 	if !active{writeStatus(w,401,"invalid_session");return}
-	authJSON(w,200,map[string]any{"preferences":items,"deliveryAvailable":false})
+	authJSON(w, http.StatusOK, notificationPreferencesResponse{Preferences: items})
 }

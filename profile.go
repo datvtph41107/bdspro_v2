@@ -53,7 +53,17 @@ func (a *authService) publicProfile(w http.ResponseWriter,r *http.Request) {
 	p,err:=db.New(a.pool).GetPublicProfile(ctx,username)
 	if errors.Is(err,pgx.ErrNoRows){writeStatus(w,404,"profile_not_found");return}
 	if err!=nil{authFailure(w,"read public profile",err);return}
-	authJSON(w,200,map[string]string{"username":p.Username,"displayName":p.DisplayName,"bio":p.Bio,"website":p.Website,"twitterUsername":p.TwitterUsername,"githubUsername":p.GithubUsername})
+	authJSON(w, http.StatusOK, struct {
+		Username string `json:"username"`
+		DisplayName string `json:"displayName"`
+		Bio string `json:"bio"`
+		Website string `json:"website"`
+		TwitterUsername string `json:"twitterUsername"`
+		GithubUsername string `json:"githubUsername"`
+	}{
+		Username: p.Username, DisplayName: p.DisplayName, Bio: p.Bio,
+		Website: p.Website, TwitterUsername: p.TwitterUsername, GithubUsername: p.GithubUsername,
+	})
 }
 
 func (a *authService) getProfile(w http.ResponseWriter, r *http.Request) {
@@ -88,9 +98,15 @@ func (a *authService) getProfile(w http.ResponseWriter, r *http.Request) {
 		IsPublic: p.IsPublic, Bio: p.Bio, Website: p.Website,
 		TwitterUsername: p.TwitterUsername, GithubUsername: p.GithubUsername,
 	}
-	authJSON(w, http.StatusOK, map[string]any{
-		"user": user, "occupation": p.Occupation, "onboardingCompleted": p.OnboardingCompleted,
-		"details": details, "session": session,
+	authJSON(w, http.StatusOK, struct {
+		User userResponse `json:"user"`
+		Occupation string `json:"occupation"`
+		OnboardingCompleted bool `json:"onboardingCompleted"`
+		Details profileDetails `json:"details"`
+		Session sessionResponse `json:"session"`
+	}{
+		User: user, Occupation: p.Occupation, OnboardingCompleted: p.OnboardingCompleted,
+		Details: details, Session: session,
 	})
 }
 
@@ -132,7 +148,8 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 				if err := reserveUsername(ctx, q, usernameValue(req.Username)); err != nil { return err }
 				n,err:=q.AssignUsername(ctx,db.AssignUsernameParams{ID:current.ID,Username:usernameValue(req.Username)})
 				if err!=nil { return err }
-				if n!=1 { usernameConflict=true; return nil }
+				if n == 0 { usernameConflict = true; return nil }
+				if n != 1 { return errors.New("unexpected username assignment count") }
 			}
 		}
 		if err:=q.UpdateUserDisplayName(ctx,db.UpdateUserDisplayNameParams{ID:current.ID,DisplayName:req.DisplayName}); err!=nil { return err }

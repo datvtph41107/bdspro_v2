@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -47,32 +48,49 @@ func workspaceMembership(ctx context.Context,q *db.Queries,id,userID int64) (str
 	if _,err:=q.LockWorkspace(ctx,id);err!=nil {return "",err}
 	role,err:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:userID})
 	if err!=nil {return "",err}
-	if role=="" {return "",requestProblem(404,"workspace_not_found")}
+	if role != "owner" && !memberRole(role) {return "",requestProblem(404,"workspace_not_found")}
 	return role,nil
 }
-func workspaceAccess(ctx context.Context,q *db.Queries,id int64,s db.Session,action string) (string,error) {
-	role,err:=workspaceMembership(ctx,q,id,s.UserID);if err!=nil{return "",err}
-	kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return "",err}
-	// Leaving and revoking one's own grants must remain possible even when
-	// team access has expired. No resource data is returned for these actions.
-	if kind=="team" && action!="exit" {
-		_,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})
-		if errors.Is(err,pgx.ErrNoRows){return "",requestProblem(403,"team_access_required")}
-		if err!=nil{return "",err}
+func workspaceAccess(ctx context.Context, q *db.Queries, id int64, s db.Session, action string) (role, kind string, err error) {
+	role, err = workspaceMembership(ctx, q, id, s.UserID)
+	if err != nil { return "", "", err }
+	kind, err = q.GetWorkspaceKind(ctx, id)
+	if err != nil { return "", "", err }
+	if kind != "team" && kind != "personal" {
+		return "", "", requestProblem(http.StatusNotFound, "workspace_not_found")
+	}
+	// Leaving and revoking one's own grants remain possible after team access expires.
+	if kind == "team" && action != "exit" {
+		_, err := q.GetActiveWorkspaceGrantDeadline(ctx, db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID: id, SessionID: s.ID})
+		if errors.Is(err, pgx.ErrNoRows) { return "", "", requestProblem(http.StatusForbidden, "team_access_required") }
+		if err != nil { return "", "", err }
 	}
 	switch action {
-	case "read","exit": return role,nil
-	case "edit": if role=="owner" || role=="editor" {return role,nil}
-	case "admin": if role=="owner" {return role,nil}
+	case "read", "exit":
+		return role, kind, nil
+	case "edit":
+		if role == "owner" || role == "editor" { return role, kind, nil }
+	case "admin":
+		if role == "owner" { return role, kind, nil }
 	}
-	return "",requestProblem(403,"workspace_forbidden")
+	return "", "", requestProblem(http.StatusForbidden, "workspace_forbidden")
 }
 func (a *authService) workspaceRequest(w http.ResponseWriter,r *http.Request,operation string,fn func(context.Context,*db.Queries,db.Session)(any,error)) {
-	hash,ok:=bearerHash(r)
-	if !ok {writeStatus(w,401,"invalid_session");return}
-	if r.Method!=http.MethodGet {
-		hash,ok=a.securityActor(w,r,operation);if !ok{return};defer func(){<-a.work}()
+	var hash []byte
+	var ok bool
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		hash, ok = bearerHash(r)
+		if !ok { writeStatus(w, http.StatusUnauthorized, "invalid_session"); return }
+	} else {
+		hash, ok = a.securityActor(w, r, operation)
+		if !ok { return }
+		defer func(){ <-a.work }()
 	}
+	a.workspaceTransaction(w, r, hash, fn)
+}
+
+// Called after admission; sensitive changes reserve their factor before this transaction.
+func (a *authService) workspaceTransaction(w http.ResponseWriter, r *http.Request, hash []byte, fn func(context.Context,*db.Queries,db.Session)(any,error)) {
 	var result any
 	active,err:=a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		var err error;result,err=fn(ctx,q,s);return err
@@ -85,7 +103,10 @@ func (a *authService) listWorkspaces(w http.ResponseWriter,r *http.Request) {
 	a.workspaceRequest(w,r,"workspace_list",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		items,err:=q.ListUserWorkspaces(ctx,s.UserID);if err!=nil{return nil,err}
 		invites,err:=q.ListMyInvitations(ctx,s.UserID);if err!=nil{return nil,err}
-		return map[string]any{"workspaces":rawObjects(items),"invitations":rawObjects(invites)},nil
+		return struct {
+			Workspaces []json.RawMessage `json:"workspaces"`
+			Invitations []json.RawMessage `json:"invitations"`
+		}{Workspaces: rawObjects(items), Invitations: rawObjects(invites)}, nil
 	})
 }
 func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
@@ -107,17 +128,25 @@ func (a *authService) createWorkspace(w http.ResponseWriter,r *http.Request) {
 func (a *authService) getWorkspace(w http.ResponseWriter,r *http.Request) {
 	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
 	a.workspaceRequest(w,r,"workspace_read",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
-		role,err:=workspaceAccess(ctx,q,id,s,"read");if err!=nil{return nil,err}
+		role,kind,err:=workspaceAccess(ctx,q,id,s,"read");if err!=nil{return nil,err}
 		view,err:=q.GetWorkspaceView(ctx,id);if err!=nil{return nil,err}
 		members,err:=q.ListWorkspaceMembers(ctx,id);if err!=nil{return nil,err}
 		var invites [][]byte
 		if role=="owner" {invites,err=q.ListWorkspaceInvitations(ctx,id);if err!=nil{return nil,err}}
-		result:=map[string]any{"workspace":json.RawMessage(view),"role":role,"members":rawObjects(members),"invitations":rawObjects(invites)}
-		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		result := struct {
+			Workspace json.RawMessage `json:"workspace"`
+			Role string `json:"role"`
+			Members []json.RawMessage `json:"members"`
+			Invitations []json.RawMessage `json:"invitations"`
+			TeamAccessExpiresAt *time.Time `json:"teamAccessExpiresAt,omitempty"`
+		}{
+			Workspace: json.RawMessage(view), Role: role,
+			Members: rawObjects(members), Invitations: rawObjects(invites),
+		}
 		if kind=="team" {
 			deadline,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})
 			if errors.Is(err,pgx.ErrNoRows){return nil,requestProblem(403,"team_access_required")};if err!=nil{return nil,err}
-			result["teamAccessExpiresAt"]=deadline.Time
+			result.TeamAccessExpiresAt = &deadline.Time
 		}
 		return result,nil
 	})
@@ -138,20 +167,24 @@ func (a *authService) changeWorkspace(w http.ResponseWriter,r *http.Request) {
 	}
 	if !readAuthJSON(w,r,&req){return}
 	sensitive:=req.Action=="transfer"||req.Action=="delete"||req.Action=="leave_and_delete"
+	if sensitive && (req.CurrentPassword == "" || len(req.CurrentPassword) > 256) {
+		writeStatus(w, http.StatusBadRequest, "invalid_request")
+		return
+	}
+	hash, ok := a.securityActor(w, r, "workspace_change")
+	if !ok { return }
+	defer func(){ <-a.work }()
 	var generation []byte
 	if sensitive {
-		hash,ok:=bearerHash(r);if !ok{writeStatus(w,401,"invalid_session");return}
-		if req.CurrentPassword==""||len(req.CurrentPassword)>256{writeStatus(w,400,"invalid_request");return}
 		var err error
 		generation,err=a.reserveSessionMFA(r,hash,req.Factor,req.Code)
 		if err!=nil{if !writeMFALoginError(w,err){authFailure(w,"workspace MFA reservation",err)};return}
 	}
-	a.workspaceRequest(w,r,"workspace_change",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
+	a.workspaceTransaction(w,r,hash,func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
 		permission:="admin"
 		if req.Action=="rename" {permission="edit"}
 		if req.Action=="leave"||req.Action=="revoke_team_sessions" {permission="exit"}
-		current,err:=workspaceAccess(ctx,q,id,s,permission);if err!=nil{return nil,err}
-		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
+		current,kind,err:=workspaceAccess(ctx,q,id,s,permission);if err!=nil{return nil,err}
 		if sensitive {
 			u,err:=q.GetUserByID(ctx,s.UserID);if err!=nil{return nil,err}
 			if !u.PasswordHash.Valid{return nil,requestProblem(409,"password_not_set")}
