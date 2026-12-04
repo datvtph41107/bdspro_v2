@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S02 WIP — account form and notification view consolidation. S01 acceptance remains BLOCKED.
+State: S02 WIP — security views consolidated; shared email form and account settings boundary pending. S01 acceptance remains BLOCKED.
 
 ## Working rules
 
@@ -235,12 +235,12 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/views/auth/SignUp/index.js` | `6325c659a639` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/auth/SignUp/SignUp.jsx` | `bfd1af59baac` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/auth/SignUp/SignUp.module.css` | `3d57bb47302c` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/ActiveSessions/ActiveSessions.jsx` | `fe8b5aa6744f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/ActiveSessions.jsx` | `fe8b5aa6744f` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve snapshot-bound confirmation, read readiness and all three revoke actions. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/ActiveSessions/ActiveSessions.module.css` | `71acfca286bf` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/ActiveSessions/ActiveSessionsContent.jsx` | `bae8fbed5c28` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/ActiveSessionsContent.jsx` | `bae8fbed5c28` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 7 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/ActiveSessions/index.js` | `86b71c01beb5` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/AuthorizedApps/AuthorizedApps.jsx` | `053460835aa0` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/AuthorizedApps/AuthorizedAppsContent.jsx` | `24d88fad4a9e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/AuthorizedApps/AuthorizedApps.jsx` | `053460835aa0` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve read-ready admission, Google link/unlink and password fallback; dispatch auth email without reading draft. S02 checkpoint 03; final cross-edge/build revalidation pending. |
+| `frontend/src/views/security/AuthorizedApps/AuthorizedAppsContent.jsx` | `24d88fad4a9e` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 7 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/AuthorizedApps/index.js` | `5e6e2800a572` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/security/components/AuthenticatorQR/AuthenticatorQR.jsx` | `48be765a5429` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/security/components/AuthenticatorQR/index.js` | `c8ec83f6807a` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -252,19 +252,19 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/views/security/components/StepUpFields/index.js` | `4cb9d4b68af4` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/security/components/StepUpFields/StepUpFields.jsx` | `7879cdd9af81` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/security/components/StepUpFields/useSensitiveAction.jsx` | `17d7a72388f5` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/GoogleConnection/GoogleConnection.jsx` | `2885d31c6a05` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/GoogleConnection/GoogleConnectionContent.jsx` | `4c22bae6ade6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/GoogleConnection/GoogleConnection.jsx` | `2885d31c6a05` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve link/unlink password validation, step-up proof and password cleanup. S02 checkpoint 03; final cross-edge/build revalidation pending. |
+| `frontend/src/views/security/GoogleConnection/GoogleConnectionContent.jsx` | `4c22bae6ade6` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 9 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/GoogleConnection/index.js` | `57e9e200f408` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/security/MFAEnrollment/index.js` | `849efa08b5c0` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFAEnrollment/MFAEnrollment.jsx` | `e437e73127a4` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFAEnrollment/MFAEnrollmentContent.jsx` | `d4b9f13e7438` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAEnrollment/MFAEnrollment.jsx` | `e437e73127a4` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve password/setup/recovery/expired/review branches, timer, mounted guard, issuance and cancellation. S02 checkpoint 03; final cross-edge/build revalidation pending. |
+| `frontend/src/views/security/MFAEnrollment/MFAEnrollmentContent.jsx` | `d4b9f13e7438` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 6 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/MFAManagement/index.js` | `f558a375ebec` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFAManagement/MFAManagement.jsx` | `9bce5cd8c8db` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFAManagement/MFAManagementContent.jsx` | `bbb6325efe00` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAManagement/MFAManagement.jsx` | `9bce5cd8c8db` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve regenerate/disable branches, mounted guard, factor reset, uncertain outcome review and session reconciliation. S02 checkpoint 03; final cross-edge/build revalidation pending. |
+| `frontend/src/views/security/MFAManagement/MFAManagementContent.jsx` | `bbb6325efe00` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 8 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/MFASettings/index.js` | `ae8265337d83` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFASettings/MFASettings.jsx` | `6923b02def6e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/MFASettings.jsx` | `6923b02def6e` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Preserve server-advertised MFA capabilities, read readiness, refresh and back. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/security/MFASettings/MFASettings.module.css` | `0b434a25609b` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/security/MFASettings/MFASettingsContent.jsx` | `0c94d6f3c0eb` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/MFASettingsContent.jsx` | `0c94d6f3c0eb` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — 8 forwarded props removed; existing route/session/revision boundary retained. S02 checkpoint 03; final cross-edge/build revalidation pending. |
 | `frontend/src/views/teams/components/TeamReauthentication/index.js` | `4f6267a47906` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/teams/components/TeamReauthentication/TeamReauthentication.jsx` | `dcbe11ed89a7` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/teams/CreateTeam/CreateTeam.jsx` | `b4e9d271767c` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -874,3 +874,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 2ee22039600da3474b291ff5eb571966a6531099, tree f81b5681b2c3a7aefbf2468a2039d0fbf040ab73. Read actual AuthLayout/WorkspaceLayout/RuntimeBoundary; both layouts key the descendant boundary by page/selection/revision (workspace also teamId), and workspace itself by selectionKey. Therefore the inner keys in ChangePassword, DeleteAccount, Profile and Notifications add no independent identity. Merge four view/content pairs; preserve index exports, route component, heading then feedback then form/content, CSS, form draft initialization and cleanup, read-only username and canonical profile response, validation, route action and scoped read/mutation guards. Notifications keeps local IntegrationLogo/IntegrationCard, and scope hook before scoped read; read effect runs after layout effects. No extra state or helper layer. Replace write-only useAuth with direct dispatch in password/deletion views; local email confirmation remains local. Remove 28 forwarded props (7+8+7+6), excluding React key. These are source-level simplifications, not runtime/performance measurements.
 - ChangeEmailContent actually reused by ChangeEmail and MailboxChangeEmail (named barrel export), so do not flatten blindly. AccountSettingsContent key includes user.email beyond route/selection identity; keep until separately review lifecycle. Six account pairs inspected plus layout/guard/read hooks, route bindings, four index files and 22 existing test/script files checked for removed Content names; no hits in tests/scripts. Full residual consumer/import scan still pending S05; no claim of exhaustive named export proof. Eight additional baseline decisions, S02 cumulative 12/165; 6 of 23 pairs consolidated, 17 Content files remaining. No dependency/API/schema/cookie/proof/test/CI/dev change. Prior npm registry blocker unresolved, not re-probed; no build/runtime executed. S01 acceptance remains BLOCKED. S02 WIP.
+
+
+## S02 checkpoint 03 — Security view consolidation
+
+- Parent a82efb031b83cb38ba59fbfe2528f95dcf7ef0f7, tree 5fc227f8a6cb7cca52eee90ae8e87ab12ddd5787. Read six security pairs, actual workspace layout boundary, account read/step-up hooks, shared email form and AccountSettings. Consolidate ActiveSessions, AuthorizedApps, GoogleConnection, MFASettings, MFAEnrollment, MFAManagement into their corresponding route views; remove six Content files and 45 forwarded props (7+7+9+8+6+8, excluding React keys). Keep existing keyed layout boundary, route component identity/index exports, heading/feedback/ReadFailure order, form controls, locale resources and CSS. ActiveSessions keeps snapshot-bound confirmations and read.isReady guards; AuthorizedApps writes draft directly with Redux action; GoogleConnection keeps proof and password cleanup; MFASettings retains capability checks. Enrollment and management keep all local secrets, mounted guards, timers, recovery/uncertain-result screens and callbacks; branch JSX selected locally, no new component boundary. Lazy imports unchanged. No new HTTP requests intentionally introduced; runtime equivalence not verified. Full cross-edge mutation/async review deferred S03/S04, final build S05/S08.
+- Read 22 existing test/script files for exact removed Content names, no matches. Source tree and actual changed files checked after commit. Scope not exhaustive module graph, no test modifications or execution. 12 new baseline decisions, cumulative 24/165. 12 of 23 pairs consolidated; 11 Content files remain. Shared ChangeEmailContent and AccountSettingsContent reviewed but not modified in this commit: shared form has two callers, settings key includes email beyond route/session identity. Next address their ownership without removing the email reset condition. Previous registry blocker unresolved; no install/build/runtime; no dependencies, API, cookie, schema, tests/CI or dev update. S01 acceptance remains blocked. Unreferenced commits not guaranteed permanent.
