@@ -1,14 +1,62 @@
+import { Form } from '../../../components/ui/Form/index.js';
+import { invitationRules } from '../../../core/validation/workspace.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
+import { useResources } from '../../../core/i18n/index.js';
+import { Button } from '../../../components/ui/Button/index.js';
+import { InputField } from '../../../components/ui/Input/index.js';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
+import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
+import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
+import styles from './TeamMembers.module.css';
+import teamStyles from '../../../components/team/TeamLayout/index.js';
 import { PageFeedback } from '~/layouts/PageFrame';
-import React from 'react';
+import React,{useState} from 'react';
 import TeamPage from '~/views/teams/TeamPage';
-import TeamMembersContent from './TeamMembersContent.jsx';
 
 export default function TeamMembers() {
   return (
     <>
       <PageFeedback/>
       <TeamPage>{({teamId,detail,sessionId,busy,change,onInvalidSession}) =>
-    <TeamMembersContent key={teamId} {...{detail,sessionId,busy,change,onInvalidSession}}/>}</TeamPage>
+    <TeamMembersPanel key={teamId} {...{detail,sessionId,busy,change,onInvalidSession}}/>}</TeamPage>
     </>
   );
+}
+
+function TeamMembersPanel({detail,sessionId,busy,change,onInvalidSession}){
+  const common = useResources('common');
+  const copy = useResources('teams', 'TeamMembers');
+  const roles = useResources('roles');
+  const owner=detail.role==='owner';
+  const [removal,setRemoval]=useState(null);
+  const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
+  const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
+  const {security,securityError,retry}=useMFAStatus({sessionId,enabled:Boolean(target&&owner),scopeKey:target?.userID,onInvalidSession});
+  const inviteForm=useFormValidation({identifier},invitationRules);
+  function close(){setTarget(null);setPassword('');setCode('');setFactor('totp')}
+  return <section className={styles.members}><h2 className={teamStyles.title}>{copy.members}</h2><p className={teamStyles.subtitle}>{copy.manage_the_people_and_roles}</p>
+    {owner&&<Form noValidate className={styles.invite} onSubmit={async e=>{e.preventDefault();if(busy||!inviteForm.validate())return;const result=await change({action:'invite',identifier:identifier.trim(),role});if(result.status==='completed'){setIdentifier('');inviteForm.reset()}}}>
+      <InputField label={copy.invite_a_registered_account} name="identifier" required value={identifier} placeholder={copy.username_or_email} disabled={busy} {...inviteForm.field('identifier', e=>setIdentifier(e.target.value))}/>
+      <InputField as="select" name="role" label={copy.role} value={role} disabled={busy} onChange={e=>setRole(e.target.value)}><option value="viewer">{copy.viewer}</option><option value="editor">{copy.editor}</option></InputField><Button type="submit" disabled={busy}>{copy.invite_member}</Button></Form>}
+    {detail.members.map(member=><div className={teamStyles.member} key={member.userID}><div><strong>{member.displayName||member.username||roles.member}</strong><small>{member.username} · {roles[member.role]||member.role}</small></div>{owner&&member.role!=='owner'&&<div className={teamStyles.cardActions}>
+      <Button variant="secondary" disabled={busy} onClick={()=>change({action:'change_role',targetID:member.userID,role:member.role==='editor'?'viewer':'editor'})}>{copy.make}{roles[member.role==='editor'?'viewer':'editor']}</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>setRemoval(member)}>{copy.remove}</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>{close();retry();setTarget(member)}}>{copy.transfer_ownership}</Button></div>}</div>)}
+    {owner&&<section className={teamStyles.extra}><h3 className={teamStyles.sectionTitle}>{copy.pending_invitations}</h3>{detail.invitations.length===0?<p>{copy.no_pending_invitations}</p>:detail.invitations.map(i=><div className={teamStyles.member} key={i.id}><span>{i.displayName||i.username} · {roles[i.role]||i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}</section>}
+    {target&&owner&&<Form className={styles.sensitive} onSubmit={async e=>{e.preventDefault();if(busy||!canReauthenticate(security,password,factor,code))return;const result=await change({action:'transfer',targetID:target.userID,currentPassword:password,...(security.enabled?{factor,code}:{})});if(result.status==='completed')close();else if(result.status==='failed'){setPassword('');setCode('')}}}>
+      <h3 className={teamStyles.sectionTitle}>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={retry}/><div className={teamStyles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{common.cancel}</Button></div>
+    </Form>}
+    {removal&&owner&&<ConfirmDialog
+      title={copy.remove_this_member}
+      description={removal.displayName||removal.username}
+      action={copy.remove}
+      busy={busy}
+      cancel={()=>setRemoval(null)}
+      confirm={()=>{
+        const id=removal.userID;
+        setRemoval(null);
+        void change({action:'remove_member',targetID:id});
+      }}
+    />}
+  </section>;
 }
