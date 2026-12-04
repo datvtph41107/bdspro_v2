@@ -1,6 +1,6 @@
 import { lazyFeature } from '../app/lazy-feature.js';
-import { RouteAccess } from '../config/route.constants.js';
-import { pages } from './pages.js';
+import { RouteAccess, RouteCollection } from '../config/route.constants.js';
+import { pages, routeCollection } from './pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { providerForPage } from '../app/authentication/providers.js';
 
@@ -24,7 +24,7 @@ export const mfaManagementModule = Object.freeze({
 });
 
 export function routeModuleForPage(page) {
-    return pages[page]?.access === RouteAccess.Session ? privateRouteModule : publicRouteModule;
+    return routeCollection(pages[page]) === RouteCollection.Private ? privateRouteModule : publicRouteModule;
 }
 
 export function deferredModuleForPage(page) {
