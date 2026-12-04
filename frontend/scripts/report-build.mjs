@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { build } from 'vite';
 import { pages, routeCollection } from '../src/routes/pages.js';
 import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
-import { flows } from '../src/routes/flows.js';
+import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
+import { flows } from '../src/app/flows/flows.js';
 import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -67,7 +68,7 @@ try {
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       routeGroups[routeCollection(pages[page])].entry,
       ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
-      ...(pages[page].signupIntro && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
+      ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);

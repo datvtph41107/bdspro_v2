@@ -1,0 +1,2 @@
+.heading{font-size:var(--page-heading-size,var(--font-title));line-height:1.3;letter-spacing:-.35px;font-weight:600;margin:var(--page-heading-margin,var(--page-heading-default-margin,0 0 var(--space-4)));color:var(--text);text-align:var(--page-heading-align,start)}
+.subtitle{color:var(--muted);font-size:var(--page-subtitle-size,var(--font-small));line-height:var(--page-subtitle-line-height,1.55);margin:var(--page-subtitle-margin,0 0 var(--space-4));text-align:var(--page-subtitle-align,start)}

@@ -6,7 +6,7 @@ import RuntimeBoundary from '../../components/ui/RuntimeBoundary/index.js';
 import LanguageSetting from '../../components/preferences/LanguageSetting/index.js';
 import { useHealth } from '../../hooks/useHealth.js';
 import { localMailbox, localMailboxURL } from '../../config/runtime.js';
-import { pages } from '../../routes/pages.js';
+import { hasSignupIntro, isCompactFrame } from './presentation.js';
 
 const ProductShowcase = lazy(() => import('./ProductShowcase/index.js'));
 
@@ -57,9 +57,8 @@ export default function AuthLayoutContent({ page, blocked, children }) {
   const health=useHealth(localMailbox);
   const copy = useResources('layout', 'AuthLayout');
   const pageFrameText = useResources('layout', 'PageFrame');
-  const route=pages[page];
-  const registration = route?.signupIntro === true;
-  const compactBrand=route?.compactFrame === true;
+  const registration = hasSignupIntro(page);
+  const compactBrand = isCompactFrame(page);
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
   return <div className={styles.shell} data-auth-page={page} data-auth-frame={compactBrand?'compact':'standard'}>

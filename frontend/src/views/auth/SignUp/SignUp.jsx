@@ -1,8 +1,9 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
-import { PageHeading } from '~/layouts/PageFrame';
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
@@ -13,13 +14,8 @@ import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 import { signUpRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
-// JSON catalog keys: routes.register.title and routes.register.subtitle.
-// Explicit route binding: auth.routes.jsx -> SignUpHeading -> this CSS module.
-export function SignUpHeading(props) {
-  return <PageHeading {...props} className={styles.heading} />;
-}
-
 export default function SignUp() {
+  const heading = useResources('routes', routePublic.signUp.id);
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
@@ -40,7 +36,12 @@ export default function SignUp() {
     if (result?.status === 'completed') setPassword('');
   }
 
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  return (
+    <>
+      <PageHeading title={heading.title} subtitle={heading.subtitle}
+        resourceKey={'routes.' + routePublic.signUp.id} className={styles.heading}/>
+      <PageFeedback/>
+      <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField name="email" required type="email" autoComplete="email" label={copy.work_email} value={email} {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
     <InputField label={copy.username} name="username" required autoComplete="username" value={username}
       disabled={busy} {...form.field('username', event => setUsername(event.target.value))}/>
@@ -51,5 +52,7 @@ export default function SignUp() {
     <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_up_with_google}</GoogleSignInButton>
     <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{common.signIn}</Button></p>
-  </Form>;
+  </Form>
+    </>
+  );
 }

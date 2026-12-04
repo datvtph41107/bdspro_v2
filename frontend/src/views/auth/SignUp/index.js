@@ -1,1 +1,1 @@
-export { default, SignUpHeading } from './SignUp.jsx';
+export { default } from './SignUp.jsx';

@@ -1,3 +1,5 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
 import { useNavigation, useFeedback, useOperation } from '~/app/context.js';
@@ -10,6 +12,7 @@ import { Button } from '~/components/ui/Button';
 import { Form, FormActions } from '~/components/ui/Form';
 
 export default function ResetPassword() {
+  const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
@@ -27,7 +30,10 @@ export default function ResetPassword() {
     if (result?.status === 'completed') setPassword('');
   }
 
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  return (
+    <>
+      <PageHeading {...heading}/><PageFeedback/>
+      <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <NewPasswordField label={copy.new_password} value={password} busy={busy || !linkValid}
       {...form.field('password', event => setPassword(event.target.value))}/>
     <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={backToAccount}>
@@ -36,5 +42,7 @@ export default function ResetPassword() {
         : validation === 'invalid' ? <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.request_a_new_reset_link}</Button>
         : null}
     </FormActions>
-  </Form>;
+  </Form>
+    </>
+  );
 }

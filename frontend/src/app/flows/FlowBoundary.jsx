@@ -1,7 +1,7 @@
 import React from 'react';
-import { useFlowControl, useNavigation } from '../app/context.js';
-import { flowFeatures } from './load.js';
-import { pages } from './pages.js';
+import { useFlowControl, useNavigation } from '../context.js';
+import { flowFeatures } from './flows.js';
+import { pages } from '../../routes/pages.js';
 
 // Mounted outside the keyed screen boundary, but inside the owning layout.
 // Only a route's declared flow is loaded and retained across its steps.

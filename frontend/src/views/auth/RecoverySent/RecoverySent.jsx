@@ -1,3 +1,5 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { Anchor } from '~/components/ui/Anchor/index.js';
 import React from 'react';
@@ -9,6 +11,7 @@ import { Button } from '~/components/ui/Button/index.js';
 import { localMailbox, localMailboxURL } from '~/config/runtime.js';
 
 export default function RecoverySent() {
+  const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
   const { email } = useAuth();
@@ -17,6 +20,9 @@ export default function RecoverySent() {
   const { seconds } = useLocalClock(until);
   const copy = useResources('app', 'App');
   return (
-    <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>}<Button type="button" disabled={busy || seconds > 0} onClick={recovery.resend}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{copy.return_to_sign_in}</Button></div>
+    <>
+      <PageHeading {...heading}/><PageFeedback/>
+      <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>}<Button type="button" disabled={busy || seconds > 0} onClick={recovery.resend}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{copy.return_to_sign_in}</Button></div>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { RouteAccess, RouteGroup, FlowKind, DeferredView, RouteFeature, TeamChrome } from './route.constants.js';
+import { RouteAccess, RouteGroup, FlowKind, DeferredView, RouteFeature } from './route.constants.js';
 
 // One policy owner. path is a resumable browser URL when supplied;
 // renderPath also covers transient, in-memory proof routes.
@@ -8,42 +8,28 @@ function defineRoute(layout, policy) {
     return Object.freeze({
         ...policy,
         layout,
-        ...(policy.navSection === true ? { navSection: policy.id } : {}),
         renderPath: policy.path ?? transientRoutePath(policy.id),
     });
 }
 
-const workspacesRoute = defineRoute(RouteGroup.Workspace, {
-    id: 'workspaces',
-    activity: true,
-    path: '/workspaces',
-    feature: RouteFeature.Teams,
-    access: RouteAccess.Session,
-});
-
-const authorizedAppsRoute = defineRoute(RouteGroup.Workspace, {
-    id: 'authorized-apps',
-    navSection: true,
-    flow: FlowKind.Google,
-    activity: true,
-    path: '/account/authorized-apps',
-    access: RouteAccess.Session,
-});
-
-const changeEmailSentRoute = defineRoute(RouteGroup.Workspace, {
-    id: 'change-email-sent',
-    flow: FlowKind.Email,
-    activity: true,
-    access: RouteAccess.Session,
-});
-
 // Verified session routes. These are the canonical config objects.
 export const routePrivate = Object.freeze({
-    workspaces: workspacesRoute,
-    authorizedApps: authorizedAppsRoute,
+    workspaces: defineRoute(RouteGroup.Workspace, {
+        id: 'workspaces',
+        activity: true,
+        path: '/workspaces',
+        feature: RouteFeature.Teams,
+        access: RouteAccess.Session,
+    }),
+    authorizedApps: defineRoute(RouteGroup.Workspace, {
+        id: 'authorized-apps',
+        flow: FlowKind.Google,
+        activity: true,
+        path: '/account/authorized-apps',
+        access: RouteAccess.Session,
+    }),
     googleLink: defineRoute(RouteGroup.Workspace, {
         id: 'google-link',
-        navSection: authorizedAppsRoute.id,
         flow: FlowKind.Google,
         stepUp: true,
         activity: true,
@@ -57,7 +43,6 @@ export const routePrivate = Object.freeze({
     }),
     profile: defineRoute(RouteGroup.Workspace, {
         id: 'profile',
-        navSection: true,
         activity: true,
         path: '/account/profile',
         access: RouteAccess.Session,
@@ -67,7 +52,6 @@ export const routePrivate = Object.freeze({
         activity: true,
         path: '/workspaces/create',
         feature: RouteFeature.Teams,
-        chrome: TeamChrome.Full,
         access: RouteAccess.Session,
     }),
     teamProfile: defineRoute(RouteGroup.Workspace, {
@@ -75,7 +59,6 @@ export const routePrivate = Object.freeze({
         activity: true,
         path: '/workspaces/:teamId/settings/profile',
         feature: RouteFeature.Teams,
-        chrome: TeamChrome.Team,
         access: RouteAccess.Session,
     }),
     teamMembers: defineRoute(RouteGroup.Workspace, {
@@ -83,7 +66,6 @@ export const routePrivate = Object.freeze({
         activity: true,
         path: '/workspaces/:teamId/settings/members',
         feature: RouteFeature.Teams,
-        chrome: TeamChrome.Team,
         access: RouteAccess.Session,
     }),
     teamAccess: defineRoute(RouteGroup.Workspace, {
@@ -91,7 +73,6 @@ export const routePrivate = Object.freeze({
         activity: true,
         path: '/workspaces/:teamId/settings/access',
         feature: RouteFeature.Teams,
-        chrome: TeamChrome.Team,
         access: RouteAccess.Session,
     }),
     leaveTeam: defineRoute(RouteGroup.Workspace, {
@@ -99,12 +80,10 @@ export const routePrivate = Object.freeze({
         activity: true,
         path: '/workspaces/:teamId/leave',
         feature: RouteFeature.Teams,
-        chrome: TeamChrome.Full,
         access: RouteAccess.Session,
     }),
     personalWorkspace: defineRoute(RouteGroup.Workspace, {
         id: 'personal-workspace',
-        navSection: workspacesRoute.id,
         activity: true,
         path: '/workspaces/personal',
         access: RouteAccess.Session,
@@ -117,14 +96,12 @@ export const routePrivate = Object.freeze({
     }),
     activeSessions: defineRoute(RouteGroup.Workspace, {
         id: 'sessions',
-        navSection: true,
         activity: true,
         path: '/account/sessions',
         access: RouteAccess.Session,
     }),
     notifications: defineRoute(RouteGroup.Workspace, {
         id: 'notifications',
-        navSection: true,
         activity: true,
         path: '/account/notifications',
         access: RouteAccess.Session,
@@ -155,7 +132,6 @@ export const routePrivate = Object.freeze({
     }),
     googleUnlink: defineRoute(RouteGroup.Workspace, {
         id: 'unlink-google',
-        navSection: authorizedAppsRoute.id,
         flow: FlowKind.Google,
         stepUp: true,
         activity: true,
@@ -180,7 +156,12 @@ export const routePrivate = Object.freeze({
         activity: true,
         access: RouteAccess.Session,
     }),
-    changeEmailSent: changeEmailSentRoute,
+    changeEmailSent: defineRoute(RouteGroup.Workspace, {
+        id: 'change-email-sent',
+        flow: FlowKind.Email,
+        activity: true,
+        access: RouteAccess.Session,
+    }),
     changePassword: defineRoute(RouteGroup.Workspace, {
         id: 'change-password',
         stepUp: true,
@@ -198,30 +179,23 @@ export const routePrivate = Object.freeze({
 export const routePublic = Object.freeze({
     signInTimeout: defineRoute(RouteGroup.Auth, {
         id: 'sign-in-timeout',
-        compact: true,
-        compactFrame: true,
         access: RouteAccess.Guest,
     }),
     signIn: defineRoute(RouteGroup.Auth, {
         id: 'login',
         inspectCandidates: true,
         flow: FlowKind.Login,
-        compact: true,
-        compactFrame: true,
         path: '/sign-in',
         access: RouteAccess.Guest,
     }),
     mfaLogin: defineRoute(RouteGroup.Auth, {
         id: 'mfa-login',
         flow: FlowKind.Login,
-        compact: true,
         access: RouteAccess.Public,
     }),
     continueAccount: defineRoute(RouteGroup.Auth, {
         id: 'continue',
         inspectCandidates: true,
-        compact: true,
-        compactFrame: true,
         path: '/continue',
         access: RouteAccess.Guest,
     }),
@@ -229,27 +203,22 @@ export const routePublic = Object.freeze({
         id: 'email-sent',
         preserveProofOnSessionChange: true,
         flow: FlowKind.Recovery,
-        compact: true,
         access: RouteAccess.Public,
     }),
     resetPassword: defineRoute(RouteGroup.Auth, {
         id: 'reset-link',
         preserveProofOnSessionChange: true,
         flow: FlowKind.Recovery,
-        compact: true,
         access: RouteAccess.Public,
     }),
     resetSuccess: defineRoute(RouteGroup.Auth, {
         id: 'reset-success',
         preserveProofOnSessionChange: true,
-        compact: true,
         access: RouteAccess.Public,
     }),
     signUp: defineRoute(RouteGroup.Auth, {
         id: 'register',
-        signupIntro: true,
         flow: FlowKind.Login,
-        compact: true,
         path: '/sign-up',
         access: RouteAccess.Guest,
     }),
@@ -257,7 +226,6 @@ export const routePublic = Object.freeze({
         id: 'forgot',
         preserveProofOnSessionChange: true,
         flow: FlowKind.Recovery,
-        compact: true,
         path: '/forgot-password',
         access: RouteAccess.Public,
     }),
@@ -295,7 +263,6 @@ export const routePublic = Object.freeze({
     emailChangeSentMailbox: defineRoute(RouteGroup.Auth, {
         id: 'change-email-sent-mailbox',
         flow: FlowKind.Email,
-        copyFrom: changeEmailSentRoute.id,
         access: RouteAccess.Public,
     }),
     emailChangeVerify: defineRoute(RouteGroup.Auth, {
@@ -313,7 +280,6 @@ export const routePublic = Object.freeze({
     }),
     loading: defineRoute(RouteGroup.Auth, {
         id: 'loading',
-        compactFrame: true,
         access: RouteAccess.Public,
     }),
 });

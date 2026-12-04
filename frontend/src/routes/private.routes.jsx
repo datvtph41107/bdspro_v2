@@ -22,7 +22,6 @@ import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
 import { routePrivate } from '~/config/routes.config.js';
 import { RouteCollection } from '~/config/route.constants.js';
-import { PageHeading } from '~/layouts/PageFrame';
 import { viewFeatures } from './load.js';
 import { createRoutes, RouteRenderer } from './compose.jsx';
 
@@ -34,7 +33,6 @@ export const privateRoutes = [
         path: routePrivate.onboarding.renderPath,
         component: Profile,
         layout: AuthLayout,
-        heading: PageHeading,
     },
 
     // Account and profile
@@ -43,21 +41,18 @@ export const privateRoutes = [
         path: routePrivate.account.renderPath,
         component: AccountSettings,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.profile.id,
         path: routePrivate.profile.renderPath,
         component: Profile,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.notifications.id,
         path: routePrivate.notifications.renderPath,
         component: Notifications,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
 
     // Workspace and teams
@@ -66,49 +61,42 @@ export const privateRoutes = [
         path: routePrivate.workspaces.renderPath,
         component: TeamList,
         layout: WorkspaceLayout,
-        heading: null,
     },
     {
         id: routePrivate.personalWorkspace.id,
         path: routePrivate.personalWorkspace.renderPath,
         component: PersonalWorkspace,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.createTeam.id,
         path: routePrivate.createTeam.renderPath,
         component: CreateTeam,
         layout: WorkspaceLayout,
-        heading: null,
     },
     {
         id: routePrivate.teamProfile.id,
         path: routePrivate.teamProfile.renderPath,
         component: TeamProfile,
         layout: WorkspaceLayout,
-        heading: null,
     },
     {
         id: routePrivate.teamMembers.id,
         path: routePrivate.teamMembers.renderPath,
         component: TeamMembers,
         layout: WorkspaceLayout,
-        heading: null,
     },
     {
         id: routePrivate.teamAccess.id,
         path: routePrivate.teamAccess.renderPath,
         component: TeamAccess,
         layout: WorkspaceLayout,
-        heading: null,
     },
     {
         id: routePrivate.leaveTeam.id,
         path: routePrivate.leaveTeam.renderPath,
         component: LeaveTeam,
         layout: WorkspaceLayout,
-        heading: null,
     },
 
     // Account security
@@ -117,28 +105,24 @@ export const privateRoutes = [
         path: routePrivate.activeSessions.renderPath,
         component: ActiveSessions,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.authorizedApps.id,
         path: routePrivate.authorizedApps.renderPath,
         component: AuthorizedApps,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.deleteAccount.id,
         path: routePrivate.deleteAccount.renderPath,
         component: DeleteAccount,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.changePassword.id,
         path: routePrivate.changePassword.renderPath,
         component: ChangePassword,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
 
     // Multi-factor authentication
@@ -147,28 +131,24 @@ export const privateRoutes = [
         path: routePrivate.mfaSettings.renderPath,
         component: MFASettings,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.mfaEnrollment.id,
         path: routePrivate.mfaEnrollment.renderPath,
         component: viewFeatures[routePrivate.mfaEnrollment.deferredView].Component,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.mfaRegenerate.id,
         path: routePrivate.mfaRegenerate.renderPath,
         component: viewFeatures[routePrivate.mfaRegenerate.deferredView].Component,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.mfaDisable.id,
         path: routePrivate.mfaDisable.renderPath,
         component: viewFeatures[routePrivate.mfaDisable.deferredView].Component,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
 
     // Account connection and email changes
@@ -177,42 +157,36 @@ export const privateRoutes = [
         path: routePrivate.googleLink.renderPath,
         component: GoogleConnection,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.googleUnlink.id,
         path: routePrivate.googleUnlink.renderPath,
         component: GoogleConnection,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.changeEmailMailbox.id,
         path: routePrivate.changeEmailMailbox.renderPath,
         component: ChangeEmail,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.changeEmailMailboxSent.id,
         path: routePrivate.changeEmailMailboxSent.renderPath,
         component: EmailMailboxSent,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.changeEmail.id,
         path: routePrivate.changeEmail.renderPath,
         component: ChangeEmail,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
     {
         id: routePrivate.changeEmailSent.id,
         path: routePrivate.changeEmailSent.renderPath,
         component: EmailSent,
         layout: WorkspaceLayout,
-        heading: PageHeading,
     },
 ];
 

@@ -23,8 +23,8 @@ export default class RuntimeBoundary extends React.Component {
   componentDidCatch() { this.props.onFailure?.(); }
 
   render() {
-    const { children, fallback = <RuntimeFeedback/>, errorFallback = <RuntimeFeedback failed/> } = this.props;
-    if(this.state.failed)return errorFallback;
-    return <Suspense fallback={fallback}>{children}</Suspense>;
+    const { children, beforeFallback, fallback = <RuntimeFeedback/>, errorFallback = <RuntimeFeedback failed/> } = this.props;
+    if(this.state.failed)return <>{beforeFallback}{errorFallback}</>;
+    return <Suspense fallback={<>{beforeFallback}{fallback}</>}>{children}</Suspense>;
   }
 }

@@ -1,3 +1,5 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSessionCandidates, useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -6,15 +8,16 @@ import { sessionKey } from '~/core/session/session-store.js';
 import styles from './ContinueAccount.module.css';
 
 export default function ContinueAccount() {
+  const heading = usePageCopy();
   const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
   const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
   const { busy } = useOperation();
   const appText = useResources('app', 'App');
   const copy = useResources('auth', 'ContinueAccount');
-  if (chooserWaiting) return ( <div className="stack">
+  if (chooserWaiting) return (<><PageHeading {...heading}/><PageFeedback/><div className="stack">
               {candidateUnavailable&&!candidatesPending?<><p role="alert">{appText.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></>:<p role="status">{appText.checkingSessions}</p>}
               <Button variant="link" disabled={busy} onClick={addAccount}>{appText.return_to_sign_in}</Button>
-            </div>
+            </div></>
   );
 
   const groups = new Map();
@@ -24,7 +27,10 @@ export default function ContinueAccount() {
     groups.get(email).push(record);
   }
 
-  return <div className={styles.accounts}>
+  return (
+    <>
+      <PageHeading {...heading}/><PageFeedback/>
+      <div className={styles.accounts}>
     {Array.from(groups, ([email, records]) => <section className={styles.group} role="group" aria-label={email} key={email}>
       <p className={styles.email}>{email}</p>
       {records.map(record => {
@@ -42,5 +48,7 @@ export default function ContinueAccount() {
     <div className={styles.addAccount}>
       <Button variant="outline" disabled={busy} onClick={addAccount}>{copy.sign_in_with_a_different}</Button>
     </div>
-  </div>;
+  </div>
+    </>
+  );
 }

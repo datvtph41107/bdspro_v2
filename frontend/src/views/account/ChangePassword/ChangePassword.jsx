@@ -1,12 +1,15 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
-import { useRouteAction } from '~/routes/useRouteAction.js';
+import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useNavigation, useSession, useSessionActions, useOperation, useAuth } from '~/app/context.js';
 import ChangePasswordContent from './ChangePasswordContent.jsx';
 
 export default function ChangePassword() {
+  const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigation();
   const { selectionKey, user } = useSession();
   const { onPasswordChanged } = useSessionActions();
@@ -27,8 +30,12 @@ export default function ChangePassword() {
     }
   });
   return (
-    <ChangePasswordContent key={selectionKey} user={user} busy={busy}
+    <>
+      <PageHeading {...heading}/>
+      <PageFeedback/>
+      <ChangePasswordContent key={selectionKey} user={user} busy={busy}
                changePassword={changePassword} back={backToAccount} forgot={()=>{navigate(routePublic.forgotPassword.id);setEmail(user?.email||'')}}
                stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
+    </>
   );
 }

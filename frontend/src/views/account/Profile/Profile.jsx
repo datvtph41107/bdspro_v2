@@ -1,11 +1,14 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
-import { useRouteAction } from '~/routes/useRouteAction.js';
+import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 import ProfileContent from './ProfileContent.jsx';
 import { publicProfileHref } from '~/routes/public-entry.js';
 
 export default function Profile() {
+  const heading = usePageCopy();
   const { page } = useNavigation();
   const { selectionKey, profile } = useSession();
   const { onProfileSaved } = useSessionActions();
@@ -22,6 +25,10 @@ export default function Profile() {
   const profileHref = profile?.details?.isPublic && profile?.user?.username
     ? publicProfileHref(profile.user.username) : null;
   return (
-    <ProfileContent key={page+':'+selectionKey} page={page} profile={profile} profileHref={profileHref} busy={busy} serverErrors={serverErrors} clearFieldError={clearFieldError} saveProfile={saveProfile}/>
+    <>
+      <PageHeading {...heading}/>
+      <PageFeedback/>
+      <ProfileContent key={page+':'+selectionKey} page={page} profile={profile} profileHref={profileHref} busy={busy} serverErrors={serverErrors} clearFieldError={clearFieldError} saveProfile={saveProfile}/>
+    </>
   );
 }

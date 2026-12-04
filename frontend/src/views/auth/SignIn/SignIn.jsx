@@ -1,3 +1,5 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
@@ -12,6 +14,7 @@ import { signInRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn() {
+  const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
   const { setFailure } = useFeedback();
@@ -36,7 +39,10 @@ export default function SignIn() {
     if (result?.status === 'completed') setPassword('');
   }
 
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  return (
+    <>
+      <PageHeading {...heading}/><PageFeedback/>
+      <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField name="email" required label={copy.username_or_email} type="text" autoComplete="username" value={email}
       disabled={busy} {...form.field('email', event => { setEmail(event.target.value); clearCredentialError(); })}/>
     <InputField label={common.password} name="password" required type="password" autoComplete="current-password"
@@ -48,5 +54,7 @@ export default function SignIn() {
     {busy && <div className={styles.verifying} role="status">{copy.verifying}</div>}
     <Button loading={busy} type="submit">{busy ? common.busy : copy.sign_in}</Button>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_in_with_google}</GoogleSignInButton>
-  </Form>;
+  </Form>
+    </>
+  );
 }

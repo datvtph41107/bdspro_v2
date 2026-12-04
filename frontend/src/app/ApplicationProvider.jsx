@@ -1,6 +1,6 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { prepareRoute, SessionExpiredDialog as expiredFeature } from '../routes/load.js';
+import { prepareRoute } from '../routes/load.js';
 import { NavigationContext, SessionContext, SessionCandidatesContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useFeedbackState, useOperationFeedback } from './useOperationFeedback.js';
@@ -11,7 +11,7 @@ import { useNavigation } from '../routes/useNavigation.js';
 import { records, sameRecord } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
 
-const SessionExpiredDialog = expiredFeature.Component;
+const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
 
 export default function ApplicationProvider({ runtime, children }) {
   const { initialPage } = runtime;

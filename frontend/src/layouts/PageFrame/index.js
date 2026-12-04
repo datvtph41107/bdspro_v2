@@ -1,1 +1,1 @@
-export { default, PageHeading } from './PageFrame.jsx';
+export { default, PageFeedback, usePageCopy } from './PageFrame.jsx';

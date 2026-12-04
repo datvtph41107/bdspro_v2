@@ -26,7 +26,7 @@ function RequireGuest({ children }) {
 
 /**
  * @typedef {{id: string, path: string, component: import('react').ElementType,
- * layout: import('react').ElementType, heading: import('react').ElementType | null}} RouteBinding
+ * layout: import('react').ElementType}} RouteBinding
  */
 
 // Compile each lazy collection once. Group by direct layout reference so
@@ -38,24 +38,23 @@ export function createRoutes(bindings, collection) {
         expected.some(route => !ids.has(route.id))) throw new Error('invalid_route_group_bindings');
 
     const layouts = new Map();
-    for (const { id, path, component: View, layout: Layout, heading } of bindings) {
+    for (const { id, path, component: View, layout: Layout } of bindings) {
         const policy = pages[id];
-        if (!policy || path !== routePath(id) || !View || !Layout || (heading !== null && typeof heading !== 'function'))
+        if (!policy || path !== routePath(id) || !View || !Layout)
             throw new Error('invalid_route_binding');
 
         let group = layouts.get(Layout);
         if (!group) {
-            group = { headings: {}, children: [] };
+            group = [];
             layouts.set(Layout, group);
         }
-        group.headings[id] = heading;
         let element = <View />;
         if (policy.access === RouteAccess.Guest) element = <RequireGuest>{element}</RequireGuest>;
-        group.children.push({ id, path, caseSensitive: true, element });
+        group.push({ id, path, caseSensitive: true, element });
     }
 
-    const routes = [...layouts].map(([Layout, { headings, children }]) => ({
-        element: <Layout headings={Object.freeze(headings)} />,
+    const routes = [...layouts].map(([Layout, children]) => ({
+        element: <Layout />,
         children,
     }));
     return collection === RouteCollection.Private

@@ -1,3 +1,4 @@
+import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useOperation } from '~/app/context.js';
@@ -9,7 +10,10 @@ export default function SignInTimeout() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
   const copy = useResources('routes', 'sign-in-timeout');
-  return <section className={styles.status}>
+  return (
+    <>
+      <PageFeedback/>
+      <section className={styles.status}>
     <svg className={styles.illustration} viewBox="0 0 128 112" fill="none" aria-hidden="true">
       <ellipse cx="64" cy="101" rx="34" ry="5" fill="var(--surface-subtle)"/>
       <circle cx="64" cy="54" r="37" fill="var(--surface)" stroke="var(--muted)" strokeWidth="2"/>
@@ -20,5 +24,7 @@ export default function SignInTimeout() {
     <h2>{copy.title}</h2>
     <p>{copy.subtitle}</p>
     <Button block disabled={busy} onClick={() => navigate(routePublic.signIn.id, { replace: true })}>{copy.tryAgain}</Button>
-  </section>;
+  </section>
+    </>
+  );
 }

@@ -1,9 +1,12 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useNavigation, useSession, useSessionCandidates, useOperation, useAccount } from '~/app/context.js';
 import { useEmailChangeFlow } from '~/app/flows/context.js';
 import { ChangeEmailContent as ChangeEmail } from '~/views/account/ChangeEmail/index.js';
 
 export default function MailboxChangeEmail() {
+  const heading = usePageCopy();
   const { page, backToAccount } = useNavigation();
   const { selectionKey, user } = useSession();
   const { available } = useSessionCandidates();
@@ -11,6 +14,10 @@ export default function MailboxChangeEmail() {
   const { newEmail } = useAccount();
   const { changeEmail, emailChangeAuthorization, emailChangeLink } = useEmailChangeFlow();
   return (
-    <ChangeEmail key={page+':'+selectionKey} page={page} user={user} initialEmail={newEmail} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={null} stepUpDisabled={false}/>
+    <>
+      <PageHeading {...heading}/>
+      <PageFeedback/>
+      <ChangeEmail key={page+':'+selectionKey} page={page} user={user} initialEmail={newEmail} emailChangeAuthorization={emailChangeAuthorization} emailChangeLink={emailChangeLink} available={available} busy={busy} changeEmail={changeEmail} back={backToAccount} stepUp={null} stepUpDisabled={false}/>
+    </>
   );
 }

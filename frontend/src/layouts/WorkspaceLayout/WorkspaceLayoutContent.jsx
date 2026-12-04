@@ -1,7 +1,6 @@
-import { RouteFeature, TeamChrome } from '~/config/route.constants.js';
+import { TeamChrome } from '~/config/route.constants.js';
 import { useResources } from '../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { pages } from '~/routes/pages.js';
 import { routePrivate } from '~/config/routes.config.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
 import { Button } from '../../components/ui/Button/index.js';
@@ -37,10 +36,15 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
 ];
   const name=user.displayName||user.username||user.email;
   const avatar=(name.trim()[0]||'B').toUpperCase();
-  const route=pages[page];
-  const selected=route?.feature===RouteFeature.Teams?routePrivate.workspaces.id:route?.navSection??routePrivate.account.id;
-  const chrome=route?.chrome;
   const teamSections=[[routePrivate.teamMembers.id,copy.members,'teams'],[routePrivate.teamProfile.id,copy.team_profile,'profile'],[routePrivate.teamAccess.id,copy.team_access,'shield']];
+  const teamSettings = teamSections.some(([id]) => id === page);
+  const fullTeamPage = page === routePrivate.createTeam.id || page === routePrivate.leaveTeam.id;
+  const teamPage = teamSettings || fullTeamPage || page === routePrivate.workspaces.id || page === routePrivate.personalWorkspace.id;
+  const connectionPage = page === routePrivate.googleLink.id || page === routePrivate.googleUnlink.id;
+  const selected = teamPage ? routePrivate.workspaces.id
+    : connectionPage ? routePrivate.authorizedApps.id
+    : sections.some(([id]) => id === page) ? page : routePrivate.account.id;
+  const chrome = teamSettings ? TeamChrome.Team : fullTeamPage ? TeamChrome.Full : undefined;
   const [search,setSearch]=useState('');
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
   useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,user.id]);

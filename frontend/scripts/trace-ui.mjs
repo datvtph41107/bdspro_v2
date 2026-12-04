@@ -6,6 +6,7 @@ import { flattenResource } from '../src/core/i18n/resource.js';
 import { pages, routePath, routeCollection } from '../src/routes/pages.js';
 import { routePublic, routePrivate } from '../src/config/routes.config.js';
 import { RouteCollection } from '../src/config/route.constants.js';
+import { pageCopyKey } from '../src/layouts/PageFrame/copy.js';
 import { routeGroups } from '../src/routes/route-groups.js';
 
 // Developer-only catalog lookup. Source candidates are lexical references,
@@ -75,7 +76,7 @@ for (const { key } of matches.slice(0, 30)) {
   for (const locale of ['en', 'vi']) console.log('  resources/lang/' + locale + '.json: ' + (catalogs[locale][key] ?? '(missing)'));
   const [namespace, routeKey, field] = key.split('.');
   if (namespace === 'routes' && ['title', 'subtitle'].includes(field)) {
-    const routes = Object.entries(pages).filter(([id, policy]) => (policy.copyFrom ?? id) === routeKey);
+    const routes = Object.entries(pages).filter(([id]) => pageCopyKey(id) === routeKey);
     for (const [id, policy] of routes) {
       const collection = routeCollection(policy);
       const configName = collection === RouteCollection.Private ? 'routePrivate' : 'routePublic';
@@ -88,16 +89,14 @@ for (const { key } of matches.slice(0, 30)) {
       if (line >= 0) {
         console.log('  Binding: ' + file.path + ':' + (line + 1));
         console.log(file.lines.slice(line, line + 5).map(value => '    ' + value.trim()).join('\n'));
-        const headingName = file.lines.slice(line, line + 6).join('\n').match(/\bheading:\s*(\w+)/)?.[1];
-        if (headingName && headingName !== 'null') {
-          const source = files.find(entry => entry.lines.some(value => value.includes('function ' + headingName + '(')));
-          if (source) {
-            const headingLine = source.lines.findIndex(value => value.includes('function ' + headingName + '('));
-            console.log('  Heading: ' + source.path + ':' + (headingLine + 1));
-            for (const importLine of source.lines.filter(value => value.includes('.module.css'))) console.log('    ' + importLine.trim());
-          }
+        const component = file.lines.slice(line, line + 4).join('\n').match(/\bcomponent:\s*(\w+),/)?.[1];
+        const source = component && files.find(entry => entry.lines.some(value => value.includes('function ' + component + '(')));
+        if (source) {
+          const headingLine = source.lines.findIndex(value => value.includes('<PageHeading'));
+          console.log('  View: ' + source.path + (headingLine >= 0 ? ':' + (headingLine + 1) : ''));
+          for (const importLine of source.lines.filter(value => value.includes('.module.css'))) console.log('    ' + importLine.trim());
         } else {
-          console.log('  Heading: view-owned (inspect component in binding)');
+          console.log('  View: inspect the component binding (may be deferred)');
         }
       }
     }

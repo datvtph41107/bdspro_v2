@@ -1,18 +1,25 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSessionActions, useOperation, useAccount } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
 export default function MailboxEmailSent() {
+  const heading = usePageCopy();
   const { openAccountChooser } = useSessionActions();
   const { busy } = useOperation();
   const { newEmail } = useAccount();
   const copy = useResources('app', 'App');
   return (
-    <div className="stack">
+    <>
+      <PageHeading {...heading}/>
+      <PageFeedback/>
+      <div className="stack">
       <p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p>
       <p>{copy.your_current_email_remains_unchanged}</p>
       <Button type="button" disabled={busy} onClick={openAccountChooser}>{copy.return_to_sign_in}</Button>
     </div>
+    </>
   );
 }

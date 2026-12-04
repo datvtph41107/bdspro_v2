@@ -1,3 +1,5 @@
+import PageHeading from '~/components/ui/PageHeading';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useRecoveryFlow } from '~/app/flows/context.js';
@@ -8,6 +10,7 @@ import { recoveryRules } from '~/core/validation/identity.js';
 import { useFormValidation } from '~/hooks/useFormValidation.js';
 
 export default function ForgotPassword() {
+  const heading = usePageCopy();
   const { backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { email, setEmail } = useAuth();
@@ -20,9 +23,14 @@ export default function ForgotPassword() {
     if (!busy && form.validate()) return recovery.request(event);
   }
 
-  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  return (
+    <>
+      <PageHeading {...heading}/><PageFeedback/>
+      <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email}
       {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
     <FormActions submitLabel={copy.submit} busy={busy} onBack={backToAccount}/>
-  </Form>;
+  </Form>
+    </>
+  );
 }

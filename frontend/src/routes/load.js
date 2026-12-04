@@ -1,8 +1,8 @@
-import { lazyFeature } from './lazy-feature.js';
+import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteAccess } from '../config/route.constants.js';
 import { pages, routeCollection } from './pages.js';
 import { routePublic } from '../config/routes.config.js';
-import { flows } from './flows.js';
+import { flowFeatures } from '../app/flows/flows.js';
 import { routeGroups, deferredViews } from './route-groups.js';
 
 export const groupFeatures = Object.freeze(Object.fromEntries(
@@ -12,14 +12,6 @@ export const groupFeatures = Object.freeze(Object.fromEntries(
 export const viewFeatures = Object.freeze(Object.fromEntries(
     Object.entries(deferredViews).map(([id, view]) => [id, lazyFeature(view.component)]),
 ));
-
-export const flowFeatures = Object.freeze(Object.fromEntries(
-    Object.entries(flows).map(([id, flow]) => [id, lazyFeature(flow.component)]),
-));
-
-export const SessionExpiredDialog = lazyFeature(
-    () => import('../views/security/components/SessionExpiredDialog/index.js'),
-);
 
 export function prepareRoute(page) {
     const route = pages[page];

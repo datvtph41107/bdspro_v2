@@ -6,7 +6,6 @@ export const pages = Object.freeze(Object.fromEntries(
     [...Object.values(routePublic), ...Object.values(routePrivate)].map(route => [route.id, route]),
 ));
 
-export const simplePages = Object.keys(pages).filter(id=>pages[id].compact);
 export const workspacePages = Object.keys(pages).filter(id=>pages[id].layout===RouteGroup.Workspace);
 export const activityPages = Object.keys(pages).filter(id=>pages[id].activity);
 export const pagePaths = Object.freeze(Object.fromEntries(Object.entries(pages).filter(([,page])=>page.path).map(([id,page])=>[id,page.path])));
@@ -30,3 +29,6 @@ export const routePath = id => pages[id]?.renderPath ?? transientRoutePath(id);
 export function routeCollection(route) {
   return route?.access === RouteAccess.Session ? RouteCollection.Private : RouteCollection.Public;
 }
+
+// Existing source-check compatibility; canonical presentation definition lives in AuthLayout.
+export { compactPageIds as simplePages } from '../layouts/AuthLayout/presentation.js';
