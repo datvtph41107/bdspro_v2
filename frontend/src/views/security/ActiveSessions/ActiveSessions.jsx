@@ -15,9 +15,9 @@ export default function ActiveSessions() {
   const activeSessions = read.data?.sessions ?? null;
   return (
     <><ReadFailure failure={read.failure}/><ActiveSessionsContent key={selectionKey} sessions={activeSessions} busy={busy} loading={read.loading} refresh={read.refresh}
-              revoke={id => { if (read.isReady()) return revokeAction('one', id, read.refresh); }}
-              revokeOthers={() => { if (read.isReady()) return revokeAction('others', null, read.refresh); }}
-              revokeAll={() => { if (read.isReady()) return revokeAction('all', null, read.refresh); }}
+              revoke={id => { if (read.isReady() && activeSessions?.some(item => item.id === id && !item.current)) return revokeAction('one', id, read.refresh, read.isReady); }}
+              revokeOthers={() => { if (read.isReady() && activeSessions?.some(item => !item.current)) return revokeAction('others', null, read.refresh, read.isReady); }}
+              revokeAll={() => { if (read.isReady() && activeSessions?.length) return revokeAction('all', null, read.refresh, read.isReady); }}
               /></>
   );
 }

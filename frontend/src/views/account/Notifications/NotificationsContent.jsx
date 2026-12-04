@@ -50,10 +50,11 @@ export default function Notifications({sessionId,scopeKey,busy,perform,onInvalid
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
         // Reconcile by reading, never replay the mutation.
-        if(current()&&!isSessionInvalid(error))refresh();
+        if(read.isReady()&&!isSessionInvalid(error))refresh();
+        else if(!current()&&!isSessionInvalid(error))return staleOperation;
         throw error;
       }
-    });
+    }, undefined, { isCurrent: read.isReady });
   }
   // Group once per immutable response, not once per group on every render.
   const groups = useMemo(() => {

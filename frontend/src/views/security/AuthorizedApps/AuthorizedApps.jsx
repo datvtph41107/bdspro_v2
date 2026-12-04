@@ -18,7 +18,7 @@ export default function AuthorizedApps() {
   const methods = read.data;
   return (
     <><ReadFailure failure={read.failure}/><AuthorizedAppsContent methods={methods} busy={busy} loading={read.loading} refresh={read.refresh}
-              link={() => { if (read.isReady()) return perform(() => startGoogle('link')); }}
+              link={() => { if (read.isReady()) return perform(() => startGoogle('link'), undefined, { isCurrent: read.isReady }); }}
               unlink={() => { if (read.isReady()) navigate('unlink-google'); }}
               password={configured => { if (!read.isReady()) return; if (configured) navigate('change-password'); else { navigate('forgot'); setEmail(user?.email || selection?.user.email || ''); } }}
               /></>

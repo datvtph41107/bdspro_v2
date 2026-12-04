@@ -3,6 +3,8 @@ import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { staleOperation } from '~/hooks/useAction.js';
+import { isSessionInvalid } from '~/core/http/error.js';
 import React, {useState} from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
@@ -54,14 +56,31 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
   const renameForm=useFormValidation({rename},{rename:workspaceNameIssue});
   const sensitiveForm=useFormValidation({password,code},security?.enabled?{password:currentPasswordIssue,code:value=>factorIssue(factor,value)}:{password:currentPasswordIssue});
 
+  // Route identity alone is insufficient: commands belong to the ready
+  // list/detail attempt, and destructive commands to its security read.
+  const ready = workspaceRead.isReady;
+  const sensitiveReady = () => ready() && securityRead.isReady();
+  function run(isCurrent, action) {
+    return perform(async () => {
+      if (!isCurrent()) return staleOperation;
+      try { return await action(); }
+      catch (error) {
+        if (isCurrent() || isSessionInvalid(error)) throw error;
+        return staleOperation;
+      }
+    }, undefined, { isCurrent });
+  }
   function open(id){
+    if (!ready() || !list?.some(item => item.id === id)) return;
     renameForm.reset();
     setRenameDraft(null);setDetailID(id);
   }
   function closeDetail(){
+    if (!current()) return;
     setRenameDraft(null);setDetailID(null);
   }
   function beginSensitive(){
+    if (!ready() || detail?.role !== 'owner' || detail.members.length !== 1) return;
     sensitiveForm.reset();
     setPassword('');setCode('');setConfirmed(false);setFactor('totp');
     setDeleting(true);
@@ -69,32 +88,45 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
   function cancelSensitive(){
     setDeleting(false);setPassword('');setCode('');setConfirmed(false);
   }
+  function retrySecurity(){
+    setPassword('');setCode('');setConfirmed(false);
+    sensitiveForm.reset();
+    securityRead.refresh();
+  }
   function submitSensitive(event) {
     event.preventDefault();
-    if(busy||loading||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveForm.validate()||!current())return;
+    if(busy||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveReady()||!sensitiveForm.validate())return;
     const id=detail.workspace.id;
-    void perform(async()=>{
-      if(!current())return;
+    return run(sensitiveReady, async()=>{
       try {
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
-        if(!current())return;
+        if(!sensitiveReady())return staleOperation;
         cancelSensitive();closeDetail();
-      } finally {if(current()){setPassword('');setCode('');sensitiveForm.reset()}}
+      } finally {if(sensitiveReady()){setPassword('');setCode('');sensitiveForm.reset()}}
     });
   }
   function change(body) {
+    if (!detail || !ready()) return;
     const id=detail.workspace.id;
-    void perform(async()=>{
-      if(!current())return;
+    return run(ready, async()=>{
       await workspaceService.changeWorkspace(id,body,sessionId);
-      if(!current())return;
+      if(!ready())return staleOperation;
       refresh();
+    });
+  }
+  function create(event) {
+    event.preventDefault();
+    if (busy || !ready() || list?.length !== 0 || !createForm.validate()) return;
+    return run(ready, async () => {
+      await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);
+      if(!ready())return staleOperation;
+      setName('');createForm.reset();refresh();
     });
   }
   if(deleting&&detail) return <Form noValidate className="stack" aria-busy={busy} onSubmit={submitSensitive}>
     <h3>{copy.delete_workspace}</h3>
     <p>{copy.this_permanently_deletes_the_empty}</p>
-    {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={securityRead.refresh}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
+    {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={retrySecurity}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
       <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} {...sensitiveForm.field('password', e=>setPassword(e.target.value))}/>
       {security.enabled&&<>
         <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
@@ -135,7 +167,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     {list===null?<p>{copy.workspace_list_not_loaded}</p>:list.length===0?<p>{copy.no_workspaces_yet}</p>:list.map(w=><div className="surface-row" key={w.id}><Button variant="secondary" layout="multiline" disabled={busy} onClick={()=>open(w.id)}>{w.name}<small>{kinds[w.kind]||w.kind} · {roles[w.role]||w.role}</small></Button>
     </div>)}
     {list?.length===0&&<><h3>{copy.create_workspace}</h3>
-    <Form noValidate className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!createForm.validate())return;void perform(async()=>{if(!current())return;await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(current()){setName('');createForm.reset();refresh()}})}}>
+    <Form noValidate className="stack" aria-busy={busy} onSubmit={create}>
       <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} {...createForm.field('name', e=>setName(e.target.value))}/>
       <Button type="submit" disabled={busy}>{copy.create_workspace}</Button>
     </Form></>}

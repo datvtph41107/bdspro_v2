@@ -168,12 +168,13 @@ export function useSessionController({
     await verifyCandidates();
   }
 
-  async function revokeAction(action, id, refresh) {
+  async function revokeAction(action, id, refresh, isReady) {
     const record = selection;
     const current = () => revisionRef.current === revision && pageRef.current === 'sessions' && sameRecord(selectedRef.current, record);
+    const admitted = () => current() && (isReady?.() ?? true);
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
-      if (!current()) return staleOperation;
+      if (!admitted()) return staleOperation;
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
       else await sessionService.revokeSession(id, record.id);
@@ -186,12 +187,12 @@ export function useSessionController({
           setNotice(message('app.App.signed_out_everywhere'));
         }
       } else {
-        if (current()) {
+        if (admitted()) {
           refresh?.();
           setNotice(message('app.App.session_revoked'));
         }
       }
-    }, undefined, { isCurrent: current });
+    }, undefined, { isCurrent: admitted });
   }
 
   async function logout() {

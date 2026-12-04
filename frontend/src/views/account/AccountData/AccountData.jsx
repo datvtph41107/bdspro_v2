@@ -2,36 +2,41 @@ import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from 
 import React,{useState} from 'react';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { accountService } from '../../../services/accountService.js';
 import { downloadBlob } from '../../../core/browser/download.js';
 
-export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession}) {
+export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession,isRouteCurrent}) {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.account.AccountData;
   const formatDate=useDateFormatter(snapshot.locale);
   const [downloadError,setDownloadError]=useState(null);
   const mounted=useMountedRef();
+  const current=()=>mounted.current&&isRouteCurrent();
   const history=useScopedRead({
     scopeKey:sessionId ? JSON.stringify([sessionId,userId]) : null,
+    isCurrent:current,
     read:({signal})=>accountService.securityHistory(sessionId,{signal}),
     onInvalidSession,
   });
   const events=history.data?.events ?? null;
   const {loading,failure:readError}=history;
   function download(){
-    void perform(async()=>{
+    return perform(async()=>{
+      if(!current())return staleOperation;
       setDownloadError(null);
       try{
         const result=await accountService.exportAccountData(sessionId);
-        if(!mounted.current)return;
+        if(!current())return staleOperation;
         if(result.data.account.id!==userId)throw new Error('unexpected_response');
         downloadBlob(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),'bdspro-account-data.json');
       }catch(error){
         if(isSessionInvalid(error))throw error;
-        if(mounted.current)setDownloadError(requestErrorMessage(error));
+        if(!current())return staleOperation;
+        setDownloadError(requestErrorMessage(error));
       }
-    });
+    }, undefined, { isCurrent: current });
   }
   return <div className="stack">
     <p>{copy.download_your_account_information_and}</p>
