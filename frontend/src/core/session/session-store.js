@@ -9,7 +9,7 @@ const LEGACY = 'bdspro.local.session';
 const EVENT = 'bdspro.local.session-change';
 const CHANNEL = 'bdspro-auth-v3';
 
-function metadata(record) {
+export function sessionMetadata(record) {
   if (!record || !isBoundedID(record.id) ||
       typeof record.createdAt !== 'string' || !Number.isFinite(Date.parse(record.createdAt)) ||
       !['short','remembered'].includes(record.mode) ||
@@ -38,7 +38,7 @@ export function matchesProfile(record, profile) {
 }
 function key(id) { return PREFIX + id; }
 function parse(value) {
-  try { return metadata(JSON.parse(value)); } catch { return null; }
+  try { return sessionMetadata(JSON.parse(value)); } catch { return null; }
 }
 // Persistence is best effort for metadata, never evidence of authentication.
 // Once either store fails, this document uses its last known metadata plus
@@ -107,7 +107,7 @@ export function selectedRecord() {
 }
 
 export function selectRecord(record) {
-    const value = record ? metadata(record) : null;
+    const value = record ? sessionMetadata(record) : null;
     if (record && !value) throw new Error('Invalid session response');
 
     selection = value;
@@ -121,7 +121,7 @@ export function selectRecord(record) {
 }
 
 export function saveRecord(record) {
-    const value = metadata(record);
+    const value = sessionMetadata(record);
     if (!value) throw new Error('Invalid session response');
 
     registry.set(value.id, value);

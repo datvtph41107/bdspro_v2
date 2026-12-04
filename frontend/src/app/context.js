@@ -7,13 +7,8 @@ export function useNavigation() {
   return value;
 }
 
-// Selected session identity and server-confirmed profile only.
-export const SessionContext = createContext(null);
-export function useSession() {
-  const value = useContext(SessionContext);
-  if (!value) throw new Error('Session provider missing');
-  return value;
-}
+// Selected session data has one owner: the Redux store.
+export { useSession } from '../redux/hooks.js';
 
 // Candidate metadata and chooser inspection state; not authentication evidence.
 export const SessionCandidatesContext = createContext(null);

@@ -1,7 +1,7 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { prepareRoute } from '../routes/load.js';
-import { NavigationContext, SessionContext, SessionCandidatesContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
+import { NavigationContext, SessionCandidatesContext, SessionActionsContext, OperationContext, FeedbackContext, AuthContext, AccountContext, ClockContext, FlowContext } from './context.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useFeedbackState, useOperationFeedback } from './useOperationFeedback.js';
 import { useFlowController } from './useFlowController.js';
@@ -88,7 +88,6 @@ export default function ApplicationProvider({ runtime, children }) {
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, backToAccount, viewPage, displayPage]);
   return (
     <NavigationContext.Provider value={navigation}>
-      <SessionContext.Provider value={identity}>
         <SessionCandidatesContext.Provider value={candidates}>
           <SessionActionsContext.Provider value={actions}>
             <OperationContext.Provider value={operation}>
@@ -118,7 +117,6 @@ export default function ApplicationProvider({ runtime, children }) {
             </OperationContext.Provider>
           </SessionActionsContext.Provider>
         </SessionCandidatesContext.Provider>
-      </SessionContext.Provider>
     </NavigationContext.Provider>
   );
 }

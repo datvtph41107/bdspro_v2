@@ -1,5 +1,8 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { useSession as useSelectedSession } from '../redux/hooks.js';
+import { selectSession, receiveProfile } from '../redux/slices/session.slice.js';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
@@ -8,19 +11,17 @@ import { routePublic } from '../config/routes.config.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
-export function useSession({ initialRecord, sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
+export function useSession({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
-  const [selection, setSelection] = useState(initialRecord);
-  const selectedRef = useRef(initialRecord);
+  const dispatch = useDispatch();
+  const { selection, selectedRef, profile, user } = useSelectedSession();
   const selectionIdentity = sessionKey(selection);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   const [available, setAvailable] = useState(records);
   const [candidateCheck,setCandidateCheck]=useState(null);
   const candidateRevision=useRef(0);
-  const [profile, setProfile] = useState(null);
   const verifiedProfile = useRef(null);
-  const user=profile?.user??null;
   const [connection, setConnection] = useState('online');
 
   function refreshRegistry() {
@@ -39,16 +40,14 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, route
       expire(record);
       return false;
     }
-    const current = selectedRef.current;
+    let current = selectedRef.current;
     if (current.user.displayName !== data.user.displayName) {
-      const updated = { ...current, user: { ...current.user, displayName: data.user.displayName } };
-      saveRecord(updated);
-      selectRecord(updated);
-      selectedRef.current = updated;
-      setSelection(updated);
+      current = { ...current, user: { ...current.user, displayName: data.user.displayName } };
+      saveRecord(current);
+      selectRecord(current);
     }
     verifiedProfile.current = record;
-    setProfile(data);
+    dispatch(receiveProfile(current, data));
     rememberAccount(data.user, 'active');
     refreshRegistry();
     return true;
@@ -59,11 +58,9 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, route
     candidateRevision.current++;
     setCandidateCheck(null);
     selectRecord(record);
-    selectedRef.current = record;
-    setSelection(record);
-    setRestoreAttempt(attempt => attempt + 1);
     verifiedProfile.current = null;
-    setProfile(null);
+    dispatch(selectSession(record));
+    setRestoreAttempt(attempt => attempt + 1);
     setConnection('online');
     callbacks.current.onSelect(nextPage);
     if (record && snapshot) {

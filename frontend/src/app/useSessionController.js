@@ -25,7 +25,7 @@ export function useSessionController({
   const [expired, setExpired] = useState(null);
   const { selection, selectedRef, session, user, profile, available, verifiedCandidates, candidateUnavailable, candidatesPending, connection,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSession({
-    initialRecord, sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
+    sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: nextPage => {
       restoreTarget.current = null;
       if (!preservesProofOnSessionChange(nextPage)) clearProof();

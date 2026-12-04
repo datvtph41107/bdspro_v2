@@ -17,8 +17,10 @@
     "ui:trace": "node scripts/trace-ui.mjs"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "2.8.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-redux": "9.2.0",
     "react-router-dom": "7.15.1"
   },
   "devDependencies": {
