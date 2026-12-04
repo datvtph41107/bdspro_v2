@@ -20,7 +20,10 @@ export function bootstrap(proofs) {
     sessionRuntime: createSessionRuntime({
       readSession: async id => (await import('../services/sessionService.js')).sessionService.session(id),
       readProfile: async (id, options) => (await import('../services/accountService.js')).accountService.restoreProfile(id, options),
-      sendActivity: async id => (await import('../services/sessionService.js')).sessionService.activity(id),
+      sendActivity: async (id, current) => {
+        const { sessionService } = await import('../services/sessionService.js');
+        if (current()) await sessionService.activity(id);
+      },
     }),
   };
   const hasCandidates = !runtime.initialRecord && records().length > 0;

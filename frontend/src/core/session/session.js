@@ -20,21 +20,31 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
     }
   }
 
-  // Share only concurrent reads for the exact candidate identity.
-  // Invalidation must bypass any pre-existing read; older waiters follow
-  // the replacement instead of applying a superseded validation result.
+  // Deduplicate pending reads for the exact candidate identity. Retain the
+  // latest entry until older waiters settle, even if its own read completed.
+  // A new call never reuses a completed result as authentication evidence.
   function inspect(record, { fresh = false } = {}) {
     const key = sessionKey(record);
-    const previous = inspections.get(key);
-    if (previous && !fresh) return previous.promise;
-    const entry = { promise: null, supersededBy: null };
-    entry.promise = read(record).then(result =>
-      entry.supersededBy ? entry.supersededBy.promise : result
-    ).finally(() => {
-      if (inspections.get(key) === entry) inspections.delete(key);
+    let group = inspections.get(key);
+    if (group?.latest.pending && !fresh) return group.latest.promise;
+    if (!group) {
+      group = { latest: null, active: 0 };
+      inspections.set(key, group);
+    }
+    const entry = { promise: null, pending: true };
+    group.latest = entry;
+    group.active++;
+    entry.promise = read(record).then(async result => {
+      while (group.latest !== entry) {
+        const latest = group.latest;
+        const replacement = await latest.promise;
+        if (group.latest === latest) return replacement;
+      }
+      return result;
+    }).finally(() => {
+      entry.pending = false;
+      if (--group.active === 0 && inspections.get(key) === group) inspections.delete(key);
     });
-    if (previous) previous.supersededBy = entry;
-    inspections.set(key, entry);
     return entry.promise;
   }
 
@@ -177,8 +187,10 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
       const now = Date.now();
       if (now - last < sessionConfig.activityInterval) return;
       last = now;
+      const stillActive = () => !stopped && sameRecord(current(), record) &&
+        document.visibilityState === 'visible' && enabled();
       void Promise.resolve()
-        .then(() => stopped ? undefined : sendActivity(record.id))
+        .then(() => stillActive() ? sendActivity(record.id, stillActive) : undefined)
         .catch(error => {
           if (!stopped) return onError(record, error);
         })
