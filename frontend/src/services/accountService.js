@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.js';
-import { decodeUser, decodeProfile, decodeRestoreProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './contracts/account.contract.js';
+import { decodeUser, decodeProfile, decodeRestoreProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired, decodeProfileSaved, decodeEmailChangeReauth } from './contracts/account.contract.js';
 
 
 export const accountService = {
@@ -9,11 +9,11 @@ export const accountService = {
   exportAccountData: sessionId => api.session(sessionId).post('/me/data/export').then(decodeAccountExport),
   signInMethods: (sessionId, options) => api.session(sessionId).get('/me/sign-in-methods', options).then(decodeSignInMethods),
   unlinkGoogle: (body, sessionId) => api.session(sessionId).post('/me/sign-in-methods/google/unlink', body).then(data=>decodeSignInRequired(data,'google_unlinked')),
-  requestEmailChangeReauth: sessionId => api.session(sessionId).post('/me/email/change/reauth'),
+  requestEmailChangeReauth: sessionId => api.session(sessionId).post('/me/email/change/reauth').then(decodeEmailChangeReauth),
   requestEmailChange: (body, sessionId) => api.session(sessionId).post('/me/email/change/request', body).then(decodeEmailChangeRequest),
   verifyEmailChange: (body, sessionId) => api.session(sessionId).post('/me/email/change/verify', body).then(decodeEmailChangeVerification),
   changePassword: (body, sessionId) => api.session(sessionId).post('/me/password/change', body).then(data=>decodeSignInRequired(data,'password_changed')),
   profile: (sessionId, options) => api.session(sessionId).get('/me/profile', options).then(decodeProfile),
   restoreProfile: (sessionId, options) => api.session(sessionId).get('/me/profile', options).then(decodeRestoreProfile),
-  saveProfile: (body, sessionId) => api.session(sessionId).put('/me/profile', body),
+  saveProfile: (body, sessionId) => api.session(sessionId).put('/me/profile', body).then(decodeProfileSaved),
 };

@@ -3,13 +3,28 @@ import { getSnapshot } from '../i18n/store.js';
 import { ApiError } from './error.js';
 import { applyPolicy, publicPolicy } from './policy.js';
 
+// Retry-After permits delay-seconds or an HTTP date. Never turn malformed
+// or negative values into a client cooldown.
+function retryAfterSeconds(value) {
+  if (!value) return 0;
+  if (/^\d+$/.test(value)) {
+    const seconds = Number(value);
+    return Number.isSafeInteger(seconds) && Number.isSafeInteger(seconds * 1000) ? seconds : 0;
+  }
+  // Require the HTTP-date form, rather than Date.parse's loose numeric dates.
+  if (!/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)) return 0;
+  const deadline = Date.parse(value);
+  return Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0;
+}
+
 /** Internal transport; callers use api.js, not fetch or header flags. */
 export async function request(path, { method = 'GET', body, policy = publicPolicy, signal } = {}) {
   if (typeof path !== 'string' || !(path.startsWith(httpConfig.prefix + '/') || path === '/health' || path === '/ready') ||
       path.includes('#') || path.includes('\\') || /[\u0000-\u001f\u007f]/.test(path)) throw new Error('invalid_api_path');
   const target = new URL(path, 'https://bdspro.invalid');
+  const apiRequest = path.startsWith(httpConfig.prefix + '/');
   if (target.origin !== 'https://bdspro.invalid' || target.hash ||
-      !(target.pathname.startsWith(httpConfig.prefix + '/') || target.pathname === '/ready' || target.pathname === '/health')) throw new Error('invalid_api_path');
+      (apiRequest ? !target.pathname.startsWith(httpConfig.prefix + '/') : target.pathname !== path)) throw new Error('invalid_api_path');
   const headers = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   applyPolicy(headers, policy, method, target.pathname);
@@ -30,6 +45,7 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
     throw error;
   }
   const requestId = response.headers.get('X-Request-ID');
+  const retryAfter = response.ok ? 0 : retryAfterSeconds(response.headers.get('Retry-After'));
   let data;
   try { data = await response.json(); }
   catch (error) {
@@ -37,9 +53,12 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
     // Do not turn a cancellation into a server response or session invalidation.
     requestSignal.throwIfAborted();
     if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
-    throw new ApiError(response.status, { status: 'unexpected_response' }, 0, requestId);
+    // Body-stream failure is not a parsed server rejection. Preserve the
+    // request ID without treating an interrupted 401 body as invalid_session.
+    if (error instanceof TypeError) throw new ApiError(response.status, { status: 'network_error' }, retryAfter, requestId);
+    throw new ApiError(response.status, { status: 'unexpected_response' }, retryAfter, requestId);
   }
   requestSignal.throwIfAborted();
-  if (!response.ok) throw new ApiError(response.status, data, Number(response.headers.get('Retry-After')) || 0, requestId);
+  if (!response.ok) throw new ApiError(response.status, data, retryAfter, requestId);
   return data;
 }

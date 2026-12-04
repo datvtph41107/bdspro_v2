@@ -50,7 +50,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
 | TD-024 | P1 | Workspace query/command | PARTIAL | TeamRoutes owns command admission and view contract; query/command implementation still colocated |
 | TD-025 | P1 | Service input/output | OPEN | Replace ambiguous positional signatures with typed operation contract |
-| TD-026 | P1 | Wire decoder ownership | PARTIAL | Existing decoders; registration delivery/errors and raw responses remain |
+| TD-026 | P1 | Wire decoder ownership | PARTIAL | Profile save and mailbox reauth acknowledgements decoded; registration delivery/error ownership and remaining service contracts still under review |
 | TD-027 | P1 | Operation result migration | PARTIAL | Explicit stale marker exists; remaining business guards and reconciliation |
 | TD-028 | P2 | Context render propagation | PARTIAL | Memoized selected context values; measure actual renders |
 | TD-029 | P2 | Chunk/preload measurement | OPEN | Grouped imports and artifact report delivered; cold/warm browser evidence absent |
@@ -115,3 +115,7 @@ Retain useFormValidation as the only small controlled-form validation lifecycle.
 ## Snapshot-bound mutation checkpoint — TD-004 / TD-005 / TD-006 / TD-024 / TD-027 / TD-030
 
 PersonalWorkspace uses canonical account scope and ready read-attempt admission for create/rename/delete. Delete additionally requires the security read attempt; retry clears local credentials. Notification update and Google linking reject stale reads before global admission. Active session revoke validates targets and rechecks read readiness after deferred service import; confirmation belongs to its rendered list. Account export and history are guarded by mounted route/account scope, including download side effects. Confirmed invalid-session errors continue to reach reconciliation; committed revoke-all reconciliation is retained. Source-only changes; no tests, CI or dependencies added. Requirements remain PARTIAL pending broader audit and manual runtime acceptance.
+
+## HTTP transport and response contracts checkpoint — TD-025 / TD-026
+
+HTTP Core retains one request pipeline. Retry-After now accepts nonnegative integer delay-seconds and standard IMF-fixdate; malformed values do not produce a cooldown. Error responses with unreadable bodies retain retry metadata and request ID; body TypeError is classified as a transport failure, never as confirmed invalid_session. An API path cannot normalize into a health/readiness path. Profile save and email mailbox reauth acknowledgements are validated at the service boundary against profile.go and email_change_reauth.go; canonical profile read after commit remains unchanged. Registration timestamps are parsed once each; the special registration 503 proof recovery path is unchanged. TD-025 OPEN and TD-026 PARTIAL; no tests, CI, dependency, timeout-policy, backend or API changes. Manual runtime acceptance remains pending.

@@ -12,7 +12,7 @@ import { decodeUser } from './account.contract.js';
 /** @typedef {{email:string,resetToken:string,password:string}} ResetPasswordRequest */
 // The verification deadline and the resend-window end come from the server.
 export function decodeRegistrationTiming(data) {
-  decode(data,value=>isDate(value?.expiresAt)&&isDate(value.resendUntil));
+  decode(data,value=>isString(value?.expiresAt)&&isString(value.resendUntil));
   const expiresAt = Date.parse(data.expiresAt);
   const until = Date.parse(data.resendUntil);
   if (!Number.isFinite(expiresAt) || !Number.isFinite(until) || expiresAt > until) {

@@ -44,6 +44,16 @@ export function decodeAccountExport(data) {
     isSecurityHistory(value.recentSecurityEvents));
 }
 
+// profile.go returns an acknowledgement; canonical profile data is read
+// separately after commit. email_change_reauth.go returns the mailbox TTL.
+export function decodeProfileSaved(data) {
+  return decode(data, value => value?.status === 'profile_saved');
+}
+export function decodeEmailChangeReauth(data) {
+  return decode(data, value => value?.status === 'current_email_verification_required' &&
+    Number.isInteger(value.expiresIn) && value.expiresIn >= 0);
+}
+
 export function decodeEmailChangeRequest(data) {
   return decode(data, value => value?.status==='email_change_verification_required' &&
     isString(value.newEmail) && value.newEmail.length>0 &&
