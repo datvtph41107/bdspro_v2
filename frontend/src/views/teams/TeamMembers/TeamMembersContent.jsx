@@ -11,7 +11,9 @@ import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthen
 import styles from './TeamMembers.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function TeamMembers({detail,sessionId,busy,change,onInvalidSession}){
-  const resources=useResources(),common=resources.common,copy=resources.teams.TeamMembers,roles=resources.roles;
+  const common = useResources('common');
+  const copy = useResources('teams', 'TeamMembers');
+  const roles = useResources('roles');
   const owner=detail.role==='owner';
   const [removal,setRemoval]=useState(null);
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);

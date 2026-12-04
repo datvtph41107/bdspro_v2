@@ -17,7 +17,8 @@ import LanguageSetting from '../../../components/preferences/LanguageSetting/ind
 const AccountDataDialog = lazy(() => import('../AccountDataDialog/index.js'));
 
 export default function AccountSettings({user,sessionId,scopeKey,isRouteCurrent,busy,changeEmail,changePassword,securitySettings,perform,signInAgain,deleteAccount,viewTeams,onInvalidSession}){
-  const resources=useResources(),common=resources.common,copy=resources.account.AccountSettings;
+  const common = useResources('common');
+  const copy = useResources('account', 'AccountSettings');
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});

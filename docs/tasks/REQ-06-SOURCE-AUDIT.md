@@ -102,3 +102,7 @@ P0 findings can be advanced ahead of phase order if risk is proven (especially G
 ## 7. Next bounded implementation
 
 S1 / CA-01 + CA-02/03 where directly impacted: inspect all perform callsites, standardize the common guarded operation path through the existing owner, migrate route/team/personal and auth callers in bounded slices. Do not alter backend or service signatures in that commit. Record exactly which consumers remain and why. 
+
+## CA-31 — Developer traceability and visual ownership (P1; TD-011/012/013/022/032)
+
+User scenario: on /sign-up, visible heading is routes.register.title but SignUp.jsx had only Form; PageFrame inferred heading and style, making the presentation owner difficult to discover. Source implementation: all route bindings explicitly select heading component or null; Signup exports local heading and style; dev DOM key and ui:trace parse both locale catalogs and show route binding/source candidates; exact namespace usage and three thin auth view merges. Remaining: review direct section usage across entire current tree, semantic shared labels, dynamic data provenance, CSS owners, 23 remaining Content files, and verify build/browser. See [developer traceability](../engineering/FRONTEND_TRACEABILITY.md). Add CA-31 to S3/S5 and full closure, not a separate 41st TD. No changes to existing security or API policy.

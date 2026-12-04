@@ -11,7 +11,8 @@ import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthen
 import styles from './LeaveTeam.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';
 export default function LeaveTeam({team,detail,sessionId,busy,leave,back,manageMembers,onInvalidSession}){
-  const resources=useResources(),common=resources.common,copy=resources.teams.LeaveTeam;
+  const common = useResources('common');
+  const copy = useResources('teams', 'LeaveTeam');
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
   const [confirmation,setConfirmation]=useState(''),[choice,setChoice]=useState('');
   const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');

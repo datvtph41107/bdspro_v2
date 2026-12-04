@@ -50,7 +50,7 @@ Pinned source `c1ff0bc45788404d6b3ee76b366101b742316458`: 601 tracked files, 269
 | TD-019 | P1 | Field binding | PARTIAL | Native field binding migrated across auth/account/security/team/workspace; normalized factor and radio-group review remain |
 | TD-020 | P1 | Validation and errors | PARTIAL | Single-pass domain rule evaluation and server field clearing in native binding; remaining specialized controls and runtime review |
 | TD-021 | P1 | Email OTP versus MFA | OPEN | Remove cross-domain factor naming dependency without changing proof policy |
-| TD-022 | P1 | Content component review | PARTIAL | 26 Content.jsx at pinned current-tree audit (24 views, 2 layouts); per-pair consumer and lifecycle decisions in CA-10 |
+| TD-022 | P1 | Content component review | PARTIAL | 23 Content.jsx after removing 3 thin auth wrappers (26 at audit baseline); remaining per-pair decisions in CA-10 |
 | TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
 | TD-024 | P1 | Workspace query/command | PARTIAL | TeamRoutes owns command admission and view contract; query/command implementation still colocated |
 | TD-025 | P1 | Service input/output | OPEN | Replace ambiguous positional signatures with typed operation contract |
@@ -127,3 +127,7 @@ HTTP Core retains one request pipeline. Retry-After now accepts nonnegative inte
 ## Selective route loading checkpoint — TD-029
 
 Keep ordinary views directly bound in their existing route groups. Defer MFA enrollment (including QR generator dependency) and shared MFA management through the existing lazyFeature loader. The three route policies declare their deferred view; prepareRoute and report-build consume the same definitions. Regenerate and disable share one loader promise. Protected navigation still waits for confirmed session restore before preparing protected code. MFA enrollment's countdown is active only during setup, not password/recovery/review. No new dependency, test or CI. TD-029 PARTIAL: production manifest, cold/warm browser timing and actual artifact size remain unverified.
+
+## Developer traceability checkpoint — TD-011 / TD-012 / TD-013 / TD-022 / TD-032
+
+User-observed Signup heading was only discoverable through layout internals. All 45 route bindings explicitly declare visual heading owner; SignUpHeading and colocated spacing resolve the same route title as document.title. Development-only heading key and page attributes; ui:trace parses both catalogs and prints route/binding and lexical source candidates. Direct section resource calls replace whole-tree reads across the migrated consumers; JSON-derived JSDoc removes the nonexistent resource-types.js target. ForgotPassword, ResetPassword and ContinueAccount entries own their content; 3 Content files deleted. See [traceability standard](../engineering/FRONTEND_TRACEABILITY.md). CA-31 added as a traceability finding mapped to existing TD (not a new TD count); status PARTIAL pending remaining consumers, semantic locale review, current-tree import verification and runtime acceptance. S1 scoped operation remains next high-priority work. No tests/CI/dependencies or backend changes.

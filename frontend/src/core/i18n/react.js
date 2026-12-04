@@ -2,11 +2,36 @@ import { useSyncExternalStore } from 'react';
 import { usePreferences } from '../preferences/index.js';
 import { formatDate } from './date.js';
 import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.js';
-/** @returns {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */
-export function useLocale(){return /** @type {ReturnType<typeof getSnapshot> & {resources: import('./resource-types.js').Resources}} */ (useSyncExternalStore(subscribe,getSnapshot,getSnapshot))}
-/** @typedef {import('./resource-types.js').Resources} Resources */
-// Without arguments returns the full resource tree. With arguments selects
-// the existing frozen namespace or section; no duplicate translation store.
+/** @typedef {import('./store.js').Resources} Resources */
+/** @typedef {ReturnType<typeof getSnapshot> & {resources: Resources}} LocaleSnapshot */
+
+/** @returns {LocaleSnapshot} */
+export function useLocale() {
+  return /** @type {LocaleSnapshot} */ (useSyncExternalStore(subscribe, getSnapshot, getSnapshot));
+}
+// Select the exact existing namespace/section. The JSON catalog itself
+// supplies IDE completion; no separate hand-maintained resource type file.
+// Whole-tree callers should use useLocale only when they also need its
+// locale/message snapshot (e.g. rendering a stored error descriptor).
+/**
+ * @overload
+ * @returns {Resources}
+ */
+/**
+ * @template {keyof Resources} N
+ * @overload
+ * @param {N} namespace
+ * @returns {Resources[N]}
+ */
+/**
+ * @template {keyof Resources} N
+ * @template {keyof Resources[N]} S
+ * @overload
+ * @param {N} namespace
+ * @param {S} section
+ * @returns {Resources[N][S]}
+ */
+/** @param {string} [namespace] @param {string} [section] */
 export function useResources(namespace, section) {
   const select = () => {
     const resources = getSnapshot().resources;

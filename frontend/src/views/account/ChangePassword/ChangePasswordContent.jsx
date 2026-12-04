@@ -8,8 +8,7 @@ import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function ChangePassword({ user, busy, changePassword, back, forgot, stepUp, stepUpDisabled }) {
-  const resources=useResources();
-  const copy=resources.account.ChangePassword;
+  const copy = useResources('account', 'ChangePassword');
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');

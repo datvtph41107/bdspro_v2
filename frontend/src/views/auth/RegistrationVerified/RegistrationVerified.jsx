@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/Button/index.js';
 export default function RegistrationVerified() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources().app.App;
+  const copy = useResources('app', 'App');
   return (
     <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate('login'); }}>{copy.continue_to_sign_in}</Button></div>
   );

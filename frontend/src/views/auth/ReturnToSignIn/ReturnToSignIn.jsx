@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/Button/index.js';
 export default function ReturnToSignIn() {
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources().app.App;
+  const copy = useResources('app', 'App');
   return (
     <div className="stack"><Button type="button" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
   );

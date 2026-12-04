@@ -16,8 +16,8 @@ export default function SignIn() {
   const { setFailure } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { signInWithPassword, startGoogle } = useLoginFlow();
-  const { common, auth } = useResources();
-  const copy = auth.SignIn;
+  const common = useResources('common');
+  const copy = useResources('auth', 'SignIn');
   const [password, setPassword] = useState('');
   const form = useFormValidation({ email, password }, signInRules);
 

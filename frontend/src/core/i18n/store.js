@@ -3,6 +3,8 @@ import { compileResource } from './resource.js';
 import { formatCopy } from './format.js';
 import { defaultLocale,supportedLocale,detectLocale,readLocale,saveLocale,localeStorageKey } from './locale.js';
 
+/** @typedef {typeof english} Resources */
+
 // English is the synchronous fallback. Load the optional overlay only on demand.
 let pendingVietnamese;
 const listeners=new Set(),cache=new Map();

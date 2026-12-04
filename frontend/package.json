@@ -13,7 +13,8 @@
     "test": "node --test src/*.test.js",
     "check": "npm test && npm run build",
     "build:report": "node scripts/report-build.mjs",
-    "build:inspect": "node scripts/check-dist.mjs"
+    "build:inspect": "node scripts/check-dist.mjs",
+    "ui:trace": "node scripts/trace-ui.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

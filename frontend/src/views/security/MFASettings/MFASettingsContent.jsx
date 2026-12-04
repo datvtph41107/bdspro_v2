@@ -5,7 +5,8 @@ import { Button } from '../../../components/ui/Button/index.js';
 
 // Only the server-advertised enrollment capability exposes setup controls.
 export default function MFASettings({ status, busy, loading, refresh, back, enroll, regenerate, disable }) {
-  const resources=useResources(),common=resources.common,copy=resources.security.MFASettings;
+  const common = useResources('common');
+  const copy = useResources('security', 'MFASettings');
   return <div className="stack">
     {loading ? <p role="status">{common.loading}</p> : status === null ? <p role="status">{copy.could_not_determine_your_two}</p> : <>
       <div className={styles.sessionRow}>

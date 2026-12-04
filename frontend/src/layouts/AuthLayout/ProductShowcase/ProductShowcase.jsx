@@ -136,8 +136,9 @@ const scenes = Object.freeze([
 ]);
 
 export default function ProductShowcase({ blocked }) {
-  const resources = useResources();
-  const copy = resources.layout.ProductShowcase;
+  const copy = useResources('layout', 'ProductShowcase');
+  const roles = useResources('roles');
+  const membersText = useResources('teams', 'TeamMembers');
   const { active, revision, rotation, motion, region, progress, select, inspect } =
     useSceneController(scenes.length, blocked);
   const { id } = scenes[active];
@@ -148,7 +149,7 @@ export default function ProductShowcase({ blocked }) {
       <ArtworkFrame labels={labels} active={active}>
         {scenes.map(({id:sceneId, Artwork})=><g key={sceneId} className={styles.scene} data-active={sceneId===id}>
           <g key={sceneId===id?revision:'inactive'}>
-            <Artwork copy={copy[sceneId]} roles={resources.roles} membersLabel={resources.teams.TeamMembers.members}/>
+            <Artwork copy={copy[sceneId]} roles={roles} membersLabel={membersText.members}/>
           </g>
         </g>)}
       </ArtworkFrame>

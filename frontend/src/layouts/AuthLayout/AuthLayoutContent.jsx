@@ -55,7 +55,8 @@ function ShowcaseSlot({ blocked }) {
 
 export default function AuthLayoutContent({ page, blocked, children }) {
   const health=useHealth(localMailbox);
-  const resources=useResources(),copy=resources.layout.AuthLayout;
+  const copy = useResources('layout', 'AuthLayout');
+  const pageFrameText = useResources('layout', 'PageFrame');
   const route=pages[page];
   const registration = route?.signupIntro === true;
   const compactBrand=route?.compactFrame === true;
@@ -77,7 +78,7 @@ export default function AuthLayoutContent({ page, blocked, children }) {
       <span>{copy.bdspro_2}</span>
       {localMailbox && <><span className={styles.version}>{copy.local_development}</span>
         <div className={styles.system}><span className={[styles.dot,styles[health]].filter(Boolean).join(' ')}></span>{copy.backend}{health === 'ready' ? copy.ready : health === 'checking' ? copy.checking : copy.unavailable}</div>
-        <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{resources.layout.PageFrame.chi_dung_moi_truong_local}</small>}</>}
+        <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{pageFrameText.chi_dung_moi_truong_local}</small>}</>}
     </footer>
   </div>;
 }

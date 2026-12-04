@@ -7,7 +7,7 @@ import Profile from '~/views/account/Profile';
 import RecoverySent from '~/views/auth/RecoverySent';
 import ResetPassword from '~/views/auth/ResetPassword';
 import ReturnToSignIn from '~/views/auth/ReturnToSignIn';
-import SignUp from '~/views/auth/SignUp';
+import SignUp, { SignUpHeading } from '~/views/auth/SignUp';
 import ForgotPassword from '~/views/auth/ForgotPassword';
 import RegistrationCode from '~/views/auth/RegistrationCode';
 import RegistrationLink from '~/views/auth/RegistrationLink';
@@ -15,31 +15,33 @@ import RegistrationVerified from '~/views/auth/RegistrationVerified';
 import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
+import { PageHeading } from '~/layouts/PageFrame';
 import { createRouteGroup } from './compose.jsx';
 
-// Component bindings only. Route policies and paths have one independent owner.
+// Explicit view, layout and visual heading bindings. null means the view owns
+// its heading (including team breadcrumbs and the timeout illustration).
 export const authRoutes = {
-    'sign-in-timeout': { component: SignInTimeout, layout: AuthLayout },
-    'login': { component: SignIn, layout: AuthLayout },
-    'mfa-login': { component: MFALogin, layout: AuthLayout },
-    'continue': { component: ContinueAccount, layout: AuthLayout },
-    'onboarding': { component: Profile, layout: AuthLayout },
-    'email-sent': { component: RecoverySent, layout: AuthLayout },
-    'reset-link': { component: ResetPassword, layout: AuthLayout },
-    'reset-success': { component: ReturnToSignIn, layout: AuthLayout },
-    'register': { component: SignUp, layout: AuthLayout },
-    'forgot': { component: ForgotPassword, layout: AuthLayout },
-    'register-code': { component: RegistrationCode, layout: AuthLayout },
-    'register-link': { component: RegistrationLink, layout: AuthLayout },
-    'register-verified': { component: RegistrationVerified, layout: AuthLayout },
-    'google-linked': { component: ReturnToSignIn, layout: AuthLayout },
-    'google-unlinked': { component: ReturnToSignIn, layout: AuthLayout },
-    'change-email-authorize': { component: MailboxChangeEmail, layout: AuthLayout },
-    'change-email-sent-mailbox': { component: MailboxEmailSent, layout: AuthLayout },
-    'change-email-verify': { component: MailboxChangeEmail, layout: AuthLayout },
-    'email-changed': { component: ReturnToSignIn, layout: AuthLayout },
-    'password-changed': { component: ReturnToSignIn, layout: AuthLayout },
-    'loading': { component: Loading, layout: AuthLayout },
+    'sign-in-timeout': { component: SignInTimeout, layout: AuthLayout, heading: null },
+    'login': { component: SignIn, layout: AuthLayout, heading: PageHeading },
+    'mfa-login': { component: MFALogin, layout: AuthLayout, heading: PageHeading },
+    'continue': { component: ContinueAccount, layout: AuthLayout, heading: PageHeading },
+    'onboarding': { component: Profile, layout: AuthLayout, heading: PageHeading },
+    'email-sent': { component: RecoverySent, layout: AuthLayout, heading: PageHeading },
+    'reset-link': { component: ResetPassword, layout: AuthLayout, heading: PageHeading },
+    'reset-success': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
+    'register': { component: SignUp, layout: AuthLayout, heading: SignUpHeading },
+    'forgot': { component: ForgotPassword, layout: AuthLayout, heading: PageHeading },
+    'register-code': { component: RegistrationCode, layout: AuthLayout, heading: PageHeading },
+    'register-link': { component: RegistrationLink, layout: AuthLayout, heading: PageHeading },
+    'register-verified': { component: RegistrationVerified, layout: AuthLayout, heading: PageHeading },
+    'google-linked': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
+    'google-unlinked': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
+    'change-email-authorize': { component: MailboxChangeEmail, layout: AuthLayout, heading: PageHeading },
+    'change-email-sent-mailbox': { component: MailboxEmailSent, layout: AuthLayout, heading: PageHeading },
+    'change-email-verify': { component: MailboxChangeEmail, layout: AuthLayout, heading: PageHeading },
+    'email-changed': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
+    'password-changed': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
+    'loading': { component: Loading, layout: AuthLayout, heading: PageHeading },
 };
 
 export default createRouteGroup('auth', authRoutes);

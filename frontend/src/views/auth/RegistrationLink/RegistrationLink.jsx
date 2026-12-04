@@ -9,7 +9,7 @@ export default function RegistrationLink() {
   const { busy } = useOperation();
   const { email } = useAuth();
   const { registration } = useLoginFlow();
-  const copy = useResources().app.App;
+  const copy = useResources('app', 'App');
   return (
     <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
   );

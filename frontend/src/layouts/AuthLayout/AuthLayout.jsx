@@ -8,8 +8,8 @@ import AuthLayoutContent from './AuthLayoutContent.jsx';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useNavigation, useSession, useSessionCandidates, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 
-export default function AuthLayout() {
-  const resources = useResources();
+export default function AuthLayout({ headings }) {
+  const signInText = useResources('auth', 'SignIn');
   const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const { selectionKey, selection } = useSession();
   const { verifiedCandidates } = useSessionCandidates();
@@ -17,11 +17,11 @@ export default function AuthLayout() {
   const { busy } = useOperation();
   const { notice, failure, connection, expired } = useFeedback();
   const links = page === 'login' ? <>
-    <Button variant="link" disabled={busy} onClick={() => navigate('register')}>{resources.auth.SignIn.create_account}</Button>
-    {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{resources.auth.SignIn.backToAccounts}</Button>}
+    <Button variant="link" disabled={busy} onClick={() => navigate('register')}>{signInText.create_account}</Button>
+    {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   return <AuthLayoutContent page={displayPage} blocked={Boolean(expired)}>
-    <FlowBoundary><PageFrame after={links} page={displayPage} signedInWorkspace={false} notice={notice}
+    <FlowBoundary><PageFrame Heading={headings[displayPage]} after={links} page={displayPage} signedInWorkspace={false} notice={notice}
       failure={failure} connection={connection} selection={selection}>
       <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])}><Outlet/></RuntimeBoundary>
     </PageFrame></FlowBoundary>

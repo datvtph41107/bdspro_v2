@@ -39,3 +39,7 @@ Views and layouts use `navigate(page)` or `navigate(page, { teamId, replace, res
 ## Selective deferred views (TD-029)
 
 Do not split all 45 routes into individual chunks. Preserve the ordinary direct bindings and two primary route groups. MFA enrollment and management are exceptions because their specialized UI is not needed on ordinary workspace entry. The loader declarations in route-groups.js own import targets and artifact entries; workspace policy marks the deferred view. load.js shares one lazyFeature instance per declared feature for navigation preparation and rendering; regeneration and disable share the management instance. report-build includes these roots only for their declared routes. The QR renderer remains local to enrollment; no external service, speculative preload or automatic retry. Enrollment's UI clock runs only in the pending setup step. Source graph intent only; actual Rollup chunk ownership and browser performance require the existing local artifact report and manual acceptance.
+
+## Explicit visual heading bindings
+
+The 45 auth/workspace route bindings now declare heading: PageHeading, a feature-local component (SignUpHeading), or null for view-owned heading. Layout passes the display page heading into PageFrame; no implicit test of team/heading policy. Existing route copy key and document.title remain shared. See [developer traceability](FRONTEND_TRACEABILITY.md) for local margin and catalog lookup. Source-only, runtime acceptance pending.

@@ -1,6 +1,7 @@
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
+import { PageHeading } from '~/layouts/PageFrame';
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
@@ -11,14 +12,20 @@ import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
 import { signUpRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
+// JSON catalog keys: routes.register.title and routes.register.subtitle.
+// Explicit route binding: auth.routes.jsx -> SignUpHeading -> this CSS module.
+export function SignUpHeading(props) {
+  return <PageHeading {...props} className={styles.heading} />;
+}
+
 export default function SignUp() {
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { register, startGoogle } = useLoginFlow();
-  const { common, auth } = useResources();
-  const copy = auth.SignUp;
+  const common = useResources('common');
+  const copy = useResources('auth', 'SignUp');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const form = useFormValidation({ email, username, password }, signUpRules, serverErrors, clearFieldError);

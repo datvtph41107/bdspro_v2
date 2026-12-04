@@ -1,14 +1,39 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigation, useFeedback, useOperation } from '~/app/context.js';
 import { useRecoveryFlow } from '~/app/flows/context.js';
-import ResetPasswordContent from './ResetPasswordContent.jsx';
+import { useResources } from '~/core/i18n/index.js';
+import { resetPasswordRules } from '~/core/validation/identity.js';
+import { useFormValidation } from '~/hooks/useFormValidation.js';
+import NewPasswordField from '~/components/security/NewPasswordField';
+import { Button } from '~/components/ui/Button';
+import { Form, FormActions } from '~/components/ui/Form';
 
 export default function ResetPassword() {
   const { navigate, backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFeedback();
-  const recovery = useRecoveryFlow();
-  return (
-    <ResetPasswordContent serverErrors={serverErrors} clearFieldError={clearFieldError} validation={recovery.validation} retry={recovery.retry} busy={busy} resetPassword={recovery.reset} back={backToAccount} forgot={()=>navigate('forgot')}/>
-  );
+  const { validation, retry, reset } = useRecoveryFlow();
+  const copy = useResources('auth', 'ResetPassword');
+  const common = useResources('common');
+  const linkValid = validation === 'valid';
+  const [password, setPassword] = useState('');
+  const form = useFormValidation({ password }, resetPasswordRules, serverErrors, clearFieldError);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || !linkValid || !form.validate()) return;
+    const result = await reset(password);
+    if (result?.status === 'completed') setPassword('');
+  }
+
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <NewPasswordField label={copy.new_password} value={password} busy={busy || !linkValid}
+      {...form.field('password', event => setPassword(event.target.value))}/>
+    <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={backToAccount}>
+      {validation === 'loading' ? <p role="status">{common.loading}</p>
+        : validation === 'unavailable' ? <Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button>
+        : validation === 'invalid' ? <Button type="button" variant="link" disabled={busy} onClick={() => navigate('forgot')}>{copy.request_a_new_reset_link}</Button>
+        : null}
+    </FormActions>
+  </Form>;
 }

@@ -3,7 +3,6 @@ export const authPages = {
   'sign-in-timeout': {
     compact: true,
     compactFrame: true,
-    heading: false,
     access: 'guest',
   },
   'login': {

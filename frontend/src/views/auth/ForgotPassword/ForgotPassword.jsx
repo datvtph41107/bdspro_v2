@@ -1,14 +1,28 @@
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useRecoveryFlow } from '~/app/flows/context.js';
-import ForgotPasswordContent from './ForgotPasswordContent.jsx';
+import { useResources } from '~/core/i18n/index.js';
+import { InputField } from '~/components/ui/Input';
+import { Form, FormActions } from '~/components/ui/Form';
+import { recoveryRules } from '~/core/validation/identity.js';
+import { useFormValidation } from '~/hooks/useFormValidation.js';
 
 export default function ForgotPassword() {
   const { backToAccount } = useNavigation();
   const { busy } = useOperation();
   const { email, setEmail } = useAuth();
   const recovery = useRecoveryFlow();
-  return (
-    <ForgotPasswordContent email={email} setEmail={setEmail} busy={busy} submit={recovery.request} back={backToAccount}/>
-  );
+  const copy = useResources('auth', 'ForgotPassword');
+  const form = useFormValidation({ email }, recoveryRules);
+
+  function submit(event) {
+    event.preventDefault();
+    if (!busy && form.validate()) return recovery.request(event);
+  }
+
+  return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email}
+      {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
+    <FormActions submitLabel={copy.submit} busy={busy} onBack={backToAccount}/>
+  </Form>;
 }

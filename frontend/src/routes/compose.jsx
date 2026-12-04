@@ -32,10 +32,13 @@ export function createRouteGroup(group, bindings) {
     }
 
     const Layout = bindings[ids[0]].layout;
+    // The binding map is the only visual-heading declaration; no inference
+    // from access policy or feature name. Compile once with the route group.
+    const headings = Object.freeze(Object.fromEntries(ids.map(id => [id, bindings[id].heading])));
     const children = ids.map(id => {
         const policy = pages[id];
         const { component: View, layout } = bindings[id];
-        if (layout !== Layout || !View) throw new Error('invalid_route_binding');
+        if (layout !== Layout || !View || (headings[id] !== null && typeof headings[id] !== 'function')) throw new Error('invalid_route_binding');
 
         let element = <View />;
         if (policy.access === 'guest') {
@@ -48,8 +51,8 @@ export function createRouteGroup(group, bindings) {
     });
 
     const routes = group === 'workspace'
-        ? [{ element: <RequireSession />, children: [{ element: <Layout />, children }] }]
-        : [{ element: <Layout />, children }];
+        ? [{ element: <RequireSession />, children: [{ element: <Layout headings={headings} />, children }] }]
+        : [{ element: <Layout headings={headings} />, children }];
 
     return function RouteGroup() {
         const { viewPage, teamId } = useNavigation();

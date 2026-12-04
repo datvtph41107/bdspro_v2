@@ -7,7 +7,7 @@ export default function MailboxEmailSent() {
   const { openAccountChooser } = useSessionActions();
   const { busy } = useOperation();
   const { newEmail } = useAccount();
-  const copy = useResources().app.App;
+  const copy = useResources('app', 'App');
   return (
     <div className="stack">
       <p>{copy.we_sent_a_verification_link}<strong>{newEmail}</strong>{copy.it_expires_within_10_minutes}</p>

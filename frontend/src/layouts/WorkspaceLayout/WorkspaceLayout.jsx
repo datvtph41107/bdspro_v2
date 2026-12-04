@@ -7,7 +7,7 @@ import PageFrame from '~/layouts/PageFrame/index.js';
 import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 
-function SelectedWorkspace() {
+function SelectedWorkspace({ headings }) {
   const { page, teamId, revision, navigate } = useNavigation();
   const { selectionKey, selection, user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
@@ -20,7 +20,7 @@ function SelectedWorkspace() {
     <WorkspaceLayoutContent page={page} teamId={teamId} routeTeam={routeTeam?.id === teamId ? routeTeam : null}
       currentTeam={currentTeam} user={user} busy={busy} blocked={Boolean(expired)} navigate={navigate}
       logout={logout} switchAccount={openAccountChooser} addAccount={addAccount}>
-      <FlowBoundary><PageFrame page={page} signedInWorkspace notice={notice} failure={failure}
+      <FlowBoundary><PageFrame Heading={headings[page]} page={page} signedInWorkspace notice={notice} failure={failure}
         connection={connection} selection={selection}>
         <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])}><Outlet/></RuntimeBoundary>
       </PageFrame></FlowBoundary>
@@ -28,7 +28,7 @@ function SelectedWorkspace() {
   </WorkspaceContext.Provider>;
 }
 
-export default function WorkspaceLayout() {
+export default function WorkspaceLayout({ headings }) {
   const { selectionKey } = useSession();
-  return <SelectedWorkspace key={selectionKey}/>;
+  return <SelectedWorkspace key={selectionKey} headings={headings}/>;
 }
