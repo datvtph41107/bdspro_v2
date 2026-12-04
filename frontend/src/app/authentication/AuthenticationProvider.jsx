@@ -22,12 +22,11 @@ export default function AuthenticationProvider({ children, startup }) {
   const { setNotice, setFailure } = useFeedbackActions();
   const clock = useClock();
   const { cooldown } = clock;
-  const { now, seconds } = useLocalClock(clock.until, [routePublic.mfaLogin.id,routePublic.registrationCode.id].includes(page));
   const { initialRegistrationLink, initialCallback } = startup;
   const { clear: clearProof } = useVerification();
   const registration = useRegistration({
-    initialToken: initialRegistrationLink?.token, revisionRef,
-    seconds, cooldown, perform,
+    initialToken: initialRegistrationLink?.token, pageRef, routeRevision: revision, revisionRef, selectedRef,
+    cooldown, perform,
     onBegin: () => {
       commitRoute(routePublic.registrationCode.id);
     },
@@ -37,6 +36,13 @@ export default function AuthenticationProvider({ children, startup }) {
     },
     onNotice: setNotice,
   });
+
+  const registrationPage = page === routePublic.registrationCode.id;
+  const { now, seconds } = useLocalClock(
+    registrationPage ? clock.until : 0,
+    page === routePublic.mfaLogin.id,
+    registrationPage ? registration.challenge?.until : 0,
+  );
 
   useEffect(() => {
     if (initialRegistrationLink) void registration.verifyLink(email);
@@ -60,10 +66,9 @@ export default function AuthenticationProvider({ children, startup }) {
   });
 
   function register(input) {
+    const current = () => revisionRef.current === revision && pageRef.current === routePublic.signUp.id && !selectedRef.current;
+    const address = email.trim().toLowerCase();
     return perform(async () => {
-      const routeRevision = revisionRef.current;
-      const current = () => revisionRef.current === routeRevision && pageRef.current === routePublic.signUp.id;
-      const address=email.trim().toLowerCase();
       try {
         const {submitRegistration}=await import('../actions/auth-actions.js');
         if(!current())return staleOperation;
@@ -79,7 +84,7 @@ export default function AuthenticationProvider({ children, startup }) {
         }
         throw error;
       }
-    }, 'register');
+    }, 'register', { isCurrent: current });
   }
 
 

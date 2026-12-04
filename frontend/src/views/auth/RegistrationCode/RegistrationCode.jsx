@@ -19,7 +19,7 @@ import { localMailbox, localMailboxURL } from '../../../config/runtime.js';
 export default function RegistrationCode() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
-  const { busy, perform } = useOperation();
+  const { busy } = useOperation();
   const dispatch = useDispatch();
   const { registration, now, seconds } = useAuthentication();
   const { challenge, code, setCode, submitCode, check, resend } = registration;
@@ -31,7 +31,7 @@ export default function RegistrationCode() {
   function handleSubmit(event) {
     event.preventDefault();
     if (!busy && !codeExpired && Date.now() < challenge.expiresAt && form.validate()) {
-      void perform(submitCode);
+      void submitCode();
     }
   }
 

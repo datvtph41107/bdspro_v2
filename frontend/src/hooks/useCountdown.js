@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 
 // Only the visible owner of a countdown or proof mounts this UI clock.
 // Server expiration remains authoritative. Hidden tabs have no interval.
-export function useLocalClock(until = 0, activeClock = false) {
+export function useLocalClock(until = 0, activeClock = false, proofUntil = 0) {
   const [now, setNow] = useState(Date.now);
-  const running = activeClock || until > now;
+  const running = activeClock || Math.max(until, proofUntil) > now;
   useEffect(() => {
     if (!running) return;
     let timer = null;
@@ -21,6 +21,6 @@ export function useLocalClock(until = 0, activeClock = false) {
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [running, until]);
+  }, [running, until, proofUntil]);
   return { now, seconds: Math.max(0, Math.ceil((until - now) / 1000)) };
 }
