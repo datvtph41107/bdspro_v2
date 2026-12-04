@@ -1,3 +1,4 @@
+import { ChangeEmailRoute, EmailChangeAuthorizeRoute, EmailChangeVerifyRoute, ChangeEmailMailboxRoute } from '~/routes/pages.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';
@@ -10,13 +11,13 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
   const [newEmail,setNewEmail]=useState(initialEmail || '');
   const [currentPassword,setCurrentPassword]=useState('');
   const currentEmail = user?.email || available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || '';
-  const rules = page === 'change-email' ? changeEmailRules : page === 'change-email-authorize' ? mailboxEmailRules : {};
+  const rules = page === ChangeEmailRoute.id ? changeEmailRules : page === EmailChangeAuthorizeRoute.id ? mailboxEmailRules : {};
   const form = useFormValidation({ newEmail, currentPassword, currentEmail }, rules, serverErrors, clearFieldError);
 
 
   const disabled = stepUpDisabled ||
-    (page === 'change-email-verify' && (!emailChangeLink?.token || !available.some(item => item.id === emailChangeLink.id))) ||
-    (page === 'change-email-authorize' && (!emailChangeAuthorization?.token || !available.some(item => item.id === emailChangeAuthorization.id)));
+    (page === EmailChangeVerifyRoute.id && (!emailChangeLink?.token || !available.some(item => item.id === emailChangeLink.id))) ||
+    (page === EmailChangeAuthorizeRoute.id && (!emailChangeAuthorization?.token || !available.some(item => item.id === emailChangeAuthorization.id)));
   async function submit(event){
     event.preventDefault();
     if(busy||disabled||!form.validate())return;
@@ -24,23 +25,23 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
     finally{setCurrentPassword('');form.reset()}
   }
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
-    {page==='change-email-mailbox' && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
-    {page==='change-email-authorize' && <>
+    {page===ChangeEmailMailboxRoute.id && <><p>{copy.current_email}<strong>{user?.email}</strong></p><small>{copy.this_confirms_access_to_your}</small></>}
+    {page===EmailChangeAuthorizeRoute.id && <>
                 <p>{copy.account}<strong>{available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || copy.issuingSessionUnavailable}</strong></p>
                 <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
               </>}
-    {page==='change-email' && <>
+    {page===ChangeEmailRoute.id && <>
                 <p className="identity">{copy.current_email}{user?.email}</p>
                 <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
                 <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
                 <small>{copy.your_linked_google_identity_stays}</small>
               </>}
-    {page==='change-email-verify' && <>
+    {page===EmailChangeVerifyRoute.id && <>
                 <p>{copy.account}<strong>{available.find(item => item.id === emailChangeLink?.id)?.user.email || copy.issuingSessionUnavailable}</strong></p>
                 <p>{copy.new_email_2}<strong>{emailChangeLink?.email || copy.linkUnavailable}</strong></p>
                 <small>{copy.use_the_latest_link_in}</small>
               </>}
     {stepUp}
-    <FormActions submitLabel={page==='change-email-mailbox'?copy.send_security_link:page==='change-email-verify'?copy.confirm_and_update_email:copy.send_verification_link} busy={busy} disabled={disabled} onBack={back}/>
+    <FormActions submitLabel={page===ChangeEmailMailboxRoute.id?copy.send_security_link:page===EmailChangeVerifyRoute.id?copy.confirm_and_update_email:copy.send_verification_link} busy={busy} disabled={disabled} onBack={back}/>
   </Form>;
 }

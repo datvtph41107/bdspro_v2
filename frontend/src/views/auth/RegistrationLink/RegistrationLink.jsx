@@ -1,3 +1,4 @@
+import { SignInRoute } from '~/routes/pages.js';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
@@ -11,6 +12,6 @@ export default function RegistrationLink() {
   const { registration } = useLoginFlow();
   const copy = useResources('app', 'App');
   return (
-    <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate('login')}>{copy.return_to_sign_in}</Button></div>
+    <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate(SignInRoute.id)}>{copy.return_to_sign_in}</Button></div>
   );
 }

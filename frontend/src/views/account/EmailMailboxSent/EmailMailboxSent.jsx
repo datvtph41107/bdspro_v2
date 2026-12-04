@@ -1,3 +1,4 @@
+import { AccountRoute } from '~/routes/pages.js';
 import React from 'react';
 import { useNavigation, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -8,6 +9,6 @@ export default function EmailMailboxSent() {
   const { busy } = useOperation();
   const copy = useResources('app', 'App');
   return (
-    <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate('account')}>{copy.return_to_account}</Button></div>
+    <div className="stack"><p>{copy.open_the_security_link_in}</p><Button type="button" variant="link" disabled={busy} onClick={() => navigate(AccountRoute.id)}>{copy.return_to_account}</Button></div>
   );
 }

@@ -1,3 +1,4 @@
+import { ForgotPasswordRoute, WorkspacesRoute } from '~/routes/pages.js';
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
@@ -26,7 +27,7 @@ export default function DeleteAccount() {
   });
   return (
     <DeleteAccountContent key={selectionKey} user={user} busy={busy}
-               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate('forgot');setEmail(user?.email||'')}}
-               workspaces={()=>navigate('workspaces')} stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
+               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate(ForgotPasswordRoute.id);setEmail(user?.email||'')}}
+               workspaces={()=>navigate(WorkspacesRoute.id)} stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
   );
 }

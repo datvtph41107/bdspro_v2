@@ -1,3 +1,4 @@
+import { SignInRoute } from '~/routes/pages.js';
 import React from 'react';
 import { useNavigation, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -18,6 +19,6 @@ export default function SignInTimeout() {
     </svg>
     <h2>{copy.title}</h2>
     <p>{copy.subtitle}</p>
-    <Button block disabled={busy} onClick={() => navigate('login', { replace: true })}>{copy.tryAgain}</Button>
+    <Button block disabled={busy} onClick={() => navigate(SignInRoute.id, { replace: true })}>{copy.tryAgain}</Button>
   </section>;
 }

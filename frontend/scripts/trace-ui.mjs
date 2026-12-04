@@ -3,7 +3,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { flattenResource } from '../src/core/i18n/resource.js';
-import { pages, routePath } from '../src/routes/pages.js';
+import * as routeDefinitions from '../src/routes/pages.js';
+const { pages, routePath } = routeDefinitions;
 
 // Developer-only catalog lookup. Source candidates are lexical references,
 // not an AST call graph or proof that a key is used at runtime.
@@ -75,8 +76,9 @@ for (const { key } of matches.slice(0, 30)) {
     const routes = Object.entries(pages).filter(([id, policy]) => (policy.copyFrom ?? id) === routeKey);
     for (const [id, policy] of routes) {
       const file = files.find(entry => entry.path === 'src/routes/' + policy.layout + '.routes.jsx');
-      const line = file?.lines.findIndex(value => value.trimStart().startsWith("'" + id + "':")) ?? -1;
-      console.log('  Route: ' + id + ' -> ' + routePath(id));
+      const definition = Object.entries(routeDefinitions).find(([, value]) => value?.id === id)?.[0];
+      const line = definition ? file?.lines.findIndex(value => value.trimStart().startsWith('[' + definition + '.id]:')) ?? -1 : -1;
+      console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {
         console.log('  Binding: ' + file.path + ':' + (line + 1));
         console.log('    ' + file.lines[line].trim());

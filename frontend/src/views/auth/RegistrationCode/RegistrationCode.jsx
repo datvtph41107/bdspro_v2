@@ -1,3 +1,4 @@
+import { SignUpRoute } from '~/routes/pages.js';
 import React from 'react';
 import { useNavigation, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
@@ -9,6 +10,6 @@ export default function RegistrationCode() {
   const { setEmail } = useAuth();
   const { registration, now, seconds } = useLoginFlow();
   return (
-    <RegistrationCodeContent challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate('register')}}/>
+    <RegistrationCodeContent challenge={registration.challenge} now={now} code={registration.code} setCode={registration.setCode} busy={busy} seconds={seconds} submit={event=>{event.preventDefault();void perform(registration.submitCode)}} checkRegistration={registration.check} resend={registration.resend} startOver={()=>{setEmail(registration.challenge?.email || '');navigate(SignUpRoute.id)}}/>
   );
 }

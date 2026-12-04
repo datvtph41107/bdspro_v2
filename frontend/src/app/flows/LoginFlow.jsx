@@ -1,3 +1,4 @@
+import { RegistrationCodeRoute, RegistrationVerifiedRoute, SignInRoute, AccountRoute, MFALoginRoute, SignUpRoute } from '../../routes/pages.js';
 import React, { useEffect } from 'react';
 import { useAuth, useFlowControl, useNavigation, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { LoginFlowContext } from './context.js';
@@ -19,18 +20,18 @@ export default function LoginFlow({ children, startup }) {
   const { setNotice, setFailure } = useFeedback();
   const clock = useClock();
   const { cooldown } = clock;
-  const { now, seconds } = useLocalClock(clock.until, ['mfa-login','register-code'].includes(page));
+  const { now, seconds } = useLocalClock(clock.until, [MFALoginRoute.id,RegistrationCodeRoute.id].includes(page));
   const { initialRegistrationLink, initialCallback } = startup;
   const { clearProof, transition } = useFlowControl();
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token, revisionRef,
     seconds, cooldown, perform,
     onBegin: () => {
-      transition('register-code');
+      transition(RegistrationCodeRoute.id);
     },
     onVerified: address => {
       setEmail(address);
-      transition('register-verified');
+      transition(RegistrationVerifiedRoute.id);
     },
     onNotice: setNotice,
   });
@@ -42,24 +43,24 @@ export default function LoginFlow({ children, startup }) {
   const primaryLogin = usePrimaryLogin({
     page, pageRef, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
     onSession: acceptSession,
-    onMFARequired: () => { clearProof(); choose(null, 'mfa-login'); },
+    onMFARequired: () => { clearProof(); choose(null, MFALoginRoute.id); },
     onExpired: () => {
-      navigate('login');
+      navigate(SignInRoute.id);
       setFailure(errorMessage('invalid_or_expired_mfa_proof'));
     },
-    onInvalidProof: () => { navigate('login'); setFailure(errorMessage('invalid_or_expired_mfa_proof')); },
+    onInvalidProof: () => { navigate(SignInRoute.id); setFailure(errorMessage('invalid_or_expired_mfa_proof')); },
   });
 
   const google = useGoogleConnection({
     initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => transition('account'), onFailure: setFailure,
+    onLinkFinished: () => transition(AccountRoute.id), onFailure: setFailure,
   });
 
   function register(input) {
     return perform(async () => {
       const routeRevision = revisionRef.current;
-      const current = () => revisionRef.current === routeRevision && pageRef.current === 'register';
+      const current = () => revisionRef.current === routeRevision && pageRef.current === SignUpRoute.id;
       const address=email.trim().toLowerCase();
       try {
         const {submitRegistration}=await import('../actions/auth-actions.js');

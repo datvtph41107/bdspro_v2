@@ -1,6 +1,7 @@
+import { RouteFeature, TeamChrome } from '~/routes/constants.js';
 import { useResources } from '../../core/i18n/index.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { pages } from '../../routes/pages.js';
+import { pages, AccountRoute, WorkspacesRoute, NotificationsRoute, ProfileRoute, TeamProfileRoute, ActiveSessionsRoute, AuthorizedAppsRoute, TeamMembersRoute, TeamAccessRoute } from '~/routes/pages.js';
 import { TeamAvatar } from '../../components/team/TeamAvatar/index.js';
 import { Button } from '../../components/ui/Button/index.js';
 import { Input } from '../../components/ui/Input/index.js';
@@ -25,20 +26,20 @@ function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fil
 export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,busy,blocked,navigate,logout,switchAccount,addAccount,children}){
   const copy=useResources('layout', 'WorkspaceLayout');
   const sections=[
-  ['profile',copy.profile,'profile'],
-  ['account',copy.account,'account'],
-  ['notifications',copy.notifications,'bell'],
-  ['sessions',copy.active_sessions,'clock'],
-  ['workspaces',copy.teams,'teams'],
-  ['authorized-apps',copy.authorized_apps,'apps'],
+  [ProfileRoute.id,copy.profile,'profile'],
+  [AccountRoute.id,copy.account,'account'],
+  [NotificationsRoute.id,copy.notifications,'bell'],
+  [ActiveSessionsRoute.id,copy.active_sessions,'clock'],
+  [WorkspacesRoute.id,copy.teams,'teams'],
+  [AuthorizedAppsRoute.id,copy.authorized_apps,'apps'],
   ['api-keys',copy.api_keys,'key'],
 ];
   const name=user.displayName||user.username||user.email;
   const avatar=(name.trim()[0]||'B').toUpperCase();
   const route=pages[page];
-  const selected=route?.feature==='teams'?'workspaces':route?.navSection??'account';
+  const selected=route?.feature===RouteFeature.Teams?WorkspacesRoute.id:route?.navSection??AccountRoute.id;
   const chrome=route?.chrome;
-  const teamSections=[['team-members',copy.members,'teams'],['team-profile',copy.team_profile,'profile'],['team-access',copy.team_access,'shield']];
+  const teamSections=[[TeamMembersRoute.id,copy.members,'teams'],[TeamProfileRoute.id,copy.team_profile,'profile'],[TeamAccessRoute.id,copy.team_access,'shield']];
   const [search,setSearch]=useState('');
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
   useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,user.id]);
@@ -54,25 +55,25 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
   return <div className={styles['workspace-shell']} inert={blocked}>
     <header className={styles['workspace-header']}>
       <div className={styles['workspace-header-left']}>
-        <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_home} title={copy.account_home} disabled={busy} onClick={()=>navigate('account')}><Icon name="home"/></Button>
-        <Button variant="ghost" className={styles['workspace-top-link']} type="button" disabled={busy} onClick={()=>navigate('workspaces')}>{copy.workspaces}<Icon name="down"/></Button>
+        <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_home} title={copy.account_home} disabled={busy} onClick={()=>navigate(AccountRoute.id)}><Icon name="home"/></Button>
+        <Button variant="ghost" className={styles['workspace-top-link']} type="button" disabled={busy} onClick={()=>navigate(WorkspacesRoute.id)}>{copy.workspaces}<Icon name="down"/></Button>
       </div>
       <div ref={searchBox} className={styles['workspace-search']} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();setSearch('');searchInput.current?.focus()}}}>
         <Input ref={searchInput} type="search" aria-label={copy.search_settings} aria-controls={search.trim()?'workspace-search-results':undefined} disabled={busy} placeholder={copy.search} value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!busy&&matches[0]&&search.trim()){navigate(matches[0][0]);setSearch('')}}}/>
         {search.trim()&&<div id="workspace-search-results" className={styles['workspace-search-results']}>{matches.length?matches.map(([id,label])=><Button key={id} variant="ghost" disabled={busy} onClick={()=>{navigate(id);setSearch('')}}>{label}</Button>):<small role="status">{copy.no_matching_settings}</small>}</div>}
       </div>
       <div className={styles['workspace-header-right']}>
-        <Button variant="ghost" size="icon" aria-label={copy.notification_preferences} title={copy.notification_preferences} disabled={busy} onClick={()=>navigate('notifications')}><Icon name="bell"/></Button>
-        <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_settings} title={copy.account_settings} disabled={busy} onClick={()=>navigate('account')}><Icon name="settings"/></Button>
+        <Button variant="ghost" size="icon" aria-label={copy.notification_preferences} title={copy.notification_preferences} disabled={busy} onClick={()=>navigate(NotificationsRoute.id)}><Icon name="bell"/></Button>
+        <Button variant="ghost" className={styles['workspace-home']} type="button" aria-label={copy.account_settings} title={copy.account_settings} disabled={busy} onClick={()=>navigate(AccountRoute.id)}><Icon name="settings"/></Button>
         <details ref={accountMenu} className={styles['workspace-user-menu']} onKeyDown={event=>{if(event.key==='Escape'&&event.currentTarget.open){event.preventDefault();event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus()}}}>
           <summary aria-label={copy.accountMenu} aria-disabled={busy} onClick={event=>{if(busy)event.preventDefault()}}>{currentTeam&&<TeamAvatar name={currentTeam.name} color={currentTeam.logoColor} size="xs"/>}<span className={styles['workspace-user-label']}>{currentTeam?.name||user.username||name}</span><span className={styles['workspace-avatar']}>{avatar}</span><Icon name="down"/></summary>
           <div className={styles['workspace-menu-content']}>
             <div className={styles['workspace-menu-identity']}><strong>{name}</strong><span>{user.email}</span></div>
             {[
-              ['profile',copy.profile,()=>navigate('profile')],
-              ['account',copy.account_settings,()=>navigate('account')],
-              ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate('team-profile', { teamId: currentTeam.id })]]:[]),
-              ['teams',copy.teams,()=>navigate('workspaces')],
+              [ProfileRoute.id,copy.profile,()=>navigate(ProfileRoute.id)],
+              ['account',copy.account_settings,()=>navigate(AccountRoute.id)],
+              ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate(TeamProfileRoute.id, { teamId: currentTeam.id })]]:[]),
+              ['teams',copy.teams,()=>navigate(WorkspacesRoute.id)],
               ['switch',copy.switch_account,switchAccount],
               ['add',copy.add_account,addAccount],
               ['logout',copy.sign_out,logout],
@@ -82,14 +83,14 @@ export default function WorkspaceLayout({page,teamId,routeTeam,currentTeam,user,
       </div>
     </header>
     <div className={styles['workspace-body']} data-chrome={chrome||'account'}>
-      {chrome==='team'?<aside className={styles['workspace-sidebar']}>
+      {chrome===TeamChrome.Team?<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={routeTeam?.name||'Team'} color={routeTeam?.logoColor} size="xs"/><strong>{routeTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
           {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id, { teamId })}><Icon name={icon}/><span>{label}</span></Button>)}
-          <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate('workspaces')}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
+          <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate(WorkspacesRoute.id)}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
         </nav>
-      </aside>:chrome!=='full'&&(<aside className={styles['workspace-sidebar']}>
+      </aside>:chrome!==TeamChrome.Full&&(<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><span className={styles['workspace-avatar']}>{avatar}</span><strong>{user.username||name}</strong></div>
         <nav aria-label={copy.account_settings}>
           {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}

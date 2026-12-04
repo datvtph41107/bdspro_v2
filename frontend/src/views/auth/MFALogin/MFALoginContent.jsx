@@ -1,3 +1,4 @@
+import { SignInRoute } from '~/routes/pages.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
@@ -24,7 +25,7 @@ export default function MFALogin({verifyFactor,clearFailure,busy,mfaLogin,now,na
     <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
     <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
     <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');form.reset();clearFailure()}}/>
-    <Button type="button" variant="link" disabled={busy} onClick={()=>navigate('login')}>{copy.cancel_and_sign_in_again}</Button>
+    <Button type="button" variant="link" disabled={busy} onClick={()=>navigate(SignInRoute.id)}>{copy.cancel_and_sign_in_again}</Button>
     <small>{copy.refreshing_or_leaving_this_page}</small>
   </Form>;
 }

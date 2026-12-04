@@ -1,3 +1,4 @@
+import { SignInTimeoutRoute, GoogleLinkRoute, SignInRoute, MFALoginRoute } from '../routes/pages.js';
 import { useCallback, useMemo, useState } from 'react';
 import { useAction } from '../hooks/useAction.js';
 import { message, errorMessage, requestErrorMessage } from '../core/i18n/index.js';
@@ -44,7 +45,7 @@ export function useOperationFeedback({
       const current = () => scope?.epoch === revisionRef.current &&
         (!requestSelection && !selectedRef.current || sameRecord(selectedRef.current, requestSelection));
       if (isSessionInvalid(err) && requestSelection) {
-        const status = await checkSelected(requestSelection, scope.page !== 'google-link');
+        const status = await checkSelected(requestSelection, scope.page !== GoogleLinkRoute.id);
         if (status && current()) setFailure(message('app.App.the_request_could_not_be'));
         return;
       }
@@ -55,14 +56,14 @@ export function useOperationFeedback({
       // Only primary authentication gets a restart screen. Timeouts in
       // recovery, registration and workspace retain the originating form.
       if (!requestSelection && isRequestTimeout(err) && pageRef.current === scope.page &&
-          (['login','mfa-login'].includes(scope.page) ||
+          ([SignInRoute.id,MFALoginRoute.id].includes(scope.page) ||
             scope.intent === 'primary-auth')) {
-        navigate('sign-in-timeout', { replace: true });
+        navigate(SignInTimeoutRoute.id, { replace: true });
         return;
       }
       const issue = serverFieldIssue(scope,pageRef.current,code);
       if (issue) { setFieldIssue(issue); return; }
-      setFailure(pageRef.current === 'login' && code === 'invalid_credentials'
+      setFailure(pageRef.current === SignInRoute.id && code === 'invalid_credentials'
         ? message('errors.invalid_credentials')
         : requestErrorMessage(err));
     },

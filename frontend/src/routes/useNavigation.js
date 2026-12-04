@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { readRoute, pagePath, validTeamId } from './location.js';
-import { pages } from './pages.js';
+import { teamIdParameter } from './constants.js';
+import { pages, SignInRoute, WorkspacesRoute, LoadingRoute } from './pages.js';
 
 // React Router owns browser history/matching. Immediate refs are needed by
 // one-time proof and mutation continuations before React commits a render.
@@ -12,7 +13,7 @@ export function useNavigation(initialPage, prepare) {
   const [route,setRoute] = useState(() => ({
     page: initialPage,
     revision: 0,
-    teamId: pages[initialPage]?.path?.includes(':teamId') ? readRoute().teamId : null,
+    teamId: pages[initialPage]?.path?.includes(teamIdParameter) ? readRoute().teamId : null,
   }));
   const pageRef = useRef(route.page), teamIdRef = useRef(route.teamId), onBack = useRef(null);
   // Increment synchronously at every committed route change, including flow
@@ -22,9 +23,9 @@ export function useNavigation(initialPage, prepare) {
   const latest = useRef({ prepare, navigate });
   latest.current = { prepare, navigate };
   const commitRoute = useCallback((next, { replace = false, teamId = null, restart = false } = {}) => {
-    if (!pages[next]) next = 'login';
-    if (pages[next]?.path?.includes(':teamId')) {
-      if (!validTeamId(teamId)) { next = 'workspaces'; teamId = null; }
+    if (!pages[next]) next = SignInRoute.id;
+    if (pages[next]?.path?.includes(teamIdParameter)) {
+      if (!validTeamId(teamId)) { next = WorkspacesRoute.id; teamId = null; }
     } else teamId = null;
     if (restart || next !== pageRef.current || teamId !== teamIdRef.current) {
       latest.current.prepare(next);
@@ -39,7 +40,7 @@ export function useNavigation(initialPage, prepare) {
   }, []);
   useLayoutEffect(() => {
     // Preserve a requested deep link while the initial selected session is restoring.
-    if (pageRef.current !== 'loading') commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
+    if (pageRef.current !== LoadingRoute.id) commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
   }, []);
   useLayoutEffect(() => {
     if (seenLocation.current === browserLocation.key) return;

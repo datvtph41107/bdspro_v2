@@ -1,3 +1,4 @@
+import { SignUpRoute, ForgotPasswordRoute } from '../routes/pages.js';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useCooldown } from '../hooks/useCountdown.js';
 
@@ -20,8 +21,8 @@ export function useFlowController(runtime, transition) {
 
   // Only ordinary navigation resets these preferences, not proof transitions.
   const resetNavigationDraft = useCallback(next => {
-    setStaySignedIn(next === 'register');
-    if (next === 'forgot') setEmail(value => value.includes('@') ? value : '');
+    setStaySignedIn(next === SignUpRoute.id);
+    if (next === ForgotPasswordRoute.id) setEmail(value => value.includes('@') ? value : '');
   }, []);
 
   const auth = useMemo(() => ({ email, setEmail, staySignedIn, setStaySignedIn }), [email, staySignedIn]);

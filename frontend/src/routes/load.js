@@ -1,5 +1,6 @@
 import { lazyFeature } from './lazy-feature.js';
-import { pages } from './pages.js';
+import { RouteAccess } from './constants.js';
+import { pages, LoadingRoute } from './pages.js';
 import { flows } from './flows.js';
 import { routeGroups, deferredViews } from './route-groups.js';
 
@@ -30,5 +31,5 @@ export function prepareRoute(page) {
 }
 
 export function prepareInitialRoute(page) {
-    prepareRoute(pages[page]?.access === 'session' ? 'loading' : page);
+    prepareRoute(pages[page]?.access === RouteAccess.Session ? LoadingRoute.id : page);
 }

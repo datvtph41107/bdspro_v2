@@ -1,3 +1,4 @@
+import { WorkspacesRoute, LeaveTeamRoute, CreateTeamRoute } from '~/routes/pages.js';
 import { useLocale, message, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
@@ -29,7 +30,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   const active=useMountedRef();
   const [exitTeam,setExitTeam]=useState(null);
   const current=()=>active.current&&isRouteCurrent();
-  const back=()=>{if(current())navigate('workspaces')};
+  const back=()=>{if(current())navigate(WorkspacesRoute.id)};
   const refresh=()=>{
     if(!current()||revisionRef.current!==revision)return;
     const next=++revisionRef.current;
@@ -41,22 +42,22 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   const list=snapshotResult?.list??null;
   const detail=snapshotResult?.detail??null;
   const failure=snapshotResult?.failure??null;
-  const loading=page!=='team-create'&&!snapshotResult;
+  const loading=page!==CreateTeamRoute.id&&!snapshotResult;
   useEffect(()=>{
     const controller=new AbortController(),signal=controller.signal;
     const readCurrent=()=>current()&&!signal.aborted&&revisionRef.current===revision;
     if(!readCurrent())return()=>controller.abort();
     setRouteTeam(null);
-    if(page==='team-create')return()=>controller.abort();
+    if(page===CreateTeamRoute.id)return()=>controller.abort();
 
     async function load(){
       let list=null,detail=null,failure=null;
       try{
-        if(page==='workspaces'||page==='team-leave'){
+        if(page===WorkspacesRoute.id||page===LeaveTeamRoute.id){
           list=await workspaceService.workspaces(sessionId,{signal});
           if(!readCurrent())return;
           const teams=list.workspaces.filter(item=>item.kind==='team');
-          if(page==='workspaces'){
+          if(page===WorkspacesRoute.id){
             const remembered=teams.find(item=>item.id===readTeamSelection(sessionId));
             if(!remembered)setCurrentTeam(null);
             else{
@@ -85,7 +86,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
         detail=value;
         const team={...value.workspace,role:value.role};
         setRouteTeam(team);
-        if(page!=='team-leave')setCurrentTeam(team);
+        if(page!==LeaveTeamRoute.id)setCurrentTeam(team);
       }catch(error){
         if(!readCurrent())return;
         failure=error?.message?requestErrorMessage(error):message('teams.TeamRoutes.loadFailed');
@@ -101,7 +102,7 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
   // Only the ready attempt that rendered the command may admit it.
   // Refresh invalidates the attempt synchronously, before React renders.
   const isReady=()=>current()&&revisionRef.current===revision&&
-    (page==='team-create'||Boolean(snapshotResult&&!failure));
+    (page===CreateTeamRoute.id||Boolean(snapshotResult&&!failure));
   const run=operation=>perform(async()=>{
     if(!isReady())return staleOperation;
     try{return await operation()}
@@ -168,8 +169,8 @@ export default function TeamRoutes({children,page,teamId,sessionId,busy,perform,
     }),
   };
   // This boundary owns data readiness and operation scope, not page selection.
-  if(page==='team-create')return children(model);
-  if(page==='workspaces')return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate('team-leave', { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
-  if(loading||failure||!team||(page!=='team-leave'&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page==='team-leave'?copy.leave_team:copy.team_settings}]}/><p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):(loading?copy.loading_team:copy.team_unavailable)}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
+  if(page===CreateTeamRoute.id)return children(model);
+  if(page===WorkspacesRoute.id)return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate(LeaveTeamRoute.id, { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
+  if(loading||failure||!team||(page!==LeaveTeamRoute.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===LeaveTeamRoute.id?copy.leave_team:copy.team_settings}]}/><p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):(loading?copy.loading_team:copy.team_unavailable)}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
   return children(model);
 }

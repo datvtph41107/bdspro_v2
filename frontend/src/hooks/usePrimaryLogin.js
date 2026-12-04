@@ -1,3 +1,4 @@
+import { MFALoginRoute, SignInRoute } from '~/routes/pages.js';
 import { useEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfa-login.js';
 import { staleOperation } from './useAction.js';
@@ -35,13 +36,13 @@ export function usePrimaryLogin({
   }
 
   useEffect(() => {
-    if (page !== 'mfa-login' || busy || !proof || now < proof.deadline) return;
+    if (page !== MFALoginRoute.id || busy || !proof || now < proof.deadline) return;
     onExpired();
   }, [page, busy, proof, now]);
 
   function signIn(password) {
     return perform(async () => {
-      const current = capture('login');
+      const current = capture(SignInRoute.id);
       const { submitLogin } = await import('../app/actions/auth-actions.js');
       if (!current()) return staleOperation;
       const { data, browserToken } = await submitLogin({ email, password, staySignedIn });
@@ -51,7 +52,7 @@ export function usePrimaryLogin({
 
   function verifyFactor(input) {
     return perform(async () => {
-      const current = capture('mfa-login');
+      const current = capture(MFALoginRoute.id);
       let data;
       try {
         const { submitMFA } = await import('../app/actions/auth-actions.js');

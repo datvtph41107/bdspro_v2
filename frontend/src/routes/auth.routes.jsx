@@ -16,32 +16,34 @@ import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
 import { PageHeading } from '~/layouts/PageFrame';
+import { SignInTimeoutRoute, SignInRoute, MFALoginRoute, ContinueAccountRoute, OnboardingRoute, RecoverySentRoute, ResetPasswordRoute, ResetSuccessRoute, SignUpRoute, ForgotPasswordRoute, RegistrationCodeRoute, RegistrationLinkRoute, RegistrationVerifiedRoute, GoogleLinkedRoute, GoogleUnlinkedRoute, EmailChangeAuthorizeRoute, EmailChangeSentMailboxRoute, EmailChangeVerifyRoute, EmailChangedRoute, PasswordChangedRoute, LoadingRoute } from './auth.policy.js';
+import { RouteGroup } from './constants.js';
 import { createRouteGroup } from './compose.jsx';
 
-// Explicit view, layout and visual heading bindings. null means the view owns
+// Explicit view and visual heading bindings; layout belongs to the group. null means the view owns
 // its heading (including team breadcrumbs and the timeout illustration).
 export const authRoutes = {
-    'sign-in-timeout': { component: SignInTimeout, layout: AuthLayout, heading: null },
-    'login': { component: SignIn, layout: AuthLayout, heading: PageHeading },
-    'mfa-login': { component: MFALogin, layout: AuthLayout, heading: PageHeading },
-    'continue': { component: ContinueAccount, layout: AuthLayout, heading: PageHeading },
-    'onboarding': { component: Profile, layout: AuthLayout, heading: PageHeading },
-    'email-sent': { component: RecoverySent, layout: AuthLayout, heading: PageHeading },
-    'reset-link': { component: ResetPassword, layout: AuthLayout, heading: PageHeading },
-    'reset-success': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
-    'register': { component: SignUp, layout: AuthLayout, heading: SignUpHeading },
-    'forgot': { component: ForgotPassword, layout: AuthLayout, heading: PageHeading },
-    'register-code': { component: RegistrationCode, layout: AuthLayout, heading: PageHeading },
-    'register-link': { component: RegistrationLink, layout: AuthLayout, heading: PageHeading },
-    'register-verified': { component: RegistrationVerified, layout: AuthLayout, heading: PageHeading },
-    'google-linked': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
-    'google-unlinked': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
-    'change-email-authorize': { component: MailboxChangeEmail, layout: AuthLayout, heading: PageHeading },
-    'change-email-sent-mailbox': { component: MailboxEmailSent, layout: AuthLayout, heading: PageHeading },
-    'change-email-verify': { component: MailboxChangeEmail, layout: AuthLayout, heading: PageHeading },
-    'email-changed': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
-    'password-changed': { component: ReturnToSignIn, layout: AuthLayout, heading: PageHeading },
-    'loading': { component: Loading, layout: AuthLayout, heading: PageHeading },
+    [SignInTimeoutRoute.id]: { component: SignInTimeout, heading: null },
+    [SignInRoute.id]: { component: SignIn, heading: PageHeading },
+    [MFALoginRoute.id]: { component: MFALogin, heading: PageHeading },
+    [ContinueAccountRoute.id]: { component: ContinueAccount, heading: PageHeading },
+    [OnboardingRoute.id]: { component: Profile, heading: PageHeading },
+    [RecoverySentRoute.id]: { component: RecoverySent, heading: PageHeading },
+    [ResetPasswordRoute.id]: { component: ResetPassword, heading: PageHeading },
+    [ResetSuccessRoute.id]: { component: ReturnToSignIn, heading: PageHeading },
+    [SignUpRoute.id]: { component: SignUp, heading: SignUpHeading },
+    [ForgotPasswordRoute.id]: { component: ForgotPassword, heading: PageHeading },
+    [RegistrationCodeRoute.id]: { component: RegistrationCode, heading: PageHeading },
+    [RegistrationLinkRoute.id]: { component: RegistrationLink, heading: PageHeading },
+    [RegistrationVerifiedRoute.id]: { component: RegistrationVerified, heading: PageHeading },
+    [GoogleLinkedRoute.id]: { component: ReturnToSignIn, heading: PageHeading },
+    [GoogleUnlinkedRoute.id]: { component: ReturnToSignIn, heading: PageHeading },
+    [EmailChangeAuthorizeRoute.id]: { component: MailboxChangeEmail, heading: PageHeading },
+    [EmailChangeSentMailboxRoute.id]: { component: MailboxEmailSent, heading: PageHeading },
+    [EmailChangeVerifyRoute.id]: { component: MailboxChangeEmail, heading: PageHeading },
+    [EmailChangedRoute.id]: { component: ReturnToSignIn, heading: PageHeading },
+    [PasswordChangedRoute.id]: { component: ReturnToSignIn, heading: PageHeading },
+    [LoadingRoute.id]: { component: Loading, heading: PageHeading },
 };
 
-export default createRouteGroup('auth', authRoutes);
+export default createRouteGroup(RouteGroup.Auth, AuthLayout, authRoutes);

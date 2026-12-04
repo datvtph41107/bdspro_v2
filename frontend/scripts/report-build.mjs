@@ -67,7 +67,7 @@ try {
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       routeGroups[pages[page].layout].entry,
       ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
-      ...(page === 'register' && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
+      ...(pages[page].signupIntro && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);

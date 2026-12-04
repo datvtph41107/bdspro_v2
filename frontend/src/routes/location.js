@@ -1,6 +1,7 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
 import { isBoundedID } from '../core/http/contract.js';
-import { pages, durableRoutes, aliases, routePath } from './pages.js';
+import { pages, durableRoutes, aliases, routePath, WorkspacesRoute } from './pages.js';
+import { teamIdParameter } from './constants.js';
 export { protectedPages } from './pages.js';
 export const validTeamId = isBoundedID;
 const browserRoutes = [...durableRoutes, ...aliases];
@@ -15,11 +16,11 @@ export function readRoute(pathname = location.pathname) {
 export const readPage = () => readRoute().page;
 export function pagePath(page, teamId = null) {
   const path = pages[page]?.path ?? '/';
-  return path.includes(':teamId')
-    ? (validTeamId(teamId) ? generatePath(path, { teamId }) : pages.workspaces.path)
+  return path.includes(teamIdParameter)
+    ? (validTeamId(teamId) ? generatePath(path, { teamId }) : WorkspacesRoute.path)
     : path;
 }
 export function renderPath(page, teamId = null) {
   const path = routePath(page);
-  return path.includes(':teamId') ? pagePath(page, teamId) : path;
+  return path.includes(teamIdParameter) ? pagePath(page, teamId) : path;
 }

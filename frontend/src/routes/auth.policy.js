@@ -1,107 +1,174 @@
-// Authentication and transient identity flows.
-export const authPages = {
-  'sign-in-timeout': {
+import { RouteAccess, FlowKind } from './constants.js';
+import { ChangeEmailSentRoute } from './workspace.policy.js';
+
+// Named definitions own identity and policy; registry is derived below.
+
+export const SignInTimeoutRoute = Object.freeze({
+    id: 'sign-in-timeout',
     compact: true,
     compactFrame: true,
-    access: 'guest',
-  },
-  'login': {
+    access: RouteAccess.Guest,
+});
+
+export const SignInRoute = Object.freeze({
+    id: 'login',
     inspectCandidates: true,
-    flow: 'login',
+    flow: FlowKind.Login,
     compact: true,
     compactFrame: true,
     path: '/sign-in',
-    access: 'guest',
-  },
-  'mfa-login': {
-    flow: 'login',
+    access: RouteAccess.Guest,
+});
+
+export const MFALoginRoute = Object.freeze({
+    id: 'mfa-login',
+    flow: FlowKind.Login,
     compact: true,
-    access: 'public',
-  },
-  'continue': {
+    access: RouteAccess.Public,
+});
+
+export const ContinueAccountRoute = Object.freeze({
+    id: 'continue',
     inspectCandidates: true,
     compact: true,
     compactFrame: true,
     path: '/continue',
-    access: 'guest',
-  },
-  'onboarding': {
+    access: RouteAccess.Guest,
+});
+
+export const OnboardingRoute = Object.freeze({
+    id: 'onboarding',
     activity: true,
-    access: 'session',
-  },
-  'email-sent': {
+    access: RouteAccess.Session,
+});
+
+export const RecoverySentRoute = Object.freeze({
+    id: 'email-sent',
     preserveProofOnSessionChange: true,
-    flow: 'recovery',
+    flow: FlowKind.Recovery,
     compact: true,
-    access: 'public',
-  },
-  'reset-link': {
+    access: RouteAccess.Public,
+});
+
+export const ResetPasswordRoute = Object.freeze({
+    id: 'reset-link',
     preserveProofOnSessionChange: true,
-    flow: 'recovery',
+    flow: FlowKind.Recovery,
     compact: true,
-    access: 'public',
-  },
-  'reset-success': {
+    access: RouteAccess.Public,
+});
+
+export const ResetSuccessRoute = Object.freeze({
+    id: 'reset-success',
     preserveProofOnSessionChange: true,
     compact: true,
-    access: 'public',
-  },
-  'register': {
+    access: RouteAccess.Public,
+});
+
+export const SignUpRoute = Object.freeze({
+    id: 'register',
     signupIntro: true,
-    flow: 'login',
+    flow: FlowKind.Login,
     compact: true,
     path: '/sign-up',
-    access: 'guest',
-  },
-  'forgot': {
+    access: RouteAccess.Guest,
+});
+
+export const ForgotPasswordRoute = Object.freeze({
+    id: 'forgot',
     preserveProofOnSessionChange: true,
-    flow: 'recovery',
+    flow: FlowKind.Recovery,
     compact: true,
     path: '/forgot-password',
-    access: 'public',
-  },
-  'register-code': {
+    access: RouteAccess.Public,
+});
+
+export const RegistrationCodeRoute = Object.freeze({
+    id: 'register-code',
     preserveProofOnSessionChange: true,
-    flow: 'login',
-    access: 'public',
-  },
-  'register-link': {
+    flow: FlowKind.Login,
+    access: RouteAccess.Public,
+});
+
+export const RegistrationLinkRoute = Object.freeze({
+    id: 'register-link',
     preserveProofOnSessionChange: true,
-    flow: 'login',
-    access: 'public',
-  },
-  'register-verified': {
+    flow: FlowKind.Login,
+    access: RouteAccess.Public,
+});
+
+export const RegistrationVerifiedRoute = Object.freeze({
+    id: 'register-verified',
     preserveProofOnSessionChange: true,
-    flow: 'login',
-    access: 'public',
-  },
-  'google-linked': {
-    access: 'public',
-  },
-  'google-unlinked': {
-    access: 'public',
-  },
-  'change-email-authorize': {
-    flow: 'email',
-    access: 'public',
-  },
-  'change-email-sent-mailbox': {
-    flow: 'email',
-    copyFrom: 'change-email-sent',
-    access: 'public',
-  },
-  'change-email-verify': {
-    flow: 'email',
-    access: 'public',
-  },
-  'email-changed': {
-    access: 'public',
-  },
-  'password-changed': {
-    access: 'public',
-  },
-  'loading': {
+    flow: FlowKind.Login,
+    access: RouteAccess.Public,
+});
+
+export const GoogleLinkedRoute = Object.freeze({
+    id: 'google-linked',
+    access: RouteAccess.Public,
+});
+
+export const GoogleUnlinkedRoute = Object.freeze({
+    id: 'google-unlinked',
+    access: RouteAccess.Public,
+});
+
+export const EmailChangeAuthorizeRoute = Object.freeze({
+    id: 'change-email-authorize',
+    flow: FlowKind.Email,
+    access: RouteAccess.Public,
+});
+
+export const EmailChangeSentMailboxRoute = Object.freeze({
+    id: 'change-email-sent-mailbox',
+    flow: FlowKind.Email,
+    copyFrom: ChangeEmailSentRoute.id,
+    access: RouteAccess.Public,
+});
+
+export const EmailChangeVerifyRoute = Object.freeze({
+    id: 'change-email-verify',
+    flow: FlowKind.Email,
+    access: RouteAccess.Public,
+});
+
+export const EmailChangedRoute = Object.freeze({
+    id: 'email-changed',
+    access: RouteAccess.Public,
+});
+
+export const PasswordChangedRoute = Object.freeze({
+    id: 'password-changed',
+    access: RouteAccess.Public,
+});
+
+export const LoadingRoute = Object.freeze({
+    id: 'loading',
     compactFrame: true,
-    access: 'public',
-  },
-};
+    access: RouteAccess.Public,
+});
+
+export const authPages = Object.freeze(Object.fromEntries([
+    SignInTimeoutRoute,
+    SignInRoute,
+    MFALoginRoute,
+    ContinueAccountRoute,
+    OnboardingRoute,
+    RecoverySentRoute,
+    ResetPasswordRoute,
+    ResetSuccessRoute,
+    SignUpRoute,
+    ForgotPasswordRoute,
+    RegistrationCodeRoute,
+    RegistrationLinkRoute,
+    RegistrationVerifiedRoute,
+    GoogleLinkedRoute,
+    GoogleUnlinkedRoute,
+    EmailChangeAuthorizeRoute,
+    EmailChangeSentMailboxRoute,
+    EmailChangeVerifyRoute,
+    EmailChangedRoute,
+    PasswordChangedRoute,
+    LoadingRoute,
+].map(route => [route.id, route])));

@@ -1,3 +1,4 @@
+import { ChangeEmailMailboxSentRoute, EmailChangeAuthorizeRoute, EmailChangeSentMailboxRoute, ChangeEmailSentRoute } from '../../routes/pages.js';
 import React from 'react';
 import { useAccount, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { EmailChangeFlowContext } from './context.js';
@@ -18,10 +19,10 @@ export default function EmailFlow({ children, startup }) {
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
     pageRef, revisionRef, selectedRef, user, perform, newEmail: account.newEmail, setNewEmail: account.setNewEmail,
-    onMailboxSent: () => transition('change-email-mailbox-sent'),
+    onMailboxSent: () => transition(ChangeEmailMailboxSentRoute.id),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);
-      transition(origin === 'change-email-authorize' ? 'change-email-sent-mailbox' : 'change-email-sent');
+      transition(origin === EmailChangeAuthorizeRoute.id ? EmailChangeSentMailboxRoute.id : ChangeEmailSentRoute.id);
       setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
     },
     onEmailChanged: onEmailChanged,

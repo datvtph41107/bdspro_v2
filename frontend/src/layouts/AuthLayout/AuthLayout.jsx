@@ -1,3 +1,4 @@
+import { SignUpRoute, SignInRoute } from '~/routes/pages.js';
 import React from 'react';
 import { Outlet } from 'react-router-dom';
 import FlowBoundary from '~/routes/FlowBoundary.jsx';
@@ -16,8 +17,8 @@ export default function AuthLayout({ headings }) {
   const { openAccountChooser } = useSessionActions();
   const { busy } = useOperation();
   const { notice, failure, connection, expired } = useFeedback();
-  const links = page === 'login' ? <>
-    <Button variant="link" disabled={busy} onClick={() => navigate('register')}>{signInText.create_account}</Button>
+  const links = page === SignInRoute.id ? <>
+    <Button variant="link" disabled={busy} onClick={() => navigate(SignUpRoute.id)}>{signInText.create_account}</Button>
     {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   return <AuthLayoutContent page={displayPage} blocked={Boolean(expired)}>

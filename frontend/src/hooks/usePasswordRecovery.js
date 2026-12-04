@@ -1,3 +1,4 @@
+import { ResetPasswordRoute, ForgotPasswordRoute, RecoverySentRoute } from '~/routes/pages.js';
 import { useEffect, useRef, useState } from 'react';
 import { captureFlowRevision } from './authFlowScope.js';
 import { staleOperation } from './useAction.js';
@@ -22,7 +23,7 @@ export function usePasswordRecovery({
   }
 
   function retry() {
-    if (!proof || pageRef.current !== 'reset-link') return;
+    if (!proof || pageRef.current !== ResetPasswordRoute.id) return;
     revision.current++;
     onFailure('');
     setValidation('loading');
@@ -30,10 +31,10 @@ export function usePasswordRecovery({
   }
 
   useEffect(() => {
-    if (page !== 'reset-link' || !proof?.token) return;
+    if (page !== ResetPasswordRoute.id || !proof?.token) return;
     const controller = new AbortController();
     const currentRevision = captureFlowRevision({ revision, revisionRef });
-    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === 'reset-link';
+    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === ResetPasswordRoute.id;
     setValidation('loading');
     async function validate() {
       try {
@@ -64,7 +65,7 @@ export function usePasswordRecovery({
         const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
         cooldown(result.retryAfter);
-        if (origin === 'forgot') onSent(address);
+        if (origin === ForgotPasswordRoute.id) onSent(address);
         else onNotice(message('app.App.if_the_account_exists_a'));
       } catch (error) {
         if (current()) throw error;
@@ -75,18 +76,18 @@ export function usePasswordRecovery({
 
   function request(event) {
     event.preventDefault();
-    return send('forgot', email.trim().toLowerCase());
+    return send(ForgotPasswordRoute.id, email.trim().toLowerCase());
   }
 
   function resend() {
-    return send('email-sent', email);
+    return send(RecoverySentRoute.id, email);
   }
 
   function reset(password) {
     return perform(async () => {
       if (!proof?.token || validation !== 'valid') return;
       const currentRevision = captureFlowRevision({ revision, revisionRef });
-      const current = () => currentRevision() && pageRef.current === 'reset-link';
+      const current = () => currentRevision() && pageRef.current === ResetPasswordRoute.id;
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
         if (!current()) return staleOperation;
