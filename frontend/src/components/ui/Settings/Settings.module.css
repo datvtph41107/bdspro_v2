@@ -1,5 +1,6 @@
 .group{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;padding:16px 0;min-height:86px}
+.row{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:20px;padding:16px 0;min-height:86px}
+.withAction{grid-template-columns:minmax(0,1fr) auto}
 .row+.row{border-top:1px solid var(--border)}
 .group>p{margin:0}
 .copy{min-width:0}
