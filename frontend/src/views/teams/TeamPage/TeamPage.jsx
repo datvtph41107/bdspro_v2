@@ -125,14 +125,17 @@ export default function TeamPage({children}){
   // Refresh invalidates the attempt synchronously, before React renders.
   const isReady=()=>current()&&revisionRef.current===revision&&
     (page===routePrivate.createTeam.id||Boolean(snapshotResult&&!failure));
-  const run=operation=>perform(async()=>{
-    if(!isReady())return staleOperation;
-    try{return await operation()}
-    catch(error){
-      if(isReady()||isSessionInvalid(error))throw error;
-      return staleOperation;
-    }
-  },undefined,{isCurrent:isReady});
+  const run=(operation, actionReady)=> {
+    const admitted=()=>isReady()&&(actionReady?.()??true);
+    return perform(async()=>{
+      if(!admitted())return staleOperation;
+      try{return await operation()}
+      catch(error){
+        if(isReady()||isSessionInvalid(error))throw error;
+        return staleOperation;
+      }
+    },undefined,{isCurrent:admitted});
+  };
 
   function switchTeam(id){
     return run(async()=>{
@@ -162,19 +165,19 @@ export default function TeamPage({children}){
       }finally{back()}
     });
   }
-  function change(body){
+  function change(body,actionReady){
     return run(async()=>{
       await workspaceService.changeWorkspace(teamId,body,sessionId);
       if(isReady())refresh();
-    });
+    },actionReady);
   }
-  function leave(body){
+  function leave(body,actionReady){
     return run(async()=>{
       await workspaceService.changeWorkspace(teamId,body,sessionId);
       if(!current())return;
       if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
       back();
-    });
+    },actionReady);
   }
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
   const model = {

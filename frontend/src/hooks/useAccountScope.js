@@ -1,4 +1,5 @@
-import { useSession } from '~/redux/hooks.js';
+import { useSelector, useStore } from 'react-redux';
+import { selectSelectedSession } from '~/redux/slices/session.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 import { sameRecord, sessionKey } from '~/core/session/session-store.js';
@@ -8,13 +9,14 @@ import { useMountedRef } from './useMountedRef.js';
 // after a route restart even if the same account and page are selected.
 export function useAccountScope() {
     const { page, revision, revisionRef } = useNavigation();
-    const { selection, selectedRef } = useSession();
+    const store = useStore();
+    const selection = useSelector(selectSelectedSession);
     const { checkSelected } = useSessionActions();
     const mounted = useMountedRef();
 
     const current = () => mounted.current &&
         revisionRef.current === revision &&
-        sameRecord(selectedRef.current, selection);
+        sameRecord(selectSelectedSession(store.getState()), selection);
 
     const onInvalidSession = () => {
         if (selection) return checkSelected(selection, true);

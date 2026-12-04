@@ -72,7 +72,7 @@ function AccountSettingsPanel() {
   const copy = useResources($ => $.account.AccountSettings);
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
-  const {security,securityError,retry:retrySecurity}=useMFAStatus({sessionId,onInvalidSession});
+  const {security,securityError,retry:retrySecurity}=useMFAStatus();
   const membership=useScopedRead({
     scopeKey,
     isCurrent: isRouteCurrent,
