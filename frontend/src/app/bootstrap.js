@@ -1,12 +1,12 @@
-import { consumeAuthProofs } from '../core/security/auth-links.js';
 import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/session-store.js';
 import { createSessionRuntime } from '../core/session/session.js';
 import { readRoute } from '../routes/location.js';
 import { protectedPages } from '../routes/pages.js';
 import { resolveInitialPage } from './initial-page.js';
 
-// Called exactly once at entry; callback credentials are consumed before React mounts.
-export function bootstrap(proofs = consumeAuthProofs()) {
+// main.jsx consumes callback credentials before loading application modules.
+// Bootstrap receives the already-consumed proofs; it never reads callback URLs.
+export function bootstrap(proofs) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink,
     initialEmailChangeAuthorization, initialCallback } = proofs;
   const legacyDiscarded = discardLegacy();
