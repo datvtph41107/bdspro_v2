@@ -1,22 +1,29 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic, routePrivate } from '~/config/routes.config.js';
-import React from 'react';
+import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession, useAuth } from '~/redux/hooks.js';
+import { useSession } from '~/redux/hooks.js';
+import { useDispatch } from 'react-redux';
+import { setEmail as setAuthenticationEmail } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import DeleteAccountContent from './DeleteAccountContent.jsx';
+import { useResources } from '../../../core/i18n/index.js';
+import { deleteAccountRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
+import { Button } from '../../../components/ui/Button/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function DeleteAccount() {
   const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigation();
-  const { selectionKey, user } = useSession();
+  const { user } = useSession();
   const { onAccountDeleted } = useSessionActions();
   const { busy } = useOperation();
-  const { setEmail } = useAuth();
+  const dispatch = useDispatch();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();
   const deleteAccount = input => run(async ({record, current}) => {
@@ -30,13 +37,46 @@ export default function DeleteAccount() {
       if (current()) stepUp.proof.clearCode();
     }
   });
-  return (
-    <>
-      <PageHeading {...heading}/>
-      <PageFeedback/>
-      <DeleteAccountContent key={selectionKey} user={user} busy={busy}
-               deleteAccount={deleteAccount} back={backToAccount} forgot={()=>{navigate(routePublic.forgotPassword.id);setEmail(user?.email||'')}}
-               workspaces={()=>navigate(routePrivate.workspaces.id)} stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
-    </>
-  );
+  function forgot() {
+    navigate(routePublic.forgotPassword.id);
+    dispatch(setAuthenticationEmail(user?.email || ''));
+  }
+
+  const copy = useResources('account', 'DeleteAccount');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+
+  const form = useFormValidation({ currentPassword, email, currentEmail: user?.email }, deleteAccountRules);
+
+  const allowed = Boolean(user?.hasPassword && confirmed && !stepUp.disabled);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || !allowed || !form.validate()) return;
+    try {
+      await deleteAccount({ currentPassword, email, confirmed });
+    } finally {
+      setCurrentPassword('');
+    }
+  }
+
+  return <>
+    <PageHeading {...heading}/>
+    <PageFeedback/>
+    <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <p>{copy.account}{user?.email}{copy.this_permanently_deletes_your_profile}</p>
+    {!user?.hasPassword ? <>
+      <p>{copy.set_a_bdspro_password_before}</p>
+      <Button type="button" variant="secondary" disabled={busy} onClick={forgot}>{copy.set_password}</Button>
+    </> : <>
+      <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+      <InputField label={copy.type_your_email_to_confirm} name="email" required type="email" value={email} disabled={busy} {...form.field('email', e=>setEmail(e.target.value))}/>
+      <label className="choice-label"><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_this_cannot_be}</label>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => navigate(routePrivate.workspaces.id)}>{copy.review_teams_and_workspaces}</Button>
+      {stepUp.fields}
+    </>}
+    <FormActions submitLabel={copy.permanently_delete_account} variant="danger" busy={busy} disabled={!allowed} onBack={backToAccount}/>
+    </Form>
+  </>;
 }

@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S02 WIP — begin view/content consolidation. S01 baseline decisions 34/34; acceptance still BLOCKED.
+State: S02 WIP — account form and notification view consolidation. S01 acceptance remains BLOCKED.
 
 ## Working rules
 
@@ -171,14 +171,14 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/views/account/ChangeEmail/ChangeEmail.jsx` | `7e72045a2e1f` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/ChangeEmail/ChangeEmailContent.jsx` | `4fecc0990471` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/ChangeEmail/index.js` | `12fa619ca7e6` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/ChangePassword/ChangePassword.jsx` | `0fd84fdce241` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/ChangePassword/ChangePasswordContent.jsx` | `e2a1fa0cffbd` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangePassword/ChangePassword.jsx` | `0fd84fdce241` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Password form owns draft/validation/submit and step-up guard; keep changePassword request sequencing, finally clearing credentials and form reset; dispatch auth email only on forgot. S02 checkpoint 02; final cross-edge/build revalidation pending. |
+| `frontend/src/views/account/ChangePassword/ChangePasswordContent.jsx` | `e2a1fa0cffbd` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Seven forwarded props eliminated; redundant selection key subsumed by WorkspaceLayout keyed RuntimeBoundary. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/ChangePassword/index.js` | `27a83e9cc07c` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/components/ProfileCover/index.js` | `600e5a436f67` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/components/ProfileCover/ProfileCover.jsx` | `3b7ca608d293` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/components/ProfileCover/ProfileCover.module.css` | `d51eb8f6d0c9` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/DeleteAccount/DeleteAccount.jsx` | `e4c93af66fcd` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/DeleteAccount/DeleteAccountContent.jsx` | `bd9a3905de53` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/DeleteAccount/DeleteAccount.jsx` | `e4c93af66fcd` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Confirmation/password form, deletion action and step-up in one View; preserve hasPassword/confirmed validation, credential cleanup, workspaces and set-password navigation. S02 checkpoint 02; final cross-edge/build revalidation pending. |
+| `frontend/src/views/account/DeleteAccount/DeleteAccountContent.jsx` | `bd9a3905de53` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Eight forwarded props eliminated; redundant selection key subsumed by WorkspaceLayout; auth email action explicitly aliased from local confirmation email setter. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/DeleteAccount/index.js` | `b3414ee6ad43` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/EmailMailboxSent/EmailMailboxSent.jsx` | `4528be6f2ae8` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/EmailMailboxSent/index.js` | `e592abadd074` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -189,13 +189,13 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/views/account/MailboxEmailSent/index.js` | `9f794baadbd6` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/MailboxEmailSent/MailboxEmailSent.jsx` | `d97fd1930f47` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/Notifications/index.js` | `24af17ed4ac5` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/Notifications/Notifications.jsx` | `5ae9a79a9a34` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/Notifications.jsx` | `5ae9a79a9a34` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Own scoped read and mutation in view; useAccountScope fields directly; preserve accept/refresh/invalid-session guards and integration cards as local components. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/Notifications/Notifications.module.css` | `934fff0fa7a6` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/Notifications/NotificationsContent.jsx` | `ea5ce763d764` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/NotificationsContent.jsx` | `ea5ce763d764` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Six forwarded props eliminated; existing WorkspaceLayout boundary subsumes selection key; useMountedRef and useScopedRead layout effects now in same component with scope hook declared first. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/Profile/index.js` | `052f3bd47584` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/Profile/Profile.jsx` | `62adeb076db7` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/Profile.jsx` | `62adeb076db7` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — One view for profile and onboarding; keep conditional form, occupation, canonical response, public URL, input validation and CSS. Heading and feedback common to both branches. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/Profile/Profile.module.css` | `6504133c07a0` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/views/account/Profile/ProfileContent.jsx` | `91d521996d9a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/ProfileContent.jsx` | `91d521996d9a` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Seven forwarded props eliminated; existing AuthLayout and WorkspaceLayout boundaries already key page/selection/revision; route bindings remain Profile. S02 checkpoint 02; final cross-edge/build revalidation pending. |
 | `frontend/src/views/account/PublicProfile/index.js` | `67bd837822e0` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/PublicProfile/PublicProfile.jsx` | `f87bf46d880e` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/PublicProfile/PublicProfile.module.css` | `f6a4cf01ad00` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -868,3 +868,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Parent bdbd80205204cf210ec8e95e0eb68bef8861f3a3, tree 9c74e67bb3f762df5f6079b3c877f1552c3497a9. Begin S02 with S01 acceptance explicitly blocked. Enumerated 23 Content pairs (21 views, 2 layouts) and read seven view pairs (MFA login, registration code, email/password change, account deletion, notifications and profile). Merge two unkeyed authentication-only form pairs with no identified external consumer, not indiscriminately flatten every pair. Account views have additional keyed form lifetime or shared multi-route form semantics; defer until reviewed. Layout pair remains pending.
 - MFALogin.jsx owns local factor/code state, validation, deadline, submit, and heading/feedback markup. Replace feedback reader with existing useFeedbackActions; retain busy, verifyFactor, clear failure on factor switch, clear code finally and restart button. RegistrationCode.jsx directly reads registration context, owns form validation/submit and startOver, dispatches existing setEmail action; remove duplicate preventDefault (one remains). Keep provider-owned challenge/code, cooldown, expiry checks, server authority, local Mailpit link and CSS. Existing index.js exports, route bindings, order of heading/feedback/form and AuthLayout RuntimeBoundary keyed by [page,selectionKey,revision] unchanged. No API, cookie, proof, dependency, tests, CI or dev update. No runtime render improvement claimed.
 - Read all 19 existing frontend test JS files and three scripts for exact removed Content symbols and source-check references, plus public route bindings and neighboring SignIn/SignUp/RegistrationLink and the two index files; no named reference to removed modules in this scoped inspection. Full module graph outside this scope pending S05; not compiler proof. Four S02 baseline rows recorded (2 changed, 2 removed), 161 pending. CSS and index rows not counted reviewed yet. Prior npm registry failure unresolved; no install/build/runtime executed. S01 acceptance remains blocked, S02 WIP. Unreferenced commit retention not guaranteed; verify next checkpoint.
+
+
+## S02 checkpoint 02 — Account form and notification view consolidation
+
+- Parent 2ee22039600da3474b291ff5eb571966a6531099, tree f81b5681b2c3a7aefbf2468a2039d0fbf040ab73. Read actual AuthLayout/WorkspaceLayout/RuntimeBoundary; both layouts key the descendant boundary by page/selection/revision (workspace also teamId), and workspace itself by selectionKey. Therefore the inner keys in ChangePassword, DeleteAccount, Profile and Notifications add no independent identity. Merge four view/content pairs; preserve index exports, route component, heading then feedback then form/content, CSS, form draft initialization and cleanup, read-only username and canonical profile response, validation, route action and scoped read/mutation guards. Notifications keeps local IntegrationLogo/IntegrationCard, and scope hook before scoped read; read effect runs after layout effects. No extra state or helper layer. Replace write-only useAuth with direct dispatch in password/deletion views; local email confirmation remains local. Remove 28 forwarded props (7+8+7+6), excluding React key. These are source-level simplifications, not runtime/performance measurements.
+- ChangeEmailContent actually reused by ChangeEmail and MailboxChangeEmail (named barrel export), so do not flatten blindly. AccountSettingsContent key includes user.email beyond route/selection identity; keep until separately review lifecycle. Six account pairs inspected plus layout/guard/read hooks, route bindings, four index files and 22 existing test/script files checked for removed Content names; no hits in tests/scripts. Full residual consumer/import scan still pending S05; no claim of exhaustive named export proof. Eight additional baseline decisions, S02 cumulative 12/165; 6 of 23 pairs consolidated, 17 Content files remaining. No dependency/API/schema/cookie/proof/test/CI/dev change. Prior npm registry blocker unresolved, not re-probed; no build/runtime executed. S01 acceptance remains BLOCKED. S02 WIP.

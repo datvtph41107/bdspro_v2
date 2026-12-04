@@ -1,22 +1,30 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
-import React from 'react';
+import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession, useAuth } from '~/redux/hooks.js';
+import { useSession } from '~/redux/hooks.js';
+import { useDispatch } from 'react-redux';
+import { setEmail } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import ChangePasswordContent from './ChangePasswordContent.jsx';
+import { useResources } from '../../../core/i18n/index.js';
+import { changePasswordRules } from '../../../core/validation/identity.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
+import NewPasswordField from '../../../components/security/NewPasswordField/index.js';
+import { Button } from '../../../components/ui/Button/index.js';
+import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function ChangePassword() {
   const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigation();
-  const { selectionKey, user } = useSession();
+  const { user } = useSession();
   const { onPasswordChanged } = useSessionActions();
   const { busy } = useOperation();
-  const { setEmail } = useAuth();
+  const dispatch = useDispatch();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();
   const changePassword = input => run(async ({record, current}) => {
@@ -31,13 +39,45 @@ export default function ChangePassword() {
       if (current()) stepUp.proof.clearCode();
     }
   });
-  return (
-    <>
-      <PageHeading {...heading}/>
-      <PageFeedback/>
-      <ChangePasswordContent key={selectionKey} user={user} busy={busy}
-               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate(routePublic.forgotPassword.id);setEmail(user?.email||'')}}
-               stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
-    </>
-  );
+  function forgot() {
+    navigate(routePublic.forgotPassword.id);
+    dispatch(setEmail(user?.email || ''));
+  }
+
+  const copy = useResources('account', 'ChangePassword');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [signOutOthers, setSignOutOthers] = useState(true);
+  const form = useFormValidation({ currentPassword, password, confirmPassword }, changePasswordRules);
+
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || stepUp.disabled || !user?.hasPassword || !form.validate()) return;
+    try {
+      await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
+    } finally {
+      setCurrentPassword('');
+      setPassword('');
+      setConfirmPassword('');
+      form.reset();
+    }
+  }
+
+  return <>
+    <PageHeading {...heading}/>
+    <PageFeedback/>
+    <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <p className="identity">{user?.email}</p>
+    <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+    <NewPasswordField label={copy.new_password} name="password" value={password} busy={busy} {...form.field('password', e=>setPassword(e.target.value))} reveal/>
+    <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} {...form.field('confirmPassword', e=>setConfirmPassword(e.target.value))}/>
+    <label className="choice-label"><Checkbox checked={signOutOthers} disabled={busy} onChange={e => setSignOutOthers(e.target.checked)} />{copy.sign_out_from_all_other}</label>
+    <small>{copy.your_current_session_will_always}</small>
+    <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_current_password}</Button>
+    {stepUp.fields}
+    <FormActions submitLabel={copy.update_password} busy={busy} disabled={stepUp.disabled || !user?.hasPassword} onBack={backToAccount}/>
+    </Form>
+  </>;
 }
