@@ -1,0 +1,733 @@
+# REQ-06 — Canonical refactor execution ledger (S00–S09)
+
+State: S00 established; S01 not started. Baseline: `9f40fc0d107a4146bb11d0f6915ba93e7fe7c6ab` on dev; Git tree `e7be9685ec939ca88778c2a0338f300478690ba6`. 603 tracked blobs, recursive listing complete. No branch publication during implementation. This ledger is the single execution log; existing [master TD tracker](REQ-06-CANONICAL-SOURCE.md), [source audit](REQ-06-SOURCE-AUDIT.md) and engineering standards are reference inputs, not competing progress logs. Update status/evidence here as each slice closes; synchronize the master at final review. Prior audit evidence is useful but not counted as newly verified file-level coverage. Do not infer 100% defect-free code from 100% reviewed paths.
+
+## Working rules
+
+- One cumulative tree/commit chain from pinned baseline; every new checkpoint has the preceding checkpoint as parent. Record SHA, changed/deleted files, remaining work. No ref update, release, deployment, force push or history rewrite before S09. Unreferenced Git objects are not guaranteed permanent storage; verify checkpoint availability before continuing. If lost, recover from an available checkpoint or report the blocker. A moving dev head requires reconciliation/review before publication, never overwrite.
+- Work proceeds in order; large coherent batches with atomic caller migration, not mass replacements or unrelated formatting. Urgent P0 correctness/security evidence may interrupt a phase in a bounded, recorded slice; resume order and re-review affected paths. Never silently ignore a finding because its owner belongs to an earlier/later session. Review cross-session edges at both ends.
+- No new test files, CI Actions, dependencies without explicit technical justification and approval, wholesale TS migration, speculative caching, automatic retry of writes, migration rewriting, or forced layer/package extraction. Existing checks remain read-only references; do not delete/weaken them to hide regressions. Build/type/syntax/manual runtime verification is distinct from writing tests. Record limitations honestly.
+- Preserve browser URLs, route IDs at serialization boundaries, API wire contracts, data, cookie/session expiry and revocation, lock order, one-time proof consumption, rate budgets, admission, commit-on-business-rejection and post-commit reconciliation. Backend remains authoritative. Schema changes need actual retained-data evidence and explicit approval; no destructive DB action.
+- Prefer named static domain symbols, direct imports/exports, one declaration and one owner, native React/HTML/Go contracts, explicit composition. Keep literals where they are data, protocol/native syntax, parser/map keys or truly local values. Never duplicate all JSON keys into hand-maintained constants; no generic global constants/utility dumping ground. Retain justified dynamic imports, map lookups, generated code and boundaries.
+- Prioritize semantic correctness and developer traceability over line count. Any performance claim requires a mechanism and observed evidence (otherwise hypothesis only). Retain an abstraction only when it prevents meaningful repetition or owns an independent responsibility. No new wrapper for one trivial forwarding operation.
+
+## Ordered sessions and gates
+
+| Session | Primary work and exit gate | Requirement mapping |
+|---|---|---|
+| S00 | Pin full baseline tree; assign every tracked file, consolidate criteria; record scope and exceptions | REQ06-00; CA-29/30 |
+| S01 | App, bootstrap, routes, flow/controller composition, navigation/load policies; all 45 auth/workspace IDs to named symbols; layout once per group; preserve public routes, deep links, POP, restart/revision, proof transitions and lazy boundaries; inventory and migrate all route consumers including outside routes/ | TD-004/007/012/013/014/015/016/029; CA-02/14/15/31; CR-01/02/03/10/13 |
+| S02 | Explicit view/layout/heading composition, JSON-derived property selector, semantic resource ownership, all 23 Content pairs and component/CSS traceability; inspect every view entry and dependency; delete replaced API/wrappers; preserve focus, feedback order, remount and accessibility | TD-017/022/023/032; CA-10/11/16/17/31; CR-04/05/06 |
+| S03 | Shared runtime admission, stale outcomes and reconciliation, snapshot/read lifecycle, session storage and monitoring, operation constants, native form/field/error/OTP-MFA contracts; all consumers migrated; no parallel implementation | TD-001–007/017–021/023/024/027/030; CA-01–09/11; CR-07/08/10 |
+| S04 | HTTP transport, configuration, domain service signatures, local endpoint definitions, response/error decoders, explicit input/output and abort/timeout; every service consumer migrated; special registration 503 proof preserved | TD-025/026/027; CA-12/13; CR-09 |
+| S05 | Complete frontend import/export and symbol graph, naming/formatting/JSDoc, CSS and locale usage, assets, motion, context and render/request cost, chunk graph, genuine dependency lockfile; review every remaining module and eliminate legacy/dead code; no speculative optimizations | TD-009/010/011/012/015/016/028/029/030/031/032/039; CA-14–19/31; CR-02/06/10/13/14 |
+| S06 | All hand-written Go, module/config and backend resources: named domain definitions, password policy, admission, transactions, lock/rejection/cleanup outcomes, handler/service responsibility and signatures; preserve wire, stored hashes, sessions, proofs and permissions | TD-033–036; CA-20–25; CR-11/12 |
+| S07 | Every migration, SQL query, generated SQLC output, checks, scripts and deploy/config: actual schema/dirty/retained-data gates, typed query mapping decision, lock ordering, EXPLAIN only with representative DB, build and deployment artifact evidence | TD-008/035/037/038/040; CA-22/26–28; CR-12/14 |
+| S08 | Re-inventory final tree; compare every path/blob against baseline; review all cross-session callers, unchanged files, additions, deletions, docs, existing checks, assets, generated provenance; reconcile all 13 REQ/40 TD/31 CA/14 CR; compile/build/manual verification where available; no unresolved mandatory findings or unreviewed paths | REQ06-00–12; TD-001–040; CA-01–31; CR-01–14 |
+| S09 | Verify current dev, reconcile any upstream edits and repeat affected gates; verify all completion evidence; publish one reviewed cumulative history by non-force ref update with expected baseline/current SHA; verify remote head | TD-040; CR-14 |
+
+## CR acceptance criteria (canonical design targets)
+
+| ID | Criterion | Required evidence |
+|---|---|---|
+| CR-01 | Named route identity | All application/business route callers inventoried; zero unexplained raw route IDs outside data boundary |
+| CR-02 | Static dependency | Direct component/function refs; all intentional dynamic imports and lookup boundaries listed; no unresolved imports |
+| CR-03 | Single definition | Each route ID/policy and layout group defined once; registries derived; no duplicate semantic definitions |
+| CR-04 | View ownership | Heading/form/feedback/CSS discoverable from view and route; every retained Content wrapper justified |
+| CR-05 | Resource access | One typed property-selector contract; catalog type derived from JSON; all callers migrated |
+| CR-06 | Resource semantics | Both locale trees/key placeholders aligned; repeated text reviewed by meaning; unused keys removed only with evidence |
+| CR-07 | Component/form | Native props, field identity binding, validation lifecycle and explicit OTP versus MFA ownership |
+| CR-08 | Operation | Named outcomes; one equivalent scoped admission/error policy; committed server reconciliation preserved |
+| CR-09 | Services | Consistent domain signatures, endpoint owner, decoded wire result, no old caller or parallel API |
+| CR-10 | State/lifecycle | Minimal ownership, guard/read/cancellation/cleanup, no unnecessary timers/effects/subscriptions; evidence for performance |
+| CR-11 | Go definitions | Named domain constants, standard http constants, stable password policy, signature and admission owner |
+| CR-12 | Database | Transaction semantics, query ownership, generated provenance, schema/retained data/lock evidence |
+| CR-13 | Developer IDE | F12/reference/rename supported by static symbols and typed contract where feasible; no unsupported TS claims |
+| CR-14 | Closure | 100% final tracked paths accounted for, 100% hand-written implementation and affected callers semantically reviewed, no orphaned mandatory findings, build/manual acceptance evidenced or publication blocked |
+
+## Mandatory critique for each file/symbol
+
+1. Purpose: what requirement or invariant does it implement? Who owns it? Is this responsibility duplicated?
+2. Reachability: exact caller/callee/import/export paths; dynamic data/route references; IDE search token; what happens if removed?
+3. Contract: names, props, parameters, values, error outcomes, native semantics, type information, data ownership; where are definitions repeated or magic?
+4. Lifecycle: mount, route/account/proof revision, cancellation, timeout, concurrency, locks, resource release, transaction/commit/rollback, invalidation.
+5. Correctness/security: server authority, validation, auth, privilege, secrets, failure/partial success, stale continuation, recovery, data and protocol compatibility.
+6. Simplicity: compare keep vs merge vs remove vs existing native mechanism; do not create a wrapper/constant/module just to hide code.
+7. Cost: render, allocation, request, I/O, startup/chunk, SQL plan/index and operational complexity. Distinguish measured vs inferred.
+8. Impact: exact dependents, UI, data, schema, wire, deployment, docs; state which behavior must remain; identify migration order and rollback.
+9. Decision: retain with reason, modify with evidence, merge/delete with consumer migration, generated/vendor/assets with provenance. No review by filename alone.
+10. Verification: before/after code; source diff, actual references and removal count; compiler/build/manual evidence where relevant; unresolved blockers and next dependency.
+
+## Coverage protocol (100% is a gate, not a current claim)
+
+Each baseline path below is initially INVENTORIED only. Update its row at review with decision and evidence (symbol/function inventory or resource/provenance/compatibility record). Use REVIEWED_KEEP / REVIEWED_CHANGED / REVIEWED_REMOVED / REVIEWED_GENERATED / REVIEWED_ASSET / REVIEWED_EXISTING_CHECK; BLOCKED never counts as reviewed. Review every hand-written implementation symbol and affected callers; for JSON/CSS/SQL inspect key/selector/query consumers; generated output is reviewed by generator/input parity, not manual rewriting; assets by purpose and references; existing checks by expectation/compatibility. Read-only does not mean skipped. A new path must be added with origin and reviewed; modified blob invalidates any prior review of that file and affected dependents. Reconcile path set AND blob SHA against final tree in S08; include removals and new paths, including this ledger. No unknown or unexplained exclusions. 100% review coverage is not a guarantee of zero defects.
+
+Coverage denominators: baseline paths = 603; final paths = actual final Git tree, not assumed equal. Track distinct file-level semantic decisions and symbol/consumer evidence, not count of tool fetches. Count only real evidence. No binary archive is required for this Git-object workflow, but local runtime/build/database may remain inaccessible; if required evidence cannot be obtained, mark BLOCKED and do not publish.
+
+| Primary review phase | Baseline paths assigned | Newly reviewed in S00 | Outstanding |
+|---|---:|---:|---:|
+| S01 | 34 | 0 | 34 |
+| S02 | 165 | 0 | 165 |
+| S03 | 80 | 0 | 80 |
+| S04 | 21 | 0 | 21 |
+| S05 | 24 | 0 | 24 |
+| S06 | 46 | 0 | 46 |
+| S07 | 132 | 0 | 132 |
+| S08 | 101 | 0 | 101 |
+
+The primary phase is an inventory assignment, not an exclusive ownership boundary. S01 changes can touch S02/S03/S04 consumers; later phases must revisit affected files. S08 reviews all cross-edges and final hashes.
+
+## Session record format
+
+For each session/checkpoint append: base SHA/tree, requirement IDs, exact path and symbol/consumer inventory, before/target/after contract, rationale and rejected alternatives, code added/modified/deleted (including legacy references), preserved invariants, measured/inferred performance effects, verification commands/results (or blockers), remaining work and next session. State CODE only after all equivalent old implementations in that slice are eliminated or justified. PASS requires acceptance evidence; BLOCKED cannot be counted as closed. A documented no-change decision is valid if substantiated, not an excuse for skipping.
+
+## Execution history
+
+- S00: pinned 603-path inventory and session plan; no runtime code refactor, no tests/build performed, no dev update. All path rows are INVENTORIED; earlier audit findings retained as input. Next S01. The new ledger and master tracker update are planning changes, to be reviewed in S08.
+
+## Baseline file register
+
+Each row records original blob SHA prefix, primary phase, category and review status. Full SHA is retrievable from the pinned tree. Append evidence/decision as review proceeds; do not mark complete merely because assigned.
+
+### S01 (34 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `frontend/src/App.jsx` | `0892cd0de40e` | SOURCE | INVENTORIED |
+| `frontend/src/app/actions/account-actions.js` | `8b41f59a47b0` | SOURCE | INVENTORIED |
+| `frontend/src/app/actions/auth-actions.js` | `d0d884849824` | SOURCE | INVENTORIED |
+| `frontend/src/app/actions/security-actions.js` | `a54da08a1dfc` | SOURCE | INVENTORIED |
+| `frontend/src/app/ApplicationProvider.jsx` | `0cd3e6883fcd` | SOURCE | INVENTORIED |
+| `frontend/src/app/bootstrap.js` | `aefc9b06a2b6` | SOURCE | INVENTORIED |
+| `frontend/src/app/context.js` | `8510adac2353` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/context.js` | `5905d8bc2757` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/EmailFlow.jsx` | `d4d88b6a4a11` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/GoogleFlow.jsx` | `84673a138ba3` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/lifecycle.js` | `b510936f9d43` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/LoginFlow.jsx` | `0c38c604c006` | SOURCE | INVENTORIED |
+| `frontend/src/app/flows/RecoveryFlow.jsx` | `cff5feda7eb4` | SOURCE | INVENTORIED |
+| `frontend/src/app/initial-page.js` | `586e06af4ae1` | SOURCE | INVENTORIED |
+| `frontend/src/app/useFlowController.js` | `6e5ecab9c89e` | SOURCE | INVENTORIED |
+| `frontend/src/app/useOperationFeedback.js` | `a8fdefddef6c` | SOURCE | INVENTORIED |
+| `frontend/src/app/useSessionController.js` | `402e845bf919` | SOURCE | INVENTORIED |
+| `frontend/src/main.jsx` | `8595e343cec1` | SOURCE | INVENTORIED |
+| `frontend/src/routes/auth.policy.js` | `09980ade4dac` | SOURCE | INVENTORIED |
+| `frontend/src/routes/auth.routes.jsx` | `c7fa08c0de95` | SOURCE | INVENTORIED |
+| `frontend/src/routes/compose.jsx` | `0dae893d91c0` | SOURCE | INVENTORIED |
+| `frontend/src/routes/FlowBoundary.jsx` | `0ae521ce3dc6` | SOURCE | INVENTORIED |
+| `frontend/src/routes/flows.js` | `752b9af5ac03` | SOURCE | INVENTORIED |
+| `frontend/src/routes/index.jsx` | `e570bbac544d` | SOURCE | INVENTORIED |
+| `frontend/src/routes/lazy-feature.js` | `17207cc3cd0f` | SOURCE | INVENTORIED |
+| `frontend/src/routes/load.js` | `3bfd9e0d9d03` | SOURCE | INVENTORIED |
+| `frontend/src/routes/location.js` | `0bae7f998702` | SOURCE | INVENTORIED |
+| `frontend/src/routes/pages.js` | `668f3b4fa64f` | SOURCE | INVENTORIED |
+| `frontend/src/routes/public.routes.js` | `91c266fa64b7` | SOURCE | INVENTORIED |
+| `frontend/src/routes/route-groups.js` | `02c7a5dffba6` | SOURCE | INVENTORIED |
+| `frontend/src/routes/useNavigation.js` | `ee987acacdce` | SOURCE | INVENTORIED |
+| `frontend/src/routes/useRouteAction.js` | `cb4ca8a44dd8` | SOURCE | INVENTORIED |
+| `frontend/src/routes/workspace.policy.js` | `40c97b2ecfd9` | SOURCE | INVENTORIED |
+| `frontend/src/routes/workspace.routes.jsx` | `2b7b7a9d12a8` | SOURCE | INVENTORIED |
+
+### S02 (165 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `frontend/resources/lang/en.json` | `4173b97f84ce` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/resources/lang/vi.json` | `94538084a6d0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/date.js` | `00e5714a8b64` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/format.js` | `be7b5a0f0e38` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/index.js` | `1f8b1f22509c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/locale.js` | `54a0bef234c7` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/message.js` | `95aa1d2d4616` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/react.js` | `13385547881d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/resource-types.d.ts` | `0fafd4464f19` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/resource.js` | `b3cd53d92509` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/core/i18n/store.js` | `92079a57166b` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/AuthLayout.jsx` | `fb97cd96cf39` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/AuthLayout.module.css` | `c5c04843e2d0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/AuthLayoutContent.jsx` | `5f9562c8a2ab` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/index.js` | `d59fe6733544` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/ProductShowcase/index.js` | `161d68a6551a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/ProductShowcase/ProductShowcase.jsx` | `35e96727854a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/ProductShowcase/ProductShowcase.module.css` | `94c8e13043ef` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/ProductShowcase/useSceneController.js` | `8339c3ec803d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/PageFrame/index.js` | `ec80135c2a77` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/PageFrame/PageFrame.jsx` | `4dfec6a87128` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/PageFrame/PageFrame.module.css` | `f0a588691299` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/context.js` | `62e98a2a486c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/index.js` | `9a79e56281fe` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayout.jsx` | `efd681a8e247` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayout.module.css` | `8d7cc547bfbf` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayoutContent.jsx` | `84a39b3aebab` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountData/AccountData.jsx` | `11f9274135e6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountData/index.js` | `0d4777498ee5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountDataDialog/AccountDataDialog.jsx` | `9488c0985d47` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountDataDialog/AccountDataDialog.module.css` | `b03d7013e230` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountDataDialog/index.js` | `2f65fec08ea9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountSettings/AccountSettings.jsx` | `616b7c23d57d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountSettings/AccountSettings.module.css` | `05afde6091d3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountSettings/AccountSettingsContent.jsx` | `281513197c13` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/AccountSettings/index.js` | `dee5ac6bdcc1` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangeEmail/ChangeEmail.jsx` | `7e72045a2e1f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangeEmail/ChangeEmailContent.jsx` | `4fecc0990471` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangeEmail/index.js` | `12fa619ca7e6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangePassword/ChangePassword.jsx` | `0fd84fdce241` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangePassword/ChangePasswordContent.jsx` | `e2a1fa0cffbd` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/ChangePassword/index.js` | `27a83e9cc07c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/components/ProfileCover/index.js` | `600e5a436f67` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/components/ProfileCover/ProfileCover.jsx` | `3b7ca608d293` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/components/ProfileCover/ProfileCover.module.css` | `d51eb8f6d0c9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/DeleteAccount/DeleteAccount.jsx` | `e4c93af66fcd` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/DeleteAccount/DeleteAccountContent.jsx` | `bd9a3905de53` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/DeleteAccount/index.js` | `b3414ee6ad43` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/EmailMailboxSent/EmailMailboxSent.jsx` | `4528be6f2ae8` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/EmailMailboxSent/index.js` | `e592abadd074` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/EmailSent/EmailSent.jsx` | `dcd324e99a97` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/EmailSent/index.js` | `a3f687244057` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/MailboxChangeEmail/index.js` | `124141e1b2c8` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/MailboxChangeEmail/MailboxChangeEmail.jsx` | `d64e23bef022` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/MailboxEmailSent/index.js` | `9f794baadbd6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/MailboxEmailSent/MailboxEmailSent.jsx` | `d97fd1930f47` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/index.js` | `24af17ed4ac5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/Notifications.jsx` | `5ae9a79a9a34` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/Notifications.module.css` | `934fff0fa7a6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Notifications/NotificationsContent.jsx` | `ea5ce763d764` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/index.js` | `052f3bd47584` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/Profile.jsx` | `62adeb076db7` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/Profile.module.css` | `6504133c07a0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/Profile/ProfileContent.jsx` | `91d521996d9a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/PublicProfile/index.js` | `67bd837822e0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/PublicProfile/PublicProfile.jsx` | `f87bf46d880e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/account/PublicProfile/PublicProfile.module.css` | `f6a4cf01ad00` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/components/GoogleSignInButton/GoogleSignInButton.jsx` | `992a5635d3fe` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/components/GoogleSignInButton/GoogleSignInButton.module.css` | `7653c47b31ee` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/components/GoogleSignInButton/index.js` | `a37780eb2c9a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ContinueAccount/ContinueAccount.jsx` | `68d3804d8780` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ContinueAccount/ContinueAccount.module.css` | `02314d427652` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ContinueAccount/index.js` | `51a2af4e8527` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ForgotPassword/ForgotPassword.jsx` | `bebfd2cbfc89` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ForgotPassword/index.js` | `0b04405edbf9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/Loading/index.js` | `a8b44a090b57` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/Loading/Loading.jsx` | `00457b977056` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/MFALogin/index.js` | `e990cbb4dda9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/MFALogin/MFALogin.jsx` | `60fb57343e6e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/MFALogin/MFALoginContent.jsx` | `9b5380f5f47a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RecoverySent/index.js` | `06df93d7388d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RecoverySent/RecoverySent.jsx` | `6601d088c004` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationCode/index.js` | `dcd61713467e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationCode/RegistrationCode.jsx` | `9f94c89927d3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationCode/RegistrationCode.module.css` | `9825a8ae75b2` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationCode/RegistrationCodeContent.jsx` | `392209fceedf` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationLink/index.js` | `b9cff1038f71` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationLink/RegistrationLink.jsx` | `2ba01916062a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationVerified/index.js` | `c23e6a00f6b1` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/RegistrationVerified/RegistrationVerified.jsx` | `10588e945d87` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ResetPassword/index.js` | `c35a1cdbcd93` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ResetPassword/ResetPassword.jsx` | `980e33254a42` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ReturnToSignIn/index.js` | `52c1e75ebc99` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/ReturnToSignIn/ReturnToSignIn.jsx` | `92a1a9ba7b3d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignIn/index.js` | `55aa3b88f10b` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignIn/SignIn.jsx` | `be6da02aebad` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignIn/SignIn.module.css` | `7d63c770ce63` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignInTimeout/index.js` | `348e744091a3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignInTimeout/SignInTimeout.jsx` | `6d59e78134e6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignInTimeout/SignInTimeout.module.css` | `4ec2310ac833` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignUp/index.js` | `6325c659a639` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignUp/SignUp.jsx` | `bfd1af59baac` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/auth/SignUp/SignUp.module.css` | `3d57bb47302c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/ActiveSessions.jsx` | `fe8b5aa6744f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/ActiveSessions.module.css` | `71acfca286bf` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/ActiveSessionsContent.jsx` | `bae8fbed5c28` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/ActiveSessions/index.js` | `86b71c01beb5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/AuthorizedApps/AuthorizedApps.jsx` | `053460835aa0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/AuthorizedApps/AuthorizedAppsContent.jsx` | `24d88fad4a9e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/AuthorizedApps/index.js` | `5e6e2800a572` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/AuthenticatorQR/AuthenticatorQR.jsx` | `48be765a5429` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/AuthenticatorQR/index.js` | `c8ec83f6807a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/RecoveryCodes/index.js` | `e099499b3816` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/RecoveryCodes/RecoveryCodes.jsx` | `a5dbb945aaa1` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/SessionExpiredDialog/index.js` | `07401e25a9fd` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/SessionExpiredDialog/SessionExpiredDialog.jsx` | `5ddddd3b6b04` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/SessionExpiredDialog/SessionExpiredDialog.module.css` | `53320a370212` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/StepUpFields/index.js` | `4cb9d4b68af4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/StepUpFields/StepUpFields.jsx` | `7879cdd9af81` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/components/StepUpFields/useSensitiveAction.jsx` | `17d7a72388f5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/GoogleConnection/GoogleConnection.jsx` | `2885d31c6a05` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/GoogleConnection/GoogleConnectionContent.jsx` | `4c22bae6ade6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/GoogleConnection/index.js` | `57e9e200f408` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAEnrollment/index.js` | `849efa08b5c0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAEnrollment/MFAEnrollment.jsx` | `e437e73127a4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAEnrollment/MFAEnrollmentContent.jsx` | `d4b9f13e7438` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAManagement/index.js` | `f558a375ebec` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAManagement/MFAManagement.jsx` | `9bce5cd8c8db` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFAManagement/MFAManagementContent.jsx` | `bbb6325efe00` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/index.js` | `ae8265337d83` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/MFASettings.jsx` | `6923b02def6e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/MFASettings.module.css` | `0b434a25609b` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/security/MFASettings/MFASettingsContent.jsx` | `0c94d6f3c0eb` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/components/TeamReauthentication/index.js` | `4f6267a47906` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/components/TeamReauthentication/TeamReauthentication.jsx` | `dcbe11ed89a7` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/CreateTeam/CreateTeam.jsx` | `b4e9d271767c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/CreateTeam/CreateTeam.module.css` | `7176e29db756` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/CreateTeam/CreateTeamContent.jsx` | `f004bf6064e9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/CreateTeam/index.js` | `c5cef23ac729` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/LeaveTeam/index.js` | `3f9d9324aebd` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/LeaveTeam/LeaveTeam.jsx` | `9d0d4121c5be` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/LeaveTeam/LeaveTeam.module.css` | `003a2ac041b4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/LeaveTeam/LeaveTeamContent.jsx` | `ee6149fa5d07` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamAccess/index.js` | `ed0ea1a84124` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamAccess/TeamAccess.jsx` | `eafbb14f8149` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamAccess/TeamAccessContent.jsx` | `c44c1294fe7d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamList/index.js` | `ca33445fb347` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamList/TeamList.jsx` | `cc6a66c012cc` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamList/TeamList.module.css` | `e6e76ac75e73` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamList/TeamListContent.jsx` | `c3efb21e40cc` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamMembers/index.js` | `91e1e74d289f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamMembers/TeamMembers.jsx` | `2b2c4993fa90` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamMembers/TeamMembers.module.css` | `a699bb6e86d2` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamMembers/TeamMembersContent.jsx` | `83bdc9dec88f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamPage/index.js` | `ec0b4e3e8db4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamPage/TeamPage.jsx` | `b33665ad2660` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamProfile/index.js` | `b0a60c4353f2` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamProfile/TeamProfile.jsx` | `4823c3d4366f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamProfile/TeamProfile.module.css` | `bd1ed0319bd6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamProfile/TeamProfileContent.jsx` | `0e62b555205f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamRoutes/index.js` | `595332bfcc87` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/teams/TeamRoutes/TeamRoutes.jsx` | `311941ddc7bc` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/workspaces/PersonalWorkspace/index.js` | `e037bc1dece1` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/workspaces/PersonalWorkspace/PersonalWorkspace.jsx` | `07ec3fb4e24c` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/views/workspaces/PersonalWorkspace/PersonalWorkspaceContent.jsx` | `c471e879692b` | SOURCE_OR_RESOURCE | INVENTORIED |
+
+### S03 (80 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `frontend/src/components/preferences/LanguageSetting/index.js` | `1c90f110f2ff` | SOURCE | INVENTORIED |
+| `frontend/src/components/preferences/LanguageSetting/LanguageSetting.jsx` | `552121f83d9e` | SOURCE | INVENTORIED |
+| `frontend/src/components/preferences/LanguageSetting/LanguageSetting.module.css` | `8aa714c2c304` | SOURCE | INVENTORIED |
+| `frontend/src/components/preferences/RegionalSettings/index.js` | `a4841f722f14` | SOURCE | INVENTORIED |
+| `frontend/src/components/preferences/RegionalSettings/RegionalSettings.jsx` | `de513129456e` | SOURCE | INVENTORIED |
+| `frontend/src/components/preferences/RegionalSettings/RegionalSettings.module.css` | `79c86b70d496` | SOURCE | INVENTORIED |
+| `frontend/src/components/security/FactorField/FactorField.jsx` | `ab3146eba456` | SOURCE | INVENTORIED |
+| `frontend/src/components/security/FactorField/index.js` | `ca1e66e133b9` | SOURCE | INVENTORIED |
+| `frontend/src/components/security/NewPasswordField/index.js` | `2eb5a9feb51b` | SOURCE | INVENTORIED |
+| `frontend/src/components/security/NewPasswordField/NewPasswordField.jsx` | `1bc28a16d77c` | SOURCE | INVENTORIED |
+| `frontend/src/components/team/TeamAvatar/index.js` | `5f25fb104009` | SOURCE | INVENTORIED |
+| `frontend/src/components/team/TeamAvatar/TeamAvatar.jsx` | `ee91e982acb6` | SOURCE | INVENTORIED |
+| `frontend/src/components/team/TeamAvatar/TeamAvatar.module.css` | `5d68a726c551` | SOURCE | INVENTORIED |
+| `frontend/src/components/team/TeamLayout/index.js` | `86c0c9ee88d4` | SOURCE | INVENTORIED |
+| `frontend/src/components/team/TeamLayout/TeamLayout.module.css` | `f03fb7e90a80` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Anchor/Anchor.jsx` | `8509f5d18eb8` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Anchor/index.js` | `9a7196d17dc0` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Breadcrumb/Breadcrumb.jsx` | `73ace07c5a1d` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Breadcrumb/Breadcrumb.module.css` | `82c6df2977ff` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Breadcrumb/index.js` | `10c957f91fa6` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Button/Button.jsx` | `0a1c8b66cb22` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Button/Button.module.css` | `38c5e36bcbcb` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Button/index.js` | `e7ec6b8123d1` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.jsx` | `caa7d281a6ae` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.module.css` | `606aa35ee16b` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/ConfirmDialog/index.js` | `a7092a94aa49` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Dialog/Dialog.jsx` | `b33bb211f69a` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Dialog/Dialog.module.css` | `5c2ac7815ec9` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Dialog/index.js` | `f372a5253bc6` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Form/Form.jsx` | `da5c8d043d9b` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Form/FormActions.jsx` | `deadf23bd7eb` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Form/index.js` | `21b18ad185d5` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/index.js` | `0bb4563a7f49` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/Input.jsx` | `8a785ff4dff6` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/Input.module.css` | `9d44812c9b4b` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/InputField.jsx` | `227e7a754141` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/Textarea.jsx` | `7082a0a7a64c` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/ReadFailure/index.js` | `6ca1ff6013d4` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/ReadFailure/ReadFailure.jsx` | `9b02e0319b9b` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/RuntimeBoundary/index.js` | `97867c87d323` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/RuntimeBoundary/RuntimeBoundary.jsx` | `bb1f31a683b0` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/RuntimeBoundary/RuntimeBoundary.module.css` | `6f7fa77363f9` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Select/index.js` | `392e43640e21` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Select/Select.jsx` | `815080aaee6f` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Settings/index.js` | `9582c8af2127` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Settings/SettingGroup.jsx` | `0a42801a5bc8` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Settings/SettingRow.jsx` | `182ee839fdd6` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Settings/Settings.module.css` | `ae6413597b21` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/auth-links.js` | `e5512d7ad958` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/mfa-enrollment.js` | `e9f3cdac27ab` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/mfa-factor.js` | `a50dafac2eac` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/mfa-login.js` | `8d6a15bd6b7d` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/password.js` | `cad9a9e88256` | SOURCE | INVENTORIED |
+| `frontend/src/core/security/registration-proof.js` | `5fe7a36dd9b5` | SOURCE | INVENTORIED |
+| `frontend/src/core/session/remembered-accounts.js` | `5021d4ff89b5` | SOURCE | INVENTORIED |
+| `frontend/src/core/session/session-store.js` | `b70a3f59b745` | SOURCE | INVENTORIED |
+| `frontend/src/core/session/session.js` | `44f35085bf8c` | SOURCE | INVENTORIED |
+| `frontend/src/core/session/team-selection.js` | `552fb1ffc191` | SOURCE | INVENTORIED |
+| `frontend/src/core/validation/identity.js` | `3bfc5a6d9169` | SOURCE | INVENTORIED |
+| `frontend/src/core/validation/profile.js` | `7cc3d011d8ba` | SOURCE | INVENTORIED |
+| `frontend/src/core/validation/server-errors.js` | `9bd3bb17830e` | SOURCE | INVENTORIED |
+| `frontend/src/core/validation/text.js` | `4a1d32c3afa3` | SOURCE | INVENTORIED |
+| `frontend/src/core/validation/workspace.js` | `d2564bb4aae9` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/authFlowScope.js` | `d800bd007b52` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useAccountRead.js` | `a0bc7605c75e` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useAccountScope.js` | `7fa5850eb227` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useAction.js` | `952cab6b5465` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useCountdown.js` | `1ef2956d9e4b` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useEmailChange.js` | `230053561ff2` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useFormValidation.js` | `0531af8f425b` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useGoogleConnection.js` | `6d117a230c53` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useHealth.js` | `2148237805c2` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useMFAStatus.js` | `6818b5c9f777` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useMountedRef.js` | `1b0e6936cf31` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/usePasswordRecovery.js` | `3c57135ecaed` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/usePrimaryLogin.js` | `3758c618d03b` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useRegistration.js` | `7288053c68ca` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useScopedRead.js` | `e4a2d6383745` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useSession.js` | `1aaeb7c14210` | SOURCE | INVENTORIED |
+| `frontend/src/hooks/useStepUp.js` | `efadece5cb16` | SOURCE | INVENTORIED |
+
+### S04 (21 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `frontend/src/config/http.config.js` | `4ad269f1a28c` | SOURCE | INVENTORIED |
+| `frontend/src/config/runtime.js` | `b6936900bb46` | SOURCE | INVENTORIED |
+| `frontend/src/config/session.config.js` | `f5674a592f03` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/api.js` | `7b9cdefeb23d` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/contract.js` | `09ffe43ef36e` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/error.js` | `a8b38fb5dc96` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/policy.js` | `73759a5b541f` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/request.js` | `c28e32c92a6e` | SOURCE | INVENTORIED |
+| `frontend/src/services/accountService.js` | `de750497163a` | SOURCE | INVENTORIED |
+| `frontend/src/services/authService.js` | `33bef330b458` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/account.contract.js` | `d2b2304c0da3` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/auth.contract.js` | `c40a08a7f580` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/mfa.contract.js` | `dacf1468489d` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/notification.contract.js` | `78352ac7efa2` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/session.contract.js` | `326aadd6f41e` | SOURCE | INVENTORIED |
+| `frontend/src/services/contracts/workspace.contract.js` | `5ba185271e2a` | SOURCE | INVENTORIED |
+| `frontend/src/services/mfaService.js` | `68f37637e5a8` | SOURCE | INVENTORIED |
+| `frontend/src/services/notificationService.js` | `9bab61066702` | SOURCE | INVENTORIED |
+| `frontend/src/services/publicProfileService.js` | `2f25b80b77c4` | SOURCE | INVENTORIED |
+| `frontend/src/services/sessionService.js` | `11d4a1b660a4` | SOURCE | INVENTORIED |
+| `frontend/src/services/workspaceService.js` | `32c084b4b024` | SOURCE | INVENTORIED |
+
+### S05 (24 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `frontend/browser-gate.mjs` | `5f1834ad2723` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/dev/components/index.html` | `c76ef1cf6444` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/dev/components/main.jsx` | `8cdd2d2a6774` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/dev/components/Showcase.module.css` | `a4a5e68d81b6` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/index.html` | `1820bf19c456` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/jsconfig.json` | `2076aee266b5` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/package.json` | `09ff0be47002` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/README.md` | `4138d80a9eaa` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/scripts/check-dist.mjs` | `5b1263b761ef` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/scripts/report-build.mjs` | `38d5cdc19b6b` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/scripts/trace-ui.mjs` | `30c1ddff168a` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/core/browser/download.js` | `87868d86ce73` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/core/preferences/index.js` | `d642c36271bd` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/core/preferences/react.js` | `9e61c277a502` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/core/preferences/store.js` | `373304dfdc73` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/global.css` | `a2ee17547751` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/index.css` | `ff15f65e1104` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/themes/dark.css` | `10838d7c0296` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/themes/light.css` | `d67ad28ca308` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/tokens.css` | `8dffdc9a16c5` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/styles/utilities.css` | `8c5e9a531ac2` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+| `frontend/src/vendor/qrcode.LICENSE` | `150770c0fc29` | VENDOR | INVENTORIED |
+| `frontend/src/vendor/qrcode.mjs` | `444522524987` | VENDOR | INVENTORIED |
+| `frontend/vite.config.js` | `fe5b3c4c9128` | SOURCE_CONFIG_OR_ASSET | INVENTORIED |
+
+### S06 (46 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `account_data.go` | `21cce6e05b33` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `account_lifecycle.go` | `2cf1f4655617` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `account_security.go` | `ab881eb7b710` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `auth_notifications.go` | `6329a8419c7a` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `config.go` | `e62d21bd0225` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `database.go` | `089e4118df27` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `email_change_reauth.go` | `da175d39d6c3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `email_change.go` | `731267f4a0e7` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `go.mod` | `ccff9cd7464e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `go.sum` | `367b7d29e8db` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `google.go` | `1553173b13e4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `ingress.go` | `be76fd39cfe0` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mail_locale.go` | `0e7eddc4ad67` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mail_templates.go` | `8f3f025d3289` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mail.go` | `8863d8fcb7c3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `main.go` | `d6745acbf296` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `maintenance.go` | `4069ea8f65f8` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_config.go` | `b5e6c8745652` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_disable.go` | `f067a089c0d4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_enrollment.go` | `b04d2b8a1329` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_key_lifecycle.go` | `2c61a9ce8fba` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_login.go` | `e4689ce52762` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_recovery_lifecycle.go` | `5098f3d1b9e1` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_recovery.go` | `78494c7d7e4d` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_secret.go` | `c35ac35201b4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_status.go` | `09f27728b9d2` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_stepup.go` | `2bddc0861fd6` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `mfa_totp.go` | `995da1be68ab` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `notification_preferences.go` | `8306bf3df860` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `password_policy.go` | `2d89dfcf5ccc` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `password_recovery.go` | `89d07e565ff8` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `password_reset_link.go` | `383709171f92` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `password.go` | `edbfd47c8d91` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `profile.go` | `980c24c95444` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `registration_verification.go` | `98895a658773` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `resources/lang/en.json` | `1b83df7c7bf3` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `resources/lang/vi.json` | `1f95a24d5456` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `resources/templates/mail/layout.html` | `cf4c836418b9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `resources/templates/mail/layout.txt` | `fb894db24cca` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `schema.go` | `2f02d7e83dd5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `session_transport.go` | `217850844442` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `session.go` | `0ddccfacb3c9` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `sign_in_methods.go` | `1f6ff6997ac4` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `user.go` | `ae45fb7ae61e` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `username.go` | `3843aa1be05f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `workspace.go` | `8bf4e30d8cee` | SOURCE_OR_RESOURCE | INVENTORIED |
+
+### S07 (132 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `.env.example` | `34a37ce97c94` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/email_change_constraints.sql` | `2d108cd75b6d` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/email_change_link_constraints.sql` | `1ae496ee57fb` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/google_first_association.sql` | `bc15c53df88f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/identity_constraints.sql` | `4848ce1b52d4` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/identity_preflight.sql` | `244fa8a77b4e` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_active_empty.sql` | `7d7b2c997eaa` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_active_rollback_preserved.sql` | `961269fcb2c4` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_active_rollback_seed.sql` | `c10c09e5394f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_login_empty.sql` | `747859420fbe` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_login_rollback_preserved.sql` | `b987d519bb7b` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_login_rollback_seed.sql` | `e3a990fa958a` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_pending_empty.sql` | `b16d6d8f45b8` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_pending_seed.sql` | `28f623817102` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_recovery_empty.sql` | `970f9de618b3` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_recovery_rollback_preserved.sql` | `e210363fbade` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/mfa_recovery_rollback_seed.sql` | `3f108ec78b56` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/reauthentication_constraints.sql` | `a5340e0652b7` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/recovery_retirement_preserved.sql` | `ce315c7d6c8a` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/recovery_retirement_removed.sql` | `9f8d325e3413` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/recovery_retirement_restored.sql` | `dacdce9ea006` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/recovery_retirement_seed.sql` | `4dd5aa6f5e4b` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_constraints.sql` | `ef0a3c4d685f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_policy_rollback_legacy.sql` | `100d58514660` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_policy_rollback_restored.sql` | `b8f7e265cca1` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_policy_rollback_seed.sql` | `650a9a063e9e` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_preflight.sql` | `74e2b895f399` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_rollback_legacy.sql` | `dc507dc45c36` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_rollback_restored.sql` | `5dc0bee58662` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/session_rollback_seed.sql` | `195e786d7b9e` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/sign_in_methods.sql` | `863b46f61e1c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/checks/username_constraints.sql` | `334ea79cea61` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000001_create_users.down.sql` | `cc1f647d21e9` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000001_create_users.up.sql` | `6bd652bfd311` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000002_create_email_verifications.down.sql` | `36f9207a85c4` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000002_create_email_verifications.up.sql` | `77f2d92a5915` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000003_create_sessions.down.sql` | `180974db46ef` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000003_create_sessions.up.sql` | `f0b53837a268` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000004_create_user_oauth_accounts.down.sql` | `22ea390f817f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000004_create_user_oauth_accounts.up.sql` | `0083350846ed` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000005_create_google_oauth_requests.down.sql` | `2208cd14accb` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000005_create_google_oauth_requests.up.sql` | `182a9a78f9d1` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000006_create_user_profiles.down.sql` | `41d44f9c44d9` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000006_create_user_profiles.up.sql` | `9a0e1536331f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000007_create_password_reset_links.down.sql` | `ef7b4abea180` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000007_create_password_reset_links.up.sql` | `529f4b367e35` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000008_create_reauthentication_proofs.down.sql` | `4fb6532aa837` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000008_create_reauthentication_proofs.up.sql` | `739b7a056712` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000009_create_email_change_requests.down.sql` | `7cf3fca9c6d0` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000009_create_email_change_requests.up.sql` | `6058d1f1d094` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000010_create_pending_totp_enrollments.down.sql` | `f61d2df1cb66` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000010_create_pending_totp_enrollments.up.sql` | `5460bf4640c9` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000011_create_user_totp_credentials.down.sql` | `258a5f11f117` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000011_create_user_totp_credentials.up.sql` | `6b8cae806114` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000012_create_totp_recovery_codes.down.sql` | `ed18444e152c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000012_create_totp_recovery_codes.up.sql` | `68c97cda91dc` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000013_create_mfa_login_proofs.down.sql` | `b2cb8e27b9eb` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000013_create_mfa_login_proofs.up.sql` | `2bf94d7739ce` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000014_create_mfa_verification_budgets.down.sql` | `ed96b982d2c1` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000014_create_mfa_verification_budgets.up.sql` | `94cbfb5f2a51` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000015_create_auth_rate_limits.down.sql` | `953f3c689606` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000015_create_auth_rate_limits.up.sql` | `dc35c5914e66` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000016_create_workspaces.down.sql` | `1ebc60080a8c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000016_create_workspaces.up.sql` | `8f47becc7954` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000017_create_workspace_memberships.down.sql` | `15c1cc9a7b67` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000017_create_workspace_memberships.up.sql` | `d047650371fb` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000018_create_workspace_invitations.down.sql` | `88df7db9096e` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000018_create_workspace_invitations.up.sql` | `4b3c0f6627c1` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000019_create_account_deletion_guards.down.sql` | `9457b73e4869` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000019_create_account_deletion_guards.up.sql` | `c961709dac00` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000020_create_workspace_session_grants.down.sql` | `fe6e5ec7d630` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000020_create_workspace_session_grants.up.sql` | `92568aba9a07` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000021_create_security_events.down.sql` | `426fe551abfa` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000021_create_security_events.up.sql` | `9c9f3b9f898c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000022_create_notification_preferences.down.sql` | `d31413b96ebd` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000022_create_notification_preferences.up.sql` | `69bf4af510f2` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/account_lifecycle.sql` | `5fd61052b41c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/auth_rate_limits.sql` | `72456e2e85cf` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/email_change_requests.sql` | `0e7aae80f715` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/email_verifications.sql` | `3b55c952bc36` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/google_oauth_requests.sql` | `010df3c0f551` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/locks.sql` | `6f1e37d89c17` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/maintenance.sql` | `ed91cfd90eed` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/mfa_key_lifecycle.sql` | `161b177a6265` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/mfa_login_proofs.sql` | `3ca580396d1f` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/mfa_verification_budgets.sql` | `d3bdf2ce2666` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/notification_preferences.sql` | `86939493ee49` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/password_reset_links.sql` | `8b6481936338` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/pending_totp_enrollments.sql` | `f9630f4eea32` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/reauthentication_proofs.sql` | `5d85bf2f8581` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/security_events.sql` | `3477cc01c9ce` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/sessions.sql` | `809d05c43683` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/totp_recovery_codes.sql` | `823c2586baf2` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/user_oauth_accounts.sql` | `8aff7bbcdacb` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/user_profiles.sql` | `fdc85bc8e8cc` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/user_totp_credentials.sql` | `eecafac550bd` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/users.sql` | `97fd306c232c` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/workspace_session_grants.sql` | `1dcd71aee733` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/query/workspace.sql` | `c64621412597` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/sqlc/account_lifecycle.sql.go` | `825264967040` | GENERATED | INVENTORIED |
+| `db/sqlc/auth_rate_limits.sql.go` | `2c71c0a20d7e` | GENERATED | INVENTORIED |
+| `db/sqlc/db.go` | `468d1fa3b688` | GENERATED | INVENTORIED |
+| `db/sqlc/email_change_requests.sql.go` | `a1dc9aa2f3eb` | GENERATED | INVENTORIED |
+| `db/sqlc/email_verifications.sql.go` | `7128b84d5797` | GENERATED | INVENTORIED |
+| `db/sqlc/google_oauth_requests.sql.go` | `c926c0716d7f` | GENERATED | INVENTORIED |
+| `db/sqlc/locks.sql.go` | `b0036975eb56` | GENERATED | INVENTORIED |
+| `db/sqlc/mfa_login_proofs.sql.go` | `e65eec2fb1a7` | GENERATED | INVENTORIED |
+| `db/sqlc/mfa_verification_budgets.sql.go` | `81e336fb70d8` | GENERATED | INVENTORIED |
+| `db/sqlc/models.go` | `61c7164b33f4` | GENERATED | INVENTORIED |
+| `db/sqlc/notification_preferences.sql.go` | `f42b87a04a4e` | GENERATED | INVENTORIED |
+| `db/sqlc/password_reset_links.sql.go` | `f354ffd0a389` | GENERATED | INVENTORIED |
+| `db/sqlc/pending_totp_enrollments.sql.go` | `b91c04bb7416` | GENERATED | INVENTORIED |
+| `db/sqlc/reauthentication_proofs.sql.go` | `acaf65c2d1cc` | GENERATED | INVENTORIED |
+| `db/sqlc/security_events.sql.go` | `993563fcf884` | GENERATED | INVENTORIED |
+| `db/sqlc/sessions.sql.go` | `9952f17f5382` | GENERATED | INVENTORIED |
+| `db/sqlc/totp_recovery_codes.sql.go` | `4866968ddbd7` | GENERATED | INVENTORIED |
+| `db/sqlc/user_oauth_accounts.sql.go` | `17caedcb348a` | GENERATED | INVENTORIED |
+| `db/sqlc/user_profiles.sql.go` | `3e4cdbc29a50` | GENERATED | INVENTORIED |
+| `db/sqlc/user_totp_credentials.sql.go` | `762280ddd318` | GENERATED | INVENTORIED |
+| `db/sqlc/users.sql.go` | `d82da1c6fdf6` | GENERATED | INVENTORIED |
+| `db/sqlc/workspace_session_grants.sql.go` | `8eaecad9689e` | GENERATED | INVENTORIED |
+| `db/sqlc/workspace.sql.go` | `55d0eeb007df` | GENERATED | INVENTORIED |
+| `deploy/bdspro.service` | `2644eeb8f429` | SOURCE_OR_CONFIG | INVENTORIED |
+| `deploy/Caddyfile` | `0b35567b10ea` | SOURCE_OR_CONFIG | INVENTORIED |
+| `deploy/frontend-release.mjs` | `80746097ae07` | SOURCE_OR_CONFIG | INVENTORIED |
+| `deploy/publish-frontend.sh` | `747e0c1f1dfd` | SOURCE_OR_CONFIG | INVENTORIED |
+| `deploy/README.md` | `55dff25d6575` | SOURCE_OR_CONFIG | INVENTORIED |
+| `docker-compose.yml` | `6540244f7b0e` | SOURCE_OR_CONFIG | INVENTORIED |
+| `Makefile` | `25ec9f73c209` | SOURCE_OR_CONFIG | INVENTORIED |
+| `scripts/auth-gate.sh` | `81ad981975cd` | SOURCE_OR_CONFIG | INVENTORIED |
+| `scripts/report-http-latency.py` | `5f298fbeb276` | SOURCE_OR_CONFIG | INVENTORIED |
+| `sqlc.yaml` | `c3b93845a15b` | SOURCE_OR_CONFIG | INVENTORIED |
+
+### S08 (101 paths)
+
+| Path | Baseline blob | Kind | Review / evidence |
+|---|---|---|---|
+| `.agents/skills/architecture-research/SKILL.md` | `c8d06ae8da4e` | DOCUMENT | INVENTORIED |
+| `.agents/skills/developer-practice/SKILL.md` | `8ba0e1db1b3f` | DOCUMENT | INVENTORIED |
+| `.gitignore` | `47974de9eb89` | OTHER | INVENTORIED |
+| `AGENTS.md` | `a4ed00574e4e` | DOCUMENT | INVENTORIED |
+| `auth_integration_test.go` | `48768ebb89b1` | EXISTING_CHECK | INVENTORIED |
+| `auth_notifications_test.go` | `b54ea860ff64` | EXISTING_CHECK | INVENTORIED |
+| `browser_gate_test.go` | `0487d5c2272e` | EXISTING_CHECK | INVENTORIED |
+| `browser_mail_test.go` | `16abe12e24ec` | EXISTING_CHECK | INVENTORIED |
+| `config_environment_test.go` | `976df0d1810d` | EXISTING_CHECK | INVENTORIED |
+| `DECISIONS.md` | `9fe220d8cc52` | DOCUMENT | INVENTORIED |
+| `docs/engineering/ACCOUNT_SETTINGS.md` | `a9eb5fb29cc4` | DOCUMENT | INVENTORIED |
+| `docs/engineering/CORE_FOUNDATION.md` | `d0707123d611` | DOCUMENT | INVENTORIED |
+| `docs/engineering/DECISION_TEMPLATE.md` | `bf63ccdd7a77` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_CANONICAL_OWNERSHIP.md` | `bd12f5399507` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_COMPONENT_ROUTING.md` | `8093474debf1` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_LANGUAGE_FOUNDATION.md` | `4d8ce4f55c31` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_MODULE_CONTENT_STANDARD.md` | `c9aa78350382` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_OPERATION_LIFECYCLE.md` | `2e2ca21ff054` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_PRODUCT_EXPERIENCE.md` | `2a63817c27d6` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_RELEASE_WORKFLOW.md` | `64f4d784aef8` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_RUNTIME_BUILD_PERFORMANCE.md` | `b19553575420` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_RUNTIME_FOUNDATION.md` | `58060776c453` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_STANDARD.md` | `26bd5efd4099` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_STYLE_RESOURCE_OWNERSHIP.md` | `e0fdb7aa38ff` | DOCUMENT | INVENTORIED |
+| `docs/engineering/FRONTEND_TRACEABILITY.md` | `9e1fe3b070e5` | DOCUMENT | INVENTORIED |
+| `docs/engineering/REGIONAL_APPEARANCE_MAIL.md` | `e40593d01967` | DOCUMENT | INVENTORIED |
+| `docs/engineering/TEAM_SETTINGS.md` | `836393c394ef` | DOCUMENT | INVENTORIED |
+| `docs/engineering/WORKFLOW.md` | `7f95ef918575` | DOCUMENT | INVENTORIED |
+| `docs/requirements/RQ-02-S3.md` | `875ff498718d` | DOCUMENT | INVENTORIED |
+| `docs/research/DESIGN_CASE_TEMPLATE.md` | `f55649e09b4c` | DOCUMENT | INVENTORIED |
+| `docs/research/GO_PROJECT_ORIGINS.md` | `10893e340fd6` | DOCUMENT | INVENTORIED |
+| `docs/research/README.md` | `a1a18971a710` | DOCUMENT | INVENTORIED |
+| `docs/research/REQUIREMENTS_AND_EVIDENCE.md` | `1982ba6622dd` | DOCUMENT | INVENTORIED |
+| `docs/research/RQ-02-HISTORY.md` | `b2e20edf0dc0` | DOCUMENT | INVENTORIED |
+| `docs/research/SOURCE_BASELINE.md` | `20dd3c0633af` | DOCUMENT | INVENTORIED |
+| `docs/tasks/DEV-001.md` | `0a76a9ef1e85` | DOCUMENT | INVENTORIED |
+| `docs/tasks/EMAIL-AUTH-V1.md` | `8e9f3001db55` | DOCUMENT | INVENTORIED |
+| `docs/tasks/FE-ROUTER-001.md` | `3626f1cd2b07` | DOCUMENT | INVENTORIED |
+| `docs/tasks/FE-UI-FOUNDATION-001.md` | `e60b3574b2de` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M01-1-IDENTITY-INTEGRITY.md` | `52cd69bf3b77` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M02-SESSION-CORE.md` | `9b9da5ebb39e` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M03-SESSION-UX.md` | `ab53d71652bd` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M04-1-PASSWORD-SECURITY.md` | `be7076ea3cf6` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M04-5-EMAIL-CHANGE.md` | `4c0a39dccb5d` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M04-6-SIGN-IN-METHODS.md` | `2ba731484afb` | DOCUMENT | INVENTORIED |
+| `docs/tasks/M04-8-AUTH-INTEGRATION-GATE.md` | `cb687d20d609` | DOCUMENT | INVENTORIED |
+| `docs/tasks/REQ-06-CANONICAL-SOURCE.md` | `38ec38c20cb6` | DOCUMENT | INVENTORIED |
+| `docs/tasks/REQ-06-FILE-INVENTORY.md` | `d087f1858c5a` | DOCUMENT | INVENTORIED |
+| `docs/tasks/REQ-06-SOURCE-AUDIT.md` | `93a6b6af5544` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-DB-BASELINE-001.md` | `bc76cbf077e5` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-BASELINE-RELEASE.md` | `078215200c67` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-FINAL-HANDOFF.md` | `938ec5099a7e` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-MASTER-FLOW.md` | `841694ff10ca` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-POSTMAN-EVIDENCE-01.md` | `ea192f69f07a` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-POSTMAN-EVIDENCE-02.md` | `e17f8fceca9f` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-POSTMAN-EVIDENCE-03.md` | `f1ff8c5a7406` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-SEC-TRACKER.md` | `efa4d2b123df` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-SEC05.md` | `b32209b40575` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-SECURITY-POLICY.md` | `6398b4f2db37` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-IAM-WORKSPACE-UI.md` | `cc78236189b9` | DOCUMENT | INVENTORIED |
+| `docs/tasks/RQ-RUNTIME-PERFORMANCE.md` | `89bf0ce32c5f` | DOCUMENT | INVENTORIED |
+| `email_change_reauth_test.go` | `9a9ed5f3979f` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/account-contract.test.js` | `bc297eff4ded` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/api.test.js` | `ae5a3b39f1a4` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/architecture.test.js` | `01f37fc59afc` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/auth-links.test.js` | `970edf6276e6` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/content.test.js` | `e0115c4a54e7` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/initial-page.test.js` | `2eee6e561b1d` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/issuance-contract.test.js` | `6b654b2cb61f` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/mfa-enrollment.test.js` | `5fc8347b5032` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/mfa-factor.test.js` | `886ccf281f68` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/mfa-login.test.js` | `87fe469c15e8` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/mutation-contract.test.js` | `55d6f5c5645e` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/password.test.js` | `a9b93d2b1a44` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/preferences.test.js` | `7958db1f2fe7` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/registration-contract.test.js` | `a3d7ed95ec92` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/registration-proof.test.js` | `859daa90e3b8` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/routes.test.js` | `d787152cbeb6` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/session-inspection.test.js` | `d2048fd0678a` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/session-store.test.js` | `4cf0849974e6` | EXISTING_CHECK | INVENTORIED |
+| `frontend/src/workspace-contract.test.js` | `43b84c0f13de` | EXISTING_CHECK | INVENTORIED |
+| `google_first_association_test.go` | `1751a28e1ec4` | EXISTING_CHECK | INVENTORIED |
+| `HANDOFF.md` | `210a44a556ce` | DOCUMENT | INVENTORIED |
+| `mail_templates_test.go` | `a846a0a55bd0` | EXISTING_CHECK | INVENTORIED |
+| `mail_test.go` | `856df3e0f3e6` | EXISTING_CHECK | INVENTORIED |
+| `mfa_config_test.go` | `38776ec60168` | EXISTING_CHECK | INVENTORIED |
+| `mfa_enrollment_runtime_test.go` | `a3a4e577f366` | EXISTING_CHECK | INVENTORIED |
+| `mfa_enrollment_test.go` | `a0a04430dc04` | EXISTING_CHECK | INVENTORIED |
+| `mfa_login_persistence_test.go` | `ff0aa3e74514` | EXISTING_CHECK | INVENTORIED |
+| `mfa_login_test.go` | `3192d1270e20` | EXISTING_CHECK | INVENTORIED |
+| `mfa_recovery_persistence_test.go` | `ec066aa8ba3b` | EXISTING_CHECK | INVENTORIED |
+| `mfa_recovery_test.go` | `8dfd15b30e02` | EXISTING_CHECK | INVENTORIED |
+| `mfa_replay_test.go` | `66fe3362fa19` | EXISTING_CHECK | INVENTORIED |
+| `mfa_secret_test.go` | `662d40c0e47c` | EXISTING_CHECK | INVENTORIED |
+| `mfa_totp_test.go` | `8833645a2292` | EXISTING_CHECK | INVENTORIED |
+| `README.md` | `f85989a580a5` | DOCUMENT | INVENTORIED |
+| `REQUIREMENTS.md` | `f3b9c7fb6c6e` | DOCUMENT | INVENTORIED |
+| `runtime_contract_test.go` | `6f881faad871` | EXISTING_CHECK | INVENTORIED |
+| `session_transport_test.go` | `e019048d70d3` | EXISTING_CHECK | INVENTORIED |
+| `TODO.md` | `6c8dc98fe22d` | DOCUMENT | INVENTORIED |
+| `username_test.go` | `b46366c1b06b` | EXISTING_CHECK | INVENTORIED |
