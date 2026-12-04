@@ -139,12 +139,14 @@ export default function ProductShowcase({ blocked }) {
   const copy = useResources($ => $.layout.ProductShowcase);
   const roles = useResources($ => $.roles);
   const membersText = useResources($ => $.teams.TeamMembers);
-  const { active, revision, rotation, motion, region, progress, select, inspect } =
+  const { active, revision, rotation, autoplay, motion, region, progress, select, inspect, toggleRotation } =
     useSceneController(scenes.length, blocked);
   const { id } = scenes[active];
   const labels = scenes.map(({id,icon}) => ({id,icon,label:copy[id].navigation}));
   return <section ref={region} aria-label={copy.label} className={styles.showcase}
     data-motion={motion} style={{'--scene-duration': sceneDuration+'ms'}}>
+    {rotation && <Button type="button" size="sm" variant="link" className={styles.rotationControl}
+      disabled={blocked} onClick={toggleRotation}>{autoplay ? copy.stopRotation : copy.startRotation}</Button>}
     <div className={styles.stage}>
       <ArtworkFrame labels={labels} active={active}>
         {scenes.map(({id:sceneId, Artwork})=><g key={sceneId} className={styles.scene} data-active={sceneId===id}>
@@ -153,8 +155,8 @@ export default function ProductShowcase({ blocked }) {
           </g>
         </g>)}
       </ArtworkFrame>
-      <div className={styles.copyStack} aria-live={rotation?'off':'polite'}
-        tabIndex={rotation?0:undefined} aria-label={copy.inspect}
+      <div className={styles.copyStack} aria-live={autoplay?'off':'polite'}
+        tabIndex={autoplay?0:undefined} aria-label={copy.inspect}
         onPointerEnter={event=>{if(event.pointerType==='mouse')inspect(true)}}
         onPointerLeave={event=>{if(!event.currentTarget.contains(document.activeElement))inspect(false)}}
         onPointerCancel={event=>{if(!event.currentTarget.contains(document.activeElement))inspect(false)}}

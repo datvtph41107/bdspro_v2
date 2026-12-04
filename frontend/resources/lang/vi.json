@@ -323,6 +323,8 @@
   },
   "layout": {
     "ProductShowcase": {
+      "stopRotation": "Dừng tự động chuyển cảnh",
+      "startRotation": "Bật tự động chuyển cảnh",
       "label": "Khám phá BDSPro",
       "preview": "Minh họa trải nghiệm sản phẩm",
       "workspace": {

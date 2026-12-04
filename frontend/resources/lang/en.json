@@ -343,6 +343,8 @@
   },
   "layout": {
     "ProductShowcase": {
+      "stopRotation": "Stop automatic preview",
+      "startRotation": "Start automatic preview",
       "label": "Discover BDSPro",
       "preview": "Illustrative product preview",
       "workspace": {
