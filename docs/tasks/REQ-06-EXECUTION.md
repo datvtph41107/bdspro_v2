@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S03 source dispositions complete (S03.09); S01/S02/S03 acceptance remain BLOCKED; next S04.
+State: S04 WIP — HTTP request boundary and session transport parity (S04.01); S01/S02/S03 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -387,14 +387,14 @@ Each row records original blob SHA prefix, primary phase, category and review st
 
 | Path | Baseline blob | Kind | Review / evidence |
 |---|---|---|---|
-| `frontend/src/config/http.config.js` | `4ad269f1a28c` | SOURCE | INVENTORIED |
+| `frontend/src/config/http.config.js` | `4ad269f1a28c` | SOURCE | REVIEWED_KEEP — /api/v1, 30-second timeout, exact selector/issuance header strings and three issuance paths match session_transport.go; central public configuration remains; no credentials or retry configuration. |
 | `frontend/src/config/runtime.js` | `b6936900bb46` | SOURCE | INVENTORIED |
 | `frontend/src/config/session.config.js` | `f5674a592f03` | SOURCE | INVENTORIED |
-| `frontend/src/core/http/api.js` | `7b9cdefeb23d` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/api.js` | `7b9cdefeb23d` | SOURCE | REVIEWED_KEEP — Explicit public/issuance/session clients; session ID captured by argument rather than mutable global selection, issuance only POST, readiness separate. Read seven services and existing api.test.js; keep public signatures and JSON/body semantics. |
 | `frontend/src/core/http/contract.js` | `09ffe43ef36e` | SOURCE | INVENTORIED |
 | `frontend/src/core/http/error.js` | `a8b38fb5dc96` | SOURCE | INVENTORIED |
-| `frontend/src/core/http/policy.js` | `73759a5b541f` | SOURCE | INVENTORIED |
-| `frontend/src/core/http/request.js` | `c28e32c92a6e` | SOURCE | INVENTORIED |
+| `frontend/src/core/http/policy.js` | `73759a5b541f` | SOURCE | REVIEWED_CHANGED — Selector validation matches backend positive signed int64 upper bound without numeric conversion. Retain disjoint header modes and issuance path/method allowlist. Naming and cross-edge review remains S04. |
+| `frontend/src/core/http/request.js` | `c28e32c92a6e` | SOURCE | REVIEWED_CHANGED — Reject normalized pathname mismatch before fetch, public GET-only readiness/health boundary, explicitly set Fetch mode same-origin in addition to credentials and redirect error. Existing abort/timeout/body decoding and ApiError response including registration 503 retained; S04 follow-up error/cancellation and transport contract review. |
 | `frontend/src/services/accountService.js` | `de750497163a` | SOURCE | INVENTORIED |
 | `frontend/src/services/authService.js` | `33bef330b458` | SOURCE | INVENTORIED |
 | `frontend/src/services/contracts/account.contract.js` | `d2b2304c0da3` | SOURCE | INVENTORIED |
@@ -1029,3 +1029,10 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Parent bc1c2b9c116cce2e0d3d1a1e6422647f22814b1a; tree 268ed03a6cde8fe428022c23abc814b51c6674f2. Reviewed remaining 21 baseline paths, including language/regional preferences, native team logo controls, shared team CSS, localized read feedback, RuntimeBoundary, setting group/row and local health hook. Cross-read preference/i18n stores and React adapters, existing preferences check, AuthLayout/AuthFooter, main/ApplicationProvider/WorkspaceLayout, AccountSettings, CreateTeam/TeamProfile/TeamList, ActiveSessions/MFASettings and previously inspected team callers. Keep useSyncExternalStore for browser preferences (not Redux), existing generation guard and transient local feedback; no speculative cache or dependency. Health is a single local-dev readiness read, not auth/session or production monitoring. Retain explicit RuntimeBoundary reload, no auto replay or raw exception exposure.
 - TeamAvatar reads first Unicode code point rather than a UTF-16 unit (not a full grapheme segmentation claim). LogoPicker uses native details and returns focus to summary on selection and open-palette Escape, blocks ancestor Escape only when palette open; disabled summary style matches existing interaction gate. SettingRow omits empty action DOM and second grid track for absent action; preserves existing responsive collapse and actual action rows. No generic wrapper, package addition or backend/API change.
 - Source register verified 80/80 S03 baseline rows with dispositions; total 279/603 baseline reviewed, remaining 324. This is source coverage, not full graph closure or PASS. S03 CODE/source gate complete, acceptance BLOCKED with S01/S02: no production build, browser/StrictMode/focus/visual/manual runtime evidence; existing route-copy/recovery-code check discrepancies, public email originating-record invalidity, registration storage lifetime/cross-tab and operation/service contract cross-edges remain for S04/S08. Existing checks read only. No dependency/backend/schema/test/CI changes. Next S04 — HTTP client, transport, services and decoder contracts; preserve registration 503, explicit session, abort/timeout, committed-result reconciliation and compare native Fetch/other clients on real contract fit.
+
+
+## S04 checkpoint 01 — HTTP request boundary and client selection
+
+- Parent 75a2d12dcf51b26b4bb9614dabddd4eea54a9e92; tree 082f1004d9e1e6fe2b903842ae09a25e2e20fdf9. Read request/api/policy/error/contract, http/runtime/session configs, package.json, vite proxy, seven service implementations, existing api.test.js and session_transport.go (exact Origin and Sec-Fetch-Site checks, issuance paths, selector int64 validation and HttpOnly SameSite Strict cookies). Compare native Fetch (MDN Using Fetch, WHATWG Fetch), Axios fetch adapter/request config, Ky options and Redux Toolkit fetchBaseQuery docs. Keep Fetch: existing explicit redirect/error/cookie/abort contract, no automatic write replay, no extra adapter or cache owner. Axios/Ky need contract migration and explicit retry/redirect/error handling; RTK Query can be evaluated for suitable read-state ownership, not indiscriminately for proof-bearing writes. No dependency/lockfile change; no measured speed claim.
+- Request now rejects normalized path differences (literal/encoded dot traversal even within allowed API prefix), explicitly uses mode same-origin to enforce origin at actual browser fetch resolution, and restricts /health and /ready to public GET with no body. Existing relative URL/service signatures, JSON error/body, headers, timeout, caller cancellation and registration 503 proof response preserved. Selector bound aligns with Go ParseInt + canonical string without losing precision. Existing isBoundedID remains a generic length predicate, not changed globally. Backend unchanged; explicit same-origin mode complements, not replaces server CSRF checks.
+- Isolated native Node 22.16 URL/selector boundary model passed 5 accepted paths, 6 rejected paths, 8 selector cases. This is not a direct app transport or browser integration test; actual runtime/production build not run. Existing checks read only. Four new S04 baseline dispositions, S04 4/21, total 283/603. S01/S02/S03 acceptance remains BLOCKED. Next S04.02 — error/timeout/abort/retry-after contract and response-body classification, compare exact service/decoder and caller semantics; remaining proof/storage cross-edges tracked.

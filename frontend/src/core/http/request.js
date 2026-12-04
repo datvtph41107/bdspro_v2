@@ -23,8 +23,14 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
       path.includes('#') || path.includes('\\') || /[\u0000-\u001f\u007f]/.test(path)) throw new Error('invalid_api_path');
   const target = new URL(path, 'https://bdspro.invalid');
   const apiRequest = path.startsWith(httpConfig.prefix + '/');
+  // Reject browser path normalization rather than admitting a different
+  // endpoint (including literal and percent-encoded dot segments).
   if (target.origin !== 'https://bdspro.invalid' || target.hash ||
+      target.pathname !== path.split('?')[0] ||
       (apiRequest ? !target.pathname.startsWith(httpConfig.prefix + '/') : target.pathname !== path)) throw new Error('invalid_api_path');
+  if (!apiRequest && (method !== 'GET' || body !== undefined || policy.kind !== 'public')) {
+    throw new Error('invalid_session_transport');
+  }
   const headers = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   applyPolicy(headers, policy, method, target.pathname);
@@ -36,7 +42,7 @@ export async function request(path, { method = 'GET', body, policy = publicPolic
   try {
     response = await fetch(path, {
       method, headers, body: payload,
-      credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+      mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
       signal: requestSignal,
     });
   } catch (error) {

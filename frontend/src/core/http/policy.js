@@ -6,7 +6,8 @@ export const publicPolicy = Object.freeze({ kind: 'public' });
 export const issuancePolicy = Object.freeze({ kind: 'issuance' });
 
 function validateSessionId(sessionId) {
-  if (!isBoundedID(sessionId)) {
+  // Backend selectors are positive signed int64 strings, not JS numbers.
+  if (!isBoundedID(sessionId) || (sessionId.length === 19 && sessionId > '9223372036854775807')) {
     throw new Error('invalid_session_id');
   }
   return sessionId;
