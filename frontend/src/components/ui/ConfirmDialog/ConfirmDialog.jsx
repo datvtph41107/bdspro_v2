@@ -14,7 +14,7 @@ export function ConfirmDialog({title,description,action,busy,cancel,confirm}){
     <h3 id={id}>{title}</h3>
     {description&&<p id={id+'-description'}>{description}</p>}
     <div className={styles.actions}>
-      <Button variant="secondary" autoFocus disabled={busy} onClick={cancel}>{common.cancel}</Button>
+      <Button variant="secondary" data-dialog-initial-focus="" disabled={busy} onClick={cancel}>{common.cancel}</Button>
       <Button variant="destructive" disabled={busy} onClick={()=>{if(!busy)confirm()}}>{action}</Button>
     </div>
   </Dialog>;

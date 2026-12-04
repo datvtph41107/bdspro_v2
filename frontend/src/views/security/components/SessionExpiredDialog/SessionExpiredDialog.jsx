@@ -12,6 +12,6 @@ export default function SessionExpiredDialog({expired,busy,signOut,signIn}) {
     <h3 id={titleId}>{copy.session_expired}</h3>
     <p id={reasonId}>{sessionReasons[expired.reason] || sessionReasons.unknown_or_invalid}</p>
     <strong>{expired.user.displayName || expired.user.email}</strong><p>{expired.user.email}</p>
-    <div className={styles.actions}><Button type="button" variant="secondary" disabled={busy} onClick={signOut}>{copy.sign_out}</Button><Button type="button" autoFocus variant="primary" disabled={busy} onClick={signIn}>{copy.sign_in}</Button></div>
+    <div className={styles.actions}><Button type="button" variant="secondary" disabled={busy} onClick={signOut}>{copy.sign_out}</Button><Button type="button" data-dialog-initial-focus="" variant="primary" disabled={busy} onClick={signIn}>{copy.sign_in}</Button></div>
   </Dialog>;
 }

@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S03 WIP — proof parsing, step-up retry and sensitive error handling (S03.07); S01/S02 acceptance remain BLOCKED.
+State: S03 WIP — native UI control contracts and modal lifecycle (S03.08); S01/S02 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -317,35 +317,35 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/components/team/TeamAvatar/TeamAvatar.module.css` | `5d68a726c551` | SOURCE | INVENTORIED |
 | `frontend/src/components/team/TeamLayout/index.js` | `86c0c9ee88d4` | SOURCE | INVENTORIED |
 | `frontend/src/components/team/TeamLayout/TeamLayout.module.css` | `f03fb7e90a80` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Anchor/Anchor.jsx` | `8509f5d18eb8` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Anchor/index.js` | `9a7196d17dc0` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Breadcrumb/Breadcrumb.jsx` | `73ace07c5a1d` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Breadcrumb/Breadcrumb.module.css` | `82c6df2977ff` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Breadcrumb/index.js` | `10c957f91fa6` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Button/Button.jsx` | `0a1c8b66cb22` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Button/Button.module.css` | `38c5e36bcbcb` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Button/index.js` | `e7ec6b8123d1` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.jsx` | `caa7d281a6ae` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.module.css` | `606aa35ee16b` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/ConfirmDialog/index.js` | `a7092a94aa49` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Dialog/Dialog.jsx` | `b33bb211f69a` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Dialog/Dialog.module.css` | `5c2ac7815ec9` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Dialog/index.js` | `f372a5253bc6` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Anchor/Anchor.jsx` | `8509f5d18eb8` | SOURCE | REVIEWED_KEEP — Native anchor props/ref, blank-target opener stripping and noopener retained; RegistrationCode Mailpit and existing source primitive checks reviewed. No new router/anchor wrapper. |
+| `frontend/src/components/ui/Anchor/index.js` | `9a7196d17dc0` | SOURCE | REVIEWED_KEEP — Named Anchor export; RegistrationCode consumer resolves direct primitive. |
+| `frontend/src/components/ui/Breadcrumb/Breadcrumb.jsx` | `73ace07c5a1d` | SOURCE | REVIEWED_CHANGED — Ordered depth slots use positional identity instead of translated label (possible duplicate labels); aria-current only final noninteractive slot. TeamPage/CreateTeam/LeaveTeam callers are fixed ordered navigation paths. |
+| `frontend/src/components/ui/Breadcrumb/Breadcrumb.module.css` | `82c6df2977ff` | SOURCE | REVIEWED_KEEP — Breadcrumb flex, wrapping, shared ui-button styling and aria-current selector retained; checked component and team callers. |
+| `frontend/src/components/ui/Breadcrumb/index.js` | `10c957f91fa6` | SOURCE | REVIEWED_KEEP — Named Breadcrumb export used by TeamPage/CreateTeam/LeaveTeam. |
+| `frontend/src/components/ui/Button/Button.jsx` | `0a1c8b66cb22` | SOURCE | REVIEWED_KEEP — Native React 19 button props/ref, default type button, disabled/loading and aria-busy; Profile, registration, confirmation, team and account data callers inspected. No parallel primitive. |
+| `frontend/src/components/ui/Button/Button.module.css` | `38c5e36bcbcb` | SOURCE | REVIEWED_KEEP — Variant/size/layout/loading selectors match Button props; reduced motion spinner and transition rules retained; no visual/performance claim. |
+| `frontend/src/components/ui/Button/index.js` | `e7ec6b8123d1` | SOURCE | REVIEWED_KEEP — Named Button export used directly by form, team, account and modal consumers. |
+| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.jsx` | `caa7d281a6ae` | SOURCE | REVIEWED_CHANGED — Explicit safe cancel initial focus marker consumed by Dialog after native showModal; retain busy/escape guard and labelled title/description. ActiveSessions, TeamMembers and TeamAccess consumers inspected. |
+| `frontend/src/components/ui/ConfirmDialog/ConfirmDialog.module.css` | `606aa35ee16b` | SOURCE | REVIEWED_KEEP — Local title/description/actions and mobile layout styles used by component; no duplicate backdrop owner. |
+| `frontend/src/components/ui/ConfirmDialog/index.js` | `a7092a94aa49` | SOURCE | REVIEWED_KEEP — Named ConfirmDialog export used by ActiveSessions/TeamMembers/TeamAccess. |
+| `frontend/src/components/ui/Dialog/Dialog.jsx` | `b33bb211f69a` | SOURCE | REVIEWED_CHANGED — Native showModal/close in layout commit lifecycle, explicit enabled initial focus after open, cancel remains caller-owned and default blocked. AccountDataDialog/SessionExpiredDialog/ConfirmDialog consumers inspected; actual browser focus/StrictMode acceptance pending. |
+| `frontend/src/components/ui/Dialog/Dialog.module.css` | `5c2ac7815ec9` | SOURCE | REVIEWED_KEEP — Native dialog size/scroll/backdrop and responsive padding; feature styles retain presentation only. |
+| `frontend/src/components/ui/Dialog/index.js` | `f372a5253bc6` | SOURCE | REVIEWED_KEEP — Named Dialog export used by ConfirmDialog, AccountDataDialog, SessionExpiredDialog. |
 | `frontend/src/components/ui/Form/Form.jsx` | `da5c8d043d9b` | SOURCE | REVIEWED_KEEP — Native form attributes/ref and submit behavior forwarded directly; used across auth/account/security/team/workspace views. Custom validation uses explicit noValidate; retain existing native constraint behavior for team confirmation. |
 | `frontend/src/components/ui/Form/FormActions.jsx` | `deadf23bd7eb` | SOURCE | REVIEWED_KEEP — Shared submit/back presentation with explicit children; busy and disabled props keep native button semantics; used by account/auth views. |
 | `frontend/src/components/ui/Form/index.js` | `21b18ad185d5` | SOURCE | REVIEWED_KEEP — Direct named Form/FormActions exports, actual form callers. |
-| `frontend/src/components/ui/Input/index.js` | `0bb4563a7f49` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Input/Input.jsx` | `8a785ff4dff6` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Input/Input.module.css` | `9d44812c9b4b` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/index.js` | `0bb4563a7f49` | SOURCE | REVIEWED_KEEP — Named Input/Checkbox/Radio/Textarea/InputField exports; Profile, FactorField and team form consumers inspected. |
+| `frontend/src/components/ui/Input/Input.jsx` | `8a785ff4dff6` | SOURCE | REVIEWED_KEEP — Native props/ref, checkbox/radio native semantics and forced type in named wrappers; Profile radio/checkbox and form field path inspected. |
+| `frontend/src/components/ui/Input/Input.module.css` | `9d44812c9b4b` | SOURCE | REVIEWED_KEEP — Shared text-control CSS used by Input/Textarea/Select/InputField; choice styles, fixed focus border, disabled/readonly, error, mobile/reduced-motion/forced-colors preserved. Visual acceptance pending. |
 | `frontend/src/components/ui/Input/InputField.jsx` | `227e7a754141` | SOURCE | REVIEWED_KEEP — Native input/textarea/select prop and ref forwarding with label, error, description and counter IDs; field binding spreads reach native control; no second input owner. |
-| `frontend/src/components/ui/Input/Textarea.jsx` | `7082a0a7a64c` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Input/Textarea.jsx` | `7082a0a7a64c` | SOURCE | REVIEWED_KEEP — Native textarea props/ref and shared input class; InputField and Profile/TeamProfile multiline consumer inspected. |
 | `frontend/src/components/ui/ReadFailure/index.js` | `6ca1ff6013d4` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/ReadFailure/ReadFailure.jsx` | `9b02e0319b9b` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/RuntimeBoundary/index.js` | `97867c87d323` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/RuntimeBoundary/RuntimeBoundary.jsx` | `bb1f31a683b0` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/RuntimeBoundary/RuntimeBoundary.module.css` | `6f7fa77363f9` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Select/index.js` | `392e43640e21` | SOURCE | INVENTORIED |
-| `frontend/src/components/ui/Select/Select.jsx` | `815080aaee6f` | SOURCE | INVENTORIED |
+| `frontend/src/components/ui/Select/index.js` | `392e43640e21` | SOURCE | REVIEWED_KEEP — Named Select export consumed by InputField. |
+| `frontend/src/components/ui/Select/Select.jsx` | `815080aaee6f` | SOURCE | REVIEWED_KEEP — Native select children/props/ref and shared input styles; InputField, Profile and TeamMembers select usage inspected; no custom listbox. |
 | `frontend/src/components/ui/Settings/index.js` | `9582c8af2127` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/Settings/SettingGroup.jsx` | `0a42801a5bc8` | SOURCE | INVENTORIED |
 | `frontend/src/components/ui/Settings/SettingRow.jsx` | `182ee839fdd6` | SOURCE | INVENTORIED |
@@ -1015,3 +1015,10 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Parent 098bf4662af0cf7e8bbaf03101f3b66a103fe599; tree e441553e5a4d05a52527393b90e7e78d8978a978. Read auth-links, registration-proof, mfa-login, existing corresponding checks, startup routes/bootstrap, mfa_login.go response and proof binding, useStepUp/useScopedRead/useSensitiveAction/StepUpFields, ChangePassword/DeleteAccount/ChangeEmail/ChangeEmailForm/GoogleConnection, account/security actions, useEmailChange/useGoogleConnection/useRouteAction and operation feedback. Replace four repeated fragment parsing/scrubbing implementations with one local parser. Require exactly one nonempty value for required parameters; malformed/ambiguous links retain their matching error route with an empty token. Keep external link paths and returned object shapes. OAuth sessionStorage write explicitly whitelists existing six fields; no change to state age, callback consumption or OAuth wire contract. Keep registration cross-tab proof storage and MFA token generation; storage cleanup and backend security review remain open.
 - Scoped refresh returns admission boolean; step-up retry clears credential draft only after that attempt is accepted, not when a stale retry is rejected. Other existing refresh callers may ignore return; no new state owner or dependency. Selected-session email change preserves server-confirmed invalid_session for operation feedback even if local origin stale, consistent with useRouteAction; Google mutation suppresses stale non-session errors but retains invalidity reconciliation. Public email proof operations with no selected session need separate originating-record review (S04); do not misattribute invalidity to current selection. No cancellation/replay of writes.
 - Three new baseline decisions; S03 39/80, total 238/603. Previously reviewed hooks changed without additional coverage credit. Source diff and isolated logic models only; browser URLSearchParams unavailable in connector execution environment, existing checks read only, no production build/browser/runtime or performance measurement. No dependency/backend/schema/test/CI changes. S01/S02 acceptance remains BLOCKED. Next S03.08 — native UI primitives, input/dialog lifecycle and component contracts; carry remaining proof/storage and mutation cross-edges to S04/S08.
+
+
+## S03 checkpoint 08 — Native controls and modal lifecycle
+
+- Parent 387ef7434e33de2f54c15fa394eb8e1169ca3c46; tree b87928337b89e748c434f63c5322ff54824220ec. Read Button/Input/Checkbox/Radio/Textarea/Select/Anchor/Breadcrumb/Dialog/ConfirmDialog implementations, exports and CSS, InputField/Form/FactorField, representative Profile/registration/team forms, TeamPage/CreateTeam/LeaveTeam, ActiveSessions/TeamMembers/TeamAccess confirmations, AccountDataDialog/SessionExpiredDialog and existing architecture primitive checks. Native React 19 props/ref already forwarded for controls, no speculative memo, class-name utility or alternative component library. Compared MDN showModal/dialog documentation and Radix Dialog primitives: native modality/inert background meets current mounted-only dialogs; Radix portal/controlled APIs are useful for different requirements but do not justify migration here. No dependency added.
+- Dialog opens/closes in layout commit lifecycle, explicitly focuses marked enabled child only after native showModal (React autoFocus may run while closed); Confirmation marks cancel and SessionExpired marks sign-in, no focus selector in feature code. Native modality, Escape cancellation policy, busy gates and cleanup retained. Breadcrumb uses ordered depth slot keys instead of locale label, last noninteractive slot gets aria-current. No change to CSS or native control wire contracts. Existing architecture checks read only. Full reference graph, browser focus restoration/keyboard/StrictMode and production build remain gates; no measured performance improvement.
+- Twenty new baseline dispositions; S03 59/80, total 258/603. No repeat coverage for SessionExpiredDialog or InputField. No backend/schema/dependency/test/CI changes. Source diff only; S01/S02 acceptance BLOCKED, prior check discrepancies and runtime gaps remain. Next S03.09 — remaining preferences, team primitives, Settings/ReadFailure/RuntimeBoundary and health hook, then S03 closure and S04 handoff.
