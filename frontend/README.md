@@ -74,7 +74,9 @@ See [FE-01](../docs/engineering/FRONTEND_STANDARD.md) for directory ownership, s
 
 ## UI foundation development showcase
 
-Start the Vite development server with `npm run dev`, then open http://localhost:3000/dev/components/index.html. The showcase uses the real UI primitives and shared theme, without application bootstrap, session or API services. It is intentionally outside src and not imported by the production entry. The standard `npm run build` still produces only the application entry and hashed assets. See [FE-UI-FOUNDATION-001](../docs/tasks/FE-UI-FOUNDATION-001.md).
+Start the Vite development server with `npm run dev`, then open http://localhost:3000/dev/components/index.html. The showcase uses the real UI primitives and shared theme, without application bootstrap, session or API services. It is intentionally outside src and not imported by the production entry. The standard `npm run build` still produces only the application entry and hashed assets. See [FE-UI-FOUNDATION-001](../docs/tasks/FE-UI-FOUNDATION-001.md). The confirmation example uses the actual shared ConfirmDialog; manually check Cancel initial focus, Tab/Shift+Tab, Escape and focus return in light and dark themes. It does not send API requests.
+
+The local authenticator QR encoder is vendored with its MIT notice in `src/vendor/qrcode.LICENSE`. The production build is configured to include that notice in the generated QR-containing JavaScript chunk. Verify after building with `grep -l 'Copyright (c) 2009 Kazuhiko Arase' dist/assets/*.js`; inspect the complete notice, not just the marker. No external QR generation service is used.
 
 
 ### Current routing and performance contract

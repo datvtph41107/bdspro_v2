@@ -5,6 +5,7 @@ import { Button } from '../../src/components/ui/Button/index.js';
 import { InputField, Checkbox, Radio } from '../../src/components/ui/Input/index.js';
 import { Form, FormActions } from '../../src/components/ui/Form/index.js';
 import { Anchor } from '../../src/components/ui/Anchor/index.js';
+import { ConfirmDialog } from '../../src/components/ui/ConfirmDialog/index.js';
 import styles from './Showcase.module.css';
 
 const variants = ['primary','secondary','outline','danger','destructive','ghost','link'];
@@ -19,6 +20,8 @@ function Showcase(){
   const [submitted,setSubmitted]=useState(false);
   const [value,setValue]=useState('');
   const [invalid,setInvalid]=useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
   const inputRef=useRef(null);
 
   function chooseTheme(next){
@@ -59,6 +62,19 @@ function Showcase(){
         <label className="choice-label"><Checkbox disabled/>Disabled checkbox</label>
         <fieldset><legend>Radio group</legend><div className={styles.row}><label className={styles.choice}><Radio name="demo-role" value="member" defaultChecked/>Member</label><label className={styles.choice}><Radio name="demo-role" value="owner"/>Owner</label></div></fieldset>
       </div>
+    </section>
+    <section className={styles.panel}>
+      <h2>Modal confirmation</h2>
+      <p>Check initial Cancel focus, Tab, Escape and focus restoration. No request is sent.</p>
+      <Button variant="danger" onClick={() => { setConfirmation(''); setConfirmOpen(true); }}>Open confirmation</Button>
+      {confirmation && <p role="status">{confirmation}</p>}
+      {confirmOpen && <ConfirmDialog
+        title="Confirm local action"
+        description="This demonstration does not modify account data."
+        action="Confirm"
+        cancel={() => { setConfirmOpen(false); setConfirmation('Canceled'); }}
+        confirm={() => { setConfirmOpen(false); setConfirmation('Confirmed locally'); }}
+      />}
     </section>
     <section className={styles.panel}>
       <h2>Form and anchor</h2>
