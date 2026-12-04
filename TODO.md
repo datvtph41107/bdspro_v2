@@ -1,3 +1,5 @@
+> Dev audit checkpoint (2026-12-04): the current source implementation queue is [REQ-06 master tracker](docs/tasks/REQ-06-CANONICAL-SOURCE.md), with [long-term source audit / ordered backlog](docs/tasks/REQ-06-SOURCE-AUDIT.md) and [pinned file inventory](docs/tasks/REQ-06-FILE-INVENTORY.md). The original ENG-01 setup below is historical; this dev note does not promote or change main's canonical workflow.
+
 # TODO — one working queue
 Start 2026-11-26. Status: READY / DOING / BLOCKED / DONE / BACKLOG. Canonical global queue on main. One active requirement/topic at a time, dates are suggested sessions, not deadlines. All implementation is local developer-authored. Every task includes review and evidence; sample commit messages are plans, NOT existing commits. Before push inspect diff and test; no unnecessary empty commits, combine when coherent. Record actual SHA and output at completion. No runtime yet.
 

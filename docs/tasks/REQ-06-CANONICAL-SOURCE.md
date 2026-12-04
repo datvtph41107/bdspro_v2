@@ -18,8 +18,12 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | REQ06-08 | Account and security | PARTIAL | Read readiness and sensitive action owner; finish all mutation callsites |
 | REQ06-09 | Team and workspace | PARTIAL | Account scope shared; query/command boundary still mixed |
 | REQ06-10 | Presentation and motion | PARTIAL | Responsive optional mount; timeline and resource ownership remain |
-| REQ06-11 | Go backend | OPEN | Go function, error, transaction, SQL and admission review |
+| REQ06-11 | Go backend | OPEN | 40 root implementations structurally inspected; CA-20–28 concrete password, admission, transaction, outcome, signature, SQL and schema backlog; no implementation yet |
 | REQ06-12 | Full source canonicalization | OPEN | Symbol/consumer inventory, legacy elimination, artifact and runtime acceptance |
+
+## Whole-repository audit checkpoint (2026-12-04)
+
+Pinned source `c1ff0bc45788404d6b3ee76b366101b742316458`: 601 tracked files, 269 production frontend modules, 26 Content.jsx, 40 root Go implementation files, 22 migration pairs, 23 SQL query sources. See [full file inventory](REQ-06-FILE-INVENTORY.md) and [30 concrete audit findings / ordered execution queue](REQ-06-SOURCE-AUDIT.md). Finding IDs map to existing 40 TD items and do not inflate the count. Status remains 5 CODE, 21 PARTIAL, 14 OPEN; this is an audit, not runtime or source implementation acceptance. The next active slice is S1 scoped operation/admission and stale-result consistency. No new tests/CI, dependencies or runtime code in this audit.
 
 ## Remaining debt register
 
@@ -46,7 +50,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-019 | P1 | Field binding | PARTIAL | Native field binding migrated across auth/account/security/team/workspace; normalized factor and radio-group review remain |
 | TD-020 | P1 | Validation and errors | PARTIAL | Single-pass domain rule evaluation and server field clearing in native binding; remaining specialized controls and runtime review |
 | TD-021 | P1 | Email OTP versus MFA | OPEN | Remove cross-domain factor naming dependency without changing proof policy |
-| TD-022 | P1 | Content component review | PARTIAL | 24 Content.jsx at inventory checkpoint; retain only justified state/presentation owners |
+| TD-022 | P1 | Content component review | PARTIAL | 26 Content.jsx at pinned current-tree audit (24 views, 2 layouts); per-pair consumer and lifecycle decisions in CA-10 |
 | TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
 | TD-024 | P1 | Workspace query/command | PARTIAL | TeamRoutes owns command admission and view contract; query/command implementation still colocated |
 | TD-025 | P1 | Service input/output | OPEN | Replace ambiguous positional signatures with typed operation contract |
