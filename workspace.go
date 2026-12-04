@@ -45,18 +45,23 @@ func rawObjects(values [][]byte) []json.RawMessage {
 // row lock. Owner is canonical in workspaces; members are editor/viewer only.
 // Check access in the same transaction as each read/write, not in React.
 func workspaceMembership(ctx context.Context,q *db.Queries,id,userID int64) (string,error) {
-	if _,err:=q.LockWorkspace(ctx,id);err!=nil {return "",err}
-	role,err:=q.GetWorkspaceRole(ctx,db.GetWorkspaceRoleParams{WorkspaceID:id,UserID:userID})
-	if err!=nil {return "",err}
-	if role != "owner" && !memberRole(role) {return "",requestProblem(404,"workspace_not_found")}
-	return role,nil
+	ownerID, err := q.LockWorkspace(ctx, id)
+	if err != nil { return "", err }
+	if ownerID == userID {
+		return "owner", nil
+	}
+	role, err := q.GetWorkspaceRole(ctx, db.GetWorkspaceRoleParams{WorkspaceID:id, UserID:userID})
+	if err != nil { return "", err }
+	// Only workspaces.owner_user_id can confer ownership.
+	if !memberRole(role) { return "", requestProblem(http.StatusNotFound, "workspace_not_found") }
+	return role, nil
 }
 func workspaceAccess(ctx context.Context, q *db.Queries, id int64, s db.Session, action string) (role, kind string, err error) {
 	role, err = workspaceMembership(ctx, q, id, s.UserID)
 	if err != nil { return "", "", err }
 	kind, err = q.GetWorkspaceKind(ctx, id)
 	if err != nil { return "", "", err }
-	if kind != "team" && kind != "personal" {
+	if kind != "team" && (kind != "personal" || role != "owner") {
 		return "", "", requestProblem(http.StatusNotFound, "workspace_not_found")
 	}
 	// Leaving and revoking one's own grants remain possible after team access expires.
@@ -283,9 +288,19 @@ func (a *authService) respondWorkspaceInvitation(w http.ResponseWriter,r *http.R
 func (a *authService) enterWorkspace(w http.ResponseWriter,r *http.Request) {
 	id,ok:=workspaceID(r.PathValue("id"));if !ok {writeStatus(w,400,"invalid_workspace");return}
 	a.workspaceRequest(w,r,"workspace_enter",func(ctx context.Context,q *db.Queries,s db.Session)(any,error){
-		if _,err:=workspaceMembership(ctx,q,id,s.UserID);err!=nil{return nil,err}
-		kind,err:=q.GetWorkspaceKind(ctx,id);if err!=nil{return nil,err}
-		if kind!="team"{return map[string]string{"status":"workspace_access_active"},nil}
+		role, err := workspaceMembership(ctx, q, id, s.UserID)
+		if err != nil { return nil, err }
+		kind, err := q.GetWorkspaceKind(ctx, id)
+		if err != nil { return nil, err }
+		switch kind {
+		case "personal":
+			if role != "owner" { return nil, requestProblem(http.StatusNotFound, "workspace_not_found") }
+			return map[string]string{"status":"workspace_access_active"}, nil
+		case "team":
+			// Continue to the non-renewable team grant checks.
+		default:
+			return nil, requestProblem(http.StatusNotFound, "workspace_not_found")
+		}
 		_,err=q.IssueWorkspaceGrant(ctx,db.IssueWorkspaceGrantParams{WorkspaceID:id,SessionID:s.ID})
 		if err!=nil{return nil,err}
 		deadline,err:=q.GetActiveWorkspaceGrantDeadline(ctx,db.GetActiveWorkspaceGrantDeadlineParams{WorkspaceID:id,SessionID:s.ID})

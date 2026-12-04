@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S07 WIP — migration manifest and schema state (S07.01); S01–S06 acceptance remain BLOCKED.
+State: S07 WIP — table ownership and integrity boundaries (S07.02); S01–S06 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -535,40 +535,40 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `db/migrations/000004_create_user_oauth_accounts.up.sql` | `0083350846ed` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Identity PK and provider subject mapping; no unique provider/user pair or FK; application provider/email locks remain necessary, duplicates fail-closed audit pending. |
 | `db/migrations/000005_create_google_oauth_requests.down.sql` | `2208cd14accb` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
 | `db/migrations/000005_create_google_oauth_requests.up.sql` | `182a9a78f9d1` | SOURCE_OR_CONFIG | REVIEWED_KEEP — State hash PK, browser hash, PKCE verifier, intent, optional session binding and expiry; consumption/retention query review pending. |
-| `db/migrations/000006_create_user_profiles.down.sql` | `41d44f9c44d9` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000006_create_user_profiles.up.sql` | `9a0e1536331f` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000007_create_password_reset_links.down.sql` | `ef7b4abea180` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000007_create_password_reset_links.up.sql` | `529f4b367e35` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000008_create_reauthentication_proofs.down.sql` | `4fb6532aa837` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000008_create_reauthentication_proofs.up.sql` | `739b7a056712` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000009_create_email_change_requests.down.sql` | `7cf3fca9c6d0` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000009_create_email_change_requests.up.sql` | `6058d1f1d094` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000010_create_pending_totp_enrollments.down.sql` | `f61d2df1cb66` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000010_create_pending_totp_enrollments.up.sql` | `5460bf4640c9` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000011_create_user_totp_credentials.down.sql` | `258a5f11f117` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000011_create_user_totp_credentials.up.sql` | `6b8cae806114` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000012_create_totp_recovery_codes.down.sql` | `ed18444e152c` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000012_create_totp_recovery_codes.up.sql` | `68c97cda91dc` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000013_create_mfa_login_proofs.down.sql` | `b2cb8e27b9eb` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000013_create_mfa_login_proofs.up.sql` | `2bf94d7739ce` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000014_create_mfa_verification_budgets.down.sql` | `ed96b982d2c1` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000014_create_mfa_verification_budgets.up.sql` | `94cbfb5f2a51` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000015_create_auth_rate_limits.down.sql` | `953f3c689606` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000015_create_auth_rate_limits.up.sql` | `dc35c5914e66` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000016_create_workspaces.down.sql` | `1ebc60080a8c` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000016_create_workspaces.up.sql` | `8f47becc7954` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000017_create_workspace_memberships.down.sql` | `15c1cc9a7b67` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000017_create_workspace_memberships.up.sql` | `d047650371fb` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000018_create_workspace_invitations.down.sql` | `88df7db9096e` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000018_create_workspace_invitations.up.sql` | `4b3c0f6627c1` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000019_create_account_deletion_guards.down.sql` | `9457b73e4869` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000019_create_account_deletion_guards.up.sql` | `c961709dac00` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000020_create_workspace_session_grants.down.sql` | `fe6e5ec7d630` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000020_create_workspace_session_grants.up.sql` | `92568aba9a07` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000021_create_security_events.down.sql` | `426fe551abfa` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000021_create_security_events.up.sql` | `9c9f3b9f898c` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000022_create_notification_preferences.down.sql` | `d31413b96ebd` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000022_create_notification_preferences.up.sql` | `69bf4af510f2` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000006_create_user_profiles.down.sql` | `41d44f9c44d9` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000006_create_user_profiles.up.sql` | `9a0e1536331f` | SOURCE_OR_CONFIG | REVIEWED_KEEP — user_id PK; optional profile, private by default, row existence indicates onboarding; no FK. DeleteAccountProfile; public query verified user and unique username lookup. |
+| `db/migrations/000007_create_password_reset_links.down.sql` | `ef7b4abea180` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000007_create_password_reset_links.up.sql` | `529f4b367e35` | SOURCE_OR_CONFIG | REVIEWED_KEEP — user_id PK; one hashed reset link per user, sent/expires times; account credential change and deletion cleanup plus expiry purge. |
+| `db/migrations/000008_create_reauthentication_proofs.down.sql` | `4fb6532aa837` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000008_create_reauthentication_proofs.up.sql` | `739b7a056712` | SOURCE_OR_CONFIG | REVIEWED_KEEP — (session_id,purpose) PK; one token hash per session/purpose; Issue/Consume check active session and cap deadline; delete on account change/session cleanup. |
+| `db/migrations/000009_create_email_change_requests.down.sql` | `7cf3fca9c6d0` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000009_create_email_change_requests.up.sql` | `6058d1f1d094` | SOURCE_OR_CONFIG | REVIEWED_KEEP — session_id PK; old/new email plus link hash, statement-time sent_at and expiry; destination not reserved until final verified change; session/account cleanup. |
+| `db/migrations/000010_create_pending_totp_enrollments.down.sql` | `f61d2df1cb66` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000010_create_pending_totp_enrollments.up.sql` | `5460bf4640c9` | SOURCE_OR_CONFIG | REVIEWED_KEEP — session_id PK; generation and encrypted envelope, created/expires; active session and generation guard; remove on credential change/session cleanup. |
+| `db/migrations/000011_create_user_totp_credentials.down.sql` | `258a5f11f117` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000011_create_user_totp_credentials.up.sql` | `6b8cae806114` | SOURCE_OR_CONFIG | REVIEWED_KEEP — user_id PK; generation, encrypted envelope, replay step, enabled time; generation uniqueness application-owned, DeleteUserTOTPCredential explicitly cleans dependents. |
+| `db/migrations/000012_create_totp_recovery_codes.down.sql` | `ed18444e152c` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000012_create_totp_recovery_codes.up.sql` | `68c97cda91dc` | SOURCE_OR_CONFIG | REVIEWED_KEEP — (generation,code_hash) PK; no user_id, tied to credential generation; hash-only storage, generation uniqueness critical; consumption/deletion explicit. |
+| `db/migrations/000013_create_mfa_login_proofs.down.sql` | `b2cb8e27b9eb` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000013_create_mfa_login_proofs.up.sql` | `2bf94d7739ce` | SOURCE_OR_CONFIG | REVIEWED_KEEP — token_hash PK; generation joins credential, browser and primary-method/transport binding; expiry purge; duplicate generation could make discovery ambiguous, query review pending. |
+| `db/migrations/000014_create_mfa_verification_budgets.down.sql` | `ed96b982d2c1` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000014_create_mfa_verification_budgets.up.sql` | `94cbfb5f2a51` | SOURCE_OR_CONFIG | REVIEWED_KEEP — user_id PK; attempts and window end; independent reservation, expiry purge; credential deletion removes budget. |
+| `db/migrations/000015_create_auth_rate_limits.down.sql` | `953f3c689606` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000015_create_auth_rate_limits.up.sql` | `dc35c5914e66` | SOURCE_OR_CONFIG | REVIEWED_KEEP — bucket_hash PK; attempts and window end; independent admission, expiry purge; no raw email or IP column. |
+| `db/migrations/000016_create_workspaces.down.sql` | `1ebc60080a8c` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000016_create_workspaces.up.sql` | `8f47becc7954` | SOURCE_OR_CONFIG | REVIEWED_KEEP — id identity PK; owner_user_id canonical owner, kind and display fields; one personal workspace enforced by application owner lock, no FK/CHECK. |
+| `db/migrations/000017_create_workspace_memberships.down.sql` | `15c1cc9a7b67` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000017_create_workspace_memberships.up.sql` | `d047650371fb` | SOURCE_OR_CONFIG | REVIEWED_KEEP — (workspace_id,user_id) PK; editor/viewer only by app; owner must not be a member row. Workspace owner must derive from workspaces.owner_user_id, not role text. |
+| `db/migrations/000018_create_workspace_invitations.down.sql` | `88df7db9096e` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000018_create_workspace_invitations.up.sql` | `4b3c0f6627c1` | SOURCE_OR_CONFIG | REVIEWED_KEEP — id identity PK; workspace/user/role/expiry, no unique pair; application workspace and invitee locks, explicit dependent deletion. Stale generated binding uses removed unique pair; regenerate. |
+| `db/migrations/000019_create_account_deletion_guards.down.sql` | `9457b73e4869` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000019_create_account_deletion_guards.up.sql` | `c961709dac00` | SOURCE_OR_CONFIG | REVIEWED_KEEP — identity_hash PK; expiry, short-lived Google re-admission guard, no user FK deliberately; expiry purge. |
+| `db/migrations/000020_create_workspace_session_grants.down.sql` | `fe6e5ec7d630` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000020_create_workspace_session_grants.up.sql` | `92568aba9a07` | SOURCE_OR_CONFIG | REVIEWED_KEEP — (workspace_id,session_id) PK; deadline/revoked marker, no renewal; explicit workspace/session cleanup; revoked marker must survive eligible session. |
+| `db/migrations/000021_create_security_events.down.sql` | `426fe551abfa` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000021_create_security_events.up.sql` | `9c9f3b9f898c` | SOURCE_OR_CONFIG | REVIEWED_KEEP — id identity PK; user_id/event/time; deletion audit intentionally outlives user, 30-day provisional purge. Not an ordinary FK orphan. |
+| `db/migrations/000022_create_notification_preferences.down.sql` | `d31413b96ebd` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback only for disposable schema. No historical SQL edits. |
+| `db/migrations/000022_create_notification_preferences.up.sql` | `69bf4af510f2` | SOURCE_OR_CONFIG | REVIEWED_KEEP — (user_id,topic,channel) PK; enabled flag; application allowlist and default catalog, explicit account deletion; no delivery configuration. |
 | `db/query/account_lifecycle.sql` | `5fd61052b41c` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/auth_rate_limits.sql` | `72456e2e85cf` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/query/email_change_requests.sql` | `0e7aae80f715` | SOURCE_OR_CONFIG | INVENTORIED |
@@ -1151,3 +1151,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 7721c1ce1df9ae70c00c58de014f897266dd5320; tree e103a1580e47e3adb50fdc32c06cafe82e085cf3. Compare full migration tree against baseline: 44 blob prefixes unchanged, 22 unique sequential versions 1–22, matching up/down stems. Read first five complete pairs (users, email_verifications, sessions, user_oauth_accounts, google_oauth_requests); retain all historical SQL, table-only baseline and existing names. No migration rewrite, no new constraints/indexes, no migration execution or force. Review remaining 17 pairs in S07.02. sqlc.yaml still reads db/migrations/db/query; generator parity not verified.
 - Re-review schema.go and main.go (already credited S06). Embed both directions, validate positive canonical numeric names and exactly one matching up/down pair per version, reject duplicates/unpaired or mismatched names; validate before opening DB. No new wrapper/command or fingerprint. verifySchema uses one aggregate statement and requires exactly one metadata row, matching latest version and dirty=false, for startup and readiness. This does not validate actual table structure or distinguish historical databases sharing version 22; preserve fresh database requirement and production startup prohibition. Update RQ-DB-BASELINE-001 source contract. Existing runtime_contract_test.go still expects >=32; scripts/auth-gate.sh explicitly references retired migration filenames and legacy rollback sequence. Do not run as canonical acceptance; preserve checks until S07/S08 reconciliation, no new test/CI. Isolated Go 1.23.2 execution of the copied manifest function with fstest.MapFS passed 10/10 fixtures (valid, missing up/down, mismatched stem, duplicate, noncanonical, zero version, unexpected suffix, missing directory, orphan down); no repository tests added. No full compile or live PostgreSQL run; environment Go 1.23.2, no sqlc/psql/docker. Ten new baseline dispositions, S07 10/132, total 380/603, remaining 223. Next S07.02 — inspect remaining table definitions and reverse pairs, document concrete data integrity dependencies without rewriting applied migrations. No dev publication.
+
+
+## S07 checkpoint 02 — Table design and data ownership
+
+- Parent d0b044dc6a34c95e4f6e09e93cac9d049f46048a; tree 7e364d3a51c4aa82d31b582a3d8379ff73dd5a7b. Read complete up/down SQL for versions 6–22, confirm each contains one CREATE TABLE and matching DROP TABLE; preserve all 44 migration files and table-only design. Compare lifecycle queries account_lifecycle, maintenance, user_totp_credentials, mfa_login_proofs, totp_recovery_codes, workspace_session_grants, notification_preferences, workspace, user_profiles, password_reset_links, reauthentication_proofs and email_change_requests. Register all 22 table keys/ownership and cleanup dependencies in RQ-DB-BASELINE-001.md. Logical references are not enforced by FK; retained deletion guard and security event data intentionally outlive identity. No database contents examined; duplicate/orphan/domain checks and indexes need separate acceptance. No migration or OTP naming change.
+- Fix workspaceMembership to use owner ID returned by LockWorkspace: owner authorization only if actual locked owner matches session user, skip redundant GetWorkspaceRole for true owner; non-owner only editor/viewer. Personal workspace access owner-only and enterWorkspace rejects unknown kind. Preserve workspace row lock, team grant creation and expiry, session transaction and existing error code workspace_not_found. No new query or generated change. Found concrete stale generated workspace binding PutWorkspaceInvitation still uses ON CONFLICT(workspace_id,user_id), whereas migration 18 only defines id PK and canonical source uses update/insert. SQLC regeneration remains blocked, no generated hand edits. 34 new migration baseline dispositions; S07 44/132, total 414/603, remaining 189. Source review of all 22 pairs complete, no full build or database execution, no test/CI changes. Next S07.03 SQLC query organization and stale binding inventory; no dev publication.

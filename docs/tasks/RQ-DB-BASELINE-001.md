@@ -27,3 +27,36 @@ One application PostgreSQL database/public schema. One CREATE TABLE / DROP TABLE
 
 ## Session identity resolution
 Token-authenticated reads (GetActiveSession, GetSessionUser, GetSignInMethods and GetProfileSnapshot) now resolve a single session ID from the complete token namespace before applying the active-session predicate. A duplicate token with an expired or revoked row is still ambiguous and must not authorize access. ListActiveSessions uses a direct join instead of selecting session IDs and then reading the same table again. SQLC regeneration required; query plans and runtime have not been verified.
+
+## Table ownership and integrity register (S07.02)
+
+Logical relationships, not database foreign keys. Keep existing migrations immutable; do not treat the absence of constraints as a production guarantee.
+
+| Table | Primary key | Data owner / lifecycle invariant |
+|---|---|---|
+| users | id | Canonical identity; normalized email and username uniqueness application-owned. |
+| email_verifications | email | Registration proof; pending or completion receipt, bounded retention. |
+| sessions | id | User session; unique token hash application-owned, absolute/idle/revoked state. |
+| user_oauth_accounts | id | User/provider subject mapping; provider and email locks. |
+| google_oauth_requests | state_hash | Browser-bound OAuth state; optional session hash, consume/expire. |
+| user_profiles | user_id | user_id PK; optional profile, private by default, row existence indicates onboarding; no FK. DeleteAccountProfile; public query verified user and unique username lookup. |
+| password_reset_links | user_id | user_id PK; one hashed reset link per user, sent/expires times; account credential change and deletion cleanup plus expiry purge. |
+| reauthentication_proofs | session_id, purpose | (session_id,purpose) PK; one token hash per session/purpose; Issue/Consume check active session and cap deadline; delete on account change/session cleanup. |
+| email_change_requests | session_id | session_id PK; old/new email plus link hash, statement-time sent_at and expiry; destination not reserved until final verified change; session/account cleanup. |
+| pending_totp_enrollments | session_id | session_id PK; generation and encrypted envelope, created/expires; active session and generation guard; remove on credential change/session cleanup. |
+| user_totp_credentials | user_id | user_id PK; generation, encrypted envelope, replay step, enabled time; generation uniqueness application-owned, DeleteUserTOTPCredential explicitly cleans dependents. |
+| totp_recovery_codes | generation, code_hash | (generation,code_hash) PK; no user_id, tied to credential generation; hash-only storage, generation uniqueness critical; consumption/deletion explicit. |
+| mfa_login_proofs | token_hash | token_hash PK; generation joins credential, browser and primary-method/transport binding; expiry purge; duplicate generation could make discovery ambiguous, query review pending. |
+| mfa_verification_budgets | user_id | user_id PK; attempts and window end; independent reservation, expiry purge; credential deletion removes budget. |
+| auth_rate_limits | bucket_hash | bucket_hash PK; attempts and window end; independent admission, expiry purge; no raw email or IP column. |
+| workspaces | id | id identity PK; owner_user_id canonical owner, kind and display fields; one personal workspace enforced by application owner lock, no FK/CHECK. |
+| workspace_memberships | workspace_id, user_id | (workspace_id,user_id) PK; editor/viewer only by app; owner must not be a member row. Workspace owner must derive from workspaces.owner_user_id, not role text. |
+| workspace_invitations | id | id identity PK; workspace/user/role/expiry, no unique pair; application workspace and invitee locks, explicit dependent deletion. Stale generated binding uses removed unique pair; regenerate. |
+| account_deletion_guards | identity_hash | identity_hash PK; expiry, short-lived Google re-admission guard, no user FK deliberately; expiry purge. |
+| workspace_session_grants | workspace_id, session_id | (workspace_id,session_id) PK; deadline/revoked marker, no renewal; explicit workspace/session cleanup; revoked marker must survive eligible session. |
+| security_events | id | id identity PK; user_id/event/time; deletion audit intentionally outlives user, 30-day provisional purge. Not an ordinary FK orphan. |
+| notification_preferences | user_id, topic, channel | (user_id,topic,channel) PK; enabled flag; application allowlist and default catalog, explicit account deletion; no delivery configuration. |
+
+**Integrity boundaries:** `security_events` and `account_deletion_guards` are intentionally retained after identity deletion; do not treat all rows with missing user IDs as corrupt or delete them automatically. Session-bound proofs and grants are explicitly removed with their parent session. Credential-generation rows are explicitly removed with credential deletion. The application does not authorize a membership row with role `owner`; ownership comes from the locked workspace row. Personal workspace access is owner-only; unknown workspace kinds are rejected.
+
+**Outstanding production gates:** verify duplicates (email, username, provider mappings, token hash, credential generation, personal workspace, invitation pair), orphan dependents, enum/value domains and query plans on disposable data. Existing generated `db/sqlc/workspace.sql.go` still contains `ON CONFLICT(workspace_id,user_id)` in PutWorkspaceInvitation; current migration 18 only has id PK and query source uses lock + update/insert. Regenerate using canonical SQL, not hand editing. This register is source review, not a data audit or migration execution. No new database constraints, indexes or destructive cleanup applied.
