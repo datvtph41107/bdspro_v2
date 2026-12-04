@@ -11,6 +11,7 @@
   --accent-brand:#ff6c37;
   --accent-soft:#442d23;
   --ui-primary:#ad3b15;
+  --ui-on-primary:#ffffff;
   --ui-primary-hover:#b9431c;
   --ui-primary-disabled:#6a3d2e;
   --focus:#91bfff;
@@ -24,7 +25,6 @@
   --ui-destructive:#a63e45;
   --ui-destructive-hover:#b7464d;
   --ui-control-border:#89847e;
-  --ui-control-focus:#74aef6;
   --ui-control-focus-edge:#91bfff;
   --ui-control-readonly:#66615b;
   --ui-control-disabled:#46433f;

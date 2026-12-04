@@ -18,7 +18,8 @@ export const getPreferences = () => current;
 export function subscribePreferences(listener) { listeners.add(listener); return () => listeners.delete(listener); }
 function publish(theme,zone) {
   const next=snapshot(theme,zone);
-  if (globalThis.document) document.documentElement.dataset.theme=next.colorScheme;
+  const root = globalThis.document?.documentElement;
+  if (root && root.dataset.theme !== next.colorScheme) root.dataset.theme = next.colorScheme;
   if (Object.keys(next).every(key=>next[key]===current[key])) return;
   current=next; for (const listener of listeners) listener();
 }
@@ -30,10 +31,27 @@ export function initializePreferences() {
   publish(themeModes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
   media?.addEventListener('change',refresh);
   globalThis.addEventListener?.('focus',refresh);
-  globalThis.addEventListener?.('storage',event=>{
-    if(event.key!==themeKey&&event.key!==zoneKey&&event.key!==null)return;
-    const theme=read(themeKey),zone=read(zoneKey);
-    publish(themeModes.includes(theme)?theme:'system',validTimeZone(zone)?zone:'system');
+  globalThis.addEventListener?.('storage', event => {
+    if (event.key !== themeKey && event.key !== zoneKey && event.key !== null) return;
+    let theme = current.theme, zone = current.timezone;
+    try {
+      const storage = globalThis.localStorage;
+      if (!storage || event.storageArea !== storage) return;
+      // Read the latest value for the affected key, not a queued event's value.
+      // An unrelated storage event must not reset a tab-local unsaved choice.
+      if (event.key === themeKey || event.key === null) {
+        const value = storage.getItem(themeKey);
+        theme = themeModes.includes(value) ? value : 'system';
+      }
+      if (event.key === zoneKey || event.key === null) {
+        const value = storage.getItem(zoneKey);
+        zone = validTimeZone(value) ? value : 'system';
+      }
+    } catch {
+      // Storage can become unavailable after startup. Preserve the live snapshot.
+      return;
+    }
+    publish(theme, zone);
   });
   return current;
 }

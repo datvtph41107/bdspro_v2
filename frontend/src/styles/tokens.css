@@ -23,7 +23,7 @@
   --ui-focus-ring:0 0 0 1px var(--ui-control-focus);
   --ui-error-ring:0 0 0 1px var(--ui-danger-border);
   --error-bg:var(--ui-danger-soft);
-  --ui-on-primary:#ffffff;
+  --ui-control-focus:#74aef6;
   --ui-on-destructive:#ffffff;
   --accent-brand-text:#ffffff;
 }

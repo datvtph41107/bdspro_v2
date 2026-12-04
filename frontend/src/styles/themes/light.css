@@ -13,6 +13,7 @@
   --accent-soft:#fff4ed;
   --focus:#0265d2;
   --ui-primary:var(--accent);
+  --ui-on-primary:var(--text);
   --ui-primary-hover:var(--accent-hover);
   --ui-primary-disabled:#ffb091;
   --ui-soft-hover:#ffeadf;
@@ -24,7 +25,6 @@
   --ui-destructive:var(--ui-danger);
   --ui-destructive-hover:#8e1a10;
   --ui-control-border:#a6a6a6;
-  --ui-control-focus:#74aef6;
   --ui-control-focus-edge:#4e87cb;
   --ui-control-readonly:#cdcdcd;
   --ui-control-disabled:#e6e6e6;
