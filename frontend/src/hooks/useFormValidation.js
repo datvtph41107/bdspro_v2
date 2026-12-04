@@ -9,9 +9,14 @@ export function useFormValidation(values, rules, serverErrors = emptyServerError
   const messages = auth.validation;
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
-  const issues = Object.fromEntries(Object.entries(rules).map(([name, rule]) => [name, rule(values[name], values)]));
-
-  const valid = !Object.values(issues).some(Boolean);
+  // Evaluate each rule exactly once, including cross-field rules.
+  const issues = Object.create(null);
+  let valid = true;
+  for (const name of Object.keys(rules)) {
+    const issue = rules[name](values[name], values);
+    issues[name] = issue;
+    if (issue) valid = false;
+  }
 
   function touch(name) {
     setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
@@ -42,10 +47,11 @@ export function useFormValidation(values, rules, serverErrors = emptyServerError
     return {
       error: message(name),
       onBlur: () => touch(name),
-      ...(onChange ? {onChange: event => {
-        onChange(event);
-        if (Object.hasOwn(serverErrors,name)) clearServerError?.(name);
-      }} : {}),
+      ...(onChange ? {
+        onChange: clearServerError && Object.hasOwn(serverErrors, name)
+          ? event => { onChange(event); clearServerError(name); }
+          : onChange,
+      } : {}),
     };
   }
 

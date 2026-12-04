@@ -33,12 +33,16 @@ export function InputField({
   const Control = controls[as];
   const hasDescription = description != null && description !== false && description !== '';
   const hasCounter = counter != null && counter !== false && counter !== '';
-  const describedBy = [...new Set([
-    ...(props['aria-describedby'] || '').split(/\s+/).filter(Boolean),
-    ...(hasDescription ? [fieldId+'-description'] : []),
-    ...(hasCounter ? [fieldId+'-counter'] : []),
-    ...(error ? [fieldId+'-error'] : []),
-  ])].join(' ') || undefined;
+  // The usual field without a hint/error needs no ID collection.
+  const externalDescription = props['aria-describedby'];
+  let describedBy;
+  if (externalDescription || hasDescription || hasCounter || error) {
+    const ids = new Set(externalDescription?.split(/\s+/).filter(Boolean));
+    if (hasDescription) ids.add(fieldId+'-description');
+    if (hasCounter) ids.add(fieldId+'-counter');
+    if (error) ids.add(fieldId+'-error');
+    describedBy = [...ids].join(' ') || undefined;
+  }
   const count = hasCounter ? <small id={fieldId+'-counter'}>{counter}</small> : null;
   const hint = hasDescription ? <small id={fieldId+'-description'}>{description}</small> : null;
   const heading = labelAction || (hasCounter && !hasDescription);

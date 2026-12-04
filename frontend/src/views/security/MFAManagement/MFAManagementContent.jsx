@@ -72,7 +72,7 @@ export default function MFAManagement({ action, sessionId, email, busy, perform,
       ? copy.disabling_two_factor_authentication_removes
       : copy.generating_a_new_recovery_set}</p>
     <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password"
-      disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...passwordForm.field('password')}/>
+      disabled={busy} value={password} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
     <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode}
       {...codeForm.field('code')}/>
     <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');codeForm.reset()}}/>

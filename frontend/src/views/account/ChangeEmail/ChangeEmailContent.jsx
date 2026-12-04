@@ -32,7 +32,7 @@ export default function ChangeEmail({page,user,initialEmail,emailChangeAuthoriza
     {page==='change-email' && <>
                 <p className="identity">{copy.current_email}{user?.email}</p>
                 <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
-                <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
+                <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
                 <small>{copy.your_linked_google_identity_stays}</small>
               </>}
     {page==='change-email-verify' && <>

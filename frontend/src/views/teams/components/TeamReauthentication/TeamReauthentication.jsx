@@ -13,7 +13,7 @@ export default function TeamReauthentication({security,password,setPassword,fact
   if(!security)return <p role="status">{copy.checking_account_security}</p>;
   if(!security.passwordConfigured)return <p>{copy.set_a_bdspro_password_in}</p>;
   return <>
-    <InputField label={copy.current_password_required} name="currentPassword" required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} {...form.field('password')}/>
+    <InputField label={copy.current_password_required} name="currentPassword" required type="password" autoComplete="current-password" value={password} disabled={busy} {...form.field('password', e=>setPassword(e.target.value))}/>
     {security.enabled&&<><FactorField factor={factor} name="code" value={code} onChange={setCode} disabled={busy}/><FactorSwitch factor={factor} disabled={busy} variant="link" onChange={next=>{setFactor(next);setCode('')}}/></>}
   </>;
 }

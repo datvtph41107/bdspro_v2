@@ -13,8 +13,8 @@ export default function ForgotPassword({email,setEmail,busy,submit,back}) {
     if (!busy && form.validate()) return submit(event);
   }
   return <Form noValidate onSubmit={handleSubmit} className="stack" aria-busy={busy}>
-    <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email} onChange={event=>setEmail(event.target.value)}
-      {...form.field('email')} disabled={busy}/>
+    <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email}
+      {...form.field('email', event=>setEmail(event.target.value))} disabled={busy}/>
     <FormActions submitLabel={copy.submit} busy={busy} onBack={back}/>
   </Form>;
 }

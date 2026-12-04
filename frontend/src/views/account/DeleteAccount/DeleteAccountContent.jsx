@@ -32,8 +32,8 @@ export default function DeleteAccount({ user, busy, deleteAccount, back, forgot,
       <p>{copy.set_a_bdspro_password_before}</p>
       <Button type="button" variant="secondary" disabled={busy} onClick={forgot}>{copy.set_password}</Button>
     </> : <>
-      <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
-      <InputField label={copy.type_your_email_to_confirm} name="email" required type="email" value={email} disabled={busy} {...form.field('email')} onChange={e=>setEmail(e.target.value)}/>
+      <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+      <InputField label={copy.type_your_email_to_confirm} name="email" required type="email" value={email} disabled={busy} {...form.field('email', e=>setEmail(e.target.value))}/>
       <label className="choice-label"><Checkbox checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />{copy.i_understand_this_cannot_be}</label>
       <Button type="button" variant="secondary" disabled={busy} onClick={workspaces}>{copy.review_teams_and_workspaces}</Button>
       {stepUp}

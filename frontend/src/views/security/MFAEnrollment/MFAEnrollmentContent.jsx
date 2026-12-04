@@ -73,7 +73,7 @@ export default function MFAEnrollment({ sessionId, email, busy, now, perform, ac
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
     <InputField label={copy.current_password} name="password" type="password" required autoComplete="current-password" value={password}
-      disabled={busy} onChange={e=>setPassword(e.target.value)} {...passwordForm.field('password')}/>
+      disabled={busy} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
     <Button type="submit" disabled={busy}>{copy.continue_to_setup}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
   </Form>;

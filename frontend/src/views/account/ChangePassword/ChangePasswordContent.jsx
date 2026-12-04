@@ -32,9 +32,9 @@ export default function ChangePassword({ user, busy, changePassword, back, forgo
 
   return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <p className="identity">{user?.email}</p>
-    <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword')} onChange={e=>setCurrentPassword(e.target.value)}/>
-    <NewPasswordField label={copy.new_password} name="password" value={password} onChange={e=>setPassword(e.target.value)} busy={busy} {...form.field('password')} reveal/>
-    <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} {...form.field('confirmPassword')} onChange={e=>setConfirmPassword(e.target.value)}/>
+    <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+    <NewPasswordField label={copy.new_password} name="password" value={password} busy={busy} {...form.field('password', e=>setPassword(e.target.value))} reveal/>
+    <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} {...form.field('confirmPassword', e=>setConfirmPassword(e.target.value))}/>
     <label className="choice-label"><Checkbox checked={signOutOthers} disabled={busy} onChange={e => setSignOutOthers(e.target.checked)} />{copy.sign_out_from_all_other}</label>
     <small>{copy.your_current_session_will_always}</small>
     <Button type="button" variant="link" disabled={busy} onClick={forgot}>{copy.forgot_current_password}</Button>

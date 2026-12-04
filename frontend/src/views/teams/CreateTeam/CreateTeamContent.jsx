@@ -18,7 +18,7 @@ export default function CreateTeam({busy,create,back,teamHrefTemplate}){
     <Breadcrumb busy={busy} items={[{label:copy.teams,onClick:back},{label:copy.create_team}]}/>
     <h2>{copy.set_up_your_team}</h2>
     <Form noValidate onSubmit={e=>{e.preventDefault();if(busy||!form.validate())return;create({name:name.trim(),kind:'team',logoColor:color})}}>
-      <div className={styles.createIdentity}><div className={styles.name}><InputField label={copy.team_name} name="name" required value={name} onChange={e=>setName(e.target.value)} disabled={busy} autoFocus {...form.field('name')}/></div><LogoPicker name={name} color={color} onChange={setColor} busy={busy}/></div>
+      <div className={styles.createIdentity}><div className={styles.name}><InputField label={copy.team_name} name="name" required value={name} disabled={busy} autoFocus {...form.field('name', e=>setName(e.target.value))}/></div><LogoPicker name={name} color={color} onChange={setColor} busy={busy}/></div>
       <InputField label={copy.url} description={copy.you_ll_use_this_url} readOnly value={teamHrefTemplate}/>
       <small>{copy.the_team_url_is_assigned}</small>
       <div className={teamStyles.actions}><Button type="submit" disabled={busy}>{busy?copy.creating:copy.create_team_2}</Button><Button variant="secondary" disabled={busy} onClick={back}>{copy.cancel}</Button></div>

@@ -42,9 +42,9 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-015 | P1 | Capability contexts | PARTIAL | Auth/Account/Clock root shapes fixed; four dedicated flow capability contexts, 13 consumers migrated; remaining Session/Feedback context breadth and compile-time type contracts |
 | TD-016 | P1 | App composition | PARTIAL | Flow draft/proof lifecycle and feedback state moved to their owners; session projections owned by controller; root retains cross-subsystem routing/history coordination, runtime acceptance pending |
 | TD-017 | P1 | Component props | PARTIAL | Native props and JSDoc; type enforcement pending |
-| TD-018 | P1 | Form engine | OPEN | Decide single implementation; no parallel permanent form engines |
-| TD-019 | P1 | Field binding | PARTIAL | Existing form.field pattern; migrate all control consumers |
-| TD-020 | P1 | Validation and errors | PARTIAL | Domain rules and mapping exist; unify input/event/error semantics |
+| TD-018 | P1 | Form engine | CODE | Existing useFormValidation chosen as sole controlled-form validation lifecycle; no new engine or dependency |
+| TD-019 | P1 | Field binding | PARTIAL | Native field binding migrated across auth/account/security/team/workspace; normalized factor and radio-group review remain |
+| TD-020 | P1 | Validation and errors | PARTIAL | Single-pass domain rule evaluation and server field clearing in native binding; remaining specialized controls and runtime review |
 | TD-021 | P1 | Email OTP versus MFA | OPEN | Remove cross-domain factor naming dependency without changing proof policy |
 | TD-022 | P1 | Content component review | PARTIAL | 24 Content.jsx at inventory checkpoint; retain only justified state/presentation owners |
 | TD-023 | P1 | Feature-local hooks/actions | PARTIAL | Sensitive action UI moved into StepUpFields public owner; remaining app/actions and flow hooks |
@@ -107,3 +107,7 @@ Public `navigate(page, { teamId, replace, restart })` replaces positional naviga
 ## Application composition checkpoint — TD-016
 
 ApplicationProvider no longer allocates draft/feedback state or assembles session capability projections. useFlowController owns auth/account drafts, cooldown and proof cancellation, while useFeedbackState and useOperationFeedback own feedback allocation, clearing, scoped projection and the existing exclusive operation contract. useSessionController returns identity, candidates and actions directly. No new context, duplicate state, generic provider composer, dependency or external consumer contract. Root retains navigation/history and session-expiry shell coordination. TD-016 remains PARTIAL pending runtime acceptance and remaining cross-subsystem policy review.
+
+## Form foundation checkpoint — TD-017 / TD-018 / TD-019 / TD-020
+
+Retain useFormValidation as the only small controlled-form validation lifecycle. Native value/event ownership stays with features; form.field composes field feedback and server-error clearing without wrapping onChange when no current field error needs clearing. Rules execute once per render in a single pass; no entries/map/fromEntries/values pipeline. Migrate native field bindings in 16 view/component files, including GoogleConnection's duplicated error translation. InputField avoids descriptor collection for fields with no description/error. Normalized factor input remains explicit, and composite/radio group binding remains under review. No new form library, tests or CI. TD-018 CODE (implementation decision); TD-017/019/020 PARTIAL, production runtime acceptance and measurement pending.

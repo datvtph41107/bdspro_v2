@@ -95,7 +95,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     <h3>{copy.delete_workspace}</h3>
     <p>{copy.this_permanently_deletes_the_empty}</p>
     {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={securityRead.refresh}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
-      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)} {...sensitiveForm.field('password')}/>
+      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} {...sensitiveForm.field('password', e=>setPassword(e.target.value))}/>
       {security.enabled&&<>
         <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
         <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');sensitiveForm.reset()}}/>
@@ -119,7 +119,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
       {(owner||access==='editor')&&<Form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(renameReady&&renameForm.validate())change({action:'rename',name:rename.trim()})}}>
-        <InputField label={copy.workspace_name} name="rename" required disabled={busy} value={rename} onChange={e=>setRenameDraft({detail,value:e.target.value})} {...renameForm.field('rename')}/>
+        <InputField label={copy.workspace_name} name="rename" required disabled={busy} value={rename} {...renameForm.field('rename', e=>setRenameDraft({detail,value:e.target.value}))}/>
         <Button type="submit" disabled={!renameReady}>{copy.save_workspace_name}</Button>
       </Form>}
       <h3>{copy.members}</h3>
@@ -136,7 +136,7 @@ export default function PersonalWorkspace({sessionId,busy,perform,back,onInvalid
     </div>)}
     {list?.length===0&&<><h3>{copy.create_workspace}</h3>
     <Form noValidate className="stack" aria-busy={busy} onSubmit={e=>{e.preventDefault();if(busy||!createForm.validate())return;void perform(async()=>{if(!current())return;await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);if(current()){setName('');createForm.reset();refresh()}})}}>
-      <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} onChange={e=>setName(e.target.value)} {...createForm.field('name')}/>
+      <InputField label={copy.workspace_name} name="name" required disabled={busy} value={name} {...createForm.field('name', e=>setName(e.target.value))}/>
       <Button type="submit" disabled={busy}>{copy.create_workspace}</Button>
     </Form></>}
     <Button variant="secondary" disabled={busy} onClick={refresh}>{common.refresh}</Button>
