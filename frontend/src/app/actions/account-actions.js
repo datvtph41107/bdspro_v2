@@ -1,16 +1,15 @@
 import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
-import { recordByID, matchesProfile } from '../../core/session/session-store.js';
+import { matchesProfile } from '../../core/session/session-store.js';
 
 export async function submitMailboxProof(record) {
   if (!record) throw new Error('invalid_session');
   await accountService.requestEmailChangeReauth(record.id);
 }
 
-export async function submitEmailAuthorization(link, newEmail, isCurrent) {
-  const record = recordByID(link?.id);
-  if (!record || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
+export async function submitEmailAuthorization(record, link, newEmail, isCurrent) {
+  if (!record || record.id !== link?.id || !link?.token) throw new Error('invalid_or_expired_reauth_proof');
   const snapshot = await accountService.restoreProfile(record.id);
   if (!matchesProfile(record, snapshot)) throw new Error('invalid_or_expired_reauth_proof');
   const profile = snapshot.user;
@@ -26,10 +25,10 @@ export async function submitEmailChange(record, input, stepUp, isCurrent) {
   return accountService.requestEmailChange({ newEmail: input.newEmail.trim().toLowerCase(), reauthToken: proof.reauthToken }, record.id);
 }
 
-export async function submitEmailVerification(link, isCurrent) {
-  // The fragment selects public metadata. Cookie and server proof authorize the mutation.
-  const record = recordByID(link?.id);
-  if (!record || !link?.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
+export async function submitEmailVerification(record, link, isCurrent) {
+  // The caller captures candidate metadata before admission. Cookie and server
+  // proof, not the fragment or local registry, authorize the mutation.
+  if (!record || record.id !== link?.id || !link?.token || !link.email) throw new Error('invalid_or_expired_email_change_link');
   const snapshot = await accountService.restoreProfile(record.id);
   if (!matchesProfile(record, snapshot)) throw new Error('invalid_or_expired_email_change_link');
   if (!isCurrent()) return null;

@@ -57,7 +57,7 @@ export function decodeGoogleStart(data) {
   let url;
   try{url=new URL(data.authorizationUrl)}catch{throw new Error('invalid_google_authorization_url')}
   if(url.origin!=='https://accounts.google.com'||url.pathname!=='/o/oauth2/v2/auth'||
-    url.username||url.password||url.hash||!url.searchParams.get('state')){
+    url.username||url.password||url.hash||url.searchParams.getAll('state').length!==1||!url.searchParams.get('state')){
     throw new Error('invalid_google_authorization_url');
   }
   return data;

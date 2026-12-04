@@ -61,13 +61,13 @@ export function decodeEmailChangeRequest(data) {
     Number.isInteger(value.retryAfter) && value.retryAfter>=0);
 }
 export function decodeEmailChangeVerification(data) {
-  return decode(data, value => value?.status==='email_changed' && value.signInRequired===true &&
-    isString(value.email) && value.email.length>0);
+  decodeSignInRequired(data, 'email_changed');
+  return decode(data, value => isString(value.email) && value.email.length > 0);
 }
 export function decodeSignInRequired(data,status) {
   return decode(data, value => value?.status===status && value.signInRequired===true &&
     !['session','user','accessToken','tokenType'].some(key=>Object.hasOwn(value,key)));
 }
 export function decodeDeletion(data) {
-  return decode(data, value => value?.status === 'account_deleted' && value.signInRequired === true);
+  return decodeSignInRequired(data, 'account_deleted');
 }

@@ -2,14 +2,15 @@ import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
 import { isSessionInvalid } from '../core/http/error.js';
+import { recordByID, sameRecord } from '../core/session/session-store.js';
 import { captureVerificationRequest } from './verification-request.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
-  initialEmailChangeLink, initialEmailChangeAuthorization, pageRef, revisionRef, selectedRef,
+  initialEmailChangeLink, initialEmailChangeAuthorization, page, pageRef, routeRevision, revisionRef, selectedRef,
   user, perform, setNewEmail, onMailboxSent, onVerificationSent,
-  onEmailChanged,
+  onEmailChanged, checkSelected,
 }) {
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
@@ -22,12 +23,16 @@ export function useEmailChange({
     setEmailChangeAuthorization(null);
   }
 
-  function capture() {
-    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef});
-  }
-
   function changeEmail(input, stepUp) {
-    const { page, record, current } = capture();
+    const scope = captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page});
+    const record = scope.record;
+    const current = () => revisionRef.current === routeRevision && scope.current();
+    const publicProof = page === routePublic.emailChangeVerify.id || page === routePublic.emailChangeAuthorize.id;
+    const link = page === routePublic.emailChangeVerify.id ? emailChangeLink : emailChangeAuthorization;
+    const issuingRecord = publicProof ? recordByID(link?.id) : null;
+    // A registry replacement cannot silently retarget a one-time proof.
+    const requestCurrent = () => current() && (!publicProof ||
+      (issuingRecord && sameRecord(recordByID(issuingRecord.id), issuingRecord)));
     return perform(async () => {
       try {
         const actions = await import('../app/actions/account-actions.js');
@@ -39,14 +44,14 @@ export function useEmailChange({
           return;
         }
         if (page === routePublic.emailChangeVerify.id) {
-          const result = await actions.submitEmailVerification(emailChangeLink, current);
+          const result = await actions.submitEmailVerification(issuingRecord, emailChangeLink, requestCurrent);
           if (!result) return staleOperation;
           await onEmailChanged(result, current);
           return;
         }
         let result;
         if (page === routePublic.emailChangeAuthorize.id) {
-          result = await actions.submitEmailAuthorization(emailChangeAuthorization, input.newEmail, current);
+          result = await actions.submitEmailAuthorization(issuingRecord, emailChangeAuthorization, input.newEmail, requestCurrent);
         } else if (page === routePrivate.changeEmail.id) {
           if (!record || !user?.hasPassword) throw new Error('password_not_set');
           result = await actions.submitEmailChange(record, input, stepUp.body(), current);
@@ -55,8 +60,15 @@ export function useEmailChange({
         setNewEmail(result.newEmail);
         onVerificationSent(result, page);
       } catch (error) {
-        // Keep the originating selected session's invalidity visible to
-        // operation feedback even after local proof/route invalidation.
+        if (publicProof && isSessionInvalid(error) && issuingRecord) {
+          // This request used the issuing cookie, not the UI selection.
+          // Reconcile only that candidate, even if the proof screen has left.
+          await checkSelected(issuingRecord, true);
+          if (!current()) return staleOperation;
+          // Do not forward a 401 to feedback that reconciles the UI selection.
+          throw new Error(page === routePublic.emailChangeVerify.id
+            ? 'invalid_or_expired_email_change_link' : 'invalid_or_expired_reauth_proof');
+        }
         if (record && isSessionInvalid(error)) throw error;
         if (!current()) return staleOperation;
         if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
