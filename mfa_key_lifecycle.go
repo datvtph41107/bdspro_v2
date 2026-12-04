@@ -18,7 +18,7 @@ func validateStoredMFAKeys(ctx context.Context, pool *pgxpool.Pool, key totpKeyC
 	if err != nil {
 		return fmt.Errorf("validate MFA keys: %w", databaseError(err))
 	}
-	defer tx.Rollback(ctx)
+	defer rollbackTransaction(tx)
 	q := db.New(tx)
 	active, err := q.ListActiveMFAEnvelopes(ctx)
 	if err != nil {
@@ -59,7 +59,7 @@ func rotateMFAKeys(ctx context.Context, pool *pgxpool.Pool, key totpKeyConfig) e
 	if err != nil {
 		return databaseError(err)
 	}
-	defer tx.Rollback(ctx)
+	defer rollbackTransaction(tx)
 	// Operational table lock, not a business query or user-provided SQL.
 	if _, err := tx.Exec(ctx, "LOCK TABLE pending_totp_enrollments,user_totp_credentials IN ACCESS EXCLUSIVE MODE NOWAIT"); err != nil {
 		return fmt.Errorf("stop all application instances before rotation: %w", databaseError(err))

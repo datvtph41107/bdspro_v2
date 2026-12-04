@@ -204,16 +204,14 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 // registration/login/recovery. This serializes account linking and creation
 // among cooperating application writers. The development baseline deliberately
 // has no secondary uniqueness indexes; direct SQL writers are unsupported.
-func (a *authService) googleTx(ctx context.Context,subject string,fn func(context.Context,*db.Queries) error) error {
-	ctx,cancel := context.WithTimeout(ctx,a.timeout)
-	defer cancel()
-	tx,err := a.pool.Begin(ctx)
-	if err != nil { return err }
-	defer tx.Rollback(context.Background())
-	q := db.New(tx)
-	if err := q.LockIdentity(ctx,"oauth:google:"+subject); err != nil { return err }
-	if err := fn(ctx,q); err != nil { return err }
-	return tx.Commit(ctx)
+func (a *authService) googleTx(ctx context.Context, subject string, fn func(context.Context, *db.Queries) error) error {
+	return a.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		q := db.New(tx)
+		if err := q.LockIdentity(ctx, "oauth:google:"+subject); err != nil {
+			return err
+		}
+		return fn(ctx, q)
+	})
 }
 
 func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,staySignedIn bool,browserHash []byte) {

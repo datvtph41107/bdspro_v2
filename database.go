@@ -5,10 +5,13 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"log"
 	"net"
 	"net/url"
 	"syscall"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -105,4 +108,34 @@ func violatesUniqueConstraint(err error, name string) bool {
 	return errors.As(err, &pgErr) &&
 		pgErr.Code == "23505" &&
 		pgErr.ConstraintName == name
+}
+
+// Business transactions share one request-derived budget for acquire,
+// locking, queries and commit. Rollback has its own bounded cleanup budget.
+func (a *authService) transaction(ctx context.Context, fn func(context.Context, pgx.Tx) error) error {
+	ctx, cancel := context.WithTimeout(ctx, a.timeout)
+	defer cancel()
+
+	tx, err := a.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer rollbackTransaction(tx)
+
+	if err := fn(ctx, tx); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+const transactionRollbackTimeout = 5 * time.Second
+
+// pgx does not automatically roll back when the begin context is canceled.
+// A rollback after successful commit returns ErrTxClosed and is harmless.
+func rollbackTransaction(tx pgx.Tx) {
+	ctx, cancel := context.WithTimeout(context.Background(), transactionRollbackTimeout)
+	defer cancel()
+	if err := tx.Rollback(ctx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+		log.Printf("transaction rollback failed: %v", databaseError(err))
+	}
 }

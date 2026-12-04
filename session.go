@@ -112,11 +112,23 @@ func (a *authService) listSessions(w http.ResponseWriter, r *http.Request) {
 	if err != nil { authFailure(w,"list sessions identity",err); return }
 	sessions,err := q.ListActiveSessions(ctx,current.UserID)
 	if err != nil { authFailure(w,"list sessions",err); return }
-	result := make([]sessionResponse,0,len(sessions))
-	for _,s := range sessions {
-		result=append(result,sessionView(s,hmac.Equal(s.TokenHash,hash)))
+	result := make([]sessionResponse, 0, len(sessions))
+	foundCurrent := false
+	for _, s := range sessions {
+		isCurrent := s.ID == current.ID && hmac.Equal(s.TokenHash, hash)
+		foundCurrent = foundCurrent || isCurrent
+		result = append(result, sessionView(s, isCurrent))
 	}
-	authJSON(w,http.StatusOK,map[string]any{"sessions":result})
+	// The second statement can observe a revocation or expiry after the
+	// initial credential lookup. Do not return another account's session
+	// metadata under a credential missing from the active list snapshot.
+	if !foundCurrent {
+		writeStatus(w, http.StatusUnauthorized, "invalid_session")
+		return
+	}
+	authJSON(w, http.StatusOK, struct {
+		Sessions []sessionResponse `json:"sessions"`
+	}{Sessions: result})
 }
 
 // All session mutations acquire the same email lock as login, password reset,
@@ -139,7 +151,10 @@ func (a *authService) sessionTx(r *http.Request, hash []byte, fn func(context.Co
 		active=true
 		return nil
 	})
-	return active,err
+	if err != nil {
+		return false, err
+	}
+	return active, nil
 }
 
 func (a *authService) logout(w http.ResponseWriter, r *http.Request) {
@@ -169,8 +184,12 @@ func (a *authService) sessionActivity(w http.ResponseWriter,r *http.Request) {
 func (a *authService) revokeSession(w http.ResponseWriter,r *http.Request) {
 	hash,ok := bearerHash(r)
 	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
-	id,err := strconv.ParseInt(r.PathValue("id"),10,64)
-	if err != nil || id <= 0 { writeStatus(w,http.StatusBadRequest,"invalid_session_id"); return }
+	value := r.PathValue("id")
+	if !validSessionSelector(value) {
+		writeStatus(w, http.StatusBadRequest, "invalid_session_id")
+		return
+	}
+	id, _ := strconv.ParseInt(value, 10, 64)
 	var count int64
 	active,err := a.sessionTx(r,hash,func(ctx context.Context,q *db.Queries,s db.Session) error {
 		reason := "revoked_by_user"

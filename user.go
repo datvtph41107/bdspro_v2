@@ -156,24 +156,18 @@ func (a *authService) emailTx(ctx context.Context, email string, fn func(context
 func (a *authService) emailsTx(ctx context.Context, emails []string, fn func(context.Context, pgx.Tx) error) error {
 	emails = append([]string(nil), emails...)
 	sort.Strings(emails)
-	ctx, cancel := context.WithTimeout(ctx, a.timeout)
-	defer cancel()
-	tx, err := a.pool.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(context.Background())
-	q := db.New(tx)
-	for i, email := range emails {
-		if i > 0 && email == emails[i-1] { continue }
-		if err := q.LockIdentity(ctx, "email:"+email); err != nil {
-			return err
+	return a.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		q := db.New(tx)
+		for i, email := range emails {
+			if i > 0 && email == emails[i-1] {
+				continue
+			}
+			if err := q.LockIdentity(ctx, "email:"+email); err != nil {
+				return err
+			}
 		}
-	}
-	if err := fn(ctx, tx); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+		return fn(ctx, tx)
+	})
 }
 
 func (a *authService) login(w http.ResponseWriter, r *http.Request) {
