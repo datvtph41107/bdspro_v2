@@ -43,6 +43,9 @@ func runMaintenance(ctx context.Context, pool *pgxpool.Pool, timeout time.Durati
 			n, err := op.run(queryCtx)
 			cancel()
 			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
 				log.Printf("auth cleanup operation=%s failed: %v", op.name, databaseError(err))
 				continue
 			}

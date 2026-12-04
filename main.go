@@ -24,6 +24,11 @@ func main() {
 }
 
 func run() error {
+	rotateKeys := len(os.Args) == 2 && os.Args[1] == "mfa-rotate"
+	if len(os.Args) > 1 && !rotateKeys {
+		return errors.New("unknown command")
+	}
+
 	cfg, err := loadConfig()
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
@@ -64,13 +69,12 @@ func run() error {
 	}
 	log.Printf("PostgreSQL schema verified: version=%d", expected)
 
-	if len(os.Args) > 1 {
-		if len(os.Args) == 2 && os.Args[1] == "mfa-rotate" {
-			return rotateMFAKeys(ctx, pool, cfg.TOTPKey)
-		}
-		return errors.New("unknown command")
+	if rotateKeys {
+		return rotateMFAKeys(ctx, pool, cfg.TOTPKey)
 	}
-	if err := validateStoredMFAKeys(ctx, pool, cfg.TOTPKey); err != nil { return err }
+	if err := validateStoredMFAKeys(ctx, pool, cfg.TOTPKey); err != nil {
+		return err
+	}
 	auth, err := newAuth(pool, cfg)
 	if err != nil {
 		return fmt.Errorf("initialize authentication: %w", err)
@@ -85,19 +89,26 @@ func run() error {
 		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
 		IdleTimeout:       cfg.IdleTimeout,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      cfg.SMTP.Timeout + 15*time.Second,
+		WriteTimeout:      cfg.SMTP.Timeout + httpWriteAllowance,
 	}
 
-	defer server.Close()
-	maintenanceCtx, stopMaintenance:=context.WithCancel(ctx)
-	maintenanceDone:=make(chan struct{})
-	go func(){ defer close(maintenanceDone);runMaintenance(maintenanceCtx,pool,cfg.DBQueryTimeout) }()
-	defer func(){stopMaintenance();<-maintenanceDone}()
-
-	listener, err := net.Listen("tcp", server.Addr)
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", server.Addr)
 	if err != nil {
 		return fmt.Errorf("listen HTTP: %w", err)
 	}
+	defer listener.Close()
+
+	maintenanceCtx, stopMaintenance := context.WithCancel(ctx)
+	maintenanceDone := make(chan struct{})
+	go func() {
+		defer close(maintenanceDone)
+		runMaintenance(maintenanceCtx, pool, cfg.DBQueryTimeout)
+	}()
+	defer func() {
+		stopMaintenance()
+		<-maintenanceDone
+	}()
+	defer server.Close()
 
 	log.Printf(
 		"HTTP listener ready: environment=%s addr=%s read_header_timeout=%s idle_timeout=%s shutdown_timeout=%s",

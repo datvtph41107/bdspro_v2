@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S05 source dispositions complete (S05.04); S01–S05 acceptance remain BLOCKED; next S06.
+State: S06 WIP — startup, config and database resource lifecycle (S06.01); S01–S05 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -446,19 +446,19 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `account_lifecycle.go` | `2cf1f4655617` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `account_security.go` | `ab881eb7b710` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `auth_notifications.go` | `6329a8419c7a` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `config.go` | `e62d21bd0225` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `database.go` | `089e4118df27` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `config.go` | `e62d21bd0225` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Prevent signed duration overflow when computing HTTP write timeout from SMTP timeout plus fixed allowance. Preserve .env stdlib loading, external env precedence, defaults, exact OAuth callback and key contracts. Existing environment tests read only. |
+| `database.go` | `089e4118df27` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Validate deployed non-loopback primary and all pgx fallback endpoints for explicit verify-full and effective TLS certificate/hostname settings before pool creation; local behavior unchanged. Retain bounded connection/Ping and redacted errors. No live DB or TLS acceptance. |
 | `email_change_reauth.go` | `da175d39d6c3` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `email_change.go` | `731267f4a0e7` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `go.mod` | `ccff9cd7464e` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `go.sum` | `367b7d29e8db` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `go.mod` | `ccff9cd7464e` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — x/crypto is directly imported by password.go (Argon2id); declare direct dependency without version change. Keep pgx and existing transitive versions. Full module graph/tidy/build not verified. |
+| `go.sum` | `367b7d29e8db` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Existing checksum entries match declared pgx and x/crypto versions; no version changes or fabricated sum; module download/verification pending. |
 | `google.go` | `1553173b13e4` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `ingress.go` | `be76fd39cfe0` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mail_locale.go` | `0e7eddc4ad67` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mail_templates.go` | `8f3f025d3289` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mail.go` | `8863d8fcb7c3` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `main.go` | `d6745acbf296` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `maintenance.go` | `4069ea8f65f8` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `main.go` | `d6745acbf296` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Validate CLI command before environment/DB work, bind listener with signal context before retention goroutine, preserve shutdown drain and production schema gate. Close server before waiting for maintenance on exit; shared HTTP write allowance. Router handlers and readiness shape unchanged; router/response ownership revisited S06.02. |
+| `maintenance.go` | `4069ea8f65f8` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Return quietly on parent cancellation during purge, preserve per-operation bounded batches, ticker, cleanup ordering and genuine failure logging. Start only after listener acquisition; no change to SQL. |
 | `mfa_config.go` | `b5e6c8745652` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mfa_disable.go` | `f067a089c0d4` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `mfa_enrollment.go` | `b04d2b8a1329` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -481,7 +481,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `resources/lang/vi.json` | `1f95a24d5456` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `resources/templates/mail/layout.html` | `cf4c836418b9` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `resources/templates/mail/layout.txt` | `fb894db24cca` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `schema.go` | `2f02d7e83dd5` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `schema.go` | `2f02d7e83dd5` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Embedded migrations and exact expected version/dirty check; retain startup and readiness gate, no automatic migration. Duplicate version/name and schema integrity cross-check belongs S07; runtime_contract_test read only. |
 | `session_transport.go` | `217850844442` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `session.go` | `0ddccfacb3c9` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `sign_in_methods.go` | `1f6ff6997ac4` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -1091,3 +1091,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Parent 252f26174b21b96ec49268c34491fdd06ac4e888; tree 4fbf5985e5b0d325153ec4bd76d5f142b20de944. Read remaining seven baseline items (vendor header/exports/matrix interfaces and relevant render-method references; existing browser gate stage/assertion inventory), AuthenticatorQR, MFA enrollment/management, RecoveryCodes, AccountData/AccountDataDialog, Form/FormActions, ConfirmDialog/Dialog, Vite config and auth-gate.sh orchestration. Keep vendored QR algorithm and local SVG matrix rendering; no new package or external provisioning URI service. Exact upstream vendor revision and full scan/browser acceptance remain unknown. MIT notice canonical LICENSE is read by build configuration and attached as @license banner to QR-containing chunk, esbuild legalComments inline (Vite 7 and esbuild documentation). Actual output notice inspection pending; no claim minified artifact produced. No change to QR algorithm or license.
 - Developer showcase includes real ConfirmDialog for manual focus/keyboard/return review, local state only, metadata matches app entry; remove unnecessary choice !important after lowered global utility specificity. Download utility retains anchor cleanup and delays revoke by 1000 ms only after successful synchronous click dispatch, immediate revoke on synchronous failure. MDN Blob URL docs warn against premature revocation. Delay is a practical best-effort choice, not completion signal or guarantee of browser behavior; no network, persistence or new service, caller identity gates unchanged. README describes manual steps. Existing browser gate preserved, no new test/CI. No production build or browser runtime verified; npm lockfile blocker retained.
 - Seven new baseline dispositions; S05 24/24, total 324/603, remaining 279. Source register complete S01–S05, not product acceptance or full import graph verification. Remaining actual build, dependency lockfile, cross-edge and source/asset graph acceptance deferred to S08; prior route-copy/recovery-code discrepancies remain; no dev publication. Next S06 — Go handwritten source review from main/config/router/handler/service to DB, use actual code evidence, preserve existing wire and security semantics. No backend/schema/dependency changes this checkpoint.
+
+
+## S06 checkpoint 01 — Startup, configuration and database resources
+
+- Parent 05e25c6776295487b28a4c29ea230181e2900b5e; tree 41851c6c07e3e5f6bba939f178d5e4ae943aa416. Read main/config/database/schema/maintenance/go.mod/go.sum, ingress, user newAuth/readAuthJSON, MFA key configuration, password hashing import, SMTP timeout usage, .env.example, Makefile and existing config_environment/runtime_contract checks. Preserve stdlib configuration, single pgx pool, production prohibition, embedded schema verification, rotation command and existing HTTP routes. Unknown command rejected before side effects. Signal-context listener acquired before maintenance starts; existing graceful HTTP Shutdown drains with independent timeout; defer server close before waiting for maintenance and pool close last. Suppress expected canceled cleanup error. SMTP timeout addition checked against signed duration limit; same defaults and write budget. No new package hierarchy/DI/router dependency.
+- pgx v5.13.0 pgconn Config documentation (https://pkg.go.dev/github.com/jackc/pgx/v5@v5.13.0/pgconn) documents fallback hosts/TLS settings; validate all effective endpoints before pool creation, preserve explicit URL verify-full requirement for remote deployed PostgreSQL and local exemptions. Effective TLS must be non-nil with verification enabled and ServerName matching host. This is config admission, not live TLS/host resolution proof. Declare already directly imported x/crypto as direct dependency, no version/checksum change. Existing Go checks read only. Container Go is 1.23.2; repository requires 1.27.1, no full compile/module verification or live DB/server acceptance. No test/CI/schema/FE changes. Further router, HTTP decoder and lifecycle audit S06.02; transaction/lock audit later. Seven new baseline dispositions; S06 7/46, total 331/603, remaining 272. No dev publication.

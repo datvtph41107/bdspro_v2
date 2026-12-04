@@ -14,6 +14,9 @@ import (
 	"time"
 )
 
+// Additional HTTP write budget beyond the configured SMTP timeout.
+const httpWriteAllowance = 15 * time.Second
+
 type config struct {
 	Environment string
 	TrustedProxyIP net.IP
@@ -179,6 +182,11 @@ func loadConfig() (config, error) {
 	)
 	if err != nil {
 		return config{}, err
+	}
+
+	// http.Server.WriteTimeout must remain positive after adding its allowance.
+	if cfg.SMTP.Timeout > time.Duration(1<<63-1)-httpWriteAllowance {
+		return config{}, errors.New("SMTP_TIMEOUT exceeds the HTTP write timeout range")
 	}
 
 	cfg.AuthKey, err = hex.DecodeString(os.Getenv("AUTH_OTP_KEY"))
