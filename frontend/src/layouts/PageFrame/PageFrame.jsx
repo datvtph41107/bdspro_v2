@@ -6,7 +6,9 @@ import { isCompactPage, isCompactFrame, hasSignupIntro } from '../AuthLayout/pre
 import { pageCopyKey } from './copy.js';
 import { pages } from '~/routes/pages.js';
 import { RouteGroup } from '~/config/route.constants.js';
-import { useFeedback, useSession } from '~/redux/hooks.js';
+import { useSelector } from 'react-redux';
+import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.js';
+import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { routePrivate } from '~/config/routes.config.js';
 // Route copy is presentation data, shared by document title and view heading.
@@ -20,12 +22,14 @@ export function usePageCopy() {
 export function PageFeedback() {
   const snapshot = useLocale();
   const copy = snapshot.resources.layout.PageFrame;
-  const { notice, failure, connection } = useFeedback();
-  const { selection } = useSession();
+  const notice=useSelector(selectNotice);
+  const failure=useSelector(selectFailure);
+  const connection=useSelector(selectConnection);
+  const hasSelection=useSelector(state=>Boolean(selectSelectedSession(state)));
   return <>
     {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}
     {failure && <div className="error" role="alert">{renderMessage(failure,snapshot)}</div>}
-    {connection === 'unavailable' && selection && <div className="error" role="status">{copy.cannot_verify_session_right_now}</div>}
+    {connection === 'unavailable' && hasSelection && <div className="error" role="status">{copy.cannot_verify_session_right_now}</div>}
   </>;
 }
 

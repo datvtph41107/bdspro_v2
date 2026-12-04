@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S02 WIP — team data boundary and view ownership consolidation; S01 acceptance remains BLOCKED.
+State: S02 WIP — layout ownership and feedback subscriptions; S01 acceptance remains BLOCKED.
 
 ## Working rules
 
@@ -143,22 +143,22 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `frontend/src/core/i18n/resource-types.d.ts` | `0fafd4464f19` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/core/i18n/resource.js` | `b3cd53d92509` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/core/i18n/store.js` | `92079a57166b` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/AuthLayout/AuthLayout.jsx` | `fb97cd96cf39` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/AuthLayout.jsx` | `fb97cd96cf39` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Auth shell, responsive showcase and provider/route composition co-located; local AuthFooter owns readiness, preserves always-mounted footer and optional lazy showcase; same route identity/Provider placement and markup. |
 | `frontend/src/layouts/AuthLayout/AuthLayout.module.css` | `c5c04843e2d0` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/AuthLayout/AuthLayoutContent.jsx` | `5f9562c8a2ab` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/AuthLayout/index.js` | `d59fe6733544` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/AuthLayout/AuthLayoutContent.jsx` | `5f9562c8a2ab` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Shell moved into AuthLayout; health and showcase keep independent local component lifetimes; no separate generic Content API. |
+| `frontend/src/layouts/AuthLayout/index.js` | `d59fe6733544` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Direct default export used by public/private route bindings; no legacy Content export. |
 | `frontend/src/layouts/AuthLayout/ProductShowcase/index.js` | `161d68a6551a` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/layouts/AuthLayout/ProductShowcase/ProductShowcase.jsx` | `35e96727854a` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/layouts/AuthLayout/ProductShowcase/ProductShowcase.module.css` | `94c8e13043ef` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/layouts/AuthLayout/ProductShowcase/useSceneController.js` | `8339c3ec803d` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/PageFrame/index.js` | `ec80135c2a77` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/PageFrame/PageFrame.jsx` | `4dfec6a87128` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/PageFrame/index.js` | `ec80135c2a77` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Default frame and two named presentation exports; keep existing public contract used by layouts and views. |
+| `frontend/src/layouts/PageFrame/PageFrame.jsx` | `4dfec6a87128` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Keep focus/title effects, route resource alias and compact/onboarding frame; PageFeedback reads only notice/failure/connection/boolean selection instead of subscribing to field errors, expired state and profile. Resource graph and runtime still pending. |
 | `frontend/src/layouts/PageFrame/PageFrame.module.css` | `f0a588691299` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/WorkspaceLayout/context.js` | `62e98a2a486c` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/WorkspaceLayout/index.js` | `9a79e56281fe` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayout.jsx` | `efd681a8e247` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/context.js` | `62e98a2a486c` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Workspace-local current/route team state shared with TeamPage under keyed selected-account provider; no global Redux mirror; S03 re-review async edges. |
+| `frontend/src/layouts/WorkspaceLayout/index.js` | `9a79e56281fe` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — Direct layout export for private route bindings. |
+| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayout.jsx` | `efd681a8e247` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — SelectedWorkspace owns shell and team labels, local WorkspaceHeader owns search/menu/listener state; same selection and route keys, Provider placement, visible team label and navigation presentation. |
 | `frontend/src/layouts/WorkspaceLayout/WorkspaceLayout.module.css` | `8d7cc547bfbf` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayoutContent.jsx` | `84a39b3aebab` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `frontend/src/layouts/WorkspaceLayout/WorkspaceLayoutContent.jsx` | `84a39b3aebab` | SOURCE_OR_RESOURCE | REVIEWED_REMOVED — Shell merged with SelectedWorkspace; header extracted locally for independent interactive state, no generic Content API. |
 | `frontend/src/views/account/AccountData/AccountData.jsx` | `11f9274135e6` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/AccountData/index.js` | `0d4777498ee5` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `frontend/src/views/account/AccountDataDialog/AccountDataDialog.jsx` | `9488c0985d47` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -897,3 +897,10 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 - Scoped lexical inspection: six existing architecture/content/routes/workspace-contract/mutation-contract/account-contract tests and three frontend scripts had no matching removed symbols in inspected scopes (scripts checked TeamRoutes and PersonalWorkspaceContent only). Other existing checks not exhaustively scanned in this checkpoint; full module graph pending S05. Source transformations preserve existing route and barrel exports; final tree/diff verification required before branch advance. Previous npm registry EAI_AGAIN unresolved, no build or browser runtime performed. 18 additional baseline decisions, S02 cumulative 48/165; 20 of 23 pairs consolidated, one shared ChangeEmailForm, two Layout Content pairs remain. S01 acceptance BLOCKED, S02 WIP. Next: layout ownership, component/CSS/resource contracts, and outstanding 117 S02 baseline rows.
 
 - Tree verification caught an initial candidate built from the preceding tree, which would revert S02.04 account changes. Rejected candidate 96854c96ba26fb255996c6fe9310181edf4cd1f7 (not published); restored exact S02.04 account blobs and removed superseded Content paths before rebuilding from the same parent. Only a clean scoped diff may advance the working branch.
+
+
+## S02 checkpoint 06 — Layout ownership and feedback subscriptions
+
+- Parent 060baeec8ef3dbd38f00988a18910b6ee545aac1, verified previous tree 2ac52b016fb36d9fc57bb7557f9026bfb917213b. Read both layout pairs and barrels, WorkspaceContext, PageFrame and copy/presentation helpers, actual route composition, authentication provider registry and verification owner, useHealth, Redux selectors/hooks and TeamPage. Confirm selected account and route keys remain separate: WorkspaceLayout resets SelectedWorkspace by sessionKey; RuntimeBoundary resets by page/team/selection/revision; AuthLayout uses viewPage/selection/revision and displayPage for presentation. Providers remain outside the keyed route boundary so proof steps do not reset on each view. Preserve local-only health probe, responsive ShowcaseSlot lazy loading, cleanup, footer and markup, inert expiry behavior, route feedback and focus/title logic.
+- Move auth shell into AuthLayout.jsx; isolate health probe in local AuthFooter. Merge workspace shell into SelectedWorkspace; local WorkspaceHeader owns search/menu refs/effects and the single document pointerdown listener. Keep team label context, scope, sidebar route metadata and DOM placement. No new global state, API, dependency or generic forwarding shell. Remove both Layout Content modules. PageFeedback now directly selects notice, failure, connection and boolean selected account; no unused serverErrors/expired/profile subscriptions. Source-level dependency reduction only; render count and runtime parity not measured. Keep existing CSS, locale and provider registry for later resource/graph review.
+- Checked all 19 existing frontend test files and three frontend scripts for exact removed layout Content names, no hits. Source-only checks, not build/test execution. Nine additional baseline decisions, S02 57/165; all 23 initial View/Content pairs have a disposition (22 consolidated, one shared ChangeEmailForm). Layout CSS, showcase internals, presentation/new-path register and full resource/consumer graph remain pending. Previous npm registry EAI_AGAIN unresolved, not re-probed; build/browser unverified. No test/CI/backend/schema/dependency or dev/main changes. Verify scoped tree diff before working-branch fast-forward. Next S02.07 component and CSS/resource review (108 baseline rows outstanding).
