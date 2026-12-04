@@ -7,7 +7,7 @@ import { captureVerificationRequest } from './verification-request.js';
 // Both password and Google login feed the same primary authentication result.
 // MFA proof is transient UI state, not a resumable session or storage record.
 export function usePrimaryLogin({
-  page, pageRef, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
+  page, pageRef, routeRevision, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
   onSession, onMFARequired, onExpired, onInvalidProof,
 }) {
   const [proof, setProof] = useState(null);
@@ -37,8 +37,10 @@ export function usePrimaryLogin({
 
   useEffect(() => {
     if (page !== routePublic.mfaLogin.id || busy || !proof || now < proof.deadline) return;
+    // An effect scheduled for an older MFA screen cannot restart a newer route.
+    if (pageRef.current !== page || revisionRef.current !== routeRevision) return;
     onExpired();
-  }, [page, busy, proof, now]);
+  }, [page, routeRevision, busy, proof, now]);
 
   function signIn(password) {
     return perform(async () => {

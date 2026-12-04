@@ -6,7 +6,7 @@ import { useSessionActions, useOperation } from '~/app/context.js';
 import { AuthenticationContext } from './context.js';
 import { useVerification, useVerificationCleanup } from './verification.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
-import { message, errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
+import { errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
 import { staleOperation } from '../../hooks/useAction.js';
 import { useRegistration } from '../../hooks/useRegistration.js';
 import { usePrimaryLogin } from '../../hooks/usePrimaryLogin.js';
@@ -14,7 +14,7 @@ import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function AuthenticationProvider({ children, startup }) {
   const auth = useAuth();
-  const { page, pageRef, revisionRef, navigate, commitRoute } = useNavigation();
+  const { page, pageRef, revision, revisionRef, navigate, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
@@ -43,7 +43,7 @@ export default function AuthenticationProvider({ children, startup }) {
   }, []);
 
   const primaryLogin = usePrimaryLogin({
-    page, pageRef, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
+    page, pageRef, routeRevision: revision, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
     onSession: acceptSession,
     onMFARequired: () => { clearProof(); choose(null, routePublic.mfaLogin.id); },
     onExpired: () => {
