@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S06 WIP — router, HTTP JSON and ingress transport (S06.02); S01–S05 acceptance remain BLOCKED.
+State: S06 WIP — authentication ownership and typed registration response (S06.03); S01–S05 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -476,7 +476,7 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `password_reset_link.go` | `383709171f92` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `password.go` | `edbfd47c8d91` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `profile.go` | `980c24c95444` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `registration_verification.go` | `98895a658773` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `registration_verification.go` | `98895a658773` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Renamed to registration.go; owns registration start/resend/OTP/link/status/completion and typed timing response. Preserve status/error codes, proof HMAC domain, six-digit generation, deadlines, browser-token issuance only at start, email lock and committed 503 response. Existing verification functions retained. |
 | `resources/lang/en.json` | `1b83df7c7bf3` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `resources/lang/vi.json` | `1f95a24d5456` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `resources/templates/mail/layout.html` | `cf4c836418b9` | SOURCE_OR_RESOURCE | INVENTORIED |
@@ -485,8 +485,8 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `session_transport.go` | `217850844442` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Share exact POST issuance predicate across both admission branches; reject multiple Sec-Fetch-Site values. Preserve selector, origin, cookie flags and retained/active row lookup; subsequent session lifecycle cross-review in S06.06. |
 | `session.go` | `0ddccfacb3c9` | SOURCE_OR_RESOURCE | INVENTORIED |
 | `sign_in_methods.go` | `1f6ff6997ac4` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `user.go` | `ae45fb7ae61e` | SOURCE_OR_RESOURCE | INVENTORIED |
-| `username.go` | `3843aa1be05f` | SOURCE_OR_RESOURCE | INVENTORIED |
+| `user.go` | `ae45fb7ae61e` | SOURCE_OR_RESOURCE | REVIEWED_CHANGED — Move registration/OTP/request types to registration.go, password validator to password.go and reset request to password_recovery.go. Remove unused in-memory limiter fields/type and unused deliverCode after root Go caller scan; preserve SQL rate limiter, work gate, token/MAC and identity lock behavior. Reuse one transaction Queries handle in login. Later session/transaction cross-review still required. |
+| `username.go` | `3843aa1be05f` | SOURCE_OR_RESOURCE | REVIEWED_KEEP — ASCII namespace and normalization, pgtype.Text optional username, login alias matching and username lock after email lock. Review registration completion, login and onboarding call paths; no uniqueness or DB integrity claim beyond current application lock. |
 | `workspace.go` | `8bf4e30d8cee` | SOURCE_OR_RESOURCE | INVENTORIED |
 
 ### S07 (132 paths)
@@ -1103,3 +1103,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent fe9030465826bbe65668bb6e3a20cfcef4496277; tree 8371ed66e015bfc2635a4853f6e7a5163f3d17ce. Read main/router declarations, ingress/session transport, user HTTP helpers, representative google/MFA/profile/workspace handlers, locale middleware and existing runtime/session transport/auth integration/browser/mail checks. Retain net/http ServeMux (Go 1.22 method and wildcard support; https://go.dev/blog/routing-enhancements), no Chi dependency; move newRouter/health/ready unchanged into router.go, apart from formatting, and compare every ordered method/path/handler binding (50 declarations), MFA enrollment conditional and middleware ordering preserved. main.go now owns application startup/shutdown only. New router.go derives from main.go; new http.go derives from main.go/user.go, no new baseline credit. Move readAuthJSON/authJSON/writeStatus into http.go; status delegates to existing JSON writer, same application/json/no-store and newline wire shape. Reject top-level JSON null while preserving 16 KiB limit, unknown-field and trailing-data checks. Isolated Go 1.23.2 decoder model passed 6 cases (object/null/array/unknown/trailing/empty object); not full repository execution. user.go further auth/transaction review pending; no disposition credit yet.
 - sessionTransport shares existing three exact issuance paths/method check; reject duplicate Sec-Fetch-Site header values, retain absent/single-empty compatibility and exact Origin checks. ingress tracks final response status without swallowing informational writes; on handler panic preserve net/http native connection/stream abort with ErrAbortHandler, avoid logging panic value or misleading status 200 when no final response. Panic type and request ID logged; deliberate trade-off: no automatic stack trace, operational debugging follow-up if needed. No synthetic 500 or claim about whether transaction committed. Preserve trusted proxy checks and request pattern capture. No new test/CI/dependency/schema/frontend changes. Two new baseline dispositions; S06 9/46, total 333/603, remaining 270. Full Go 1.27.1 compile/runtime remains BLOCKED; next S06.03 handler/service signatures, request decoding and user/auth ownership, then security and transaction review.
+
+
+## S06 checkpoint 03 — Auth ownership and registration response
+
+- Parent 39f987e6c3f015af30c09401b43cdbe2ab21e536; tree 35c9a7cde73dfd0677056920bf4a47b6678a2ca8. Read user.go, registration_verification.go, username.go, password.go/password_policy.go/password_recovery.go/password_reset_link.go, representative account/email/Google/MFA/session/workspace handlers and existing integration/browser checks. Scan root Go callers for attemptWindow/limits/mu/deliverCode; no references to old auth in-memory state or deliverCode outside user.go (browser mailbox has unrelated mutex). Remove only these dead definitions, preserve database rate reservations and work channel. Move registration start/resend/OTP/link/status/completion into one owner, rename registration_verification.go to registration.go; new path origin recorded by baseline row. Move validPassword unchanged into password.go and resetRequest unchanged into password_recovery.go. Reuse single db.New(tx) in login, register and reset. No new service interface, DI or package. Verify function-name inventory across moved source (except deleted deliverCode); source inspection, not a Go compile.
+- Replace registrationTiming map with typed registrationResponse, preserving JSON field names/types, omission of browserToken on resend/status, issuance on initial registration including delivery_failed, Retry-After and status-only completion receipt. Existing API codes, proof HMAC bytes, deadlines, email lock and mail delivery after commit retained. Username validation/lock unchanged. Password and recovery files touched only for ownership/handle reuse and remain INVENTORIED pending full semantic review. No test/CI/SQL/dependency/frontend changes. Full Go 1.27.1 compile/runtime and auth integration remain unverified. Three new baseline dispositions; S06 12/46, total 336/603, remaining 267. Next S06.04 — password hashing/validation, account security and recovery contracts; transaction rollback and broader lock ordering reviewed in subsequent checkpoint. No dev publication.

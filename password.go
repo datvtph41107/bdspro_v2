@@ -6,9 +6,14 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 )
+
+func validPassword(password string) bool {
+	return len(password) <= 256 && utf8.ValidString(password) && utf8.RuneCountInString(password) >= 15
+}
 
 func hashPassword(password string) (string, error) {
 	const (

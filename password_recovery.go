@@ -12,6 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type resetRequest struct {
+	Email string `json:"email"`
+	ResetToken string `json:"resetToken"`
+	Password string `json:"password"`
+}
+
 func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 	var req resetRequest
 	if !readAuthJSON(w,r,&req) {
@@ -35,7 +41,8 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 	}
 	changed := false
 	err = a.emailTx(r.Context(),req.Email,func(ctx context.Context,tx pgx.Tx) error {
-		user,err := db.New(tx).GetUserByEmail(ctx,req.Email)
+		q := db.New(tx)
+		user,err := q.GetUserByEmail(ctx,req.Email)
 		if errors.Is(err,pgx.ErrNoRows) {
 			return nil
 		}
@@ -45,7 +52,6 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 		if !user.EmailVerifiedAt.Valid {
 			return nil
 		}
-		q := db.New(tx)
 		// Only an emailed reset link authorizes a password change.
 		// Registration codes and unrelated security proofs cannot authorize recovery.
 		link, err := q.GetPasswordResetLink(ctx,user.ID)

@@ -9,29 +9,17 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"math/big"
 	"net"
 	"net/http"
 	"net/mail"
-	"strings"
 	"sort"
-	"sync"
+	"strings"
 	"time"
-	"unicode/utf8"
 
 	db "github.com/bdspro/db/sqlc"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/pgtype"
-)
-
-const (
-	registrationVerificationTTL = 10 * time.Minute
-	registrationReceiptTTL = 24 * time.Hour
-	registrationResendTTL = 24 * time.Hour
-	resendInterval = time.Minute
-	maxCodeAttempts = 5
-	registrationCodeDigits = 6
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type authService struct {
@@ -43,17 +31,10 @@ type authService struct {
 	mfaEnrollmentEnabled bool
 	timeout time.Duration
 	dummyPassword string
-	mu sync.Mutex
-	limits map[string]attemptWindow
 	work chan struct{}
 	google googleConfig
 	frontendURL string
 	cookieOnly bool
-}
-
-type attemptWindow struct {
-	count int
-	until time.Time
 }
 
 func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
@@ -75,16 +56,9 @@ func newAuth(pool *pgxpool.Pool, cfg config) (*authService, error) {
 		mfaEnrollmentEnabled: cfg.MFAEnrollmentEnabled,
 		timeout: cfg.DBQueryTimeout,
 		dummyPassword: dummy,
-		limits: make(map[string]attemptWindow),
 		passwordBlocklist: blocklist,
 		work: make(chan struct{}, 4),
 	}, nil
-}
-
-type registerRequest struct {
-	Username string `json:"username"`
-	Email string `json:"email"`
-	Password string `json:"password"`
 }
 
 type loginRequest struct {
@@ -93,18 +67,6 @@ type loginRequest struct {
 	Password string `json:"password"`
 	StaySignedIn bool `json:"staySignedIn"`
 	BrowserToken string `json:"browserToken"`
-}
-
-type proofRequest struct {
-	Email string `json:"email"`
-	BrowserToken string `json:"browserToken"`
-	Code string `json:"code"`
-}
-
-type resetRequest struct {
-	Email string `json:"email"`
-	ResetToken string `json:"resetToken"`
-	Password string `json:"password"`
 }
 
 type userResponse struct {
@@ -126,10 +88,6 @@ func validEmail(email string) bool {
 	}
 	address, err := mail.ParseAddress(email)
 	return err == nil && address.Address == email
-}
-
-func validPassword(password string) bool {
-	return len(password) <= 256 && utf8.ValidString(password) && utf8.RuneCountInString(password) >= 15
 }
 
 func authFailure(w http.ResponseWriter, operation string, err error) {
@@ -186,36 +144,6 @@ func tokenHash(token string) ([]byte, bool) {
 	return hash[:], true
 }
 
-func newRegistrationCode() (string, error) {
-	number, err := rand.Int(rand.Reader, big.NewInt(1000000))
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("%0*d", registrationCodeDigits, number.Int64()), nil
-}
-
-func (a *authService) registrationCodeMAC(email, code string, browser []byte) []byte {
-	mac := hmac.New(sha256.New, a.key)
-	// Preserve the existing registration MAC domain byte-for-byte.
-	// Canonical email cannot contain NUL.
-	mac.Write([]byte("register\x00" + email + "\x00"))
-	mac.Write(browser)
-	mac.Write([]byte(code))
-	return mac.Sum(nil)
-}
-
-func validRegistrationCode(code string) bool {
-	if len(code) != registrationCodeDigits {
-		return false
-	}
-	for i := range code {
-		if code[i] < '0' || code[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // All email writers (registration, login, verification and reset) take the
 // same transaction-scoped lock before reading/writing identity. This is not
 // a replacement for database integrity against out-of-band SQL writers.
@@ -246,206 +174,6 @@ func (a *authService) emailsTx(ctx context.Context, emails []string, fn func(con
 		return err
 	}
 	return tx.Commit(ctx)
-}
-
-func (a *authService) deliverCode(ctx context.Context, email, code, subject string) error {
-	msg:=renderMail(ctx,"code",email,mailTemplateData{Code:code,Minutes:5})
-	// Preserve the legacy explicit subject for existing callers.
-	if subject!="" {msg.Subject=subject}
-	return a.mail.Send(ctx,msg)
-}
-
-func (a *authService) register(w http.ResponseWriter, r *http.Request) {
-	var req registerRequest
-	if !readAuthJSON(w, r, &req) {
-		return
-	}
-	req.Email = normalizeEmail(req.Email)
-	req.Username = normalizeUsername(req.Username)
-	if !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
-	if !validEmail(req.Email) || !validPassword(req.Password) {
-		writeStatus(w, http.StatusBadRequest, "invalid_registration")
-		return
-	}
-	if a.passwordBlocked(req.Password,req.Email,req.Username) { writeStatus(w,400,"password_blocked"); return }
-	if !a.allow(w, r, "register", req.Email, 5) || !a.acquire(w) {
-		return
-	}
-	defer func() { <-a.work }()
-	password, err := hashPassword(req.Password)
-	if err != nil {
-		authFailure(w, "hash password", err)
-		return
-	}
-	browser, err := newToken()
-	if err != nil {
-		authFailure(w, "registration token", err)
-		return
-	}
-	browserHash, _ := tokenHash(browser)
-	code, err := newRegistrationCode()
-	if err != nil {
-		authFailure(w, "registration code", err)
-		return
-	}
-	linkToken, err := newToken()
-	if err != nil { authFailure(w, "registration link token", err); return }
-	linkHash, _ := tokenHash(linkToken)
-	status := http.StatusAccepted
-	conflict := "email_already_exists"
-	var issuedVerification db.EmailVerification
-	retryAfter:=60
-	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
-		_, err := db.New(tx).GetUserByEmail(ctx, req.Email)
-		if err == nil {
-			status = http.StatusConflict
-			return nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		q := db.New(tx)
-		if req.Username != "" {
-			_, err := q.GetUserByUsername(ctx,usernameValue(req.Username))
-			if err == nil { status,conflict=http.StatusConflict,"username_already_exists"; return nil }
-			if !errors.Is(err,pgx.ErrNoRows) { return err }
-		}
-		verification, err := q.GetEmailVerification(ctx, req.Email)
-		if err == nil && time.Since(verification.SentAt.Time) < resendInterval {
-			retryAfter=remainingSeconds(verification.SentAt.Time.Add(resendInterval))
-			status = http.StatusTooManyRequests
-			return nil
-		}
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-		if err := q.DeleteEmailVerification(ctx, req.Email); err != nil {
-			return err
-		}
-		if err:=q.CreateEmailVerification(ctx, db.CreateEmailVerificationParams{
-			Email: req.Email, DisplayName: "", PasswordHash: password, Username: usernameValue(req.Username),
-			BrowserHash: browserHash, CodeMac: a.registrationCodeMAC(req.Email, code, browserHash), LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL)),
-		});err!=nil{return err}
-		issuedVerification,err=q.GetEmailVerification(ctx,req.Email)
-		return err
-	})
-	if err != nil {
-		if violatesUniqueConstraint(err, "email_verifications_pkey") {
-			w.Header().Set("Retry-After", "60")
-			writeStatus(w, http.StatusTooManyRequests, "resend_cooldown")
-			return
-		}
-		authFailure(w, "register", err)
-		return
-	}
-	if status == http.StatusConflict {
-		writeStatus(w, status, conflict)
-		return
-	}
-	if status == http.StatusTooManyRequests {
-		w.Header().Set("Retry-After",fmt.Sprint(retryAfter))
-		writeStatus(w, status, "resend_cooldown")
-		return
-	}
-	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
-		log.Print("registration email delivery failed")
-		response:=registrationTiming(issuedVerification,"delivery_failed");response["browserToken"]=browser
-		w.Header().Set("Retry-After",fmt.Sprint(response["retryAfter"]))
-		authJSON(w, http.StatusServiceUnavailable,response)
-		return
-	}
-	response:=registrationTiming(issuedVerification,"verification_required");response["browserToken"]=browser
-	authJSON(w,status,response)
-}
-
-func (a *authService) readProof(w http.ResponseWriter, r *http.Request, req *proofRequest, operation string, checkCode bool) ([]byte, bool) {
-	if !readAuthJSON(w, r, req) {
-		return nil, false
-	}
-	req.Email = normalizeEmail(req.Email)
-	browser, ok := tokenHash(req.BrowserToken)
-	if !validEmail(req.Email) || !ok || (checkCode && !validRegistrationCode(req.Code)) {
-		writeStatus(w, http.StatusBadRequest, "invalid_proof")
-		return nil, false
-	}
-	return browser, a.allow(w, r, operation, req.Email, 15)
-}
-
-func (a *authService) resendRegistration(w http.ResponseWriter, r *http.Request) {
-	var req proofRequest
-	browser, ok := a.readProof(w, r, &req, "register_resend", false)
-	if !ok {
-		return
-	}
-	code, err := newRegistrationCode()
-	if err != nil {
-		authFailure(w, "new code", err)
-		return
-	}
-	linkToken, err := newToken()
-	if err != nil { authFailure(w, "registration link token", err); return }
-	linkHash, _ := tokenHash(linkToken)
-	status := http.StatusAccepted
-	var issuedVerification db.EmailVerification
-	retryAfter:=60
-	err = a.emailTx(r.Context(), req.Email, func(ctx context.Context, tx pgx.Tx) error {
-		q := db.New(tx)
-		v, err := q.GetEmailVerification(ctx, req.Email)
-		if errors.Is(err, pgx.ErrNoRows) {
-			status = http.StatusBadRequest
-			return nil
-		}
-		if err != nil {
-			return err
-		}
-		if v.VerifiedUserID.Valid || !hmac.Equal(v.BrowserHash, browser) || time.Since(v.SentAt.Time) >= registrationResendTTL {
-			status = http.StatusBadRequest
-			return nil
-		}
-		if time.Since(v.SentAt.Time) < resendInterval {
-			retryAfter=remainingSeconds(v.SentAt.Time.Add(resendInterval))
-			status = http.StatusTooManyRequests
-			return nil
-		}
-		// Ensure the replacement is different from the previously issued code.
-		mac := a.registrationCodeMAC(req.Email, code, browser)
-		for hmac.Equal(v.CodeMac, mac) {
-			code, err = newRegistrationCode()
-			if err != nil { return err }
-			mac = a.registrationCodeMAC(req.Email, code, browser)
-		}
-		if err:=q.RenewEmailVerification(ctx, db.RenewEmailVerificationParams{Email: req.Email, CodeMac: mac, LinkHash: linkHash, ExpiresAt: dbTime(time.Now().Add(registrationVerificationTTL))});err!=nil{return err}
-		issuedVerification,err=q.GetEmailVerification(ctx,req.Email)
-		return err
-	})
-	if err != nil {
-		authFailure(w, "resend registration", err)
-		return
-	}
-	if status == http.StatusTooManyRequests {
-		w.Header().Set("Retry-After",fmt.Sprint(retryAfter))
-		writeStatus(w, status, "resend_cooldown")
-		return
-	}
-	if status != http.StatusAccepted {
-		writeStatus(w, status, "invalid_challenge")
-		return
-	}
-	if err := a.deliverRegistrationVerification(r.Context(), req.Email, code, linkToken); err != nil {
-		log.Print("registration resend delivery failed")
-		response:=registrationTiming(issuedVerification,"delivery_failed")
-		w.Header().Set("Retry-After",fmt.Sprint(response["retryAfter"]))
-		authJSON(w,http.StatusServiceUnavailable,response)
-		return
-	}
-	authJSON(w,status,registrationTiming(issuedVerification,"verification_required"))
-}
-
-func (a *authService) verifyRegistration(w http.ResponseWriter, r *http.Request) {
-	var req proofRequest
-	browser, ok := a.readProof(w, r, &req, "register_verify", true)
-	if !ok { return }
-	a.completeRegistration(w, r, req.Email, browser, req.Code, nil)
 }
 
 func (a *authService) login(w http.ResponseWriter, r *http.Request) {
@@ -490,7 +218,8 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusUnauthorized
 	var issued db.Session
 	err = a.emailTx(r.Context(),candidate.Email,func(ctx context.Context,tx pgx.Tx) error {
-		user,err := db.New(tx).GetUserByID(ctx,candidate.ID)
+		q := db.New(tx)
+		user,err := q.GetUserByID(ctx,candidate.ID)
 		if errors.Is(err,pgx.ErrNoRows) {
 			verifyPassword(req.Password,a.dummyPassword)
 			return nil
@@ -514,10 +243,10 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		browserHash,_ := tokenHash(req.BrowserToken)
-		mfaProof,err = a.beginMFALogin(ctx,db.New(tx),r,user.ID,"password","",browserHash,req.StaySignedIn)
+		mfaProof,err = a.beginMFALogin(ctx,q,r,user.ID,"password","",browserHash,req.StaySignedIn)
 		if err != nil { return err }
 		if mfaProof != "" { status=http.StatusAccepted; return nil }
-		issued, err = issueSession(ctx, db.New(tx), r, user.ID, hash, "password", req.StaySignedIn)
+		issued, err = issueSession(ctx, q, r, user.ID, hash, "password", req.StaySignedIn)
 		if err != nil { return err }
 		result = toUserResponse(user)
 		status = http.StatusOK
