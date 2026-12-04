@@ -12,13 +12,15 @@ export function useOperationFeedback({
     pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown, feedback,
 }) {
   const { setFailure, setFieldIssue, clearFeedback } = feedback;
+  const isScopeCurrent = scope => scope?.epoch === revisionRef.current &&
+    (!scope.record && !selectedRef.current || sameRecord(selectedRef.current, scope.record));
   return useAction({
     capture: intent => ({ record: selectedRef.current, page: pageRef.current, epoch: revisionRef.current, intent }),
+    isScopeCurrent,
     onStart: clearFeedback,
     onError: async (err, scope) => {
       const requestSelection = scope?.record;
-      const current = () => scope?.epoch === revisionRef.current &&
-        (!requestSelection && !selectedRef.current || sameRecord(selectedRef.current, requestSelection));
+      const current = () => isScopeCurrent(scope);
       if (isSessionInvalid(err) && requestSelection) {
         const status = await checkSelected(requestSelection, scope.page !== routePrivate.googleLink.id);
         if (status && current()) setFailure(message('app.App.the_request_could_not_be'));

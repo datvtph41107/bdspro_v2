@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
-import { useFeedback } from '~/redux/hooks.js';
+import { useFieldErrors } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
@@ -17,7 +17,7 @@ export default function ResetPassword() {
   const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigation();
   const { busy } = useOperation();
-  const { serverErrors, clearFieldError } = useFeedback();
+  const { serverErrors, clearFieldError } = useFieldErrors();
   const { validation, retry, reset } = usePasswordReset();
   const copy = useResources($ => $.auth.ResetPassword);
   const common = useResources($ => $.common);

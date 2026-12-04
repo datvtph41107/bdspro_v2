@@ -2,13 +2,13 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useFeedback } from '~/redux/hooks.js';
+import { useFieldErrors } from '~/redux/hooks.js';
 import { useEmailVerification } from '~/app/authentication/context.js';
 import ChangeEmailForm from './ChangeEmailForm.jsx';
 
 export default function ChangeEmail() {
   const heading = usePageCopy();
-  const { serverErrors, clearFieldError } = useFeedback();
+  const { serverErrors, clearFieldError } = useFieldErrors();
   const { changeEmail } = useEmailVerification();
   const stepUp = useSensitiveAction();
   return (

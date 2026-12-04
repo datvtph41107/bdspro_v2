@@ -7,42 +7,56 @@ import { startOperation, finishOperation, selectBusy } from '../redux/slices/ope
 export const staleOperation = Symbol('staleOperation');
 
 // A single exclusive UI operation, never an HTTP retry mechanism.
-export function useAction({ capture, onStart, onError }) {
+export function useAction({ capture, isScopeCurrent, onStart, onError }) {
     const store = useStore();
     const isBusy = useCallback(() => selectBusy(store.getState()), [store]);
-    const handlers = useRef({ capture, onStart, onError });
+    const handlers = useRef({ capture, isScopeCurrent, onStart, onError });
 
     useLayoutEffect(() => {
-        handlers.current = { capture, onStart, onError };
-    }, [capture, onStart, onError]);
+        handlers.current = { capture, isScopeCurrent, onStart, onError };
+    }, [capture, isScopeCurrent, onStart, onError]);
 
-    const perform = useCallback(async (action, intent, { isCurrent } = {}) => {
-        // Reject a superseded caller before claiming admission or clearing feedback.
-        // The caller must still guard continuation after any await.
-        if (isCurrent && !isCurrent()) return { status: 'stale' };
-        if (isBusy()) return { status: 'skipped' };
+    // configureStore already installs thunk middleware. The callback and
+    // captured scope stay in this closure, never in a Redux action payload.
+    const perform = useCallback((action, intent, { isCurrent } = {}) =>
+        store.dispatch(async (dispatch, getState) => {
+            if (isCurrent && !isCurrent()) return { status: 'stale' };
+            if (selectBusy(getState())) return { status: 'skipped' };
 
-        store.dispatch(startOperation());
-        const owner = handlers.current;
-        let scope;
-        try {
-            scope = owner.capture(intent);
-            owner.onStart();
-
-            const value = await action();
-            if (value === staleOperation) return { status: 'stale' };
-            return { status: 'completed', value };
-        } catch (error) {
+            const owner = handlers.current;
+            let scope;
+            let acquired = false;
             try {
-                await owner.onError(error, scope);
-            } catch {
-                console.warn('BDSPro: operation feedback failed.');
+                // Capture before dispatch: subscribers can synchronously
+                // change the selected account or route after a reduction.
+                scope = owner.capture(intent);
+                acquired = true;
+                dispatch(startOperation());
+
+                // A dispatch may have superseded the originating caller.
+                if (!owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
+                    return { status: 'stale' };
+                }
+
+                owner.onStart();
+                if (!owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
+                    return { status: 'stale' };
+                }
+
+                const value = await action();
+                if (value === staleOperation) return { status: 'stale' };
+                return { status: 'completed', value };
+            } catch (error) {
+                try {
+                    await owner.onError(error, scope);
+                } catch {
+                    console.warn('BDSPro: operation feedback failed.');
+                }
+                return { status: 'failed' };
+            } finally {
+                if (acquired) dispatch(finishOperation());
             }
-            return { status: 'failed' };
-        } finally {
-            store.dispatch(finishOperation());
-        }
-    }, [store, isBusy]);
+        }), [store]);
 
     return { isBusy, perform };
 }

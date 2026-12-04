@@ -1,7 +1,7 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
-import { useFeedback, useAuth } from '~/redux/hooks.js';
+import { useFieldErrors, useAuth } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
@@ -20,7 +20,7 @@ export default function SignUp() {
   const heading = useResources($ => $.routes[routePublic.signUp.id]);
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
-  const { serverErrors, clearFieldError } = useFeedback();
+  const { serverErrors, clearFieldError } = useFieldErrors();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { register, startGoogle } = useAuthentication();
   const common = useResources($ => $.common);

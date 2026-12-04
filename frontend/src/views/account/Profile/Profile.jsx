@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
-import { useSession, useFeedback } from '~/redux/hooks.js';
+import { useSession, useFieldErrors } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publicProfileHref } from '~/routes/public-entry.js';
@@ -23,7 +23,7 @@ export default function Profile() {
   const { profile } = useSession();
   const { onProfileSaved } = useSessionActions();
   const { busy } = useOperation();
-  const { serverErrors, clearFieldError } = useFeedback();
+  const { serverErrors, clearFieldError } = useFieldErrors();
   const run = useRouteAction();
   const saveProfile = input => run(async ({record, current, page: origin}) => {
     const { submitProfile } = await import('~/app/actions/account-actions.js');

@@ -1,14 +1,14 @@
 import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { bindActionCreators } from '@reduxjs/toolkit';
-import { setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback, selectNotice, selectFailure, selectServerErrors } from './slices/operation.slice.js';
+import { setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback, selectServerErrors } from './slices/operation.slice.js';
 import {
     setEmail, setStaySignedIn, setNewEmail, startCooldown, clearCountdown,
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
 } from './slices/authentication.slice.js';
 import { sessionKey } from '../core/session/session-store.js';
 import { selectNavigation } from './slices/navigation.slice.js';
-import { selectSelectedSession, selectProfile, selectSessionCandidates, selectConnection, selectExpired } from './slices/session.slice.js';
+import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.js';
 
 export function useSession() {
     const store = useStore();
@@ -65,15 +65,14 @@ export function useFeedbackActions() {
     }, dispatch), [dispatch]);
 }
 
-export function useFeedback() {
-    const { setNotice, setFailure, clearFieldError } = useFeedbackActions();
-    const notice = useSelector(selectNotice);
-    const failure = useSelector(selectFailure);
-    const connection = useSelector(selectConnection);
-    const expired = useSelector(selectExpired);
+// Form errors are scoped to the active route revision and session.
+// Notice, failure and connection presentation are owned by PageFeedback.
+export function useFieldErrors() {
+    const dispatch = useDispatch();
     const serverErrors = useSelector(state => {
         const { page, revision } = selectNavigation(state);
         return selectServerErrors(state, page, revision);
     });
-    return { notice, failure, connection, expired, setNotice, setFailure, clearFieldError, serverErrors };
+    const clear = useCallback(field => dispatch(clearFieldError(field)), [dispatch]);
+    return { serverErrors, clearFieldError: clear };
 }
