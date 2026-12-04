@@ -1,16 +1,10 @@
-import { authPages } from './auth.policy.js';
-import { workspacePages as workspaceDeclarations, AccountRoute, AuthorizedAppsRoute } from './workspace.policy.js';
-import { RouteGroup } from './constants.js';
-export { SignInTimeoutRoute, SignInRoute, MFALoginRoute, ContinueAccountRoute, OnboardingRoute, RecoverySentRoute, ResetPasswordRoute, ResetSuccessRoute, SignUpRoute, ForgotPasswordRoute, RegistrationCodeRoute, RegistrationLinkRoute, RegistrationVerifiedRoute, GoogleLinkedRoute, GoogleUnlinkedRoute, EmailChangeAuthorizeRoute, EmailChangeSentMailboxRoute, EmailChangeVerifyRoute, EmailChangedRoute, PasswordChangedRoute, LoadingRoute } from './auth.policy.js';
-// Explicit re-exports avoid colliding with the derived workspacePages IDs.
-export { GoogleLinkRoute, AccountRoute, ProfileRoute, WorkspacesRoute, CreateTeamRoute, TeamProfileRoute, TeamMembersRoute, TeamAccessRoute, LeaveTeamRoute, PersonalWorkspaceRoute, DeleteAccountRoute, ActiveSessionsRoute, AuthorizedAppsRoute, NotificationsRoute, MFASettingsRoute, MFAEnrollmentRoute, MFARegenerateRoute, MFADisableRoute, GoogleUnlinkRoute, ChangeEmailMailboxRoute, ChangeEmailMailboxSentRoute, ChangeEmailRoute, ChangeEmailSentRoute, ChangePasswordRoute } from './workspace.policy.js';
+import { routePublic, routePrivate, transientRoutePath } from '../config/routes.config.js';
+import { RouteGroup, RouteAccess, RouteCollection } from '../config/route.constants.js';
 
-// Canonical route policies only; importing this registry never loads React views.
-// Component bindings are owned by the lazy auth/workspace route groups.
-export const pages = Object.freeze(Object.fromEntries([
-  ...Object.entries(authPages).map(([id, route]) => [id, Object.freeze({ ...route, layout: RouteGroup.Auth })]),
-  ...Object.entries(workspaceDeclarations).map(([id, route]) => [id, Object.freeze({ ...route, layout: RouteGroup.Workspace, ...(route.navSection === true ? { navSection: route.id } : {}) })]),
-]));
+// Navigation and matching are derived from config, never from React views.
+export const pages = Object.freeze(Object.fromEntries(
+    [...Object.values(routePublic), ...Object.values(routePrivate)].map(route => [route.id, route]),
+));
 
 export const simplePages = Object.keys(pages).filter(id=>pages[id].compact);
 export const workspacePages = Object.keys(pages).filter(id=>pages[id].layout===RouteGroup.Workspace);
@@ -28,7 +22,11 @@ export function inspectsCandidates(page) { return pages[page]?.inspectCandidates
 export const durableRoutes = Object.entries(pages).filter(([,route]) => route.path)
   .map(([id,route]) => ({ id, path: route.path, caseSensitive: true }));
 export const aliases = Object.freeze([
-  { id: AccountRoute.id, path: '/account/data', caseSensitive: true },
-  { id: AuthorizedAppsRoute.id, path: '/account/sign-in-methods', caseSensitive: true },
+  { id: routePrivate.account.id, path: '/account/data', caseSensitive: true },
+  { id: routePrivate.authorizedApps.id, path: '/account/sign-in-methods', caseSensitive: true },
 ]);
-export const routePath = id => pages[id]?.path ?? '/_flow/' + id;
+export const routePath = id => pages[id]?.renderPath ?? transientRoutePath(id);
+
+export function routeCollection(route) {
+  return route?.access === RouteAccess.Session ? RouteCollection.Private : RouteCollection.Public;
+}

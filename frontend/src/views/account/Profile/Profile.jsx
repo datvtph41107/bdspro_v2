@@ -3,7 +3,7 @@ import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
 import { useNavigation, useSession, useSessionActions, useFeedback, useOperation } from '~/app/context.js';
 import ProfileContent from './ProfileContent.jsx';
-import { publicProfileHref } from '~/routes/public.routes.js';
+import { publicProfileHref } from '~/routes/public-entry.js';
 
 export default function Profile() {
   const { page } = useNavigation();

@@ -1,4 +1,4 @@
-import { FlowKind } from './constants.js';
+import { FlowKind } from '../config/route.constants.js';
 
 // The declaration owns both runtime loader and its manifest entry.
 export const flows = Object.freeze({

@@ -1,4 +1,4 @@
-import { OnboardingRoute, ProfileRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -18,12 +18,12 @@ export default function Profile({page,profile,profileHref,busy,saveProfile,serve
   const [occupation,setOccupation]=useState(profile.occupation||'');
   const [details,setDetails]=useState(savedDetails);
 
-  const form=useFormValidation({displayName,username,occupation,...details},page===OnboardingRoute.id?onboardingRules:profileRules,serverErrors,clearFieldError);
+  const form=useFormValidation({displayName,username,occupation,...details},page===routePrivate.onboarding.id?onboardingRules:profileRules,serverErrors,clearFieldError);
 
   async function submit(event){
     event.preventDefault();
     if(busy||!form.validate())return;
-    const result=await saveProfile({displayName,username,occupation,...(page===ProfileRoute.id?{details}:{})});
+    const result=await saveProfile({displayName,username,occupation,...(page===routePrivate.profile.id?{details}:{})});
     if(result.status==='completed'&&result.value){
       const canonical=result.value;
       setDisplayName(canonical.user.displayName);setUsername(canonical.user.username||'');
@@ -32,7 +32,7 @@ export default function Profile({page,profile,profileHref,busy,saveProfile,serve
   }
   const occupations=occupationValues.map(id=>[id,copy[id]]);
   const occupationError = form.message('occupation');
-  if(page===OnboardingRoute.id)return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+  if(page===routePrivate.onboarding.id)return <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField label={copy.what_is_your_name} name="displayName" required disabled={busy} value={displayName} {...form.field('displayName', e=>setDisplayName(e.target.value))}/>
     <InputField label={copy.username} name="username" required autoComplete="username" readOnly={Boolean(user?.username)} value={username} disabled={busy} {...form.field('username',e=>setUsername(e.target.value))}/>
     <fieldset className={styles.occupation}><legend>{copy.what_best_describes_your_role}</legend><div>{occupations.map(([value,label])=><label key={value} className={occupation===value?styles.selected:''}><Radio name="occupation" value={value} checked={occupation===value} disabled={busy} onChange={()=>setOccupation(value)} required/>{label}</label>)}</div>{occupationError&&<p role="alert" className="error">{occupationError}</p>}</fieldset>

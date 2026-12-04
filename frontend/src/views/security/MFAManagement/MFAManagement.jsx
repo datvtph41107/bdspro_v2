@@ -1,4 +1,4 @@
-import { MFASettingsRoute, MFADisableRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useSession, useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/session-store.js';
@@ -10,10 +10,10 @@ export default function MFAManagement() {
   const { verifyCandidates, afterMFADisabled } = useSessionActions();
   const { busy, perform } = useOperation();
   return (
-    <MFAManagementContent key={selectionKey+':'+page} sessionId={selection.id} action={page === MFADisableRoute.id ? 'disable' : 'regenerate'}
+    <MFAManagementContent key={selectionKey+':'+page} sessionId={selection.id} action={page === routePrivate.mfaDisable.id ? 'disable' : 'regenerate'}
               email={user?.email || selection.user.email} busy={busy} perform={perform}
               regenerated={() => { publishSessionChange(); void verifyCandidates(); }}
               disabled={() => afterMFADisabled(selection)}
-              back={() => { navigate(MFASettingsRoute.id); }} />
+              back={() => { navigate(routePrivate.mfaSettings.id); }} />
   );
 }

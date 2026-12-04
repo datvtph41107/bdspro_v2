@@ -1,4 +1,4 @@
-import { WorkspacesRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
@@ -9,7 +9,7 @@ export default function PersonalWorkspace() {
   const scope = useAccountScope();
   const { busy, perform } = useOperation();
   return (
-    <PersonalWorkspaceContent key={scope.key} sessionId={scope.record.id} busy={busy} perform={perform} back={()=>navigate(WorkspacesRoute.id)}
+    <PersonalWorkspaceContent key={scope.key} sessionId={scope.record.id} busy={busy} perform={perform} back={()=>navigate(routePrivate.workspaces.id)}
                isRouteCurrent={scope.current} onInvalidSession={scope.onInvalidSession} />
   );
 }

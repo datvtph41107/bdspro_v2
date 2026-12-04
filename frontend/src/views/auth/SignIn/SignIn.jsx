@@ -1,4 +1,4 @@
-import { ForgotPasswordRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -43,7 +43,7 @@ export default function SignIn() {
       value={password} disabled={busy} {...form.field('password', event => { setPassword(event.target.value); clearCredentialError(); })}/>
     <div className={styles.options}>
       <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{copy.stay_signed_in}</label>
-      <Button type="button" variant="link" disabled={busy} onClick={() => navigate(ForgotPasswordRoute.id)}>{copy.forgot_password}</Button>
+      <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.forgot_password}</Button>
     </div>
     {busy && <div className={styles.verifying} role="status">{copy.verifying}</div>}
     <Button loading={busy} type="submit">{busy ? common.busy : copy.sign_in}</Button>

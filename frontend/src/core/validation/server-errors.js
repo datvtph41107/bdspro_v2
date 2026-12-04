@@ -1,4 +1,4 @@
-import { SignUpRoute, ResetPasswordRoute, OnboardingRoute, ProfileRoute, ChangeEmailRoute } from '../../routes/pages.js';
+import { routePublic, routePrivate } from '../../config/routes.config.js';
 // Only errors that identify an editable field for the exact operation.
 // Credential rejection, proof expiry, throttling and transport errors stay
 // at form/application level. Never infer a field from an arbitrary status.
@@ -22,10 +22,10 @@ const emailChange = Object.freeze({
   email_unchanged:'newEmail',
 });
 const operations = Object.freeze({
-  register: {pages:[SignUpRoute.id], fields:registration},
-  'reset-password': {pages:[ResetPasswordRoute.id], fields:passwordReset},
-  'save-editable-username': {pages:[OnboardingRoute.id,ProfileRoute.id], fields:profileUsername},
-  'change-email': {pages:[ChangeEmailRoute.id], fields:emailChange},
+  register: {pages:[routePublic.signUp.id], fields:registration},
+  'reset-password': {pages:[routePublic.resetPassword.id], fields:passwordReset},
+  'save-editable-username': {pages:[routePrivate.onboarding.id,routePrivate.profile.id], fields:profileUsername},
+  'change-email': {pages:[routePrivate.changeEmail.id], fields:emailChange},
 });
 
 export const emptyServerErrors = Object.freeze({});

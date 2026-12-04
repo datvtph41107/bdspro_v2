@@ -2,7 +2,8 @@ import { useLocale, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect, useRef } from 'react';
 import { localMailbox } from '../../config/runtime.js';
-import { pages, OnboardingRoute } from '~/routes/pages.js';
+import { pages } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 // Visual heading contract. A view can supply its own component and local
 // CSS while the same localized title still owns document.title.
 export function PageHeading({ title, subtitle, resourceKey, className }) {
@@ -28,8 +29,8 @@ export default function PageFrame({Heading,page,signedInWorkspace,notice,failure
   useEffect(() => { document.title = title ? title + ' | BDSPro' : 'BDSPro'; }, [title]);
   const compactAuth=!signedInWorkspace && route?.compactFrame === true;
   const card=(
-        <div ref={frame} tabIndex={-1} data-page={import.meta.env.DEV ? page : undefined} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page===OnboardingRoute.id?styles.onboardingCard:''].filter(Boolean).join(' ')}>
-          {!signedInWorkspace && !simplePage && !compactAuth && page !== OnboardingRoute.id && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
+        <div ref={frame} tabIndex={-1} data-page={import.meta.env.DEV ? page : undefined} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page===routePrivate.onboarding.id?styles.onboardingCard:''].filter(Boolean).join(' ')}>
+          {!signedInWorkspace && !simplePage && !compactAuth && page !== routePrivate.onboarding.id && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
           {Heading && <Heading title={title} subtitle={subtitle} resourceKey={'routes.' + copyKey} />}
           {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}
           {failure && <div className="error" role="alert">{renderMessage(failure,snapshot)}</div>}

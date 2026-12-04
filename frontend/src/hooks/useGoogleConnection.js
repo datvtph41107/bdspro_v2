@@ -1,4 +1,4 @@
-import { GoogleLinkRoute, GoogleUnlinkRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import { useEffect, useRef } from 'react';
 import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.js';
@@ -82,14 +82,14 @@ export function useGoogleConnection({
       try {
         const { submitGoogleLink, submitGoogleUnlink } = await import('../app/actions/security-actions.js');
         if (!current()) return staleOperation;
-        if (page === GoogleLinkRoute.id) {
+        if (page === routePrivate.googleLink.id) {
           if (proof?.intent !== 'link' || !record) throw new Error('invalid_google_link_session');
           // An attempted completion is never replayed by a stale screen.
           const body = stepUp.body();
           callback.current = null;
           await submitGoogleLink(record, callbackBody(proof, password), body);
           await onConnectionChanged(record, 'google_linked', current);
-        } else if (page === GoogleUnlinkRoute.id) {
+        } else if (page === routePrivate.googleUnlink.id) {
           if (!await submitGoogleUnlink(record, password, stepUp.body(), current)) return staleOperation;
           await onConnectionChanged(record, 'google_unlinked', current);
         }
@@ -97,12 +97,12 @@ export function useGoogleConnection({
         // Link completion intentionally returns to account even on failure.
         // Transfer feedback before that transition; invalid sessions still
         // go through the session reconciliation policy.
-        if (page === GoogleLinkRoute.id && current() && !isSessionInvalid(error)) {
+        if (page === routePrivate.googleLink.id && current() && !isSessionInvalid(error)) {
           onFailure(requestErrorMessage(error));
         }
         throw error;
       } finally {
-        if (page === GoogleLinkRoute.id) {
+        if (page === routePrivate.googleLink.id) {
           if (callback.current === proof) callback.current = null;
           if (current()) onLinkFinished();
         } else if (current()) stepUp?.clearCode();

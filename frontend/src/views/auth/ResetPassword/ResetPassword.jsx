@@ -1,4 +1,4 @@
-import { ForgotPasswordRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
 import { useNavigation, useFeedback, useOperation } from '~/app/context.js';
 import { useRecoveryFlow } from '~/app/flows/context.js';
@@ -33,7 +33,7 @@ export default function ResetPassword() {
     <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={backToAccount}>
       {validation === 'loading' ? <p role="status">{common.loading}</p>
         : validation === 'unavailable' ? <Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button>
-        : validation === 'invalid' ? <Button type="button" variant="link" disabled={busy} onClick={() => navigate(ForgotPasswordRoute.id)}>{copy.request_a_new_reset_link}</Button>
+        : validation === 'invalid' ? <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.request_a_new_reset_link}</Button>
         : null}
     </FormActions>
   </Form>;

@@ -1,4 +1,4 @@
-import { MFAEnrollmentRoute, MFARegenerateRoute, MFADisableRoute, AccountRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
@@ -16,9 +16,9 @@ export default function MFASettings() {
   const mfaStatus = read.data;
   return (
     <><ReadFailure failure={read.failure}/><MFASettingsContent status={mfaStatus} busy={busy} loading={read.loading} refresh={read.refresh}
-              enroll={() => { if (read.isReady() && mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled) navigate(MFAEnrollmentRoute.id); }}
-              regenerate={() => { if (read.isReady() && mfaStatus?.managementAvailable === true) navigate(MFARegenerateRoute.id); }}
-              disable={() => { if (read.isReady() && mfaStatus?.managementAvailable === true) navigate(MFADisableRoute.id); }}
-              back={() => { navigate(AccountRoute.id); }} /></>
+              enroll={() => { if (read.isReady() && mfaStatus?.enrollmentAvailable === true && !mfaStatus.enabled) navigate(routePrivate.mfaEnrollment.id); }}
+              regenerate={() => { if (read.isReady() && mfaStatus?.managementAvailable === true) navigate(routePrivate.mfaRegenerate.id); }}
+              disable={() => { if (read.isReady() && mfaStatus?.managementAvailable === true) navigate(routePrivate.mfaDisable.id); }}
+              back={() => { navigate(routePrivate.account.id); }} /></>
   );
 }

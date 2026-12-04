@@ -1,6 +1,7 @@
 import { lazyFeature } from './lazy-feature.js';
-import { RouteAccess } from './constants.js';
-import { pages, LoadingRoute } from './pages.js';
+import { RouteAccess } from '../config/route.constants.js';
+import { pages, routeCollection } from './pages.js';
+import { routePublic } from '../config/routes.config.js';
 import { flows } from './flows.js';
 import { routeGroups, deferredViews } from './route-groups.js';
 
@@ -25,11 +26,11 @@ export function prepareRoute(page) {
     if (!route) return;
 
     // Share the same promise with React.lazy; preload groups and flows in parallel.
-    void groupFeatures[route.layout].load().catch(() => {});
+    void groupFeatures[routeCollection(route)].load().catch(() => {});
     if (route.flow) void flowFeatures[route.flow].load().catch(() => {});
     if (route.deferredView) void viewFeatures[route.deferredView].load().catch(() => {});
 }
 
 export function prepareInitialRoute(page) {
-    prepareRoute(pages[page]?.access === RouteAccess.Session ? LoadingRoute.id : page);
+    prepareRoute(pages[page]?.access === RouteAccess.Session ? routePublic.loading.id : page);
 }

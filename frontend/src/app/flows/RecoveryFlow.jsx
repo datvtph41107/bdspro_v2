@@ -1,4 +1,4 @@
-import { RecoverySentRoute } from '../../routes/pages.js';
+import { routePublic } from '../../config/routes.config.js';
 import React from 'react';
 import { useAuth, useNavigation, useFlowControl, useSessionActions, useFeedback, useOperation, useClock } from '../context.js';
 import { RecoveryFlowContext } from './context.js';
@@ -17,7 +17,7 @@ export default function RecoveryFlow({ children, startup }) {
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
     initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, email, perform, cooldown,
-    onSent: address => { setEmail(address); transition(RecoverySentRoute.id); },
+    onSent: address => { setEmail(address); transition(routePublic.recoverySent.id); },
     onNotice: setNotice,
     onFailure: setFailure,
     onReset: onPasswordReset,

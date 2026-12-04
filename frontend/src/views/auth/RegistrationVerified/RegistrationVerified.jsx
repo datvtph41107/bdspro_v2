@@ -1,4 +1,4 @@
-import { SignInRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -9,6 +9,6 @@ export default function RegistrationVerified() {
   const { busy } = useOperation();
   const copy = useResources('app', 'App');
   return (
-    <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate(SignInRoute.id); }}>{copy.continue_to_sign_in}</Button></div>
+    <div className="stack"><p role="status">{copy.emailVerified}</p><Button type="button" disabled={busy} onClick={() => { navigate(routePublic.signIn.id); }}>{copy.continue_to_sign_in}</Button></div>
   );
 }

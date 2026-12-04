@@ -5,10 +5,10 @@ import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { pages } from '../src/routes/pages.js';
+import { pages, routeCollection } from '../src/routes/pages.js';
 import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
 import { flows } from '../src/routes/flows.js';
-import { publicRoutes } from '../src/routes/public.routes.js';
+import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
@@ -19,7 +19,7 @@ const fromArgs = args.filter(arg => arg.startsWith('--from='));
 if (fromArgs.length > 1) throw new Error('Use at most one --from=ROUTE');
 const from = fromArgs.length ? fromArgs[0].slice('--from='.length) : null;
 const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from=') && !arg.startsWith('--viewport='));
-const known = ['bootstrap', ...publicRoutes.map(route => route.id), ...Object.keys(pages)];
+const known = ['bootstrap', ...publicEntries.map(route => route.id), ...Object.keys(pages)];
 if ([...selected, ...(from === null ? [] : [from])].some(page => !known.includes(page))) {
   throw new Error('Unknown route; choose ' + known.join(', '));
 }
@@ -63,9 +63,9 @@ try {
   if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
   const groups=[
     ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
-    ...publicRoutes.map(route => [route.id, ['index.html', route.entry]]),
+    ...publicEntries.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
-      routeGroups[pages[page].layout].entry,
+      routeGroups[routeCollection(pages[page])].entry,
       ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
       ...(pages[page].signupIntro && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),

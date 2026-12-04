@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isSessionInvalid } from '../core/http/error.js';
 import { records, selectRecord, saveRecord, sameRecord, sessionKey, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
-import { isActivityPage, inspectsCandidates, LoadingRoute } from '../routes/pages.js';
+import { isActivityPage, inspectsCandidates } from '../routes/pages.js';
+import { routePublic } from '../config/routes.config.js';
 
 // React owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
@@ -53,7 +54,7 @@ export function useSession({ initialRecord, sessionRuntime, page, pageRef, route
     return true;
   }
 
-  function choose(record, nextPage = LoadingRoute.id, snapshot = null) {
+  function choose(record, nextPage = routePublic.loading.id, snapshot = null) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     candidateRevision.current++;
     setCandidateCheck(null);

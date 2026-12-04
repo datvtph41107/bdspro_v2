@@ -1,4 +1,4 @@
-import { ResetPasswordRoute, ForgotPasswordRoute, RecoverySentRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useRef, useState } from 'react';
 import { captureFlowRevision } from './authFlowScope.js';
 import { staleOperation } from './useAction.js';
@@ -23,7 +23,7 @@ export function usePasswordRecovery({
   }
 
   function retry() {
-    if (!proof || pageRef.current !== ResetPasswordRoute.id) return;
+    if (!proof || pageRef.current !== routePublic.resetPassword.id) return;
     revision.current++;
     onFailure('');
     setValidation('loading');
@@ -31,10 +31,10 @@ export function usePasswordRecovery({
   }
 
   useEffect(() => {
-    if (page !== ResetPasswordRoute.id || !proof?.token) return;
+    if (page !== routePublic.resetPassword.id || !proof?.token) return;
     const controller = new AbortController();
     const currentRevision = captureFlowRevision({ revision, revisionRef });
-    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === ResetPasswordRoute.id;
+    const current = () => !controller.signal.aborted && currentRevision() && pageRef.current === routePublic.resetPassword.id;
     setValidation('loading');
     async function validate() {
       try {
@@ -65,7 +65,7 @@ export function usePasswordRecovery({
         const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
         cooldown(result.retryAfter);
-        if (origin === ForgotPasswordRoute.id) onSent(address);
+        if (origin === routePublic.forgotPassword.id) onSent(address);
         else onNotice(message('app.App.if_the_account_exists_a'));
       } catch (error) {
         if (current()) throw error;
@@ -76,18 +76,18 @@ export function usePasswordRecovery({
 
   function request(event) {
     event.preventDefault();
-    return send(ForgotPasswordRoute.id, email.trim().toLowerCase());
+    return send(routePublic.forgotPassword.id, email.trim().toLowerCase());
   }
 
   function resend() {
-    return send(RecoverySentRoute.id, email);
+    return send(routePublic.recoverySent.id, email);
   }
 
   function reset(password) {
     return perform(async () => {
       if (!proof?.token || validation !== 'valid') return;
       const currentRevision = captureFlowRevision({ revision, revisionRef });
-      const current = () => currentRevision() && pageRef.current === ResetPasswordRoute.id;
+      const current = () => currentRevision() && pageRef.current === routePublic.resetPassword.id;
       try {
         const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
         if (!current()) return staleOperation;

@@ -1,4 +1,4 @@
-import { ChangePasswordRoute, ForgotPasswordRoute, MFASettingsRoute, DeleteAccountRoute, WorkspacesRoute, ChangeEmailRoute, ChangeEmailMailboxRoute } from '~/routes/pages.js';
+import { routePrivate, routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useSession, useSessionActions, useOperation, useAuth, useAccount } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
@@ -14,10 +14,10 @@ export default function AccountSettings() {
   const { setNewEmail } = useAccount();
   return (
     <AccountSettingsContent key={selectionKey+':'+user.email} user={user} sessionId={selection.id} scopeKey={scope.key} isRouteCurrent={scope.current} busy={busy}
-              changeEmail={address=>{navigate(user.hasPassword?ChangeEmailRoute.id:ChangeEmailMailboxRoute.id);if(user.hasPassword)setNewEmail(address)}}
-              changePassword={()=>{if(user.hasPassword)navigate(ChangePasswordRoute.id);else{navigate(ForgotPasswordRoute.id);setEmail(user.email)}}}
-              securitySettings={()=>{navigate(MFASettingsRoute.id)}}
-              perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate(DeleteAccountRoute.id)} viewTeams={()=>navigate(WorkspacesRoute.id)}
+              changeEmail={address=>{navigate(user.hasPassword?routePrivate.changeEmail.id:routePrivate.changeEmailMailbox.id);if(user.hasPassword)setNewEmail(address)}}
+              changePassword={()=>{if(user.hasPassword)navigate(routePrivate.changePassword.id);else{navigate(routePublic.forgotPassword.id);setEmail(user.email)}}}
+              securitySettings={()=>{navigate(routePrivate.mfaSettings.id)}}
+              perform={perform} signInAgain={()=>{const address=selection.user.email;addAccount();setEmail(address)}} deleteAccount={()=>navigate(routePrivate.deleteAccount.id)} viewTeams={()=>navigate(routePrivate.workspaces.id)}
               onInvalidSession={scope.onInvalidSession} />
   );
 }

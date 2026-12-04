@@ -1,4 +1,4 @@
-import { AccountRoute } from '../../routes/pages.js';
+import { routePrivate } from '../../config/routes.config.js';
 import React from 'react';
 import { useAuth, useNavigation, useFlowControl, useSession, useSessionActions, useFeedback, useOperation } from '../context.js';
 import { GoogleFlowContext } from './context.js';
@@ -19,7 +19,7 @@ export default function GoogleFlow({ children, startup }) {
     pageRef, revisionRef, selectedRef, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: signInMethodChanged,
-    onLinkFinished: () => transition(AccountRoute.id), onFailure: setFailure,
+    onLinkFinished: () => transition(routePrivate.account.id), onFailure: setFailure,
   });
   useFlowLifecycle(google.clear);
   const value = {

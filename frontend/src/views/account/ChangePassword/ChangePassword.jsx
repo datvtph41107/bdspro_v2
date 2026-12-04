@@ -1,4 +1,4 @@
-import { ForgotPasswordRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/routes/useRouteAction.js';
@@ -28,7 +28,7 @@ export default function ChangePassword() {
   });
   return (
     <ChangePasswordContent key={selectionKey} user={user} busy={busy}
-               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate(ForgotPasswordRoute.id);setEmail(user?.email||'')}}
+               changePassword={changePassword} back={backToAccount} forgot={()=>{navigate(routePublic.forgotPassword.id);setEmail(user?.email||'')}}
                stepUp={stepUp.fields} stepUpDisabled={stepUp.disabled}/>
   );
 }

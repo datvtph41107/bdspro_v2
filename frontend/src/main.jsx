@@ -4,7 +4,7 @@ import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/index.js';
 import { consumeAuthProofs } from './core/security/auth-links.js';
 import { lazyFeature } from './routes/lazy-feature.js';
-import { matchPublicRoute } from './routes/public.routes.js';
+import { matchPublicRoute } from './routes/public-entry.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 

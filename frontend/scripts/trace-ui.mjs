@@ -3,8 +3,10 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { flattenResource } from '../src/core/i18n/resource.js';
-import * as routeDefinitions from '../src/routes/pages.js';
-const { pages, routePath } = routeDefinitions;
+import { pages, routePath, routeCollection } from '../src/routes/pages.js';
+import { routePublic, routePrivate } from '../src/config/routes.config.js';
+import { RouteCollection } from '../src/config/route.constants.js';
+import { routeGroups } from '../src/routes/route-groups.js';
 
 // Developer-only catalog lookup. Source candidates are lexical references,
 // not an AST call graph or proof that a key is used at runtime.
@@ -75,14 +77,18 @@ for (const { key } of matches.slice(0, 30)) {
   if (namespace === 'routes' && ['title', 'subtitle'].includes(field)) {
     const routes = Object.entries(pages).filter(([id, policy]) => (policy.copyFrom ?? id) === routeKey);
     for (const [id, policy] of routes) {
-      const file = files.find(entry => entry.path === 'src/routes/' + policy.layout + '.routes.jsx');
-      const definition = Object.entries(routeDefinitions).find(([, value]) => value?.id === id)?.[0];
-      const line = definition ? file?.lines.findIndex(value => value.trimStart().startsWith('[' + definition + '.id]:')) ?? -1 : -1;
+      const collection = routeCollection(policy);
+      const configName = collection === RouteCollection.Private ? 'routePrivate' : 'routePublic';
+      const config = collection === RouteCollection.Private ? routePrivate : routePublic;
+      const key = Object.keys(config).find(name => config[name].id === id);
+      const definition = key ? configName + '.' + key : null;
+      const file = files.find(entry => entry.path === routeGroups[collection].entry);
+      const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'id: ' + definition + '.id,') ?? -1 : -1;
       console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {
         console.log('  Binding: ' + file.path + ':' + (line + 1));
-        console.log('    ' + file.lines[line].trim());
-        const headingName = file.lines[line].match(/\bheading:\s*(\w+)/)?.[1];
+        console.log(file.lines.slice(line, line + 5).map(value => '    ' + value.trim()).join('\n'));
+        const headingName = file.lines.slice(line, line + 6).join('\n').match(/\bheading:\s*(\w+)/)?.[1];
         if (headingName && headingName !== 'null') {
           const source = files.find(entry => entry.lines.some(value => value.includes('function ' + headingName + '(')));
           if (source) {

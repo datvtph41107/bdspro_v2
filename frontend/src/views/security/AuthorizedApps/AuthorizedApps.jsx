@@ -1,4 +1,4 @@
-import { GoogleUnlinkRoute, ChangePasswordRoute, ForgotPasswordRoute } from '~/routes/pages.js';
+import { routePrivate, routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
@@ -20,8 +20,8 @@ export default function AuthorizedApps() {
   return (
     <><ReadFailure failure={read.failure}/><AuthorizedAppsContent methods={methods} busy={busy} loading={read.loading} refresh={read.refresh}
               link={() => { if (read.isReady()) return perform(() => startGoogle('link'), undefined, { isCurrent: read.isReady }); }}
-              unlink={() => { if (read.isReady()) navigate(GoogleUnlinkRoute.id); }}
-              password={configured => { if (!read.isReady()) return; if (configured) navigate(ChangePasswordRoute.id); else { navigate(ForgotPasswordRoute.id); setEmail(user?.email || selection?.user.email || ''); } }}
+              unlink={() => { if (read.isReady()) navigate(routePrivate.googleUnlink.id); }}
+              password={configured => { if (!read.isReady()) return; if (configured) navigate(routePrivate.changePassword.id); else { navigate(routePublic.forgotPassword.id); setEmail(user?.email || selection?.user.email || ''); } }}
               /></>
   );
 }

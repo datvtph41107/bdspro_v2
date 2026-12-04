@@ -1,10 +1,11 @@
-import { RouteGroup } from '../routes/constants.js';
+import { RouteGroup } from '../config/route.constants.js';
 import { useMemo, useRef, useState } from 'react';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSession } from '../hooks/useSession.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.js';
-import { pages, protectedPages, preservesProofOnSessionChange, SignInRoute, ResetSuccessRoute, ContinueAccountRoute, LoadingRoute, PasswordChangedRoute, EmailChangedRoute, ActiveSessionsRoute, ProfileRoute, AccountRoute, OnboardingRoute, GoogleLinkedRoute, GoogleUnlinkedRoute } from '../routes/pages.js';
+import { pages, protectedPages, preservesProofOnSessionChange } from '../routes/pages.js';
+import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
 import { records, removeRecord, sameRecord, sessionKey, publishSessionChange } from '../core/session/session-store.js';
@@ -28,22 +29,22 @@ export function useSessionController({
     onSelect: nextPage => {
       restoreTarget.current = null;
       if (!preservesProofOnSessionChange(nextPage)) clearProof();
-      commitRoute(nextPage===ContinueAccountRoute.id&&!records().length?SignInRoute.id:nextPage);
+      commitRoute(nextPage===routePublic.continueAccount.id&&!records().length?routePublic.signIn.id:nextPage);
     },
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
       const recovery = preservesProofOnSessionChange(previousPage);
-      choose(null, recovery ? previousPage : ContinueAccountRoute.id);
+      choose(null, recovery ? previousPage : routePublic.continueAccount.id);
       if (!recovery) {
         clearProof(); setExpired({ user: record.user, reason });
       }
     },
     onRestore: data => {
-      if (pageRef.current === LoadingRoute.id) {
+      if (pageRef.current === routePublic.loading.id) {
         setFailure('');
         const target = restoreTarget.current;
         restoreTarget.current = null;
-        const next = data.onboardingCompleted ? target?.page ?? AccountRoute.id : OnboardingRoute.id;
+        const next = data.onboardingCompleted ? target?.page ?? routePrivate.account.id : routePrivate.onboarding.id;
         const id = data.onboardingCompleted ? target?.teamId ?? null : null;
         // The server snapshot is already valid, even before React commits user state.
         prepareRoute(next);
@@ -70,7 +71,7 @@ export function useSessionController({
       // Keep the candidate and let the active login route show its timeout.
       if (current() && isRequestTimeout(err)) { refreshRegistry(); throw err; }
       if (current()) {
-        choose(null, ContinueAccountRoute.id);
+        choose(null, routePublic.continueAccount.id);
         setFailure(requestErrorMessage(err));
         throw err;
       }
@@ -85,11 +86,11 @@ export function useSessionController({
     setExpired(null);
     // accept() saved the candidate to localStorage, notifying other tabs.
     // Do not broadcast a second invalidation to this just-confirmed selection.
-    choose(record, LoadingRoute.id, snapshot);
+    choose(record, routePublic.loading.id, snapshot);
     setNotice('');
   }
 
-  const currentChooser = () => revisionRef.current === revision && pageRef.current === ContinueAccountRoute.id && !selectedRef.current;
+  const currentChooser = () => revisionRef.current === revision && pageRef.current === routePublic.continueAccount.id && !selectedRef.current;
 
   function retryCandidateCheck() {
     return perform(verifyCandidates, undefined, { isCurrent: currentChooser });
@@ -112,14 +113,14 @@ export function useSessionController({
         forgetInvalid(record, result.reason);
         if (!current()) return staleOperation;
         setEmail(record.user.email);
-        navigate(SignInRoute.id);
+        navigate(routePublic.signIn.id);
         setNotice(message('app.App.session_expired_sign_in_again'));
         return;
       }
       if (!current()) return staleOperation;
       clearProof();
       setExpired(null);
-      choose(record, LoadingRoute.id, result.result);
+      choose(record, routePublic.loading.id, result.result);
     }, undefined, { isCurrent });
   }
 
@@ -127,13 +128,13 @@ export function useSessionController({
     clearProof();
     setFailure('');
     setNotice('');
-    choose(null, ContinueAccountRoute.id);
+    choose(null, routePublic.continueAccount.id);
   }
 
   function addAccount() {
-    choose(null, SignInRoute.id);
+    choose(null, routePublic.signIn.id);
     setEmail('');
-    navigate(SignInRoute.id);
+    navigate(routePublic.signIn.id);
   }
 
 
@@ -144,14 +145,14 @@ export function useSessionController({
     publishSessionChange();
     await verifyCandidates();
     if(sameRecord(selectedRef.current,record)){
-      choose(null,SignInRoute.id);
+      choose(null,routePublic.signIn.id);
       clearProof();
       setEmail(record.user.email);
       setExpired(null);
       setNotice(message('app.App.two_factor_authentication_was_disabled'));
-    }else if(!selectedRef.current&&pageRef.current===ContinueAccountRoute.id){
+    }else if(!selectedRef.current&&pageRef.current===routePublic.continueAccount.id){
       setExpired(null);
-      navigate(SignInRoute.id);
+      navigate(routePublic.signIn.id);
       setEmail(record.user.email);
       setNotice(message('app.App.two_factor_authentication_was_disabled'));
     }
@@ -161,7 +162,7 @@ export function useSessionController({
     forgetInvalid(record, reason);
     if (current()) {
       setExpired(null);
-      choose(null, reason === 'google_linked' ? GoogleLinkedRoute.id : GoogleUnlinkedRoute.id);
+      choose(null, reason === 'google_linked' ? routePublic.googleLinked.id : routePublic.googleUnlinked.id);
       setEmail(record.user.email);
       clearProof();
     }
@@ -171,7 +172,7 @@ export function useSessionController({
 
   async function revokeAction(action, id, refresh, isReady) {
     const record = selection;
-    const current = () => revisionRef.current === revision && pageRef.current === ActiveSessionsRoute.id && sameRecord(selectedRef.current, record);
+    const current = () => revisionRef.current === revision && pageRef.current === routePrivate.activeSessions.id && sameRecord(selectedRef.current, record);
     const admitted = () => current() && (isReady?.() ?? true);
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.js');
@@ -184,7 +185,7 @@ export function useSessionController({
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
         if (sameRecord(selectedRef.current, record)) {
-          choose(null, ContinueAccountRoute.id);
+          choose(null, routePublic.continueAccount.id);
           setNotice(message('app.App.signed_out_everywhere'));
         }
       } else {
@@ -206,7 +207,7 @@ export function useSessionController({
       forgetInvalid(record, 'logout');
       publishSessionChange();
       if (sameRecord(selectedRef.current, record)) {
-        choose(null, ContinueAccountRoute.id);
+        choose(null, routePublic.continueAccount.id);
         clearProof();
         setNotice(message('app.App.a_ang_xuat'));
       }
@@ -226,9 +227,9 @@ export function useSessionController({
     refreshRegistry();
     publishSessionChange();
     if (current()) {
-      choose(null, ResetSuccessRoute.id);
+      choose(null, routePublic.resetSuccess.id);
       setEmail(address);
-      navigate(ResetSuccessRoute.id);
+      navigate(routePublic.resetSuccess.id);
     }
   }
 
@@ -236,7 +237,7 @@ export function useSessionController({
     forgetInvalid(record, 'password_changed');
     if (current()) {
       setExpired(null);
-      choose(null, PasswordChangedRoute.id);
+      choose(null, routePublic.passwordChanged.id);
       setEmail(record.user.email);
       clearProof();
     }
@@ -250,7 +251,7 @@ export function useSessionController({
     }
     removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
     if (current()) {
-      choose(null, SignInRoute.id);
+      choose(null, routePublic.signIn.id);
       clearProof();
       setEmail('');
       setExpired(null);
@@ -263,7 +264,7 @@ export function useSessionController({
     forgetInvalid(result.record, 'email_changed');
     if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
       setExpired(null);
-      choose(null, EmailChangedRoute.id);
+      choose(null, routePublic.emailChanged.id);
       setEmail(result.email);
       clearProof();
     }
@@ -276,13 +277,13 @@ export function useSessionController({
 
   function onProfileSaved(record, data, origin) {
     if (!applyProfile(record, data)) return;
-    commitRoute(origin === ProfileRoute.id ? ProfileRoute.id : AccountRoute.id);
+    commitRoute(origin === routePrivate.profile.id ? routePrivate.profile.id : routePrivate.account.id);
     setNotice(message('feedback.account-actions.profile_saved'));
     return data;
   }
 
   const selectionKey = sessionKey(selection);
-  const chooserWaiting = page === ContinueAccountRoute.id && !verifiedCandidates.length;
+  const chooserWaiting = page === routePublic.continueAccount.id && !verifiedCandidates.length;
   const identity = useMemo(() => ({ selection, selectionKey, selectedRef, user, profile, session }),
     [selection, selectionKey, selectedRef, user, profile, session]);
   const candidates = useMemo(() => ({ available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting }),

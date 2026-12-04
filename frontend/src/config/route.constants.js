@@ -6,3 +6,5 @@ export const DeferredView = Object.freeze({ MFAEnrollment: 'mfaEnrollment', MFAM
 export const RouteFeature = Object.freeze({ Teams: 'teams' });
 export const TeamChrome = Object.freeze({ Full: 'full', Team: 'team' });
 export const teamIdParameter = ':teamId';
+
+export const RouteCollection = Object.freeze({ Public: 'public', Private: 'private' });

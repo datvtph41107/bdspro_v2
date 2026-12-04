@@ -1,4 +1,4 @@
-import { SignInRoute } from '~/routes/pages.js';
+import { routePublic } from '~/config/routes.config.js';
 import { useNavigation, useFeedback, useOperation, useAuth } from '~/app/context.js';
 import { useLoginFlow } from '~/app/flows/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -50,6 +50,6 @@ export default function SignUp() {
     <small>{copy.stay_signed_in_applies_to}</small>
     <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_up_with_google}</GoogleSignInButton>
-    <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={() => navigate(SignInRoute.id)}>{common.signIn}</Button></p>
+    <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{common.signIn}</Button></p>
   </Form>;
 }

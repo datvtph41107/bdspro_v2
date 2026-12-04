@@ -1,4 +1,4 @@
-import { MFASettingsRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useNavigation, useSession, useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/session-store.js';
@@ -13,6 +13,6 @@ export default function MFAEnrollment() {
     <MFAEnrollmentContent key={selectionKey} sessionId={selection.id} email={user?.email || selection.user.email}
               busy={busy} perform={perform}
               activated={() => { publishSessionChange(); void verifyCandidates(); }}
-              back={() => { navigate(MFASettingsRoute.id); }} />
+              back={() => { navigate(routePrivate.mfaSettings.id); }} />
   );
 }

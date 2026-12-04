@@ -1,15 +1,15 @@
-import { RouteGroup, DeferredView } from './constants.js';
+import { RouteCollection, DeferredView } from '../config/route.constants.js';
 
 // The primary application-level route chunk boundaries. This module is safe
 // to import from bootstrap and the Node artifact report (no JSX imports).
 export const routeGroups = Object.freeze({
-    [RouteGroup.Auth]: {
-        entry: 'src/routes/auth.routes.jsx',
-        component: () => import('./auth.routes.jsx'),
+    [RouteCollection.Public]: {
+        entry: 'src/routes/public.routes.jsx',
+        component: () => import('./public.routes.jsx'),
     },
-    [RouteGroup.Workspace]: {
-        entry: 'src/routes/workspace.routes.jsx',
-        component: () => import('./workspace.routes.jsx'),
+    [RouteCollection.Private]: {
+        entry: 'src/routes/private.routes.jsx',
+        component: () => import('./private.routes.jsx'),
     },
 });
 

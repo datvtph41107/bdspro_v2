@@ -1,4 +1,4 @@
-import { GoogleUnlinkRoute } from '~/routes/pages.js';
+import { routePrivate } from '~/config/routes.config.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
 import { currentPasswordRules } from '../../../core/validation/identity.js';
@@ -9,7 +9,7 @@ import { Form, FormActions } from '../../../components/ui/Form/index.js';
 export default function GoogleConnection({page,user,selection,busy,session,changeConnection,back,stepUp,stepUpDisabled}) {
   const copy=useResources('security', 'GoogleConnection');
   const [password,setPassword]=useState('');
-  const unlink=page===GoogleUnlinkRoute.id;
+  const unlink=page===routePrivate.googleUnlink.id;
   const form = useFormValidation({ password }, currentPasswordRules);
   const disabled=stepUpDisabled || !session;
   async function submit(event){
