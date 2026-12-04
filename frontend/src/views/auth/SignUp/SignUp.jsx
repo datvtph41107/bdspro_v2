@@ -49,7 +49,7 @@ export default function SignUp() {
       disabled={busy} {...form.field('username', event => setUsername(event.target.value))}/>
     <NewPasswordField label={common.password} name="password" value={password} busy={busy} reveal
       {...form.field('password', event => setPassword(event.target.value))}/>
-    <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{copy.stay_signed_in}</label>
+    <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{common.staySignedIn}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
     <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_up_with_google}</GoogleSignInButton>

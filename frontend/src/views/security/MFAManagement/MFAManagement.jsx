@@ -33,6 +33,7 @@ export default function MFAManagement() {
   function regenerated() { publishSessionChange(); void verifyCandidates(); }
   function back() { navigate(routePrivate.mfaSettings.id); }
   const copy=useResources($ => $.security.MFAManagement);
+  const common = useResources($ => $.common);
   const [password, setPassword] = useState('');
   const [factor, setFactor] = useState('totp');
   const [code, setCode] = useState('');
@@ -89,7 +90,7 @@ export default function MFAManagement() {
     <p>{retiring
       ? copy.disabling_two_factor_authentication_removes
       : copy.generating_a_new_recovery_set}</p>
-    <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password"
+    <InputField label={common.currentPassword} name="password" required type="password" autoComplete="current-password"
       disabled={busy} value={password} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
     <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode}
       {...codeForm.field('code')}/>

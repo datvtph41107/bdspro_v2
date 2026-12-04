@@ -19,6 +19,7 @@ export default function ChangeEmailForm({
   const { newEmail: initialEmail } = useAccount();
   const { busy } = useOperation();
   const copy=useResources($ => $.account.ChangeEmail);
+  const common = useResources($ => $.common);
   const [newEmail,setNewEmail]=useState(initialEmail || '');
   const [currentPassword,setCurrentPassword]=useState('');
   const currentEmail = user?.email || available.find(item => item.id === emailChangeAuthorization?.id)?.user.email || '';
@@ -44,7 +45,7 @@ export default function ChangeEmailForm({
     {page===routePrivate.changeEmail.id && <>
                 <p className="identity">{copy.current_email}{user?.email}</p>
                 <InputField label={copy.new_email} name="newEmail" required type="email" autoComplete="email" value={newEmail} disabled={busy} {...form.field('newEmail', e=>setNewEmail(e.target.value))}/>
-                <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+                <InputField label={common.currentPassword} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
                 <small>{copy.your_linked_google_identity_stays}</small>
               </>}
     {page===routePublic.emailChangeVerify.id && <>

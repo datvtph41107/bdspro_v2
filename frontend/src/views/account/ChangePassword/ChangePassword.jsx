@@ -45,6 +45,7 @@ export default function ChangePassword() {
   }
 
   const copy = useResources($ => $.account.ChangePassword);
+  const common = useResources($ => $.common);
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -70,8 +71,8 @@ export default function ChangePassword() {
     <PageFeedback/>
     <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <p className="identity">{user?.email}</p>
-    <InputField label={copy.current_password} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
-    <NewPasswordField label={copy.new_password} name="password" value={password} busy={busy} {...form.field('password', e=>setPassword(e.target.value))} reveal/>
+    <InputField label={common.currentPassword} name="currentPassword" required type="password" autoComplete="current-password" value={currentPassword} disabled={busy} {...form.field('currentPassword', e=>setCurrentPassword(e.target.value))}/>
+    <NewPasswordField label={common.newPassword} name="password" value={password} busy={busy} {...form.field('password', e=>setPassword(e.target.value))} reveal/>
     <InputField label={copy.confirm_new_password} name="confirmPassword" required type="password" autoComplete="new-password" value={confirmPassword} disabled={busy} {...form.field('confirmPassword', e=>setConfirmPassword(e.target.value))}/>
     <label className="choice-label"><Checkbox checked={signOutOthers} disabled={busy} onChange={e => setSignOutOthers(e.target.checked)} />{copy.sign_out_from_all_other}</label>
     <small>{copy.your_current_session_will_always}</small>

@@ -55,7 +55,6 @@
       "current_email": "Email hiện tại: ",
       "account": "Tài khoản: ",
       "new_email": "Email mới",
-      "current_password": "Mật khẩu hiện tại",
       "new_email_2": "Email mới: ",
       "send_security_link": "Gửi liên kết bảo mật",
       "confirm_and_update_email": "Xác nhận và cập nhật email",
@@ -68,8 +67,6 @@
     },
     "ChangePassword": {
       "update_password": "Cập nhật mật khẩu",
-      "current_password": "Mật khẩu hiện tại",
-      "new_password": "Mật khẩu mới",
       "at_least_15_characters_maximum": "Ít nhất 15 ký tự, tối đa 256 byte.",
       "confirm_new_password": "Xác nhận mật khẩu mới",
       "sign_out_from_all_other": "Đăng xuất khỏi tất cả phiên khác",
@@ -80,7 +77,6 @@
       "permanently_delete_account": "Xóa vĩnh viễn tài khoản",
       "account": "Tài khoản: ",
       "set_password": "Đặt mật khẩu",
-      "current_password": "Mật khẩu hiện tại",
       "type_your_email_to_confirm": "Nhập email để xác nhận",
       "i_understand_this_cannot_be": " Tôi hiểu rằng không thể hoàn tác",
       "review_teams_and_workspaces": "Xem nhóm và không gian làm việc",
@@ -234,12 +230,10 @@
     "ResetPassword": {
       "reset_password": "Đặt lại mật khẩu",
       "request_a_new_reset_link": "Yêu cầu liên kết đặt lại mới",
-      "new_password": "Mật khẩu mới",
       "it_nhat_15_ky_tu": "Ít nhất 15 ký tự, tối đa 256 byte."
     },
     "SignIn": {
       "username_or_email": "Email hoặc tên người dùng",
-      "stay_signed_in": "Duy trì đăng nhập",
       "sign_in_with_google": "Đăng nhập bằng Google",
       "forgot_password": "Quên mật khẩu?",
       "create_account": "Tạo tài khoản miễn phí",
@@ -250,7 +244,6 @@
     "SignUp": {
       "work_email": "Email công việc",
       "username": "Tên người dùng",
-      "stay_signed_in": "Duy trì đăng nhập",
       "stay_signed_in_applies_to": "Tùy chọn duy trì đăng nhập áp dụng cho đăng ký Google tại đây. Sau khi xác minh email, hãy chọn tùy chọn phiên khi đăng nhập.",
       "sign_up_with_google": "Đăng ký bằng Google",
       "already_have_an_account": "Đã có tài khoản? ",
@@ -295,6 +288,9 @@
     }
   },
   "common": {
+    "currentPassword": "Mật khẩu hiện tại",
+    "newPassword": "Mật khẩu mới",
+    "staySignedIn": "Duy trì đăng nhập",
     "loading": "Đang tải…",
     "retry": "Thử lại",
     "cancel": "Hủy",
@@ -628,14 +624,11 @@
       "manageGooglePermissions": "Quản lý quyền trong tài khoản Google ↗"
     },
     "GoogleConnection": {
-      "current_password": "Mật khẩu hiện tại",
-      "mat_khau_hien_tai": "Mật khẩu hiện tại",
       "xac_nhan_lien_ket": "Xác nhận kết nối",
       "disconnect_google_and_sign_out": "Ngắt kết nối Google và đăng xuất",
       "this_disconnects_google_from_this": "Thao tác này ngắt Google khỏi tài khoản BDSPro này, không phải khỏi tài khoản Google. Kết nối lại yêu cầu email đã xác minh trùng khớp và mật khẩu BDSPro hiện tại."
     },
     "MFAEnrollment": {
-      "current_password": "Mật khẩu hiện tại",
       "continue_to_setup": "Tiếp tục thiết lập",
       "cancel_setup": "Hủy thiết lập",
       "setup_key": "Khóa thiết lập",
@@ -654,7 +647,6 @@
     },
     "MFAManagement": {
       "review_mfa_settings": "Xem lại cài đặt MFA",
-      "current_password": "Mật khẩu hiện tại",
       "i_understand_the_consequences": " Tôi hiểu các hệ quả",
       "cancel": "Hủy",
       "disable_and_sign_out": "Tắt và đăng xuất",
@@ -781,8 +773,6 @@
       "manage_the_people_and_roles": "Quản lý thành viên và vai trò trong nhóm.",
       "invite_a_registered_account": "Mời tài khoản đã đăng ký",
       "role": "Vai trò",
-      "viewer": "Người xem",
-      "editor": "Người chỉnh sửa",
       "invite_member": "Mời thành viên",
       "make": "Chuyển thành ",
       "remove": "Xóa",
@@ -833,7 +823,6 @@
   },
   "workspaces": {
     "PersonalWorkspace": {
-      "current_password": "Mật khẩu hiện tại",
       "i_understand_the_consequences": " Tôi hiểu các hệ quả",
       "members": "Thành viên",
       "delete_workspace": "Xóa không gian làm việc",

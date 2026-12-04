@@ -22,6 +22,7 @@ export default function GoogleConnection() {
   const { changeGoogleConnection } = useGoogleAccount();
   const stepUp = useSensitiveAction();
   const copy=useResources($ => $.security.GoogleConnection);
+  const common = useResources($ => $.common);
   const [password,setPassword]=useState('');
   const unlink=page===routePrivate.googleUnlink.id;
   const form = useFormValidation({ password }, currentPasswordRules);
@@ -37,7 +38,7 @@ export default function GoogleConnection() {
     <PageFeedback/>
     <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     {unlink&&<p className="identity">{user?.email || selection?.user.email}</p>}
-    <InputField label={unlink?copy.current_password:copy.mat_khau_hien_tai} name="password" required type="password" autoComplete="current-password" value={password} disabled={busy} {...form.field('password', e => setPassword(e.target.value))}/>
+    <InputField label={common.currentPassword} name="password" required type="password" autoComplete="current-password" value={password} disabled={busy} {...form.field('password', e => setPassword(e.target.value))}/>
     {unlink&&<small>{copy.this_disconnects_google_from_this}</small>}
     {stepUp.fields}
     <FormActions submitLabel={unlink?copy.disconnect_google_and_sign_out:copy.xac_nhan_lien_ket} busy={busy} disabled={disabled} onBack={backToAccount}/>

@@ -141,7 +141,7 @@ export default function PersonalWorkspace() {
     <h3>{copy.delete_workspace}</h3>
     <p>{copy.this_permanently_deletes_the_empty}</p>
     {!security?<><p role={securityFailure?'alert':'status'}>{securityFailure?renderMessage(securityFailure,snapshot):copy.account_security_status_unavailable_or}</p>{securityFailure&&<Button variant="secondary" disabled={busy} onClick={retrySecurity}>{common.retry}</Button>}</>:!security.passwordConfigured?<p>{copy.set_a_bdspro_password_in}</p>:<>
-      <InputField label={copy.current_password} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} {...sensitiveForm.field('password', e=>setPassword(e.target.value))}/>
+      <InputField label={common.currentPassword} name="password" required type="password" autoComplete="current-password" disabled={busy} value={password} {...sensitiveForm.field('password', e=>setPassword(e.target.value))}/>
       {security.enabled&&<>
         <FactorField factor={factor} name="code" disabled={busy} value={code} onChange={setCode} {...sensitiveForm.field('code')}/>
         <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');sensitiveForm.reset()}}/>

@@ -32,6 +32,7 @@ export default function MFAEnrollment() {
   function activated() { publishSessionChange(); void verifyCandidates(); }
   function back() { navigate(routePrivate.mfaSettings.id); }
   const copy=useResources($ => $.security.MFAEnrollment);
+  const common = useResources($ => $.common);
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(null);
@@ -93,7 +94,7 @@ export default function MFAEnrollment() {
   if (step === 'password') screen = <Form noValidate className="stack" aria-busy={busy} onSubmit={start}>
     <p className="identity">{email}</p>
     <p>{copy.verify_your_bdspro_password_before}</p>
-    <InputField label={copy.current_password} name="password" type="password" required autoComplete="current-password" value={password}
+    <InputField label={common.currentPassword} name="password" type="password" required autoComplete="current-password" value={password}
       disabled={busy} {...passwordForm.field('password', e=>setPassword(e.target.value))}/>
     <Button type="submit" disabled={busy}>{copy.continue_to_setup}</Button>
     <Button type="button" variant="link" disabled={busy} onClick={back}>{copy.cancel_setup}</Button>
