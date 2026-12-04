@@ -14,8 +14,7 @@ import ActiveSessions from '~/views/security/ActiveSessions';
 import AuthorizedApps from '~/views/security/AuthorizedApps';
 import Notifications from '~/views/account/Notifications';
 import MFASettings from '~/views/security/MFASettings';
-import MFAEnrollment from '~/views/security/MFAEnrollment';
-import MFAManagement from '~/views/security/MFAManagement';
+import { viewFeatures } from './load.js';
 import ChangeEmail from '~/views/account/ChangeEmail';
 import EmailMailboxSent from '~/views/account/EmailMailboxSent';
 import EmailSent from '~/views/account/EmailSent';
@@ -39,9 +38,9 @@ export const workspaceRoutes = {
     'authorized-apps': { component: AuthorizedApps, layout: WorkspaceLayout },
     'notifications': { component: Notifications, layout: WorkspaceLayout },
     'mfa-settings': { component: MFASettings, layout: WorkspaceLayout },
-    'mfa-enrollment': { component: MFAEnrollment, layout: WorkspaceLayout },
-    'mfa-regenerate': { component: MFAManagement, layout: WorkspaceLayout },
-    'mfa-disable': { component: MFAManagement, layout: WorkspaceLayout },
+    'mfa-enrollment': { component: viewFeatures.mfaEnrollment.Component, layout: WorkspaceLayout },
+    'mfa-regenerate': { component: viewFeatures.mfaManagement.Component, layout: WorkspaceLayout },
+    'mfa-disable': { component: viewFeatures.mfaManagement.Component, layout: WorkspaceLayout },
     'unlink-google': { component: GoogleConnection, layout: WorkspaceLayout },
     'change-email-mailbox': { component: ChangeEmail, layout: WorkspaceLayout },
     'change-email-mailbox-sent': { component: EmailMailboxSent, layout: WorkspaceLayout },

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { pages } from '../src/routes/pages.js';
-import { routeGroups } from '../src/routes/route-groups.js';
+import { routeGroups, deferredViews } from '../src/routes/route-groups.js';
 import { flows } from '../src/routes/flows.js';
 import { publicRoutes } from '../src/routes/public.routes.js';
 
@@ -66,6 +66,7 @@ try {
     ...publicRoutes.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
       routeGroups[pages[page].layout].entry,
+      ...(pages[page].deferredView ? [deferredViews[pages[page].deferredView].entry] : []),
       ...(page === 'register' && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
       ...(pages[page].flow ? [flows[pages[page].flow].entry] : [])]]),
   ];
@@ -89,7 +90,7 @@ try {
   console.log('\nRoute artifact closures (locale '+locale+', viewport '+(desktop?'desktop':'mobile')+', bytes, gzip estimates)');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
-  console.log('Includes modeled route group, declared flow and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
+  console.log('Includes modeled route group, declared deferred view, declared flow and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');
 } finally {
   rmSync(dist,{recursive:true,force:true});
 }

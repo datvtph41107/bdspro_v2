@@ -9,7 +9,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 |---|---|---|---|
 | REQ06-00 | Canonical contract baseline | PARTIAL | This tracker and engineering ownership docs; consolidate conflicting historical rules |
 | REQ06-01 | Language and developer foundation | PARTIAL | Vite/jsconfig alias implemented; choose TS migration and dependency lockfile |
-| REQ06-02 | App, routes, layouts | PARTIAL | 45 auth/workspace direct bindings, grouped loads, no independent screens/shells; named navigation contract delivered, runtime acceptance remains |
+| REQ06-02 | App, routes, layouts | PARTIAL | 45 auth/workspace bindings, grouped loads with selective MFA deferral, no independent screens/shells; named navigation contract delivered, runtime acceptance remains |
 | REQ06-03 | Component foundation | PARTIAL | Native primitives; props, shared control styling and contracts remain |
 | REQ06-04 | Form and validation | PARTIAL | Existing controlled validation; choose one form engine and migrate |
 | REQ06-05 | Core and services | PARTIAL | Explicit HTTP scopes/decoders; typed wire and storage contracts remain |
@@ -53,7 +53,7 @@ Status: CODE = source change delivered, runtime acceptance outstanding; PARTIAL 
 | TD-026 | P1 | Wire decoder ownership | PARTIAL | Profile save and mailbox reauth acknowledgements decoded; registration delivery/error ownership and remaining service contracts still under review |
 | TD-027 | P1 | Operation result migration | PARTIAL | Explicit stale marker exists; remaining business guards and reconciliation |
 | TD-028 | P2 | Context render propagation | PARTIAL | Memoized selected context values; measure actual renders |
-| TD-029 | P2 | Chunk/preload measurement | OPEN | Grouped imports and artifact report delivered; cold/warm browser evidence absent |
+| TD-029 | P2 | Chunk/preload measurement | PARTIAL | Grouped imports plus selectively deferred MFA enrollment/management; shared preload and artifact roots; cold/warm evidence absent |
 | TD-030 | P2 | Read duplication and cancellation | PARTIAL | Scoped read and account scope; measure duplicate requests; no speculative cache |
 | TD-031 | P2 | Showcase timeline | OPEN | CSS and WAAPI coordination remains |
 | TD-032 | P2 | CSS/i18n/unused symbols | PARTIAL | Earlier lexical audit only; repeat on current source, inspect symbols and actual selectors |
@@ -119,3 +119,7 @@ PersonalWorkspace uses canonical account scope and ready read-attempt admission 
 ## HTTP transport and response contracts checkpoint — TD-025 / TD-026
 
 HTTP Core retains one request pipeline. Retry-After now accepts nonnegative integer delay-seconds and standard IMF-fixdate; malformed values do not produce a cooldown. Error responses with unreadable bodies retain retry metadata and request ID; body TypeError is classified as a transport failure, never as confirmed invalid_session. An API path cannot normalize into a health/readiness path. Profile save and email mailbox reauth acknowledgements are validated at the service boundary against profile.go and email_change_reauth.go; canonical profile read after commit remains unchanged. Registration timestamps are parsed once each; the special registration 503 proof recovery path is unchanged. TD-025 OPEN and TD-026 PARTIAL; no tests, CI, dependency, timeout-policy, backend or API changes. Manual runtime acceptance remains pending.
+
+## Selective route loading checkpoint — TD-029
+
+Keep ordinary views directly bound in their existing route groups. Defer MFA enrollment (including QR generator dependency) and shared MFA management through the existing lazyFeature loader. The three route policies declare their deferred view; prepareRoute and report-build consume the same definitions. Regenerate and disable share one loader promise. Protected navigation still waits for confirmed session restore before preparing protected code. MFA enrollment's countdown is active only during setup, not password/recovery/review. No new dependency, test or CI. TD-029 PARTIAL: production manifest, cold/warm browser timing and actual artifact size remain unverified.

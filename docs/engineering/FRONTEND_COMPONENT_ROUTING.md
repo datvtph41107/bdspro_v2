@@ -26,7 +26,7 @@ npm run build:report -- register --viewport=mobile
 npm run build:report -- account --from=login
 ```
 
-The report models static closure plus the declared flow and desktop signup showcase. It does not measure browser request scheduling, runtime API calls, cache hits, LCP or animation frame rate. Existing build/architecture checks are retained and adapted to the directory alias and colocated entry/content convention. No new test suite, CI or dependencies are introduced. Production build/browser acceptance remains unverified until run locally.
+The report models static closure plus the declared deferred view, declared flow and desktop signup showcase. It does not measure browser request scheduling, runtime API calls, cache hits, LCP or animation frame rate. Existing build/architecture checks are retained and adapted to the directory alias and colocated entry/content convention. No new test suite, CI or dependencies are introduced. Production build/browser acceptance remains unverified until run locally.
 
 ## Remaining engineering scope
 
@@ -35,3 +35,7 @@ Canonical navigation revision and operation results, capability-specific context
 ## Public navigation contract
 
 Views and layouts use `navigate(page)` or `navigate(page, { teamId, replace, restart })`; no positional IDs or booleans, no separate workspace navigation API. A same-target workspace link is a no-op unless restarted explicitly. Flow providers use their internal proof-preserving transition capability, not public navigation. This changes no route ID, path, policy or lazy binding. See [operation lifecycle](FRONTEND_OPERATION_LIFECYCLE.md) for revision and proof ownership.
+
+## Selective deferred views (TD-029)
+
+Do not split all 45 routes into individual chunks. Preserve the ordinary direct bindings and two primary route groups. MFA enrollment and management are exceptions because their specialized UI is not needed on ordinary workspace entry. The loader declarations in route-groups.js own import targets and artifact entries; workspace policy marks the deferred view. load.js shares one lazyFeature instance per declared feature for navigation preparation and rendering; regeneration and disable share the management instance. report-build includes these roots only for their declared routes. The QR renderer remains local to enrollment; no external service, speculative preload or automatic retry. Enrollment's UI clock runs only in the pending setup step. Source graph intent only; actual Rollup chunk ownership and browser performance require the existing local artifact report and manual acceptance.

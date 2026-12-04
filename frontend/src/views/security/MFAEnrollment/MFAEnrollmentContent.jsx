@@ -3,6 +3,7 @@ import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useState } from 'react';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { useLocalClock } from '../../../hooks/useCountdown.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
@@ -12,13 +13,15 @@ import { mfaService } from '../../../services/mfaService.js';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
-export default function MFAEnrollment({ sessionId, email, busy, now, perform, activated, back }) {
+export default function MFAEnrollment({ sessionId, email, busy, perform, activated, back }) {
   const copy=useResources('security', 'MFAEnrollment');
   const [step, setStep] = useState('password');
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(null);
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState(null);
+  // Only the setup step needs a live timer; no ticking on password/recovery.
+  const { now } = useLocalClock(0, step === 'setup' && Boolean(pending));
 
   const passwordForm=useFormValidation({password},{password:currentPasswordIssue});
   const codeForm=useFormValidation({code},{code:value=>factorIssue('totp',value)});

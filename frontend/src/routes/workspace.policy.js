@@ -95,14 +95,17 @@ export const workspacePages = {
     access: 'session',
   },
   'mfa-enrollment': {
+    deferredView: 'mfaEnrollment',
     activity: true,
     access: 'session',
   },
   'mfa-regenerate': {
+    deferredView: 'mfaManagement',
     activity: true,
     access: 'session',
   },
   'mfa-disable': {
+    deferredView: 'mfaManagement',
     activity: true,
     access: 'session',
   },
