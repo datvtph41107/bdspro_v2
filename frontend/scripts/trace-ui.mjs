@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { flattenResource } from '../src/core/i18n/resource.js';
@@ -25,6 +25,10 @@ const catalogs = Object.fromEntries(['en', 'vi'].map(locale => [
 const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '')
   .toLowerCase().replace(/đ/g, 'd').trim();
 const needle = normalize(query);
+if (!needle) {
+  console.error('Search text is empty after normalization.');
+  process.exit(1);
+}
 const words = needle.split(/\s+/);
 const keys = new Set([...Object.keys(catalogs.en), ...Object.keys(catalogs.vi)]);
 function rank(key) {
@@ -49,7 +53,7 @@ function sourceFiles(dir) {
   });
 }
 const files = sourceFiles(join(root, 'src')).map(path => ({
-  path: relative(root, path),
+  path: relative(root, path).split(sep).join('/'),
   lines: readFileSync(path, 'utf8').split(/\r?\n/),
 }));
 const escapePattern = value => value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');

@@ -15,6 +15,7 @@
   },
   "include": [
     "src/**/*",
+    "dev/components/**/*",
     "resources/lang/*.json"
   ],
   "exclude": [

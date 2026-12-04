@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { RouteAccess } from '../src/config/route.constants.js';
+import { routePublic } from '../src/config/routes.config.js';
 import { build } from 'vite';
 import { pages } from '../src/routes/pages.js';
 import { routeModuleForPage, deferredModuleForPage } from '../src/routes/load.js';
@@ -12,20 +15,30 @@ import { providerForPage } from '../src/app/authentication/providers.js';
 import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const args=process.argv.slice(2);
-const locale=args.includes('--locale=vi')?'vi':'en';
-const desktop = !args.includes('--viewport=mobile');
-if (args.some(arg => arg.startsWith('--viewport=') && !['--viewport=desktop','--viewport=mobile'].includes(arg))) throw new Error('Viewport must be desktop or mobile');
-const fromArgs = args.filter(arg => arg.startsWith('--from='));
-if (fromArgs.length > 1) throw new Error('Use at most one --from=ROUTE');
-const from = fromArgs.length ? fromArgs[0].slice('--from='.length) : null;
-const selected = args.filter(arg => !arg.startsWith('--locale=') && !arg.startsWith('--from=') && !arg.startsWith('--viewport='));
+const { values, positionals: selected } = parseArgs({
+  options: {
+    locale: { type: 'string', multiple: true },
+    viewport: { type: 'string', multiple: true },
+    from: { type: 'string', multiple: true },
+    startup: { type: 'string', multiple: true },
+  },
+  allowPositionals: true,
+  strict: true,
+});
+for (const [name, options] of Object.entries(values)) {
+  if (options.length > 1) throw new Error('Use at most one --' + name);
+}
+const locale = values.locale?.[0] ?? 'en';
+const viewport = values.viewport?.[0] ?? 'desktop';
+const from = values.from?.[0] ?? null;
+const startup = values.startup?.[0] ?? 'target';
+if (!['en', 'vi'].includes(locale)) throw new Error('Locale must be en or vi');
+if (!['desktop', 'mobile'].includes(viewport)) throw new Error('Viewport must be desktop or mobile');
+if (!['target', 'restore'].includes(startup)) throw new Error('Startup must be target or restore');
+const desktop = viewport === 'desktop';
 const known = ['bootstrap', ...publicEntries.map(route => route.id), ...Object.keys(pages)];
 if ([...selected, ...(from === null ? [] : [from])].some(page => !known.includes(page))) {
   throw new Error('Unknown route; choose ' + known.join(', '));
-}
-if (args.some(arg => arg.startsWith('--locale=') && !['--locale=en','--locale=vi'].includes(arg))) {
-  throw new Error('Locale must be en or vi');
 }
 const dist=mkdtempSync(join(tmpdir(),'bdspro-build-report-'));
 const sizes=new Map();
@@ -65,7 +78,9 @@ try {
   const groups=[
     ['bootstrap',['index.html','src/app/bootstrap.js','src/routes/load.js']],
     ...publicEntries.map(route => [route.id, ['index.html', route.entry]]),
-    ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/App.jsx',
+    ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.js','src/routes/load.js','src/App.jsx',
+      ...(startup === 'restore' && pages[page].access === RouteAccess.Session
+        ? [routeModuleForPage(routePublic.loading.id).entry] : []),
       routeModuleForPage(page).entry,
       ...(deferredModuleForPage(page) ? [deferredModuleForPage(page).entry] : []),
       ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
@@ -88,7 +103,8 @@ try {
       console.table(files.map(file=>({...size(file),...(baseline?{alreadyInBaseline:baseline.has(file)}:{})})));
     }
   }
-  console.log('\nRoute artifact closures (locale '+locale+', viewport '+(desktop?'desktop':'mobile')+', bytes, gzip estimates)');
+  console.log('\nRoute artifact closures (locale '+locale+', viewport '+viewport+', startup '+startup+', bytes, gzip estimates)');
+  if (startup === 'restore') console.log('Session routes include the initial public loading group, assuming successful restoration to the target.');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
   console.log('Includes modeled route group, deferred view, authentication provider and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');

@@ -28,8 +28,8 @@ pending acceptance procedure, not evidence that the current HEAD has built.
 
 
 ```bash
-npm install          # first checkout / dependency change
-npm run check        # Node tests, then Vite production build
+npm ci               # once the reviewed lockfile exists
+npm run build        # production artifact and layout verification
 npm run dev          # local browser integration
 ```
 
@@ -79,4 +79,10 @@ Start the Vite development server with `npm run dev`, then open http://localhost
 
 ### Current routing and performance contract
 
-See [Frontend component routing](../docs/engineering/FRONTEND_COMPONENT_ROUTING.md). Route bindings use direct component symbols inside independently loaded auth/workspace groups. Build report supports `--viewport=desktop` (default) and `--viewport=mobile` for registration's optional showcase.
+See [Frontend component routing](../docs/engineering/FRONTEND_COMPONENT_ROUTING.md). Route bindings use direct component symbols inside independently loaded auth/workspace groups. Build report supports `--viewport=desktop` (default) and `--viewport=mobile` for registration's optional showcase. `--startup=target` (default) models the target route closure; `--startup=restore` also includes the public loading group for session-bound routes on successful restoration. Both are artifact estimates, not browser timings.
+
+```bash
+npm run build:report -- login account --locale=vi --viewport=mobile --startup=restore
+npm run build:report -- account --from=login
+npm run ui:trace -- "visible text or catalog.key"
+```
