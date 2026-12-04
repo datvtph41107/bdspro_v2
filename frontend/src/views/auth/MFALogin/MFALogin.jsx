@@ -1,22 +1,46 @@
+import React, { useState } from 'react';
+import { routePublic } from '~/config/routes.config.js';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import React from 'react';
-import { useFeedback } from '~/redux/hooks.js';
+import { useFeedbackActions } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
-import MFALoginContent from './MFALoginContent.jsx';
+import { Form } from '../../../components/ui/Form/index.js';
+import { factorIssue } from '../../../core/security/mfa-factor.js';
+import { useResources } from '../../../core/i18n/index.js';
+import { Button } from '../../../components/ui/Button/index.js';
+import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
+import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function MFALogin() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const { setFailure } = useFeedback();
+  const { setFailure } = useFeedbackActions();
   const { verifyFactor, mfaLogin, now } = useAuthentication();
-  return (
-    <>
-      <PageHeading {...heading}/><PageFeedback/>
-      <MFALoginContent verifyFactor={verifyFactor} clearFailure={()=>setFailure('')} busy={busy} mfaLogin={mfaLogin} now={now} navigate={navigate}/>
-    </>
-  );
+  const copy=useResources('auth', 'MFALogin');
+  const [factor,setFactor]=useState('totp');
+  const [code,setCode]=useState('');
+
+  const form=useFormValidation({code},{code:value=>factorIssue(factor,value)});
+  const disabled=busy||!mfaLogin||now>=mfaLogin.deadline;
+  async function submit(event){
+    event.preventDefault();
+    if(disabled||Date.now()>=mfaLogin.deadline||!form.validate())return;
+    try{await verifyFactor({factor,code})}finally{setCode('')}
+  }
+  return <>
+    <PageHeading {...heading}/>
+    <PageFeedback/>
+    <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
+    <FactorField factor={factor} name="mfaCode"
+      value={code} disabled={busy} onChange={setCode} {...form.field('code')}/>
+    <small>{factor==='totp'?copy.enter_the_six_digit_code:copy.use_one_of_the_recovery}</small>
+    <Button type="submit" disabled={disabled}>{busy?copy.verifying:copy.verify_and_sign_in}</Button>
+    <FactorSwitch factor={factor} disabled={busy} onChange={next=>{setFactor(next);setCode('');form.reset();setFailure('')}}/>
+    <Button type="button" variant="link" disabled={busy} onClick={()=>navigate(routePublic.signIn.id)}>{copy.cancel_and_sign_in_again}</Button>
+    <small>{copy.refreshing_or_leaving_this_page}</small>
+    </Form>
+  </>;
 }
