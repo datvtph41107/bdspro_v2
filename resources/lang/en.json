@@ -101,6 +101,13 @@
       "action": "",
       "notice": "If this was not you, recover your account and contact BDSPro support."
     },
+    "account_deleted": {
+      "subject": "BDSPro security alert: account deleted",
+      "title": "Account deleted",
+      "intro": "Your BDSPro account was permanently deleted.",
+      "action": "",
+      "notice": "If you did not request this, contact BDSPro support."
+    },
     "code": {
       "subject": "BDSPro verification code",
       "title": "Your verification code",

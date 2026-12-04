@@ -6,12 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"mime"
-	"mime/quotedprintable"
 	"mime/multipart"
-	"net/textproto"
+	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 )
 
@@ -37,7 +37,11 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		return errors.New("invalid email recipient")
 	}
 
-	if strings.ContainsAny(msg.Subject, "\r\n") {
+	sender, err := mail.ParseAddress(m.cfg.From)
+	if err != nil || sender.Address != m.cfg.From || strings.ContainsAny(m.cfg.From, "\r\n") {
+		return errors.New("invalid email sender")
+	}
+	if strings.TrimSpace(msg.Subject) == "" || strings.ContainsAny(msg.Subject, "\r\n\x00") {
 		return errors.New("invalid email subject")
 	}
 
@@ -46,6 +50,8 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 
 	addr := net.JoinHostPort(m.cfg.Host, m.cfg.Port)
 
+	dialer := &net.Dialer{}
+	tlsConfig := &tls.Config{ServerName: m.cfg.Host, MinVersion: tls.VersionTLS12}
 	var conn net.Conn
 	switch m.cfg.TLSMode {
 	case "none":
@@ -53,17 +59,12 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		if ip == nil || !ip.IsLoopback() || m.cfg.Username != "" || m.cfg.Password != "" {
 			return errors.New("plaintext SMTP requires loopback without credentials")
 		}
-		dialer := net.Dialer{}
 		conn, err = dialer.DialContext(ctx, "tcp", addr)
 	case "starttls":
-		dialer := net.Dialer{}
-		conn, err = dialer.DialContext(ctx,"tcp",addr)
-	case "implicit":
-		dialer := tls.Dialer{Config: &tls.Config{
-			ServerName: m.cfg.Host,
-			MinVersion: tls.VersionTLS12,
-		}}
 		conn, err = dialer.DialContext(ctx, "tcp", addr)
+	case "implicit":
+		tlsDialer := tls.Dialer{NetDialer: dialer, Config: tlsConfig}
+		conn, err = tlsDialer.DialContext(ctx, "tcp", addr)
 	default:
 		return errors.New("invalid SMTP TLS mode")
 	}
@@ -90,16 +91,20 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 
 	if m.cfg.TLSMode == "starttls" {
 		if ok,_:=client.Extension("STARTTLS");!ok { return errors.New("SMTP server does not support required STARTTLS") }
-		if err:=client.StartTLS(&tls.Config{ServerName:m.cfg.Host,MinVersion:tls.VersionTLS12});err!=nil { return fmt.Errorf("SMTP STARTTLS: %w",err) }
+		if err:=client.StartTLS(tlsConfig);err!=nil { return fmt.Errorf("SMTP STARTTLS: %w",err) }
 	}
 	if m.cfg.TLSMode == "implicit" || m.cfg.TLSMode == "starttls" {
+		state, ok := client.TLSConnectionState()
+		if !ok || !state.HandshakeComplete {
+			return errors.New("SMTP TLS is not established")
+		}
 		auth := smtp.PlainAuth("", m.cfg.Username, m.cfg.Password, m.cfg.Host)
 		if err := client.Auth(auth); err != nil {
 			return fmt.Errorf("authenticate SMTP: %w", err)
 		}
 	}
 
-	if err := client.Mail(m.cfg.From); err != nil {
+	if err := client.Mail(sender.Address); err != nil {
 		return fmt.Errorf("set SMTP sender: %w", err)
 	}
 
@@ -112,7 +117,7 @@ func (m *mailer) Send(ctx context.Context, msg mailMessage) error {
 		return fmt.Errorf("start SMTP data: %w", err)
 	}
 
-	header := "From: " + m.cfg.From + "\r\n" +
+	header := "From: " + sender.Address + "\r\n" +
 		"To: " + recipient.Address + "\r\n" +
 		"Subject: " + mime.QEncoding.Encode("UTF-8", msg.Subject) + "\r\n" +
 		"MIME-Version: 1.0\r\n"

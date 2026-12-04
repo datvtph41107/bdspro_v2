@@ -12,8 +12,8 @@ func welcomeMessage(email, frontendURL string) mailMessage {
 	return renderMail(context.Background(),"welcome",email,mailTemplateData{Link:frontendURL})
 }
 
-// RemoteAddr identifies the immediate peer only. Never trust forwarding
-// headers without a configured trusted proxy. No guessed city or device ID.
+// RemoteAddr is the immediate peer, or the validated source set by ingress.
+// Never read forwarding headers here. No guessed city or device ID.
 func signInMessage(r *http.Request, email, method, frontendURL string, issuedAt time.Time) mailMessage {
 	peer := ""
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
@@ -41,5 +41,12 @@ func (a *authService) notifySignIn(ctx context.Context, r *http.Request, email, 
 	if created { a.notifyWelcome(ctx, email) }
 	if err := a.mail.Send(ctx, signInMessage(r, email, method, a.frontendURL, issuedAt)); err != nil {
 		log.Print("sign-in notification delivery failed")
+	}
+}
+
+// Only fixed catalog keys supplied by credential/account handlers are used here.
+func (a *authService) notifyAccountChange(ctx context.Context, email, kind string) {
+	if err := a.mail.Send(ctx, renderMail(ctx, kind, email, mailTemplateData{})); err != nil {
+		log.Print("account change notification delivery failed")
 	}
 }

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"log"
 	"net/http"
 
 	db "github.com/bdspro/db/sqlc"
@@ -117,7 +116,7 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil { authFailure(w,"unlink google",err); return }
 	if status != http.StatusOK { writeStatus(w,status,message); return }
-	a.notifySignInChange(r.Context(),email,"google_disconnected")
+	a.notifyAccountChange(r.Context(),email,"google_disconnected")
 	a.clearSelectedSessionCookie(w,r)
 	authJSON(w, http.StatusOK, struct {
 		Status               string `json:"status"`
@@ -135,8 +134,4 @@ func invalidateSignInChange(ctx context.Context, q *db.Queries, userID int64, re
 	}
 	_,err := q.RevokeUserSessions(ctx,db.RevokeUserSessionsParams{UserID:userID,Reason:reason})
 	return err
-}
-
-func (a *authService) notifySignInChange(ctx context.Context,email,kind string) {
-	if err := a.mail.Send(ctx,renderMail(ctx,kind,email,mailTemplateData{})); err != nil { log.Print("sign-in method notification delivery failed") }
 }

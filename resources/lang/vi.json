@@ -101,6 +101,13 @@
       "action": "",
       "notice": "Nếu không phải bạn, hãy khôi phục tài khoản và liên hệ bộ phận hỗ trợ BDSPro."
     },
+    "account_deleted": {
+      "subject": "Cảnh báo BDSPro: Đã xóa tài khoản",
+      "title": "Tài khoản đã bị xóa",
+      "intro": "Tài khoản BDSPro của bạn đã bị xóa vĩnh viễn.",
+      "action": "",
+      "notice": "Nếu bạn không yêu cầu việc này, hãy liên hệ bộ phận hỗ trợ BDSPro."
+    },
     "code": {
       "subject": "Mã xác minh BDSPro",
       "title": "Mã xác minh của bạn",

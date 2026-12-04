@@ -70,7 +70,7 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 	if err!=nil {if !writeMFALoginError(w,err){writeRequestError(w, "delete account", err)};return}
 	if !active {writeStatus(w,401,"invalid_session");return}
 	a.clearSelectedSessionCookie(w,r)
-	a.notifySignInChange(r.Context(),email,"Your BDSPro account was permanently deleted. If you did not request this, contact support.")
+	a.notifyAccountChange(r.Context(), email, "account_deleted")
 	authJSON(w, http.StatusOK, struct {
 		Status string `json:"status"`
 		SignInRequired bool `json:"signInRequired"`
