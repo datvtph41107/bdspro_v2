@@ -1,7 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
-import { useAuth } from '~/redux/hooks.js';
+import { useDispatch, useSelector } from 'react-redux';
+import { selectEmail, setEmail } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
@@ -15,7 +16,8 @@ export default function ForgotPassword() {
   const heading = usePageCopy();
   const { backToAccount } = useNavigation();
   const { busy } = useOperation();
-  const { email, setEmail } = useAuth();
+  const email = useSelector(selectEmail);
+  const dispatch = useDispatch();
   const recovery = usePasswordReset();
   const copy = useResources('auth', 'ForgotPassword');
   const form = useFormValidation({ email }, recoveryRules);
@@ -30,7 +32,7 @@ export default function ForgotPassword() {
       <PageHeading {...heading}/><PageFeedback/>
       <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <InputField name="email" required type="email" autoComplete="email" label={copy.email} value={email}
-      {...form.field('email', event => setEmail(event.target.value))} disabled={busy}/>
+      {...form.field('email', event => dispatch(setEmail(event.target.value)))} disabled={busy}/>
     <FormActions submitLabel={copy.submit} busy={busy} onBack={backToAccount}/>
   </Form>
     </>

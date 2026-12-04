@@ -2,7 +2,8 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
-import { useAuth } from '~/redux/hooks.js';
+import { useSelector } from 'react-redux';
+import { selectEmail } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
@@ -13,7 +14,7 @@ export default function RegistrationLink() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const { email } = useAuth();
+  const email = useSelector(selectEmail);
   const { registration } = useAuthentication();
   const copy = useResources('app', 'App');
   return (

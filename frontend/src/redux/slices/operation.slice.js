@@ -23,6 +23,9 @@ const slice = createSlice({
         setFailure(state, { payload }) {
             state.failure = payload;
         },
+        clearFailure(state, { payload: key }) {
+            if (state.failure?.key === key) state.failure = '';
+        },
         setFieldIssue: {
             prepare: ({ scope, field, code }) => ({
                 payload: {
@@ -49,7 +52,7 @@ const slice = createSlice({
 });
 
 export const {
-    startOperation, finishOperation, setNotice, setFailure,
+    startOperation, finishOperation, setNotice, setFailure, clearFailure,
     setFieldIssue, clearFieldError, clearFeedback,
 } = slice.actions;
 

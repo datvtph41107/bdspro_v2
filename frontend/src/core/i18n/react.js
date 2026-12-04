@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { usePreferences } from '../preferences/index.js';
+import { getPreferences, subscribePreferences } from '../preferences/store.js';
 import { formatDate } from './date.js';
 import { getSnapshot,subscribe,translate,getLanguagePreference } from './store.js';
 /** @typedef {import('./store.js').Resources} Resources */
@@ -46,4 +46,8 @@ export function useTranslation(namespace){
 }
 
 export function useLanguagePreference(){return useSyncExternalStore(subscribe,getLanguagePreference,getLanguagePreference)}
-export function useDateFormatter(locale){const {resolvedTimeZone}=usePreferences();return (value,kind='dateTime')=>formatDate(value,locale,kind,resolvedTimeZone)}
+const getResolvedTimeZone = () => getPreferences().resolvedTimeZone;
+export function useDateFormatter(locale) {
+  const timeZone=useSyncExternalStore(subscribePreferences,getResolvedTimeZone,getResolvedTimeZone);
+  return (value,kind='dateTime')=>formatDate(value,locale,kind,timeZone);
+}

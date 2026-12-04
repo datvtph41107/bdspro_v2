@@ -1,7 +1,9 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
-import { useFeedback, useAuth } from '~/redux/hooks.js';
+import { useDispatch } from 'react-redux';
+import { useAuth } from '~/redux/hooks.js';
+import { clearFailure } from '~/redux/slices/operation.slice.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
@@ -19,7 +21,7 @@ export default function SignIn() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy, perform } = useOperation();
-  const { setFailure } = useFeedback();
+  const dispatch = useDispatch();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();
   const { signInWithPassword, startGoogle } = useAuthentication();
   const common = useResources('common');
@@ -29,7 +31,7 @@ export default function SignIn() {
 
 
   function clearCredentialError() {
-    setFailure(previous => previous?.key === 'errors.invalid_credentials' ? '' : previous);
+    dispatch(clearFailure('errors.invalid_credentials'));
   }
 
   async function submit(event) {
