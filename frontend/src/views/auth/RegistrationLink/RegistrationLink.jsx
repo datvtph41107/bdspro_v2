@@ -16,11 +16,12 @@ export default function RegistrationLink() {
   const { busy } = useOperation();
   const email = useSelector(selectEmail);
   const { registration } = useAuthentication();
-  const copy = useResources($ => $.app.App);
+  const copy = useResources($ => $.auth.RegistrationLink);
+  const returnToSignIn = useResources($ => $.app.App.return_to_sign_in);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>
-      <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{copy.return_to_sign_in}</Button></div>
+      <div className="stack"><p>{email}</p><Button type="button" disabled={busy} onClick={()=>registration.verifyLink(email)}>{copy.verify_email}</Button><small>{copy.if_you_opened_this_link}</small><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{returnToSignIn}</Button></div>
     </>
   );
 }

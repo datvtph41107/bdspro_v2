@@ -66,7 +66,7 @@ export function usePasswordRecovery({
         if (!current()) return staleOperation;
         cooldown(result.retryAfter);
         if (origin === routePublic.forgotPassword.id) onSent(address);
-        else onNotice(message('app.App.if_the_account_exists_a'));
+        else onNotice(message('auth.RecoverySent.if_the_account_exists_a'));
       } catch (error) {
         if (current()) throw error;
         return staleOperation;

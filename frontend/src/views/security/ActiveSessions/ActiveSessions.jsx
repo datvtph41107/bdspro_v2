@@ -42,7 +42,6 @@ export default function ActiveSessions() {
     if (read.isReady() && sessions?.length) return revokeAction('all', null, refresh, read.isReady);
   }
   const {locale,resources}=useLocale(),copy=resources.security.ActiveSessions,common=resources.common;
-  const confirmationCopy=resources.app.App;
   const [confirmation,setConfirmation]=useState(null);
   const activeConfirmation=confirmation?.snapshot===sessions?confirmation:null;
   const formatDate=useDateFormatter(locale);
@@ -69,7 +68,7 @@ export default function ActiveSessions() {
       <Button variant="link" disabled={busy||loading} onClick={refresh}>{copy.refresh}</Button>
     </div>
     <details className={styles.help}><summary>{copy.about_active_sessions}</summary><small>{copy.device_names_are_inferred_from}</small></details>
-    {activeConfirmation&&<ConfirmDialog title={activeConfirmation.kind==='all'?confirmationCopy.confirmSignOutAll:activeConfirmation.kind==='others'?confirmationCopy.confirmRevokeOthers:confirmationCopy.confirmRevokeSession} action={activeConfirmation.kind==='all'?copy.sign_out_everywhere:copy.revoke} busy={busy} cancel={()=>setConfirmation(null)} confirm={()=>{const {kind,id}=activeConfirmation;setConfirmation(null);if(kind==='all')revokeAll();else if(kind==='others')revokeOthers();else revoke(id)}}/>}
+    {activeConfirmation&&<ConfirmDialog title={activeConfirmation.kind==='all'?copy.confirmSignOutAll:activeConfirmation.kind==='others'?copy.confirmRevokeOthers:copy.confirmRevokeSession} action={activeConfirmation.kind==='all'?copy.sign_out_everywhere:copy.revoke} busy={busy} cancel={()=>setConfirmation(null)} confirm={()=>{const {kind,id}=activeConfirmation;setConfirmation(null);if(kind==='all')revokeAll();else if(kind==='others')revokeOthers();else revoke(id)}}/>}
   </div>
   </>;
 }

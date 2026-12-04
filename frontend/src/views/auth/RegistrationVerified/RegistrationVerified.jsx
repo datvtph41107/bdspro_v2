@@ -11,7 +11,7 @@ export default function RegistrationVerified() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const copy = useResources($ => $.app.App);
+  const copy = useResources($ => $.auth.RegistrationVerified);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>

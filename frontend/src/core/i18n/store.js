@@ -39,7 +39,13 @@ function publish(snapshot,mode=preference){
 export async function changeLanguage(locale,{persist=true}={}){
   if(locale!=='system'&&!supportedLocale(locale))throw new Error('unsupported_locale');
   const ticket=++generation;
-  const next=await load(locale==='system'?browserLocale():locale);
+  let next;
+  try {
+    next=await load(locale==='system'?browserLocale():locale);
+  } catch(error) {
+    if(ticket!==generation)return {applied:false,persisted:false};
+    throw error;
+  }
   if(ticket!==generation)return {applied:false,persisted:false};
   publish(next,locale);
   return {applied:true,persisted:persist?saveLocale(locale):true};
@@ -47,8 +53,12 @@ export async function changeLanguage(locale,{persist=true}={}){
 export function initializeLanguage(){
   return initialization??=(async()=>{
     const locale=readLocale()||'system';
+    const initialTicket=generation+1;
     try{await changeLanguage(locale,{persist:false})}
-    catch{publish(cache.get(defaultLocale),'en')}
+    catch{
+      // A failed startup import must not replace a newer language choice.
+      if(initialTicket===generation)publish(cache.get(defaultLocale),'en');
+    }
     globalThis.addEventListener?.('languagechange',()=>{if(preference==='system')void changeLanguage('system',{persist:false}).catch(()=>{})});
     globalThis.addEventListener?.('storage',event=>{if(event.key===localeStorageKey||event.key===null)void changeLanguage(readLocale()||'system',{persist:false}).catch(()=>{})});
     return current;

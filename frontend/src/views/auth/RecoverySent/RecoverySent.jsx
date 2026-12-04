@@ -21,11 +21,12 @@ export default function RecoverySent() {
   const recovery = usePasswordReset();
   const until = useSelector(selectCooldown);
   const { seconds } = useLocalClock(until);
-  const copy = useResources($ => $.app.App);
+  const copy = useResources($ => $.auth.RecoverySent);
+  const appCopy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>
-      <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>}<Button type="button" disabled={busy || seconds > 0} onClick={recovery.resend}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{copy.return_to_sign_in}</Button></div>
+      <div className="stack"><p>{copy.a_password_reset_email_has}<strong>{email}</strong>{copy.resetIfAccountExists}</p>{localMailbox && <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{appCopy.open_mailpit}</Anchor>}<Button type="button" disabled={busy || seconds > 0} onClick={recovery.resend}>{seconds ? formatCopy(copy.resendEmailCountdown,{seconds}) : copy.resendEmail}</Button><Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{appCopy.return_to_sign_in}</Button></div>
     </>
   );
 }
