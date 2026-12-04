@@ -1,6 +1,6 @@
 # REQ-06 — Canonical refactor execution ledger (S00–S09)
 
-State: S06 source dispositions complete (S06.09); S01–S06 acceptance remain BLOCKED; next S07.
+State: S07 WIP — migration manifest and schema state (S07.01); S01–S06 acceptance remain BLOCKED.
 
 ## Working rules
 
@@ -525,16 +525,16 @@ Each row records original blob SHA prefix, primary phase, category and review st
 | `db/checks/session_rollback_seed.sql` | `195e786d7b9e` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/checks/sign_in_methods.sql` | `863b46f61e1c` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/checks/username_constraints.sql` | `334ea79cea61` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000001_create_users.down.sql` | `cc1f647d21e9` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000001_create_users.up.sql` | `6bd652bfd311` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000002_create_email_verifications.down.sql` | `36f9207a85c4` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000002_create_email_verifications.up.sql` | `77f2d92a5915` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000003_create_sessions.down.sql` | `180974db46ef` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000003_create_sessions.up.sql` | `f0b53837a268` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000004_create_user_oauth_accounts.down.sql` | `22ea390f817f` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000004_create_user_oauth_accounts.up.sql` | `0083350846ed` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000005_create_google_oauth_requests.down.sql` | `2208cd14accb` | SOURCE_OR_CONFIG | INVENTORIED |
-| `db/migrations/000005_create_google_oauth_requests.up.sql` | `182a9a78f9d1` | SOURCE_OR_CONFIG | INVENTORIED |
+| `db/migrations/000001_create_users.down.sql` | `cc1f647d21e9` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
+| `db/migrations/000001_create_users.up.sql` | `6bd652bfd311` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Canonical user ID identity PK; email/username no secondary uniqueness, nullable password for Google and verified timestamp; application identity locks reviewed, duplicates remain production integrity blocker. |
+| `db/migrations/000002_create_email_verifications.down.sql` | `36f9207a85c4` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
+| `db/migrations/000002_create_email_verifications.up.sql` | `77f2d92a5915` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Email PK; browser hash/code MAC/link hash, attempt and resend timestamps; application normalized email and one-row semantics retained; no OTP rename on existing baseline. |
+| `db/migrations/000003_create_sessions.down.sql` | `180974db46ef` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
+| `db/migrations/000003_create_sessions.up.sql` | `f0b53837a268` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Identity PK, user/token hashes, absolute and idle timestamps, revocation fields, mode/factor; no secondary token/user indexes or FK/CHECK; expiry and uniqueness audit pending query/DB acceptance. |
+| `db/migrations/000004_create_user_oauth_accounts.down.sql` | `22ea390f817f` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
+| `db/migrations/000004_create_user_oauth_accounts.up.sql` | `0083350846ed` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Identity PK and provider subject mapping; no unique provider/user pair or FK; application provider/email locks remain necessary, duplicates fail-closed audit pending. |
+| `db/migrations/000005_create_google_oauth_requests.down.sql` | `2208cd14accb` | SOURCE_OR_CONFIG | REVIEWED_KEEP — Matching DROP TABLE; destructive rollback, fresh disposable DB only. No historical SQL edits. |
+| `db/migrations/000005_create_google_oauth_requests.up.sql` | `182a9a78f9d1` | SOURCE_OR_CONFIG | REVIEWED_KEEP — State hash PK, browser hash, PKCE verifier, intent, optional session binding and expiry; consumption/retention query review pending. |
 | `db/migrations/000006_create_user_profiles.down.sql` | `41d44f9c44d9` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/migrations/000006_create_user_profiles.up.sql` | `9a0e1536331f` | SOURCE_OR_CONFIG | INVENTORIED |
 | `db/migrations/000007_create_password_reset_links.down.sql` | `ef7b4abea180` | SOURCE_OR_CONFIG | INVENTORIED |
@@ -1145,3 +1145,9 @@ User approved Redux Toolkit and React Redux after comparing Lumi-CT's store, sli
 
 - Parent 3cd2432e972aa6173ad53a0fe1d4010f67da1565; tree 50c11cdbba3d1c55a4b0a14f837519ae4e600243. Read eight remaining baseline owners/resources, config and startup, ingress source address handling, registration/recovery/email/Google/MFA/account callers, existing mail template and metadata tests. Fix account deletion passing English prose to catalog-key sender: move/rename notifySignInChange to notifyAccountChange in auth_notifications.go, update Google mapping and deletion callers; add account_deleted in both locales. Preserve postcommit best-effort mail, no replay or delivery guarantee. JSON parse and key parity check: 15 kinds in each locale, exact five fields, prior 14 kinds unchanged. Require no trailing JSON and no extra message kinds; validate both layouts at startup and require links for actionable messages and code for registration/code. Keep html/template escaping and plain alternative; semantic HTML row headers for sign-in details. No frontend catalog changes.
 - Keep native net/smtp (frozen, https://pkg.go.dev/net/smtp), current TLS modes, MIME encoding and bounded deadline/cancellation, explicit TLS state before authentication, shared TLS config and envelope sender/subject preflight. No downgrade, connection pooling, provider change or retry; DATA close success means SMTP accepted submission, not inbox delivery. Accept-Language combines field lines and validates qvalue grammar (https://www.rfc-editor.org/rfc/rfc9110.html); bounded en/vi preference only, not general language negotiation. Existing tests untouched. Static review and catalog parity only, actual Go compile/SMTP/HTML rendering remain blocked. No new dependencies, tests/CI, migrations or SQL. Eight new dispositions: S06 46/46, total 370/603, remaining 233. S01–S06 source register complete, not runtime acceptance. Next S07 — migration manifest and database integrity, generated SQLC parity, infrastructure/scripts; continue unresolved concurrency/retention gates. No dev publication.
+
+
+## S07 checkpoint 01 — Migration manifest and metadata integrity
+
+- Parent 7721c1ce1df9ae70c00c58de014f897266dd5320; tree e103a1580e47e3adb50fdc32c06cafe82e085cf3. Compare full migration tree against baseline: 44 blob prefixes unchanged, 22 unique sequential versions 1–22, matching up/down stems. Read first five complete pairs (users, email_verifications, sessions, user_oauth_accounts, google_oauth_requests); retain all historical SQL, table-only baseline and existing names. No migration rewrite, no new constraints/indexes, no migration execution or force. Review remaining 17 pairs in S07.02. sqlc.yaml still reads db/migrations/db/query; generator parity not verified.
+- Re-review schema.go and main.go (already credited S06). Embed both directions, validate positive canonical numeric names and exactly one matching up/down pair per version, reject duplicates/unpaired or mismatched names; validate before opening DB. No new wrapper/command or fingerprint. verifySchema uses one aggregate statement and requires exactly one metadata row, matching latest version and dirty=false, for startup and readiness. This does not validate actual table structure or distinguish historical databases sharing version 22; preserve fresh database requirement and production startup prohibition. Update RQ-DB-BASELINE-001 source contract. Existing runtime_contract_test.go still expects >=32; scripts/auth-gate.sh explicitly references retired migration filenames and legacy rollback sequence. Do not run as canonical acceptance; preserve checks until S07/S08 reconciliation, no new test/CI. Isolated Go 1.23.2 execution of the copied manifest function with fstest.MapFS passed 10/10 fixtures (valid, missing up/down, mismatched stem, duplicate, noncanonical, zero version, unexpected suffix, missing directory, orphan down); no repository tests added. No full compile or live PostgreSQL run; environment Go 1.23.2, no sqlc/psql/docker. Ten new baseline dispositions, S07 10/132, total 380/603, remaining 223. Next S07.02 — inspect remaining table definitions and reverse pairs, document concrete data integrity dependencies without rewriting applied migrations. No dev publication.

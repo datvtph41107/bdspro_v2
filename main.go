@@ -42,6 +42,11 @@ func run() error {
 	)
 	defer stop()
 
+	expected, err := expectedSchemaVersion()
+	if err != nil {
+		return err
+	}
+
 	pool, err := openDatabase(ctx, cfg)
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
@@ -54,10 +59,7 @@ func run() error {
 
 	log.Print("PostgreSQL connection verified")
 
-	expected, err := expectedSchemaVersion()
-	if err != nil {
-		return err
-	}
+
 	schemaCtx, cancelSchema := context.WithTimeout(ctx, cfg.DBQueryTimeout)
 	err = verifySchema(schemaCtx, pool, expected)
 	cancelSchema()
