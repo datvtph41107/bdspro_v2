@@ -1,13 +1,15 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useDispatch, useStore } from 'react-redux';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
-import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
+import { useLocale, translate, renderMessage, requestErrorMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.js';
 import { staleOperation } from '~/hooks/useAction.js';
-import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';
 import { notificationService } from '../../../services/notificationService.js';
@@ -27,42 +29,60 @@ export default function Notifications() {
   const heading = usePageCopy();
   const { busy, perform } = useOperation();
   const { record, key: scopeKey, current, onInvalidSession } = useAccountScope();
-  const sessionId = record.id;
+  const sessionId = record?.id;
+  const store = useStore();
+  const dispatch = useDispatch();
   const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
   const t=key=>translate(key,undefined,snapshot);
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
   const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
   const [saved,setSaved]=useState(false);
-  const read=useScopedRead({
-    scopeKey,
-    isCurrent:current,
-    read:({signal})=>notificationService.preferences(sessionId,{signal}),
-    onInvalidSession,
-  });
-  const {data,loading,failure:readError}=read;
+  // The query key includes the exact account and originating route visit.
+  // Cached data is never displayed while a fresh read is pending or failed.
+  const args = scopeKey !== null && sessionId ? { sessionId, scopeKey } : skipToken;
+  const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: true });
+  const loading = query.isFetching || query.isLoading;
+  const data = !loading && !query.isError ? query.currentData : undefined;
+  const readError = query.isError ? requestErrorMessage(query.error) : null;
+  const handledInvalid = useRef(null);
+  useEffect(() => {
+    if (!query.requestId || handledInvalid.current === query.requestId ||
+        !isSessionInvalid(query.error) || !current()) return;
+    handledInvalid.current = query.requestId;
+    void Promise.resolve().then(onInvalidSession).catch(() => {
+      console.warn('BDSPro: notification session reconciliation failed.');
+    });
+  }, [query.requestId, query.error, current, onInvalidSession]);
+
+  function isReady() {
+    if (args === skipToken || !data || !current()) return false;
+    const latest = notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState());
+    return latest.isSuccess && latest.requestId === query.requestId;
+  }
 
   function refresh(){
     if(!current())return;
     setSaved(false);
-    read.refresh();
+    if (args !== skipToken) void query.refetch();
   }
   function update(topic,channel,enabled){
-    if (busy || !data || !read.isReady()) return;
+    if (busy || !data || !isReady()) return;
     return perform(async()=>{
-      if (!read.isReady()) return staleOperation;
+      if (!isReady()) return staleOperation;
       setSaved(false);
       try{
         const value=await notificationService.update({topic,channel,enabled},sessionId);
-        if (!read.accept(value)) return staleOperation;
+        if (!isReady()) return staleOperation;
+        dispatch(notificationApi.util.updateQueryData('getNotificationPreferences', args, () => value));
         setSaved(true);
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
         // Reconcile by reading, never replay the mutation.
-        if(read.isReady()&&!isSessionInvalid(error))refresh();
+        if(isReady()&&!isSessionInvalid(error))refresh();
         else if(!current()&&!isSessionInvalid(error))return staleOperation;
         throw error;
       }
-    }, undefined, { isCurrent: read.isReady });
+    }, undefined, { isCurrent: isReady });
   }
   // Group once per immutable response, not once per group on every render.
   const groups = useMemo(() => {

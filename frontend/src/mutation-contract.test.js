@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeRevocation } from './services/contracts/session.contract.js';
-import { decodeNotificationUpdate } from './services/contracts/notification.contract.js';
+import { decodeNotificationUpdate } from './schemas/notification.schema.ts';
 import { decodeSignInRequired } from './services/contracts/account.contract.js';
 
 test('session revocation permits idempotent zero count but rejects invalid acknowledgement',()=>{
@@ -17,7 +17,7 @@ test('notification update must confirm the requested topic and channel value',()
   const request={topic:'team_invitation',channel:'email',enabled:false};
   const preference={topic:request.topic,group:'Team',label:'Invitation',email:false,inApp:true};
   const response={deliveryAvailable:false,preferences:[preference]};
-  assert.equal(decodeNotificationUpdate(response,request),response);
+  assert.deepEqual(decodeNotificationUpdate(response,request),response);
   for(const data of [
     {...response,preferences:[]},
     {...response,preferences:[{...preference,email:true}]},
