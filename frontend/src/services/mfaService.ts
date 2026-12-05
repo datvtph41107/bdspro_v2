@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.ts';
-import type { RequestOptions } from '../core/http/request.ts';
+import type { RequestOptions } from '../core/http/api.ts';
 import { isObject } from '../core/http/contract.ts';
 import { decodeCookieLogin } from '../schemas/auth.schema.ts';
 import { decodeMFAStatus, decodeEnrollmentCanceled } from '../schemas/mfa.schema.ts';

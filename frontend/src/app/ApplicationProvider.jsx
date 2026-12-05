@@ -1,10 +1,9 @@
 import { RouteAccess, RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector, useStore } from 'react-redux';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { selectBusy } from '../redux/slices/operation.slice.ts';
 import { selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { useFeedbackActions } from '../redux/hooks.ts';
+import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
 import { clearVerificationDraft, resetNavigationDraft, setEmail, setStaySignedIn, startCooldown } from '../redux/slices/authentication.slice.ts';
 import { prepareRoute } from '../routes/load.js';
 import { SessionActionsContext, OperationContext } from './context.js';
@@ -22,7 +21,7 @@ import { useSessionController } from './useSessionController.js';
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
 
 export default function ApplicationProvider({ runtime, children }) {
-  const store = useStore();
+  const store = useAppStore();
   const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useRouteNavigation(next => {
     // A restore may have committed its profile before React renders again.
     // Read the current confirmed selection/profile, not a previous render.
@@ -30,7 +29,7 @@ export default function ApplicationProvider({ runtime, children }) {
     const ready = selectSessionConfirmed(state);
     prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
   });
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const authenticationActions = useMemo(() => bindActionCreators({
     setEmail, setStaySignedIn, cooldown: startCooldown,
   }, dispatch), [dispatch]);
@@ -62,7 +61,7 @@ export default function ApplicationProvider({ runtime, children }) {
     setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, setNotice, setFailure,
   });
   const { selectedRef } = identity;
-  const sessionConfirmed = useSelector(selectSessionConfirmed);
+  const sessionConfirmed = useAppSelector(selectSessionConfirmed);
   const { available, verifiedCandidates, candidateUnavailable, candidatesPending } = candidates;
   const { checkSelected, choose } = actions;
 
@@ -70,7 +69,7 @@ export default function ApplicationProvider({ runtime, children }) {
     pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown,
     feedback: feedbackState,
   });
-  const busy = useSelector(selectBusy);
+  const busy = useAppSelector(selectBusy);
 
   // A remembered address is not a resumable session. Do not render an empty chooser.
   useEffect(() => {

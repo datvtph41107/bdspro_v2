@@ -1,7 +1,6 @@
 import { routePrivate } from '../../config/routes.config.js';
 import React from 'react';
-import { useSelector } from 'react-redux';
-import { useSession, useFeedbackActions } from '~/redux/hooks.ts';
+import { useAppSelector, useSession, useFeedbackActions } from '~/redux/hooks.ts';
 import { selectStaySignedIn } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
@@ -13,7 +12,7 @@ export default function GoogleAccountProvider({ children, startup }) {
   const { pageRef, revisionRef, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const { signInMethodChanged } = useSessionActions();
-  const staySignedIn = useSelector(selectStaySignedIn);
+  const staySignedIn = useAppSelector(selectStaySignedIn);
   const { perform } = useOperation();
   const { setFailure } = useFeedbackActions();
   const google = useGoogleConnection({

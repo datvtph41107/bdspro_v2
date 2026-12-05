@@ -1,7 +1,6 @@
 import { routePrivate, routePublic } from '../../config/routes.config.js';
 import React from 'react';
-import { useDispatch } from 'react-redux';
-import { useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
+import { useAppDispatch, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { setNewEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
@@ -11,7 +10,7 @@ import { message } from '../../core/i18n/index.js';
 import { useEmailChange } from '../../hooks/useEmailChange.js';
 
 export default function EmailChangeProvider({ children, startup }) {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const { page, pageRef, revision, revisionRef, commitRoute } = useNavigation();
   const { selectedRef, user } = useSession();
   const { onEmailChanged, checkSelected } = useSessionActions();

@@ -55,7 +55,7 @@ test('shared UI, core and API service dependencies point inward',()=>{
       const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       if(path.startsWith('components/ui/')) assert.ok(target.startsWith('components/ui/')||target.startsWith('core/i18n/'),path+' -> '+target);
       if(path.startsWith('core/')) assert.ok(target.startsWith('core/')||target.startsWith('config/')||(path==='core/i18n/store.js'&&target.startsWith('../resources/lang/')),path+' -> '+target);
-      if(path.startsWith('services/')) assert.ok(target.startsWith('core/')||target.startsWith('services/contracts/')||target.startsWith('schemas/'),path+' -> '+target);
+      if(path.startsWith('services/')) assert.ok(target.startsWith('core/')||target.startsWith('schemas/'),path+' -> '+target);
     }
   }
 });

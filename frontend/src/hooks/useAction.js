@@ -1,5 +1,5 @@
+import { useAppStore } from '../redux/hooks.ts';
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import { useStore } from 'react-redux';
 import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.ts';
 
 // Explicit cancellation outcome for a scoped operation that could not continue.
@@ -8,7 +8,7 @@ export const staleOperation = Symbol('staleOperation');
 
 // A single exclusive UI operation, never an HTTP retry mechanism.
 export function useAction({ capture, isScopeCurrent, onStart, onError }) {
-    const store = useStore();
+    const store = useAppStore();
     const isBusy = useCallback(() => selectBusy(store.getState()), [store]);
     const handlers = useRef({ capture, isScopeCurrent, onStart, onError });
 

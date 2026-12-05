@@ -1,6 +1,6 @@
+import { useAppDispatch, useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { RouteGroup } from '../config/route.constants.js';
 import { useCallback, useRef } from 'react';
-import { useDispatch, useSelector, useStore } from 'react-redux';
 import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
 import { clearFeedback } from '../redux/slices/operation.slice.ts';
 import { resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
@@ -41,9 +41,9 @@ export function useSessionController({
   const restoreTarget = useRef(initialRecord && protectedPages.includes(requestedPage)
     ? { page: requestedPage, teamId: requestedTeamId }
     : null);
-  const dispatch = useDispatch();
-  const store = useStore();
-  const expired = useSelector(selectExpired);
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const expired = useAppSelector(selectExpired);
   const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
   const { identity, candidates,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({

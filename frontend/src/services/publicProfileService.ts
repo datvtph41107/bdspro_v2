@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.ts';
-import type { RequestOptions } from '../core/http/request.ts';
+import type { RequestOptions } from '../core/http/api.ts';
 import { decodePublicProfile } from '../schemas/publicProfile.schema.ts';
 
 // Public entry remains independent of account mutations and session decoders.

@@ -1,5 +1,5 @@
+import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
-import { useSelector, useStore } from 'react-redux';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { readRoute, pagePath, validTeamId } from './location.js';
@@ -10,8 +10,8 @@ import { routePublic, routePrivate } from '../config/routes.config.js';
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
 export function useRouteNavigation(prepare) {
-    const store = useStore();
-    const route = useSelector(selectNavigation);
+    const store = useAppStore();
+    const route = useAppSelector(selectNavigation);
     const browserLocation = useLocation();
     const navigationType = useNavigationType();
     const navigate = useNavigate();

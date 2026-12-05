@@ -1,6 +1,7 @@
 import { httpConfig } from '../../config/http.config.ts';
 import { request } from './request.ts';
 import type { HttpMethod, RequestOptions } from './request.ts';
+export type { RequestOptions } from './request.ts';
 import { decode, isObject } from './contract.ts';
 import { publicTransport, issuanceTransport, sessionTransport } from './transport.ts';
 import type { RequestTransport } from './transport.ts';

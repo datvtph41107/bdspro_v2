@@ -1,5 +1,5 @@
 import { api } from '../core/http/api.ts';
-import type { RequestOptions } from '../core/http/request.ts';
+import type { RequestOptions } from '../core/http/api.ts';
 import {
     decodeWorkspaceList,
     decodeWorkspace,

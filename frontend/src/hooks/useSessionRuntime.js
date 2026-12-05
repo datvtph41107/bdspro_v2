@@ -1,7 +1,6 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useDispatch, useSelector, useStore } from 'react-redux';
-import { useSession } from '../redux/hooks.ts';
+import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
 import { useMountedRef } from './useMountedRef.js';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
@@ -20,12 +19,12 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const mounted = useMountedRef();
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
-  const dispatch = useDispatch();
-  const store = useStore();
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
   const identity = useSession();
   const { selection, selectedRef, selectionKey: selectionIdentity } = identity;
-  const restoreRevision = useSelector(selectRestoreRevision);
-  const candidates = useSelector(selectSessionCandidates);
+  const restoreRevision = useAppSelector(selectRestoreRevision);
+  const candidates = useAppSelector(selectSessionCandidates);
   const candidateRevision=useRef(0);
 
   function refreshRegistry() {

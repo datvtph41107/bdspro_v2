@@ -1,4 +1,4 @@
-import { useSelector, useStore } from 'react-redux';
+import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
@@ -9,8 +9,8 @@ import { useMountedRef } from './useMountedRef.js';
 // after a route restart even if the same account and page are selected.
 export function useAccountScope() {
     const { page, revision, revisionRef } = useNavigation();
-    const store = useStore();
-    const selection = useSelector(selectSelectedSession);
+    const store = useAppStore();
+    const selection = useAppSelector(selectSelectedSession);
     const { checkSelected } = useSessionActions();
     const mounted = useMountedRef();
 

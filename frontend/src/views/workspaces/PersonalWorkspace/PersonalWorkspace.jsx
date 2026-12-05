@@ -1,6 +1,6 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { Form } from '../../../components/ui/Form/index.js';
-import { factorIssue } from '../../../core/security/mfa-factor.js';
+import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
@@ -13,7 +13,7 @@ import { workspaceNameIssue } from '../../../core/validation/workspace.js';
 import { currentPasswordIssue } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { workspaceService } from '../../../services/workspaceService.ts';
-import { mfaService } from '../../../services/mfaService.js';
+import { mfaService } from '../../../services/mfaService.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
