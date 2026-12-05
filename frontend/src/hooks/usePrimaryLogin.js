@@ -45,7 +45,7 @@ export function usePrimaryLogin({
   function signIn(password) {
     const current = capture(routePublic.signIn.id);
     return perform(async () => {
-      const { submitLogin } = await import('../app/actions/auth-actions.js');
+      const { submitLogin } = await import('../app/actions/authActions.ts');
       if (!current()) return staleOperation;
       const { data, browserToken } = await submitLogin({ email, password, staySignedIn });
       return accept(data, browserToken, current);
@@ -57,7 +57,7 @@ export function usePrimaryLogin({
     return perform(async () => {
       let data;
       try {
-        const { submitMFA } = await import('../app/actions/auth-actions.js');
+        const { submitMFA } = await import('../app/actions/authActions.ts');
         if (!current()) return staleOperation;
         data = await submitMFA(proof, input, current);
       } catch (error) {

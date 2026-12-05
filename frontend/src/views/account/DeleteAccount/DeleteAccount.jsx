@@ -5,8 +5,7 @@ import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession } from '~/redux/hooks.ts';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch, useSession } from '~/redux/hooks.ts';
 import { setEmail as setAuthenticationEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
@@ -23,13 +22,13 @@ export default function DeleteAccount() {
   const { user } = useSession();
   const { onAccountDeleted } = useSessionActions();
   const { busy } = useOperation();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();
   const deleteAccount = input => run(async ({record, current}) => {
     if (!user?.hasPassword) throw new Error('password_not_set');
     try {
-      const { submitAccountDeletion } = await import('~/app/actions/account-actions.js');
+      const { submitAccountDeletion } = await import('~/app/actions/accountActions.ts');
       if (!current()) return staleOperation;
       await submitAccountDeletion(record, input, stepUp.proof.body());
       await onAccountDeleted(record, current);

@@ -9,9 +9,13 @@ import { routePublic, routePrivate } from '../config/routes.config.js';
 
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
-/** @typedef {{replace?: boolean, teamId?: string | null, restart?: boolean}} RouteOptions */
-/** @param {(page: string) => void} prepare */
-export function useRouteNavigation(prepare) {
+export type RouteOptions = {
+    replace?: boolean;
+    teamId?: string | null;
+    restart?: boolean;
+};
+
+export function useRouteNavigation(prepare: (page: string) => void) {
     const store = useAppStore();
     const route = useAppSelector(selectNavigation);
     const browserLocation = useLocation();
@@ -24,12 +28,12 @@ export function useRouteNavigation(prepare) {
         teamIdRef: { get current() { return selectNavigation(store.getState()).teamId; } },
         revisionRef: { get current() { return selectNavigation(store.getState()).revision; } },
     }), [store]);
-    const onBack = useRef(/** @type {((page: string | null, teamId: string | null) => void) | null} */ (null));
+    const onBack = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
     const seenLocation = useRef(browserLocation.key);
     const latest = useRef({ prepare, navigate });
     latest.current = { prepare, navigate };
 
-    const commitRoute = useCallback(/** @param {string} next @param {RouteOptions} [options] */ (next, { replace = false, teamId = null, restart = false } = {}) => {
+    const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
         if (!Object.hasOwn(pages, next)) next = routePublic.signIn.id;
         if (pages[next].path?.includes(teamIdParameter)) {
             if (!validTeamId(teamId)) {

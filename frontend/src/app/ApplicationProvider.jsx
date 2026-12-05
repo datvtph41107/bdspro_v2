@@ -10,10 +10,10 @@ import { SessionActionsContext, OperationContext } from './context.js';
 import { NavigationContext } from '../routes/context.js';
 import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
-import { useOperationFeedback } from './useOperationFeedback.js';
+import { useOperationFeedback } from './useOperationFeedback.ts';
 import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
-import { useRouteNavigation } from '../routes/useRouteNavigation.js';
+import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
 import { selectExpired, selectSessionConfirmed, selectSessionCandidates } from '../redux/slices/session.slice.ts';
 import { records } from '../core/session/sessionStorage.ts';
 import { useSessionController } from './useSessionController.js';
@@ -44,7 +44,7 @@ export default function ApplicationProvider({ runtime, children }) {
 
   // Ordinary navigation cancels transient proofs. Workspace links do not
   // restart an already selected page unless explicitly requested.
-  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.js').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== RouteGroup.Workspace } = {}) => {
+  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== RouteGroup.Workspace } = {}) => {
     if(next===routePublic.continueAccount.id&&!records().length)next=routePublic.signIn.id;
     if(!restart && next===pageRef.current && teamId===teamIdRef.current){
       if(replace)commitRoute(next, { teamId, replace });

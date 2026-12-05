@@ -27,7 +27,7 @@ export default function Profile() {
   const { serverErrors, clearFieldError } = useFieldErrors();
   const run = useRouteAction();
   const saveProfile = input => run(async ({record, current, page: origin}) => {
-    const { submitProfile } = await import('~/app/actions/account-actions.js');
+    const { submitProfile } = await import('~/app/actions/accountActions.ts');
     if (!current()) return staleOperation;
     const data = await submitProfile(record, input, current);
     if (data && current()) return onProfileSaved(record, data, origin);

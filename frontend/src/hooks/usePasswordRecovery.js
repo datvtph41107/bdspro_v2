@@ -94,7 +94,7 @@ export function usePasswordRecovery({
     const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
     return perform(async () => {
       try {
-        const { submitPasswordReset } = await import('../app/actions/auth-actions.js');
+        const { submitPasswordReset } = await import('../app/actions/authActions.ts');
         if (!current()) return staleOperation;
         await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
         // The server consumed the proof. Never offer another submission if

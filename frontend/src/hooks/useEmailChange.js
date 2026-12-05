@@ -35,7 +35,7 @@ export function useEmailChange({
       (issuingRecord && sameRecord(recordByID(issuingRecord.id), issuingRecord)));
     return perform(async () => {
       try {
-        const actions = await import('../app/actions/account-actions.js');
+        const actions = await import('../app/actions/accountActions.ts');
         if (!current()) return staleOperation;
         if (page === routePrivate.changeEmailMailbox.id) {
           await actions.submitMailboxProof(record);

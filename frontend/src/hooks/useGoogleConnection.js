@@ -79,7 +79,7 @@ export function useGoogleConnection({
     const proof = callback.current;
     return perform(async () => {
       try {
-        const { submitGoogleLink, submitGoogleUnlink } = await import('../app/actions/security-actions.js');
+        const { submitGoogleLink, submitGoogleUnlink } = await import('../app/actions/securityActions.ts');
         if (!current()) return staleOperation;
         if (page === routePrivate.googleLink.id) {
           if (proof?.intent !== 'link' || !record) throw new Error('invalid_google_link_session');

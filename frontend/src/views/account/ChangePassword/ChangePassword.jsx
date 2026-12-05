@@ -31,7 +31,7 @@ export default function ChangePassword() {
   const changePassword = input => run(async ({record, current}) => {
     if (!user?.hasPassword) throw new Error('password_not_set');
     try {
-      const { submitPasswordChange } = await import('~/app/actions/account-actions.js');
+      const { submitPasswordChange } = await import('~/app/actions/accountActions.ts');
       if (!current()) return staleOperation;
       if (await submitPasswordChange(record, input, stepUp.proof.body(), current)) {
         await onPasswordChanged(record, current);
