@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSession } from '~/redux/hooks.js';
+import { useSession } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useStepUp } from '~/hooks/useStepUp.js';

@@ -3,7 +3,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
-import { useFieldErrors } from '~/redux/hooks.js';
+import { useFieldErrors } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';

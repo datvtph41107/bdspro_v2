@@ -2,11 +2,11 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
-import { useSessionCandidates } from '~/redux/hooks.js';
+import { useSessionCandidates } from '~/redux/hooks.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
-import { sessionKey } from '~/core/session/session-store.js';
+import { sessionKey } from '~/core/session/sessionStorage.ts';
 import styles from './ContinueAccount.module.css';
 
 export default function ContinueAccount() {

@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useFieldErrors } from '~/redux/hooks.js';
+import { useFieldErrors } from '~/redux/hooks.ts';
 import { useEmailVerification } from '~/app/authentication/context.js';
 import ChangeEmailForm from './ChangeEmailForm.jsx';
 

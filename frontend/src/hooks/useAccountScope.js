@@ -1,8 +1,8 @@
 import { useSelector, useStore } from 'react-redux';
-import { selectSelectedSession } from '~/redux/slices/session.slice.js';
+import { selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
-import { sameRecord, sessionKey } from '~/core/session/session-store.js';
+import { sameRecord, sessionKey } from '~/core/session/sessionStorage.ts';
 import { useMountedRef } from './useMountedRef.js';
 
 // This is a UI continuation guard, not authorization. It remains false

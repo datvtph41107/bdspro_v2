@@ -3,7 +3,7 @@ import { routePrivate } from '~/config/routes.config.js';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { useDispatch } from 'react-redux';
-import { setEmail } from '~/redux/slices/authentication.slice.js';
+import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';

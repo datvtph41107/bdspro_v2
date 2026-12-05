@@ -1,4 +1,4 @@
-import { sameRecord } from '../core/session/session-store.js';
+import { sameRecord } from '../core/session/sessionStorage.ts';
 
 // Verification proof and route instance are independent invalidation domains.
 // Capturing their revisions never consumes a proof or cancels a server write.

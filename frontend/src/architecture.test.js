@@ -45,7 +45,7 @@ test('native controls, fetch and browser storage have explicit owners',()=>{
     assert.doesNotMatch(source,/<Form\b[^>]*\bsubmit=/,path);
     assert.doesNotMatch(source,/<InputField\b[^>]*\bmultiline\b/,path);
     if(path!=='core/http/request.ts') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
-    if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')&&path!=='core/i18n/locale.js'&&path!=='core/preferences/store.js') assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
+    if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')&&path!=='core/i18n/locale.js'&&path!=='core/preferences/store.js') assert.doesNotMatch(source.replace(/(['"])(?:\.{1,2}\/|~\/)[^'"]*sessionStorage\.ts\1/g,''),/\b(?:localStorage|sessionStorage)\b/,path);
     assert.doesNotMatch(source,/document\s*\.\s*cookie\b/,path);
   }
 });

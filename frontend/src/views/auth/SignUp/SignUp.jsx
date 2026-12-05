@@ -1,7 +1,7 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
-import { useFieldErrors, useAuth } from '~/redux/hooks.js';
+import { useFieldErrors, useAuth } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';

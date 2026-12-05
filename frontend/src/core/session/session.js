@@ -1,6 +1,6 @@
 import { sessionConfig } from '../../config/session.config.js';
 import { isSessionInvalid } from '../http/error.ts';
-import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './session-store.js';
+import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
 import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
 
 // Inject server operations; the core never imports React, routes or services.

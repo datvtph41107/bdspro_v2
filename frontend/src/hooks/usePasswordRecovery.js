@@ -1,7 +1,7 @@
 import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
-import { selectCooldown } from '../redux/slices/authentication.slice.js';
+import { selectCooldown } from '../redux/slices/authentication.slice.ts';
 import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { message,requestErrorMessage } from '../core/i18n/index.js';

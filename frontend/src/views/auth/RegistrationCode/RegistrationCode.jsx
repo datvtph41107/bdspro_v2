@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useDispatch } from 'react-redux';
-import { setEmail } from '~/redux/slices/authentication.slice.js';
+import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';

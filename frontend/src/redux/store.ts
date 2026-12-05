@@ -1,0 +1,52 @@
+import { combineReducers, configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
+import { baseApi } from './api/baseApi.ts';
+import sessionReducer, { initialSession, selectSession } from './slices/session.slice.ts';
+import { records } from '../core/session/sessionStorage.ts';
+import type { SessionRecord } from '../core/session/sessionStorage.ts';
+import type { MessageValue } from '../core/i18n/message.js';
+import authenticationReducer, { initialAuthentication } from './slices/authentication.slice.ts';
+import operationReducer, { initialOperation } from './slices/operation.slice.ts';
+import navigationReducer, { initialNavigation } from './slices/navigation.slice.ts';
+
+const reducer = combineReducers({
+    session: sessionReducer,
+    authentication: authenticationReducer,
+    operation: operationReducer,
+    navigation: navigationReducer,
+    [baseApi.reducerPath]: baseApi.reducer,
+});
+
+type StoreOptions = {
+    record?: SessionRecord | null;
+    email?: string;
+    staySignedIn?: boolean;
+    notice?: MessageValue;
+    page?: string;
+    teamId?: string | null;
+};
+
+// One store per application mount. No persistence of credentials or proofs.
+export function createStore({ record, email = '', staySignedIn = false, notice = '', page, teamId }: StoreOptions = {}) {
+    const listener = createListenerMiddleware();
+    listener.startListening({
+        actionCreator: selectSession,
+        effect: (_action, { dispatch }) => { dispatch(baseApi.util.resetApiState()); },
+    });
+    return configureStore({
+        reducer,
+        preloadedState: {
+            session: initialSession(record, records()),
+            authentication: initialAuthentication(email, staySignedIn),
+            operation: initialOperation(notice),
+            navigation: initialNavigation(page, teamId),
+        },
+        middleware: getDefaultMiddleware => getDefaultMiddleware()
+            .prepend(listener.middleware)
+            .concat(baseApi.middleware),
+        devTools: false,
+    });
+}
+
+export type RootState = ReturnType<typeof reducer>;
+export type AppStore = ReturnType<typeof createStore>;
+export type AppDispatch = AppStore['dispatch'];

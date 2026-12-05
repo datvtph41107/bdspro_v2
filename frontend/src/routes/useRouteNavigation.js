@@ -1,7 +1,7 @@
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useSelector, useStore } from 'react-redux';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.js';
+import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { readRoute, pagePath, validTeamId } from './location.js';
 import { teamIdParameter } from '../config/route.constants.js';
 import { pages } from './pages.js';

@@ -14,9 +14,9 @@ import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
 import { useSelector } from 'react-redux';
-import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.js';
-import { selectBusy } from '~/redux/slices/operation.slice.js';
-import { sessionKey } from '~/core/session/session-store.js';
+import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { sessionKey } from '~/core/session/sessionStorage.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 

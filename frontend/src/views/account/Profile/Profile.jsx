@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
-import { useSession, useFieldErrors } from '~/redux/hooks.js';
+import { useSession, useFieldErrors } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publicProfileHref } from '~/routes/public-entry.js';

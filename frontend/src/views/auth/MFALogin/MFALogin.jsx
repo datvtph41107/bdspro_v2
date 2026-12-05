@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { routePublic } from '~/config/routes.config.js';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { useFeedbackActions } from '~/redux/hooks.js';
+import { useFeedbackActions } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';

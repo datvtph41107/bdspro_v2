@@ -2,7 +2,7 @@ import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
 import { isSessionInvalid } from '../core/http/error.ts';
-import { recordByID, sameRecord } from '../core/session/session-store.js';
+import { recordByID, sameRecord } from '../core/session/sessionStorage.ts';
 import { captureVerificationRequest } from './verification-request.js';
 
 // One owner for the multi-screen email-change proof and address. Server mutations are

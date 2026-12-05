@@ -5,7 +5,7 @@ import { Anchor } from '~/components/ui/Anchor/index.js';
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useSelector } from 'react-redux';
-import { selectEmail, selectCooldown } from '~/redux/slices/authentication.slice.js';
+import { selectEmail, selectCooldown } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';

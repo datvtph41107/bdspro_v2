@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { useSelector } from 'react-redux';
-import { selectBusy } from '../redux/slices/operation.slice.js';
+import { selectBusy } from '../redux/slices/operation.slice.ts';
 // Commands retain the render scope in which they were acquired.
 export const SessionActionsContext = createContext(null);
 export function useSessionActions() {

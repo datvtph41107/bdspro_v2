@@ -1,6 +1,9 @@
 import { getSnapshot,translate } from './store.js';
 import { requestErrorCode } from '../http/error.ts';
 // State stores message identity, never a snapshot of its translated wording.
+/** @typedef {{key: string, values?: Record<string, unknown>, status?: number}} MessageDescriptor */
+/** @typedef {string | MessageDescriptor} MessageValue */
+/** @param {string} key @param {Record<string, unknown>} [values] @param {number} [status] @returns {MessageDescriptor} */
 export function message(key,values,status){return {key,values,status}}
 export function errorMessage(code,status){
   const key='errors.'+String(code||'network_error');

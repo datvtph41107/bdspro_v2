@@ -1,10 +1,32 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
-import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/session-store.js';
+import type { PayloadAction } from '@reduxjs/toolkit';
+import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/sessionStorage.ts';
+import type { SessionRecord } from '../../core/session/sessionStorage.ts';
+import type { ProfileResponse } from '../../services/contracts/account.contract.js';
+import type { Session } from '../../services/contracts/session.contract.js';
+import type { RootState } from '../store.ts';
 import { routePublic } from '../../config/routes.config.js';
+
+type ConfirmedProfile = ProfileResponse & { session: Session };
+type CandidateKind = 'valid' | 'invalid' | 'unavailable';
+type CandidateResult = { record: SessionRecord; kind: CandidateKind };
+type CandidateCheck = { page: string; routeRevision: number; results: CandidateResult[] };
+type Connection = 'online' | 'unavailable';
+type Expired = { user: SessionRecord['user']; reason?: string };
+type SessionState = {
+    selection: SessionRecord | null;
+    profile: ConfirmedProfile | null;
+    restoreRevision: number;
+    confirmedRevision: number | null;
+    available: SessionRecord[];
+    candidateCheck: CandidateCheck | null;
+    connection: Connection;
+    expired: Expired | null;
+};
 
 // Explicit projection of the decoded profile contract. Unknown fields and
 // credential/proof values must not be dispatched into Redux.
-function profileData({ user, occupation, onboardingCompleted, details, session }) {
+function profileData({ user, occupation, onboardingCompleted, details, session }: ConfirmedProfile): ConfirmedProfile {
     return {
         user: {
             id: user.id,
@@ -40,11 +62,11 @@ function profileData({ user, occupation, onboardingCompleted, details, session }
     };
 }
 
-function candidateRecords(records) {
-    return records.map(sessionMetadata).filter(Boolean);
+function candidateRecords(records: readonly unknown[]): SessionRecord[] {
+    return records.map(sessionMetadata).filter((record): record is SessionRecord => record !== null);
 }
 
-export function initialSession(record = null, candidates = []) {
+export function initialSession(record: unknown = null, candidates: readonly unknown[] = []): SessionState {
     return {
         selection: sessionMetadata(record),
         profile: null,
@@ -62,8 +84,8 @@ const slice = createSlice({
     initialState: initialSession(),
     reducers: {
         selectSession: {
-            prepare: record => ({ payload: sessionMetadata(record) }),
-            reducer(state, { payload }) {
+            prepare: (record: unknown) => ({ payload: sessionMetadata(record) }),
+            reducer(state, { payload }: PayloadAction<SessionRecord | null>) {
                 state.selection = payload;
                 state.profile = null;
                 state.restoreRevision++;
@@ -76,8 +98,8 @@ const slice = createSlice({
             if (state.selection) state.restoreRevision++;
         },
         receiveCandidates: {
-            prepare: records => ({ payload: candidateRecords(records) }),
-            reducer(state, { payload }) {
+            prepare: (records: readonly unknown[]) => ({ payload: candidateRecords(records) }),
+            reducer(state, { payload }: PayloadAction<SessionRecord[]>) {
                 const previous = state.available;
                 if (previous.length !== payload.length || previous.some((record, index) =>
                     !sameRecord(record, payload[index]) ||
@@ -88,16 +110,17 @@ const slice = createSlice({
             },
         },
         receiveCandidateCheck: {
-            prepare: (page, routeRevision, results) => ({
-                payload: {
-                    page,
-                    routeRevision,
-                    results: results.map(({ record, kind }) => ({
-                        record: sessionMetadata(record), kind,
-                    })).filter(item => item.record && ['valid', 'invalid', 'unavailable'].includes(item.kind)),
-                },
-            }),
-            reducer(state, { payload }) {
+            prepare: (page: string, routeRevision: number, results: readonly { record: unknown; kind: string }[]) => {
+                const inspected: CandidateResult[] = [];
+                for (const { record, kind } of results) {
+                    const metadata = sessionMetadata(record);
+                    if (metadata && (kind === 'valid' || kind === 'invalid' || kind === 'unavailable')) {
+                        inspected.push({ record: metadata, kind });
+                    }
+                }
+                return { payload: { page, routeRevision, results: inspected } };
+            },
+            reducer(state, { payload }: PayloadAction<CandidateCheck>) {
                 const previous = state.candidateCheck;
                 if (!previous || previous.page !== payload.page ||
                     previous.routeRevision !== payload.routeRevision ||
@@ -110,22 +133,22 @@ const slice = createSlice({
             },
         },
         setExpired: {
-            prepare: expired => ({ payload: expired ? {
+            prepare: (expired: Expired | null) => ({ payload: expired ? {
                 user: { id: expired.user.id, email: expired.user.email, displayName: expired.user.displayName },
                 reason: expired.reason,
             } : null }),
-            reducer(state, { payload }) {
+            reducer(state, { payload }: PayloadAction<Expired | null>) {
                 state.expired = payload;
             },
         },
-        setConnection(state, { payload }) {
+        setConnection(state, { payload }: PayloadAction<Connection>) {
             state.connection = payload;
         },
         receiveProfile: {
-            prepare: (record, profile) => ({
+            prepare: (record: unknown, profile: ConfirmedProfile) => ({
                 payload: { selection: sessionMetadata(record), profile: profileData(profile) },
             }),
-            reducer(state, { payload }) {
+            reducer(state, { payload }: PayloadAction<{ selection: SessionRecord | null; profile: ConfirmedProfile }>) {
                 state.selection = payload.selection;
                 state.profile = payload.profile;
                 state.confirmedRevision = state.restoreRevision;
@@ -137,24 +160,24 @@ const slice = createSlice({
 export const {
     selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, setExpired,
 } = slice.actions;
-export const selectSelectedSession = state => state.session.selection;
-export const selectProfile = state => state.session.profile;
-export const selectRestoreRevision = state => state.session.restoreRevision;
-export const selectSessionConfirmed = state => {
+export const selectSelectedSession = (state: RootState) => state.session.selection;
+export const selectProfile = (state: RootState) => state.session.profile;
+export const selectRestoreRevision = (state: RootState) => state.session.restoreRevision;
+export const selectSessionConfirmed = (state: RootState) => {
     const { selection, profile, restoreRevision, confirmedRevision } = state.session;
     return restoreRevision === confirmedRevision && matchesProfile(selection, profile);
 };
-export const selectConnection = state => state.session.connection;
-export const selectExpired = state => state.session.expired;
-export const selectHasSessionCandidates = state => state.session.available.length > 0;
+export const selectConnection = (state: RootState) => state.session.connection;
+export const selectExpired = (state: RootState) => state.session.expired;
+export const selectHasSessionCandidates = (state: RootState) => state.session.available.length > 0;
 
 // Results belong to the exact chooser visit, not simply a matching URL.
 export const selectSessionCandidates = createSelector(
     [
-        state => state.session.available,
-        state => state.session.candidateCheck,
-        state => state.navigation.page,
-        state => state.navigation.revision,
+        (state: RootState) => state.session.available,
+        (state: RootState) => state.session.candidateCheck,
+        (state: RootState) => state.navigation.page,
+        (state: RootState) => state.navigation.revision,
     ],
     (available, candidateCheck, page, revision) => {
         const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision

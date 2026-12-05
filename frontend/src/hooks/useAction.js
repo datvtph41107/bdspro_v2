@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useStore } from 'react-redux';
-import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.js';
+import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.ts';
 
 // Explicit cancellation outcome for a scoped operation that could not continue.
 // It is not a server rollback or authorization decision.

@@ -1,9 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
+import type { RootState } from '../store.ts';
 import { pages } from '../../routes/pages.js';
 import { routePublic } from '../../config/routes.config.js';
 import { teamIdParameter } from '../../config/route.constants.js';
 
-export function initialNavigation(page = routePublic.signIn.id, teamId = null) {
+export function initialNavigation(page: string = routePublic.signIn.id, teamId: string | null = null) {
     return {
         page,
         teamId: pages[page]?.path?.includes(teamIdParameter) ? teamId : null,
@@ -17,7 +19,7 @@ const slice = createSlice({
     name: 'navigation',
     initialState: initialNavigation(),
     reducers: {
-        commitNavigation(state, { payload }) {
+        commitNavigation(state, { payload }: PayloadAction<{ page: string; teamId: string | null }>) {
             state.page = payload.page;
             state.teamId = payload.teamId;
             state.revision++;
@@ -26,5 +28,5 @@ const slice = createSlice({
 });
 
 export const { commitNavigation } = slice.actions;
-export const selectNavigation = state => state.navigation;
+export const selectNavigation = (state: RootState) => state.navigation;
 export default slice.reducer;

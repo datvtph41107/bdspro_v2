@@ -1,9 +1,9 @@
 import { RouteGroup } from '../config/route.constants.js';
 import { useCallback, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
-import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.js';
-import { clearFeedback } from '../redux/slices/operation.slice.js';
-import { resetNavigationDraft } from '../redux/slices/authentication.slice.js';
+import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
+import { clearFeedback } from '../redux/slices/operation.slice.ts';
+import { resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -12,7 +12,7 @@ import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
-import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/session-store.js';
+import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 // These verification screens intentionally survive a change of selected session.
 const verificationPages = new Set([

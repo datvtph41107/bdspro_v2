@@ -1,4 +1,4 @@
-import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/session-store.js';
+import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/sessionStorage.ts';
 import { createSessionRuntime } from '../core/session/session.js';
 import { readRoute } from '../routes/location.js';
 import { protectedPages } from '../routes/pages.js';

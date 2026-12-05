@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSessionRuntime } from './core/session/session.js';
-import { records } from './core/session/session-store.js';
+import { records } from './core/session/sessionStorage.ts';
 import { rememberedAccounts } from './core/session/remembered-accounts.js';
 
 const record = {

@@ -1,18 +1,23 @@
 import { useCallback, useMemo } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
+import type { AppDispatch, AppStore, RootState } from './store.ts';
 import { bindActionCreators } from '@reduxjs/toolkit';
-import { setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback, selectServerErrors } from './slices/operation.slice.js';
+import { setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback, selectServerErrors } from './slices/operation.slice.ts';
 import {
     setEmail, setStaySignedIn, setNewEmail, startCooldown, clearCountdown,
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
-} from './slices/authentication.slice.js';
-import { sessionKey } from '../core/session/session-store.js';
-import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.js';
+} from './slices/authentication.slice.ts';
+import { sessionKey } from '../core/session/sessionStorage.ts';
+import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.ts';
+
+export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
+export const useAppSelector = useSelector.withTypes<RootState>();
+export const useAppStore = useStore.withTypes<AppStore>();
 
 export function useSession() {
-    const store = useStore();
-    const selection = useSelector(selectSelectedSession);
-    const profile = useSelector(selectProfile);
+    const store = useAppStore();
+    const selection = useAppSelector(selectSelectedSession);
+    const profile = useAppSelector(selectProfile);
     // Async callbacks need immediate reads, not a second mutable identity.
     const selectedRef = useMemo(() => ({
         get current() { return selectSelectedSession(store.getState()); },
@@ -28,34 +33,34 @@ export function useSession() {
 }
 
 export function useSessionCandidates() {
-    return useSelector(selectSessionCandidates);
+    return useAppSelector(selectSessionCandidates);
 }
 
 export function useAuth() {
-    const dispatch = useDispatch();
-    const email = useSelector(selectEmail);
-    const staySignedIn = useSelector(selectStaySignedIn);
-    const updateEmail = useCallback(value => dispatch(setEmail(value)), [dispatch]);
-    const updateStaySignedIn = useCallback(value => dispatch(setStaySignedIn(value)), [dispatch]);
+    const dispatch = useAppDispatch();
+    const email = useAppSelector(selectEmail);
+    const staySignedIn = useAppSelector(selectStaySignedIn);
+    const updateEmail = useCallback((value: string) => dispatch(setEmail(value)), [dispatch]);
+    const updateStaySignedIn = useCallback((value: boolean) => dispatch(setStaySignedIn(value)), [dispatch]);
     return { email, staySignedIn, setEmail: updateEmail, setStaySignedIn: updateStaySignedIn };
 }
 
 export function useAccount() {
-    const dispatch = useDispatch();
-    const newEmail = useSelector(selectNewEmail);
-    const updateNewEmail = useCallback(value => dispatch(setNewEmail(value)), [dispatch]);
+    const dispatch = useAppDispatch();
+    const newEmail = useAppSelector(selectNewEmail);
+    const updateNewEmail = useCallback((value: string) => dispatch(setNewEmail(value)), [dispatch]);
     return { newEmail, setNewEmail: updateNewEmail };
 }
 
 export function useClock() {
-    const dispatch = useDispatch();
-    const until = useSelector(selectCooldown);
+    const dispatch = useAppDispatch();
+    const until = useAppSelector(selectCooldown);
     const actions = useMemo(() => bindActionCreators({ cooldown: startCooldown, clearCountdown }, dispatch), [dispatch]);
     return { until, ...actions };
 }
 
 export function useFeedbackActions() {
-    const dispatch = useDispatch();
+    const dispatch = useAppDispatch();
     return useMemo(() => bindActionCreators({
         setNotice, setFailure, setFieldIssue, clearFieldError, clearFeedback,
     }, dispatch), [dispatch]);
@@ -64,10 +69,10 @@ export function useFeedbackActions() {
 // Form errors are scoped to the active route revision and session.
 // Notice, failure and connection presentation are owned by PageFeedback.
 export function useFieldErrors() {
-    const store = useStore();
-    const dispatch = useDispatch();
-    const serverErrors = useSelector(selectServerErrors);
-    const clear = useCallback(field => {
+    const store = useAppStore();
+    const dispatch = useAppDispatch();
+    const serverErrors = useAppSelector(selectServerErrors);
+    const clear = useCallback((field: string) => {
         if (!Object.hasOwn(serverErrors, field)) return;
         const state = store.getState();
         // A prior field callback must not clear a replacement account/visit's

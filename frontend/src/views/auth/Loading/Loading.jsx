@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { selectFailure } from '~/redux/slices/operation.slice.js';
+import { selectFailure } from '~/redux/slices/operation.slice.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';

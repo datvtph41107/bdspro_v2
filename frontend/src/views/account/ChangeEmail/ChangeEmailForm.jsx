@@ -1,7 +1,7 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { useSession, useSessionCandidates, useAccount } from '~/redux/hooks.js';
+import { useSession, useSessionCandidates, useAccount } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';

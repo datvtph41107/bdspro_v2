@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession } from '~/redux/hooks.js';
+import { useSession } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useGoogleAccount } from '~/app/authentication/context.js';

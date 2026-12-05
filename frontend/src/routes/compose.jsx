@@ -2,9 +2,9 @@ import React, { useEffect } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 
 import { useSelector, useStore } from 'react-redux';
-import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.js';
-import { selectNavigation } from '~/redux/slices/navigation.slice.js';
-import { sameRecord } from '~/core/session/session-store.js';
+import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.ts';
+import { selectNavigation } from '~/redux/slices/navigation.slice.ts';
+import { sameRecord } from '~/core/session/sessionStorage.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 import { pages, routePath, routeCollection } from './pages.js';

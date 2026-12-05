@@ -1,6 +1,6 @@
 import { routePublic, routePrivate } from '../../config/routes.config.js';
 import React, { useEffect } from 'react';
-import { useAuth, useSession, useFeedbackActions, useClock } from '~/redux/hooks.js';
+import { useAuth, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { AuthenticationContext } from './context.js';

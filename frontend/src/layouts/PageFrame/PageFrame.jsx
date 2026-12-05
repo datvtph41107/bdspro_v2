@@ -7,8 +7,8 @@ import { pageCopyKey } from './copy.js';
 import { pages } from '~/routes/pages.js';
 import { RouteGroup } from '~/config/route.constants.js';
 import { useSelector } from 'react-redux';
-import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.js';
-import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.js';
+import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.ts';
+import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { routePrivate } from '~/config/routes.config.js';
 // Route copy is presentation data, shared by document title and view heading.

@@ -1,7 +1,7 @@
 import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
 import { accountService } from '../../services/accountService.js';
-import { matchesProfile } from '../../core/session/session-store.js';
+import { matchesProfile } from '../../core/session/sessionStorage.ts';
 
 export async function submitMailboxProof(record) {
   if (!record) throw new Error('invalid_session');
