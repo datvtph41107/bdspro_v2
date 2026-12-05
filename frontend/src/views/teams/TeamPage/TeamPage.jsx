@@ -8,7 +8,7 @@ import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
-import { readTeamSelection, writeTeamSelection } from '~/core/session/team-selection.js';
+import { readTeamSelection, writeTeamSelection } from '~/core/session/teamSelection.ts';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Breadcrumb } from '~/components/ui/Breadcrumb/index.js';

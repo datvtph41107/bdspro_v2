@@ -11,7 +11,7 @@ import { isRequestTimeout } from '../core/http/error.ts';
 import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';
-import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/remembered-accounts.js';
+import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 // These verification screens intentionally survive a change of selected session.

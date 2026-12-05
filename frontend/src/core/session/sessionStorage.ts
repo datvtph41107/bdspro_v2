@@ -7,8 +7,8 @@ export type SessionRecord = {
     user: { id: string; email: string; displayName: string };
 };
 type OptionalRecord = SessionRecord | null | undefined;
-type SessionIdentity = Pick<SessionRecord, 'id' | 'createdAt' | 'mode'>;
-type ProfileIdentity = { session?: SessionIdentity; user?: { id: string; email: string } };
+export type SessionIdentity = Pick<SessionRecord, 'id' | 'createdAt' | 'mode'>;
+export type ProfileIdentity = { session?: SessionIdentity; user?: { id: string; email: string } };
 
 // Public account metadata only. Session credentials live in HttpOnly cookies.
 // A registry entry is a candidate, never evidence of authentication.

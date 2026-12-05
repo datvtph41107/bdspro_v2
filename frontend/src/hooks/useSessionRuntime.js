@@ -6,7 +6,7 @@ import { useMountedRef } from './useMountedRef.js';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
-import { rememberAccount } from '../core/session/remembered-accounts.js';
+import { rememberAccount } from '../core/session/rememberedAccounts.ts';
 import { isActivityPage } from '../routes/pages.js';
 import { routePublic } from '../config/routes.config.js';
 

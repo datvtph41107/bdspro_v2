@@ -1,40 +1,64 @@
-import { sessionConfig } from '../../config/session.config.js';
+import { sessionConfig } from '../../config/session.config.ts';
+import { isObject } from '../http/contract.ts';
+import type { SessionRecord, SessionIdentity, ProfileIdentity } from './sessionStorage.ts';
 import { isSessionInvalid } from '../http/error.ts';
-import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
-import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
+import { records, sessionMetadata, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
+import { rememberAccount, removeRememberedAccounts } from './rememberedAccounts.ts';
+
+type Inspection<T> =
+  | { kind: 'valid'; result: T }
+  | { kind: 'invalid'; reason?: string; error?: unknown }
+  | { kind: 'unavailable'; error: unknown; profileInconsistent?: boolean; sessionUnavailable?: boolean };
+
+type Entry<T> = { promise: Promise<Inspection<T>>; pending: boolean };
+type InspectionGroup<T> = { latest: Entry<T>; active: number };
+type CurrentRecord = () => SessionRecord | null | undefined;
+type RuntimeOperations<S, P> = {
+  readSession: (id: string) => Promise<S>;
+  readProfile: (id: string, options: { signal?: AbortSignal }) => Promise<P>;
+  sendActivity: (id: string, current: () => boolean) => Promise<unknown>;
+};
+type MonitorOptions = {
+  current: CurrentRecord;
+  checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean, fresh: boolean) => unknown;
+  checkCandidates: (fresh: boolean) => unknown;
+  shouldCheckCandidates: () => boolean;
+  onRegistryChange: () => void;
+};
 
 // Inject server operations; the core never imports React, routes or services.
-export function createSessionRuntime({ readSession, readProfile, sendActivity }) {
-  const inspections = new Map();
+export function createSessionRuntime<S extends { session: SessionIdentity }, P extends ProfileIdentity>(
+  { readSession, readProfile, sendActivity }: RuntimeOperations<S, P>,
+) {
+  const inspections = new Map<string, InspectionGroup<S>>();
 
-  async function read(record) {
+  async function read(record: SessionRecord): Promise<Inspection<S>> {
     try {
       const result = await readSession(record.id);
       return matchesSession(record, result.session)
         ? { kind: 'valid', result }
         : { kind: 'invalid', reason: 'unknown_or_invalid' };
     } catch (error) {
-      return isSessionInvalid(error)
-        ? { kind: 'invalid', reason: error.body?.reason, error }
-        : { kind: 'unavailable', error };
+      if (!isSessionInvalid(error)) return { kind: 'unavailable', error };
+      const body = isObject(error) ? error.body : undefined;
+      const reason = isObject(body) && typeof body.reason === 'string' ? body.reason : undefined;
+      return { kind: 'invalid', reason, error };
     }
   }
 
   // Deduplicate pending reads for the exact candidate identity. Retain the
   // latest entry until older waiters settle, even if its own read completed.
   // A new call never reuses a completed result as authentication evidence.
-  function inspect(record, { fresh = false } = {}) {
+  function inspect(record: SessionRecord, { fresh = false } = {}): Promise<Inspection<S>> {
     const key = sessionKey(record);
-    let group = inspections.get(key);
-    if (group?.latest.pending && !fresh) return group.latest.promise;
-    if (!group) {
-      group = { latest: null, active: 0 };
-      inspections.set(key, group);
-    }
-    const entry = { promise: null, pending: true };
+    const existing = inspections.get(key);
+    if (existing?.latest.pending && !fresh) return existing.latest.promise;
+    const entry: Entry<S> = { promise: read(record), pending: true };
+    const group: InspectionGroup<S> = existing ?? { latest: entry, active: 0 };
+    inspections.set(key, group);
     group.latest = entry;
     group.active++;
-    entry.promise = read(record).then(async result => {
+    entry.promise = entry.promise.then(async result => {
       while (group.latest !== entry) {
         const latest = group.latest;
         const replacement = await latest.promise;
@@ -50,7 +74,7 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
 
   // No completed-result cache. A selected profile always comes from a new
   // server read, including when a remembered candidate was just inspected.
-  async function inspectProfile(record, { signal } = {}) {
+  async function inspectProfile(record: SessionRecord, { signal }: { signal?: AbortSignal } = {}): Promise<Inspection<P>> {
     try {
       const result = await readProfile(record.id, { signal });
       return matchesProfile(record, result)
@@ -66,25 +90,26 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
     }
   }
 
-  function forget(record, reason) {
+  function forget(record: SessionRecord, reason?: string) {
     removeRecord(record);
     if (reason === 'account_deleted') {
       removeRememberedAccounts(account => account.id === record.user.id);
       return;
     }
     if (!records().some(candidate => candidate.user.id === record.user.id)) {
-      rememberAccount(record.user, ['logout','logout_all'].includes(reason) ? 'signed_out' : 'expired');
+      rememberAccount(record.user, (reason === 'logout' || reason === 'logout_all') ? 'signed_out' : 'expired');
     }
   }
 
-  async function accept(data, confirm = record => inspect(record, { fresh: true })) {
-    if (data?.transport !== 'cookie' || !data.session || !data.user) {
+  async function accept(
+    data: unknown,
+    confirm: (record: SessionRecord) => Promise<Inspection<unknown>> = record => inspect(record, { fresh: true }),
+  ) {
+    if (!isObject(data) || data.transport !== 'cookie' || !isObject(data.session) || !isObject(data.user)) {
       throw new Error('cookie_transport_unavailable');
     }
-    const record = {
-      id: data.session.id, createdAt: data.session.createdAt, mode: data.session.mode,
-      user: { id: data.user.id, email: data.user.email, displayName: data.user.displayName },
-    };
+    const record = sessionMetadata({ ...data.session, user: data.user });
+    if (!record) throw new Error('Invalid session response');
     saveRecord(record);
     // A failed confirmation may follow successful cookie issuance; only
     // proven invalidity removes the candidate. The UI supplies a fresh
@@ -99,7 +124,11 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
     return record;
   }
 
-  async function verifyCandidates({ current, onInvalid, fresh = false }) {
+  async function verifyCandidates({ current, onInvalid, fresh = false }: {
+    current: CurrentRecord;
+    onInvalid: (record: SessionRecord, reason?: string) => void;
+    fresh?: boolean;
+  }) {
     const results=await Promise.all(records().map(async record => {
       if (sameRecord(current(), record)) return null;
       const result = await inspect(record, { fresh });
@@ -107,12 +136,12 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
       if (result.kind === 'invalid') onInvalid(record, result.reason);
       return {record,kind:result.kind};
     }));
-    return results.filter(Boolean);
+    return results.filter(result => result !== null);
   }
 
   // A single monitor per mounted application; focus and cross-tab notifications
   // are invalidation hints, never authentication evidence or session activity.
-  function monitor({ current, checkSelected, checkCandidates, shouldCheckCandidates, onRegistryChange }) {
+  function monitor({ current, checkSelected, checkCandidates, shouldCheckCandidates, onRegistryChange }: MonitorOptions) {
     let stopped = false, checking = false, pending = false;
     async function check(force = false) {
       if (stopped || document.visibilityState === 'hidden') return;
@@ -135,7 +164,7 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
     }
     // Storage, BroadcastChannel and focus/visibility can describe the same event.
     // Coalesce one burst; a newer invalidation during a read still queues a fresh read.
-    let scheduled=null;
+    let scheduled: ReturnType<typeof setTimeout> | null = null;
     const recheck=()=>{
       if(stopped||scheduled!==null)return;
       scheduled=setTimeout(()=>{
@@ -149,7 +178,7 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
         void check(true);
       },0);
     };
-    let timer = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
     function syncVisibility() {
       if (document.visibilityState === 'hidden') {
         if (timer !== null) clearInterval(timer);
@@ -178,9 +207,14 @@ export function createSessionRuntime({ readSession, readProfile, sendActivity })
     };
   }
 
-  function trackActivity({ current, enabled, onError }) {
-    let last = 0, previous = null, stopped = false;
-    function activity(event) {
+  function trackActivity({ current, enabled, onError }: {
+    current: CurrentRecord;
+    enabled: () => boolean;
+    onError: (record: SessionRecord, error: unknown) => unknown;
+  }) {
+    let last = 0, stopped = false;
+    let previous: SessionRecord | null = null;
+    function activity(event: Event) {
       const record = current();
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' || !enabled()) return;
       if (!sameRecord(previous, record)) { previous = record; last = 0; }
