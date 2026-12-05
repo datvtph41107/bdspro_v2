@@ -10,11 +10,15 @@
     "dev": "vite",
     "build": "vite build && node scripts/check-dist.mjs",
     "preview": "vite preview",
-    "test": "node --test src/*.test.js",
-    "check": "npm test && npm run build",
+    "test": "node --experimental-strip-types --test src/*.test.js",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "build:report": "node scripts/report-build.mjs",
     "build:inspect": "node scripts/check-dist.mjs",
-    "ui:trace": "node scripts/trace-ui.mjs"
+    "ui:trace": "node scripts/trace-ui.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src dev/components",
+    "format": "prettier --write src dev/components",
+    "format:check": "prettier --check src dev/components"
   },
   "dependencies": {
     "@reduxjs/toolkit": "2.8.2",
@@ -24,7 +28,16 @@
     "react-router-dom": "7.15.1"
   },
   "devDependencies": {
-    "vite": "^7.2.2",
-    "@types/react": "^19.2.0"
+    "@eslint/js": "9.39.1",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "9.39.1",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "16.5.0",
+    "prettier": "3.6.2",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.46.4",
+    "vite": "^7.2.2"
   }
 }
