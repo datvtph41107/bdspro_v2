@@ -15,7 +15,7 @@ import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
 import { currentPasswordRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { mfaService } from '../../../services/mfaService.js';
+import { mfaService } from '../../../services/mfaService.ts';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 
 // Both actions require a fresh password and existing factor. The backend

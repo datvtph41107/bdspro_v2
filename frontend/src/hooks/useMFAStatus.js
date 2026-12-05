@@ -1,7 +1,7 @@
 import { useAccountRead } from './useAccountRead.js';
 
 const readMFAStatus = async () => {
-    const { mfaService } = await import('../services/mfaService.js');
+    const { mfaService } = await import('../services/mfaService.ts');
     return mfaService.mfaStatus;
 };
 

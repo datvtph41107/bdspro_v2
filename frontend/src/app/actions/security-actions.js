@@ -1,4 +1,4 @@
-import { authService } from '../../services/authService.js';
+import { authService } from '../../services/authService.ts';
 import { accountService } from '../../services/accountService.ts';
 
 export async function submitGoogleLink(record, body, stepUp) {

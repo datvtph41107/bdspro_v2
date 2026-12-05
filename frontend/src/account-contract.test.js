@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeSession, decodeSessions } from './schemas/session.schema.ts';
 import { decodeSecurityHistory, decodeAccountExport, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './schemas/account.schema.ts';
-import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodeRegistrationTiming } from './services/contracts/auth.contract.js';
+import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodeRegistrationTiming } from './schemas/auth.schema.ts';
 
 const date='2026-01-01T00:00:00Z';
 const session={id:'42',mode:'short',authMethod:'password',secondFactor:'',userAgent:'',current:true,idleTimeoutSeconds:1800,createdAt:date,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:date,expiresAt:date};
@@ -42,7 +42,7 @@ test('email and password actions require server success contracts',()=>{
 
 test('reauthentication and reset proof decoding never accepts arbitrary success bodies',()=>{
   const proof={status:'reauthenticated',reauthToken:'synthetic-proof',expiresIn:300};
-  assert.equal(decodeReauthentication(proof),proof);
+  assert.deepEqual(decodeReauthentication(proof),proof);
   reject(decodeReauthentication,[{...proof,reauthToken:''},{...proof,expiresIn:0},{...proof,status:'ok'}]);
   assert.deepEqual(decodeResetLink({status:'reset_link_valid'}),{status:'reset_link_valid'});
   assert.deepEqual(decodePasswordReset({status:'password_reset'}),{status:'password_reset'});

@@ -40,7 +40,7 @@ export function useGoogleConnection({
     const scope = capture();
     void perform(async () => {
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!scope.current() || scope.record) return staleOperation;
         const result = await authService.googleComplete(callbackBody(proof));
         return onPrimaryLogin(result, proof.browserToken, scope.current);
@@ -56,7 +56,7 @@ export function useGoogleConnection({
     if (intent === 'link' && !scope.record) throw new Error('invalid_session');
     const remembered = intent === 'login' && staySignedIn;
     try {
-      const { authService } = await import('../services/authService.js');
+      const { authService } = await import('../services/authService.ts');
       if (!scope.current()) return staleOperation;
       const result = await authService.googleStart(
         intent, intent === 'link' ? scope.record.id : undefined, remembered,

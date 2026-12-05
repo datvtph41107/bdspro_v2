@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeRegistrationTiming, decodeRegistrationDelivery, decodeRegistrationStatus, decodeVerifiedRegistration } from './services/contracts/auth.contract.js';
+import { decodeRegistrationTiming, decodeRegistrationDelivery, decodeRegistrationStatus, decodeVerifiedRegistration } from './schemas/auth.schema.ts';
 
 test('registration deadlines preserve server values and reject invalid response timing',()=>{
   const expiresAt='2026-12-01T00:10:00Z',resendUntil='2026-12-01T01:00:00Z';
@@ -18,7 +18,7 @@ test('registration delivery and completion have distinct response contracts',()=
   assert.equal(decodeRegistrationStatus({status:'account_verified'}).status,'account_verified');
   assert.throws(()=>decodeRegistrationStatus({status:'ok'}),/unexpected_response/);
   const user={id:'1',email:'a@example.invalid',displayName:'',emailVerified:true,hasPassword:true};
-  assert.equal(decodeVerifiedRegistration(user,user.email),user);
+  assert.deepEqual(decodeVerifiedRegistration(user,user.email),user);
   for(const invalid of [{...user,emailVerified:false},{...user,hasPassword:false},{...user,session:{}},{...user,email:'b@example.invalid'}]){
     assert.throws(()=>decodeVerifiedRegistration(invalid,user.email),/unexpected_response/);
   }

@@ -4,7 +4,7 @@ import { routePublic } from '../config/routes.config.js';
 import { selectCooldown } from '../redux/slices/authentication.slice.ts';
 import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.js';
-import { decodeRegistrationDelivery } from '../services/contracts/auth.contract.js';
+import { decodeRegistrationDelivery } from '../schemas/auth.schema.ts';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { message } from '../core/i18n/index.js';
@@ -69,7 +69,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     const payload = { ...proof(), code };
     return perform(async () => {
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!ready()) return staleOperation;
         await authService.verifyRegistration(payload);
         if (!current()) return staleOperation;
@@ -86,7 +86,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     return perform(async () => {
       const payload = proof();
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!current()) return staleOperation;
         const result = await authService.registrationStatus(payload);
         if (!current()) return staleOperation;
@@ -111,7 +111,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
       if (!pending || !linkToken) throw new Error('invalid_or_expired_verification_link');
       const payload = { email: pending.email, browserToken: pending.browserToken };
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!current()) return staleOperation;
         // A completed attempt may show success; it never issues a session.
         const status = await authService.registrationStatus(payload);
@@ -138,7 +138,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     const payload = proof();
     return perform(async () => {
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!ready()) return staleOperation;
         const result = await authService.resendRegistration(payload);
         if (!current()) return staleOperation;

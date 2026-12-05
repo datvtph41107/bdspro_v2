@@ -16,7 +16,7 @@ import { InputField } from '../../../components/ui/Input/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
 import { currentPasswordRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { mfaService } from '../../../services/mfaService.js';
+import { mfaService } from '../../../services/mfaService.ts';
 import RecoveryCodes from '../components/RecoveryCodes/index.js';
 import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 

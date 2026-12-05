@@ -1,5 +1,5 @@
 import { newPasswordIssue } from '../../core/security/password.js';
-import { authService } from '../../services/authService.js';
+import { authService } from '../../services/authService.ts';
 import { accountService } from '../../services/accountService.ts';
 import { matchesProfile } from '../../core/session/sessionStorage.ts';
 

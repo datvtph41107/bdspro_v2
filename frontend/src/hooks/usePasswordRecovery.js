@@ -41,7 +41,7 @@ export function usePasswordRecovery({
     setValidation('loading');
     async function validate() {
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!current()) return;
         await authService.validateResetLink(
           { email: proof.email, resetToken: proof.token },
@@ -66,7 +66,7 @@ export function usePasswordRecovery({
       Date.now() >= selectCooldown(store.getState()));
     return perform(async () => {
       try {
-        const { authService } = await import('../services/authService.js');
+        const { authService } = await import('../services/authService.ts');
         if (!ready()) return staleOperation;
         const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
