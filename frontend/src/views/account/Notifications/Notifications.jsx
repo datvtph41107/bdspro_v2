@@ -12,7 +12,7 @@ import { isSessionInvalid } from '../../../core/http/error.ts';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';
-import { notificationService } from '../../../services/notificationService.js';
+import { notificationService } from '../../../services/notificationService.ts';
 import styles from './Notifications.module.css';
 function IntegrationLogo({kind}){
   if(kind==='slack')return <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><g strokeWidth="7" strokeLinecap="round"><path stroke="#36c5f0" d="M17 5v12M5 17h5"/><path stroke="#2eb67d" d="M31 5v12M38 17h5"/><path stroke="#ecb22e" d="M31 31v12M38 31h5"/><path stroke="#e01e5a" d="M17 31v12M5 31h5"/></g></svg>;

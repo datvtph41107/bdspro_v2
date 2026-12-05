@@ -21,6 +21,7 @@ const notificationUpdateSchema = z.object({
 });
 
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
+export type NotificationUpdate = z.infer<typeof notificationUpdateSchema>;
 
 export function decodeNotificationPreferences(data: unknown): NotificationPreferences {
     // Only the declared fields may enter the server-state cache.

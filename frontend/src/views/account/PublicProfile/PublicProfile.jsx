@@ -3,7 +3,7 @@ import { Anchor } from '../../../components/ui/Anchor/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect} from 'react';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
-import { readPublicProfile } from '../../../services/publicProfileService.js';
+import { readPublicProfile } from '../../../services/publicProfileService.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import ProfileCover from '../components/ProfileCover/index.js';
 import styles from './PublicProfile.module.css';

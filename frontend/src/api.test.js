@@ -5,7 +5,7 @@ import { api } from './core/http/api.ts';
 import { authService } from './services/authService.ts';
 import { sessionService } from './services/sessionService.ts';
 import { mfaService } from './services/mfaService.ts';
-import { notificationService } from './services/notificationService.js';
+import { notificationService } from './services/notificationService.ts';
 const date='2026-01-01T00:00:00Z';
 const fixtureSession={id:'42',createdAt:date,mode:'short',authMethod:'password',secondFactor:'',userAgent:'fixture',current:true,idleTimeoutSeconds:1800,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:'2026-01-01T00:30:00Z',expiresAt:'2026-01-01T12:00:00Z'};
 const fixtureLogin={transport:'cookie',session:fixtureSession,expiresAt:fixtureSession.expiresAt,user:{id:'7',email:'a@example.invalid',displayName:'Fixture',emailVerified:true,hasPassword:true}};
