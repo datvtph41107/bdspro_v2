@@ -20,7 +20,7 @@ React, React DOM, React Router, Vite and Redux Toolkit remain. No Next.js, Tailw
 
 ## Full source target
 
-Use the [complete target tree and path-by-path migration map](FE-06-SOURCE-TARGET.md) for implementation. It covers every tracked frontend file at the baseline and identifies conditional library replacements; do not mechanically create all provisional entries.
+Use the [selected target architecture and source structure](FE-06-SOURCE-TARGET.md) as the normative organization for implementation. It combines the chosen layered architecture and TypeScript source tree, with explicit ownership and naming rules. The old 331-file mapping is historical inventory only; migrate toward the target, not the renamed old structure.
 
 ## Source ownership baseline
 
