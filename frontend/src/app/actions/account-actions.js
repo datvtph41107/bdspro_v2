@@ -49,7 +49,7 @@ export async function submitPasswordChange(record, input, stepUp, isCurrent) {
 export async function submitProfile(record, input, isCurrent) {
   if (!record) throw new Error('invalid_session');
   const { displayName, occupation, username, details } = input;
-  await accountService.saveProfile({ displayName: displayName.trim(), occupation, username: username.trim(), ...(details ? { details } : {}) }, record.id);
+  await accountService.saveProfile({ displayName: displayName.trim(), occupation, ...(username !== undefined ? { username: username.trim() } : {}), ...(details ? { details } : {}) }, record.id);
   if (!isCurrent()) return null;
   // Read canonical server normalization rather than applying speculative metadata.
   return accountService.restoreProfile(record.id);

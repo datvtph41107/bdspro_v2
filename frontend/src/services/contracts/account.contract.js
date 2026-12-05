@@ -3,7 +3,7 @@ import { isSession } from './session.contract.js';
 
 /** @typedef {{id:string, email:string, displayName:string, username?:string, emailVerified:boolean, hasPassword:boolean}} User */
 /** @typedef {{user:User, occupation:string, onboardingCompleted:boolean, details:ProfileDetails}} ProfileResponse */
-/** @typedef {{displayName:string, username:string, occupation:string, details?:ProfileDetails}} ProfileRequest */
+/** @typedef {{displayName:string, username?:string, occupation:string, details?:ProfileDetails}} ProfileRequest */
 /** @typedef {{password:{configured:boolean}, google:{connected:boolean, available:boolean}, canUnlinkGoogle:boolean}} SignInMethodsResponse */
 
 export function decodeUser(data) {

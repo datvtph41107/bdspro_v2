@@ -24,7 +24,7 @@ const emailChange = Object.freeze({
 const operations = Object.freeze({
   register: {pages:[routePublic.signUp.id], fields:registration},
   'reset-password': {pages:[routePublic.resetPassword.id], fields:passwordReset},
-  'save-editable-username': {pages:[routePrivate.onboarding.id,routePrivate.profile.id], fields:profileUsername},
+  'save-editable-username': {pages:[routePrivate.profile.id], fields:profileUsername},
   'change-email': {pages:[routePrivate.changeEmail.id], fields:emailChange},
 });
 

@@ -29,11 +29,13 @@ export function websiteIssue(value) {
   } catch { return 'websiteInvalid'; }
 }
 export const onboardingRules=Object.freeze({
-  displayName:displayNameIssue, username:usernameIssue,
+  displayName:displayNameIssue,
   occupation:value=>occupations.includes(value)?null:'occupationRequired',
 });
 export const profileRules=Object.freeze({
-  ...onboardingRules, bio:bioIssue, website:websiteIssue,
+  ...onboardingRules,
+  username:(value, values)=>value.trim() || values.isPublic ? usernameIssue(value) : null,
+  bio:bioIssue, website:websiteIssue,
   twitterUsername:value=>!value.trim()||/^[A-Za-z0-9_]{1,15}$/.test(value.trim())?null:'twitterInvalid',
   githubUsername:value=>!value.trim()||/^[A-Za-z0-9-]{1,39}$/.test(value.trim())?null:'githubInvalid',
 });

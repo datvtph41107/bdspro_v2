@@ -110,6 +110,8 @@ func (a *authService) getProfile(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+var errProfileUsernameRequired = errors.New("public profile requires username")
+
 func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 	hash,ok := bearerHash(r)
 	if !ok { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
@@ -140,7 +142,9 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err != nil { return err }
 		if current.ID != user.ID || current.Email != user.Email { return nil }
-		if !current.Username.Valid && req.Username=="" { usernameConflict=true; return nil }
+		// Completing onboarding does not require a login alias. A public
+		// profile still needs an addressable username; existing aliases stay immutable.
+		if !current.Username.Valid && req.Username=="" && req.Details!=nil && req.Details.IsPublic { return errProfileUsernameRequired }
 		if req.Username!="" {
 			if current.Username.Valid {
 				if current.Username.String!=req.Username { usernameConflict=true; return nil }
@@ -161,6 +165,7 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 		return nil
 	})
 	if err!=nil {
+		if errors.Is(err, errProfileUsernameRequired) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
 		if errors.Is(err, errUsernameAlreadyExists) { writeStatus(w,http.StatusConflict,"username_already_exists"); return }
 		authFailure(w,"save profile",err); return
 	}
