@@ -11,8 +11,11 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
+const minPasswordCharacters = 7
+const maxPasswordBytes = 256
+
 func validPassword(password string) bool {
-	return len(password) <= 256 && utf8.ValidString(password) && utf8.RuneCountInString(password) >= 15
+	return len(password) <= maxPasswordBytes && utf8.ValidString(password) && utf8.RuneCountInString(password) >= minPasswordCharacters
 }
 
 const (

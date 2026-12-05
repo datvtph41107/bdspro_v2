@@ -67,7 +67,7 @@
     },
     "ChangePassword": {
       "update_password": "Cập nhật mật khẩu",
-      "at_least_15_characters_maximum": "Ít nhất 15 ký tự, tối đa 256 byte.",
+      "at_least_15_characters_maximum": "Ít nhất 7 ký tự, tối đa 256 byte.",
       "confirm_new_password": "Xác nhận mật khẩu mới",
       "sign_out_from_all_other": "Đăng xuất khỏi tất cả phiên khác",
       "forgot_current_password": "Quên mật khẩu hiện tại?",
@@ -233,7 +233,7 @@
     "ResetPassword": {
       "reset_password": "Đặt lại mật khẩu",
       "request_a_new_reset_link": "Yêu cầu liên kết đặt lại mới",
-      "it_nhat_15_ky_tu": "Ít nhất 15 ký tự, tối đa 256 byte."
+      "it_nhat_15_ky_tu": "Ít nhất 7 ký tự, tối đa 256 byte."
     },
     "SignIn": {
       "username_or_email": "Email hoặc tên người dùng",
@@ -261,7 +261,7 @@
       "usernameLength": "Tên người dùng phải có từ 3 đến 32 ký tự.",
       "usernameInvalid": "Chỉ dùng chữ cái, chữ số hoặc dấu gạch dưới. Bắt đầu bằng chữ cái hoặc chữ số.",
       "passwordRequired": "Vui lòng nhập mật khẩu.",
-      "tooShort": "Mật khẩu phải có ít nhất 15 ký tự.",
+      "tooShort": "Mật khẩu phải có ít nhất 7 ký tự.",
       "tooLong": "Mật khẩu không được vượt quá 256 byte UTF-8.",
       "invalidUnicode": "Vui lòng nhập mật khẩu hợp lệ.",
       "email_already_exists": "Đã có tài khoản sử dụng email này.",
@@ -867,7 +867,7 @@
     }
   },
   "errors": {
-    "invalid_new_password": "Mật khẩu phải có ít nhất 15 ký tự và tối đa 256 byte UTF-8.",
+    "invalid_new_password": "Mật khẩu phải có ít nhất 7 ký tự và tối đa 256 byte UTF-8.",
     "network_error": "Không thể kết nối với máy chủ.",
     "generic": "Có lỗi xảy ra. Vui lòng thử lại.",
     "email_belongs_to_another_account": "Địa chỉ email này đã thuộc về tài khoản khác.",
@@ -880,7 +880,7 @@
     "invalid_username": "Tên người dùng phải có 3–32 ký tự ASCII gồm chữ cái, chữ số hoặc dấu gạch dưới, bắt đầu bằng chữ cái hoặc chữ số.",
     "username_already_exists": "Tên người dùng đã được sử dụng. Hãy chọn tên khác. Nếu đang xác minh đăng ký, hãy bắt đầu lại với tên mới.",
     "username_immutable": "Tài khoản này đã được cấp tên người dùng.",
-    "invalid_registration": "Kiểm tra tên người dùng, email và mật khẩu (ít nhất 15 ký tự).",
+    "invalid_registration": "Kiểm tra tên người dùng, email và mật khẩu (ít nhất 7 ký tự).",
     "personal_workspace_exists": "Bạn đã có không gian làm việc cá nhân.",
     "workspace_not_found": "Không gian làm việc hoặc lời mời này không khả dụng.",
     "workspace_forbidden": "Bạn không có quyền thực hiện thao tác này.",

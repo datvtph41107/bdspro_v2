@@ -13,6 +13,8 @@ import (
 func loadPasswordBlocklist(path string) (map[string]struct{},error) {
 	list:=map[string]struct{}{}
 	for _,word:=range []string{
+		"1234567","12345678","123456789","1234567890","7654321","qwertyu","qwertyui","qwerty123","abcdefg","abcdefgh",
+		"password","password1","password123","letmein","iloveyou","admin123","welcome","welcome1","123123123",
 		"passwordpassword","password12345678","123456789012345","1234567890123456",
 		"123456789123456789","qwertyuiopasdfgh","qwertyuiopasdfghjkl",
 		"abcdefghijklmnop","1234567890abcdef","iloveyouiloveyou",
