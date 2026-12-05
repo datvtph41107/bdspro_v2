@@ -88,11 +88,15 @@ function SelectedWorkspace() {
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
   const verification = useVerification();
-  const Provider = providerForPage(viewPage)?.Component;
+  const provider = providerForPage(viewPage);
+  const Provider = provider?.Component;
+  const outlet = <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>;
   const content = <PageFrame page={page} signedInWorkspace>
-    <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}>
-      {Provider ? <Provider startup={verification.readStartup()}><Outlet/></Provider> : <Outlet/>}
-    </RuntimeBoundary>
+    {Provider ? (
+      <RuntimeBoundary key={provider.entry} beforeFallback={<PageFeedback/>}>
+        <Provider startup={verification.readStartup()}>{outlet}</Provider>
+      </RuntimeBoundary>
+    ) : outlet}
   </PageFrame>;
   const copy=useResources($ => $.layout.WorkspaceLayout);
   const sections=[

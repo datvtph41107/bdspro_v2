@@ -93,11 +93,15 @@ export default function AuthLayout() {
     {available.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const verification = useVerification();
-  const Provider = providerForPage(page)?.Component;
+  const provider = providerForPage(page);
+  const Provider = provider?.Component;
+  const outlet = <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>;
   const content = <PageFrame after={links} page={displayPage} signedInWorkspace={false}>
-    <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}>
-      {Provider ? <Provider startup={verification.readStartup()}><Outlet/></Provider> : <Outlet/>}
-    </RuntimeBoundary>
+    {Provider ? (
+      <RuntimeBoundary key={provider.entry} beforeFallback={<PageFeedback/>}>
+        <Provider startup={verification.readStartup()}>{outlet}</Provider>
+      </RuntimeBoundary>
+    ) : outlet}
   </PageFrame>;
   const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);
