@@ -32,7 +32,7 @@ export default [
             // TypeScript resolves identifiers and types, including JSX.
             'no-undef': 'off',
             'no-unused-vars': 'off',
-            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+            '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
         },
     },
 ];

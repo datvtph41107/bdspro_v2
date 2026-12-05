@@ -128,3 +128,7 @@ Migrated http.config and all five core/http modules to TypeScript with unknown r
 ## Implementation checkpoint FE-06.03-B — workspace forms converge
 
 TeamProfile now uses RHF and the shared workspace Zod schema (createTeamSchema extended for tagline). Removed its old teamProfileRules and duplicate useState field owners; preserved owner-only UI admission, TeamPage scoped mutation, existing normalization, character counter, and disabled controls. Remaining invitation/confirmation forms and pure validators still serve existing callers. This is a source migration, not runtime acceptance. No new libraries, layers, backend or database changes. LIB-03/04 and TS-08 remain partial.
+
+## Implementation checkpoint FE-06.03-C — typed composed controls
+
+InputField and FormActions are now TSX; deleted their previous JSX implementations. InputField uses discriminated native control props so input, textarea and select each retain their own event/ref types, with shared label/error/description accessibility. FormActions consumes the existing ButtonProps variant contract. Public JS entries remain transitional to avoid breaking unconverted consumers. No new dependency or UI redesign. Typecheck/build still pending; TS-07 partial.
