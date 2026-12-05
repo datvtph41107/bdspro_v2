@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
@@ -41,7 +42,7 @@ export default function MFASettings() {
     <PageFeedback/>
     <ReadFailure failure={read.failure}/>
     <div className="stack">
-    {loading ? <p role="status">{common.loading}</p> : status === null ? <p role="status">{copy.could_not_determine_your_two}</p> : <>
+    {loading ? <LoadingIndicator variant="skeleton" label={common.loading}/> : status === null ? <p role="status">{copy.could_not_determine_your_two}</p> : <>
       <div className={styles.sessionRow}>
         <div><strong>{copy.authenticator_app}</strong>
           <small role="status">{status.enabled ? copy.two_factor_authentication_is_enabled : copy.two_factor_authentication_is_not}</small>

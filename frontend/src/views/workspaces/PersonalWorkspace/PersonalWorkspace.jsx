@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfa-factor.js';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
@@ -153,7 +154,7 @@ export default function PersonalWorkspace() {
   </Form>;
   if(loading||readFailure){
     return <div className="stack">
-      <p role={readFailure?'alert':'status'}>{readFailure?renderMessage(readFailure,snapshot):copy.workspace_list_not_loaded}</p>
+      {loading?<LoadingIndicator variant="skeleton" label={common.loading}/>:<p role="alert">{renderMessage(readFailure,snapshot)}</p>}
       {readFailure&&<Button variant="secondary" disabled={busy} onClick={refresh}>{common.retry}</Button>}
       <Button variant="link" disabled={busy} onClick={detailID?closeDetail:back}>{common.back}</Button>
     </div>;

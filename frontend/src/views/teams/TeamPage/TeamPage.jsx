@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { routePrivate } from '~/config/routes.config.js';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
@@ -196,6 +197,6 @@ export default function TeamPage({children}){
   // This boundary owns data readiness and operation scope, not page selection.
   if(page===routePrivate.createTeam.id)return children(model);
   if(page===routePrivate.workspaces.id)return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate(routePrivate.leaveTeam.id, { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
-  if(loading||failure||!team||(page!==routePrivate.leaveTeam.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===routePrivate.leaveTeam.id?copy.leave_team:copy.team_settings}]}/><p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):(loading?copy.loading_team:copy.team_unavailable)}</p><Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
+  if(loading||failure||!team||(page!==routePrivate.leaveTeam.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===routePrivate.leaveTeam.id?copy.leave_team:copy.team_settings}]}/>{loading?<LoadingIndicator variant="skeleton" label={copy.loading_team}/>:<p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):copy.team_unavailable}</p>}<Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
   return children(model);
 }

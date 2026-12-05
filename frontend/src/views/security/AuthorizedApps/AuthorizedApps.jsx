@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate, routePublic } from '~/config/routes.config.js';
@@ -50,7 +51,7 @@ export default function AuthorizedApps() {
     <PageFeedback/>
     <ReadFailure failure={read.failure}/>
     <div>
-    {loading?<p role="status">{common.loading}</p>:methods===null?<p role="status">{copy.connected_provider_information_is_not}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
+    {loading?<LoadingIndicator variant="skeleton" label={common.loading}/>:methods===null?<p role="status">{copy.connected_provider_information_is_not}<Button variant="link" disabled={busy} onClick={refresh}>{copy.refresh}</Button></p>:
       <SettingGroup>
         <SettingRow title={copy.google} description={methods.google.connected?copy.connected_for_bdspro_sign_in:copy.not_connected}
           action={methods.google.connected?<Button variant="secondary" disabled={busy||!methods.canUnlinkGoogle} onClick={unlink}>{copy.disconnect}</Button>:<Button variant="secondary" disabled={busy||!methods.google.available||!methods.password.configured} onClick={link}>{copy.connect}</Button>}>

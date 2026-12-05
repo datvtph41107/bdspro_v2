@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate, routePublic } from '~/config/routes.config.js';
@@ -113,7 +114,7 @@ function AccountSettingsPanel() {
       <SettingRow title={copy.deleteTitle} description={copy.deleteDescription}
         action={<Button variant="secondary" disabled={!canDelete} onClick={requestDeletion}>{copy.deleteAction}</Button>}>
         {teamCount>0&&<div className={styles.info} role="status"><span aria-hidden="true">ⓘ</span>{copy.teamMembershipWarning}<Button variant="link" disabled={busy} onClick={() => navigate(routePrivate.workspaces.id)}>{copy.viewTeamsAction}</Button></div>}
-        {teams===null&&!loadError&&<p role="status">{copy.teamMembershipLoading}</p>}
+        {teams===null&&!loadError&&<LoadingIndicator variant="inline" label={copy.teamMembershipLoading}/>}
         {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={membership.refresh}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>

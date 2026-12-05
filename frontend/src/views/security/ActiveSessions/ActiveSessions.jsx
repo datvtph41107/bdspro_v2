@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
@@ -52,7 +53,7 @@ export default function ActiveSessions() {
     <PageFeedback/>
     <ReadFailure failure={read.failure}/>
     <div className={styles.sessions}>
-    {loading?<p role="status">{common.loading}</p>:sessions===null?<p role="status">{copy.session_list_not_loaded}</p>:
+    {loading?<LoadingIndicator variant="skeleton" label={common.loading}/>:sessions===null?<p role="status">{copy.session_list_not_loaded}</p>:
     <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
       <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?copy.current:formatCopy(copy.lastAccessed,{date:date(item.lastSeenAt)})}
         action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>setConfirmation({kind:'one',id:item.id,snapshot:sessions})}>{copy.revoke}</Button>}>
