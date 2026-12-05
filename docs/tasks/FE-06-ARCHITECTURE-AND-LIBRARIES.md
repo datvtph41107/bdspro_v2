@@ -124,3 +124,7 @@ Existing architecture checks now recognize .ts/.tsx module entries and component
 ## Implementation checkpoint FE-06.03-A — typed HTTP boundary
 
 Migrated http.config and all five core/http modules to TypeScript with unknown response values, explicit request options and transport discriminants, typed errors and runtime guards. Removed old JS implementations; scanned 280 other frontend JS/TS source/tool paths for affected imports and synchronized references. Preserved native Fetch, same-origin cookie transport, Origin/referrer behavior, path checks, timeout/cancellation and Retry-After. The selected target structure remains authoritative: core/http owns transport, schemas own runtime validation, Redux owns ordinary server state. TS-03 and LIB-01 source migration PARTIAL. No dependency installation, full typecheck, build or browser acceptance claimed.
+
+## Implementation checkpoint FE-06.03-B — workspace forms converge
+
+TeamProfile now uses RHF and the shared workspace Zod schema (createTeamSchema extended for tagline). Removed its old teamProfileRules and duplicate useState field owners; preserved owner-only UI admission, TeamPage scoped mutation, existing normalization, character counter, and disabled controls. Remaining invitation/confirmation forms and pure validators still serve existing callers. This is a source migration, not runtime acceptance. No new libraries, layers, backend or database changes. LIB-03/04 and TS-08 remain partial.

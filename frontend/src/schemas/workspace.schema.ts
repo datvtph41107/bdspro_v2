@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { workspaceNameIssue } from '~/core/validation/workspace.js';
+import { workspaceNameIssue, taglineIssue } from '~/core/validation/workspace.js';
 
-// The existing workspace name invariant is shared with team profile until
-// that form also migrates. Do not implement a second Unicode length rule.
+// Shared domain constraints: creation and profile editing use the same name and color schema.
 export const createTeamSchema = z.object({
     name: z.string().superRefine((value, context) => {
         const issue = workspaceNameIssue(value);
@@ -12,3 +11,12 @@ export const createTeamSchema = z.object({
 });
 
 export type CreateTeamValues = z.infer<typeof createTeamSchema>;
+
+export const teamProfileSchema = createTeamSchema.extend({
+    tagline: z.string().superRefine((value, context) => {
+        const issue = taglineIssue(value);
+        if (issue) context.addIssue({ code: 'custom', message: issue });
+    }),
+});
+
+export type TeamProfileValues = z.infer<typeof teamProfileSchema>;

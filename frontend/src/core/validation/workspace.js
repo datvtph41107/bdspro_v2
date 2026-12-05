@@ -14,6 +14,5 @@ export function taglineIssue(value) {
   const tagline=value.trim();
   return taglineLength(value)>TAGLINE_MAX_LENGTH || tagline.includes('\u0000') || !tagline.isWellFormed() ? 'taglineInvalid' : null;
 }
-export const teamProfileRules=Object.freeze({name:workspaceNameIssue,tagline:taglineIssue});
 export const invitationRules=Object.freeze({identifier:identifierIssue});
 export const teamConfirmationRules=Object.freeze({confirmation:(value,values)=>!value?'teamNameRequired':value!==values.teamName?'teamNameMismatch':null});
