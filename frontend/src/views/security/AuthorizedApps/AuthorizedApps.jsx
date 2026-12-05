@@ -25,7 +25,7 @@ export default function AuthorizedApps() {
   const dispatch = useDispatch();
   const { startGoogle } = useGoogleAccount();
   const read = useAccountRead({
-    reader: async () => (await import('~/services/accountService.js')).accountService.signInMethods,
+    reader: async () => (await import('~/services/accountService.ts')).accountService.signInMethods,
   });
   const methods = read.data;
   const { loading, refresh } = read;

@@ -58,3 +58,9 @@ const revocationSchema = z.object({
 export function decodeRevocation(data: unknown) {
     return decodeSchema(data, revocationSchema);
 }
+
+type SessionAcknowledgement = 'logged_out' | 'activity_recorded' | 'session_revoked';
+
+export function decodeSessionAcknowledgement<S extends SessionAcknowledgement>(data: unknown, status: S) {
+    return decodeSchema(data, z.object({ status: z.literal(status) }));
+}

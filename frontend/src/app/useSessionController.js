@@ -201,7 +201,7 @@ export function useSessionController({
     const current = () => revisionRef.current === revision && pageRef.current === routePrivate.activeSessions.id && sameRecord(selectedRef.current, record);
     const admitted = () => current() && (isReady?.() ?? true);
     return perform(async () => {
-      const { sessionService } = await import('../services/sessionService.js');
+      const { sessionService } = await import('../services/sessionService.ts');
       if (!admitted()) return staleOperation;
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
@@ -227,7 +227,7 @@ export function useSessionController({
     const record = selection;
     const current = () => revisionRef.current === revision && sameRecord(selectedRef.current, record);
     return perform(async () => {
-      const { sessionService } = await import('../services/sessionService.js');
+      const { sessionService } = await import('../services/sessionService.ts');
       if (!current()) return staleOperation;
       await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');

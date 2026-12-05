@@ -6,7 +6,7 @@ import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.ts';
-import { accountService } from '../../../services/accountService.js';
+import { accountService } from '../../../services/accountService.ts';
 import { downloadBlob } from '../../../core/browser/download.js';
 
 export default function AccountData({sessionId,userId,busy,perform,back,signInAgain,onInvalidSession,isRouteCurrent}) {

@@ -1,6 +1,6 @@
 import { newPasswordIssue } from '../../core/security/password.js';
 import { authService } from '../../services/authService.js';
-import { accountService } from '../../services/accountService.js';
+import { accountService } from '../../services/accountService.ts';
 import { matchesProfile } from '../../core/session/sessionStorage.ts';
 
 export async function submitMailboxProof(record) {

@@ -23,10 +23,10 @@ export function bootstrap(proofs) {
     legacyDiscarded, initialCallback, initialRecord: selectedRecord(),
     requestedPage: requestedRoute.page, requestedTeamId: requestedRoute.teamId,
     sessionRuntime: createSessionRuntime({
-      readSession: async id => (await import('../services/sessionService.js')).sessionService.session(id),
-      readProfile: async (id, options) => (await import('../services/accountService.js')).accountService.restoreProfile(id, options),
+      readSession: async id => (await import('../services/sessionService.ts')).sessionService.session(id),
+      readProfile: async (id, options) => (await import('../services/accountService.ts')).accountService.restoreProfile(id, options),
       sendActivity: async (id, current) => {
-        const { sessionService } = await import('../services/sessionService.js');
+        const { sessionService } = await import('../services/sessionService.ts');
         if (current()) await sessionService.activity(id);
       },
     }),

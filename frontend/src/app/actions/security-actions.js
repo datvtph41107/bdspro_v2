@@ -1,5 +1,5 @@
 import { authService } from '../../services/authService.js';
-import { accountService } from '../../services/accountService.js';
+import { accountService } from '../../services/accountService.ts';
 
 export async function submitGoogleLink(record, body, stepUp) {
   if (!record || !body?.code || !body?.state || !body?.browserToken) throw new Error('invalid_google_link_session');

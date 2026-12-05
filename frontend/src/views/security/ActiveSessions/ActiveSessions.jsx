@@ -26,7 +26,7 @@ export default function ActiveSessions() {
   const { revokeAction } = useSessionActions();
   const { busy } = useOperation();
   const read = useAccountRead({
-    reader: async () => (await import('~/services/sessionService.js')).sessionService.sessions,
+    reader: async () => (await import('~/services/sessionService.ts')).sessionService.sessions,
   });
   const sessions = read.data?.sessions ?? null;
   const ordered = useMemo(() => sessions?.slice().sort((a, b) =>
