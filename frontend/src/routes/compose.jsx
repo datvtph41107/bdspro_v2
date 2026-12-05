@@ -1,7 +1,7 @@
+import { useAppSelector, useAppStore } from '~/redux/hooks.ts';
 import React, { useEffect } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 
-import { useSelector, useStore } from 'react-redux';
 import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.ts';
 import { selectNavigation } from '~/redux/slices/navigation.slice.ts';
 import { sameRecord } from '~/core/session/sessionStorage.ts';
@@ -12,13 +12,13 @@ import { RouteAccess, RouteCollection } from '~/config/route.constants.js';
 import { renderPath } from './location.js';
 
 function RequireSession() {
-    const confirmed = useSelector(selectSessionConfirmed);
+    const confirmed = useAppSelector(selectSessionConfirmed);
     return confirmed ? <Outlet /> : null;
 }
 
 function RequireGuest({ children }) {
-    const store = useStore();
-    const selection = useSelector(selectSelectedSession);
+    const store = useAppStore();
+    const selection = useAppSelector(selectSelectedSession);
     const { choose } = useSessionActions();
     const { page, revision } = useNavigation();
 

@@ -10,8 +10,7 @@ import { Button } from '~/components/ui/Button/index.js';
 import { Input } from '~/components/ui/Input/index.js';
 import styles from './WorkspaceLayout.module.css';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useSelector } from 'react-redux';
-import { useSession } from '~/redux/hooks.ts';
+import { useAppSelector, useSession } from '~/redux/hooks.ts';
 import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
@@ -82,8 +81,8 @@ function SelectedWorkspace() {
   const { page, viewPage, teamId, revision, navigate } = useNavigation();
   const { selectionKey, user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
-  const busy = useSelector(selectBusy);
-  const expired = useSelector(selectExpired);
+  const busy = useAppSelector(selectBusy);
+  const expired = useAppSelector(selectExpired);
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
@@ -144,6 +143,6 @@ function SelectedWorkspace() {
 }
 
 export default function WorkspaceLayout() {
-  const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
+  const selectionKey = useAppSelector(state => sessionKey(selectSelectedSession(state)));
   return <SelectedWorkspace key={selectionKey}/>;
 }

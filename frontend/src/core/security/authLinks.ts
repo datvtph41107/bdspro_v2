@@ -46,7 +46,13 @@ export function readEmailChangeAuthorization() {
     return proof && { id: proof.session, token: proof.token };
 }
 
-export function readCallback() {
+// A rejected callback never carries an authorization code or browser proof.
+type OAuthCallback =
+    | { error: string; from?: string; intent?: never }
+    | { intent: OAuthIntent; code: string; state: string; browserToken: string;
+        staySignedIn: boolean; from?: string; error?: never };
+
+export function readCallback(): OAuthCallback | null {
     if (location.pathname !== '/auth/google/callback') return null;
     const params = new URLSearchParams(location.search);
     history.replaceState(null, '', '/');

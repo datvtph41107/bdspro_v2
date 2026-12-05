@@ -20,6 +20,7 @@ import { useSessionController } from './useSessionController.js';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
 
+/** @param {{runtime: import('./bootstrap.ts').AppRuntime, children: import('react').ReactNode}} props */
 export default function ApplicationProvider({ runtime, children }) {
   const store = useAppStore();
   const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useRouteNavigation(next => {
@@ -43,7 +44,7 @@ export default function ApplicationProvider({ runtime, children }) {
 
   // Ordinary navigation cancels transient proofs. Workspace links do not
   // restart an already selected page unless explicitly requested.
-  const navigate = useCallback((next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== RouteGroup.Workspace } = {}) => {
+  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.js').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== RouteGroup.Workspace } = {}) => {
     if(next===routePublic.continueAccount.id&&!records().length)next=routePublic.signIn.id;
     if(!restart && next===pageRef.current && teamId===teamIdRef.current){
       if(replace)commitRoute(next, { teamId, replace });

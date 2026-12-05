@@ -2,16 +2,22 @@ import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useAction } from '../hooks/useAction.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.ts';
+import { isObject } from '../core/http/contract.ts';
 import { sameRecord } from '../core/session/sessionStorage.ts';
 import { serverFieldIssue } from '../core/validation/server-errors.js';
+
+/** @typedef {{record: import('../core/session/sessionStorage.ts').SessionRecord | null, page: string, epoch: number, intent?: string}} OperationScope */
+/** @typedef {{pageRef: {readonly current: string}, revisionRef: {readonly current: number}, selectedRef: {readonly current: import('../core/session/sessionStorage.ts').SessionRecord | null}, checkSelected: (record: import('../core/session/sessionStorage.ts').SessionRecord, confirmedUnauthorized: boolean) => Promise<unknown>, navigate: ReturnType<typeof import('../routes/useRouteNavigation.js').useRouteNavigation>['commitRoute'], cooldown: ReturnType<typeof import('../redux/hooks.ts').useClock>['cooldown'], feedback: ReturnType<typeof import('../redux/hooks.ts').useFeedbackActions>}} FeedbackOptions */
 
 // Interpret transport errors for the originating operation and account.
 // Session invalidation must still reconcile the affected record even if the
 // originating route has been replaced.
+/** @param {FeedbackOptions} options */
 export function useOperationFeedback({
     pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown, feedback,
 }) {
   const { setFailure, setFieldIssue, clearFeedback } = feedback;
+  /** @param {OperationScope | undefined} scope */
   const isScopeCurrent = scope => scope?.epoch === revisionRef.current &&
     (!scope.record && !selectedRef.current || sameRecord(selectedRef.current, scope.record));
   return useAction({
@@ -27,8 +33,8 @@ export function useOperationFeedback({
         return;
       }
       // A late error from a different account must not mutate this account's UI.
-      if (!current()) return;
-      if (err.retryAfter) cooldown(err.retryAfter);
+      if (!scope || !current()) return;
+      if (isObject(err) && typeof err.retryAfter === 'number' && err.retryAfter > 0) cooldown(err.retryAfter);
       const code = requestErrorCode(err);
       // Only primary authentication gets a restart screen. Timeouts in
       // recovery, registration and workspace retain the originating form.

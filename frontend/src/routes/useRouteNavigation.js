@@ -9,6 +9,8 @@ import { routePublic, routePrivate } from '../config/routes.config.js';
 
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
+/** @typedef {{replace?: boolean, teamId?: string | null, restart?: boolean}} RouteOptions */
+/** @param {(page: string) => void} prepare */
 export function useRouteNavigation(prepare) {
     const store = useAppStore();
     const route = useAppSelector(selectNavigation);
@@ -22,12 +24,12 @@ export function useRouteNavigation(prepare) {
         teamIdRef: { get current() { return selectNavigation(store.getState()).teamId; } },
         revisionRef: { get current() { return selectNavigation(store.getState()).revision; } },
     }), [store]);
-    const onBack = useRef(null);
+    const onBack = useRef(/** @type {((page: string | null, teamId: string | null) => void) | null} */ (null));
     const seenLocation = useRef(browserLocation.key);
     const latest = useRef({ prepare, navigate });
     latest.current = { prepare, navigate };
 
-    const commitRoute = useCallback((next, { replace = false, teamId = null, restart = false } = {}) => {
+    const commitRoute = useCallback(/** @param {string} next @param {RouteOptions} [options] */ (next, { replace = false, teamId = null, restart = false } = {}) => {
         if (!Object.hasOwn(pages, next)) next = routePublic.signIn.id;
         if (pages[next].path?.includes(teamIdParameter)) {
             if (!validTeamId(teamId)) {
@@ -58,7 +60,7 @@ export function useRouteNavigation(prepare) {
         seenLocation.current = browserLocation.key;
         if (navigationType !== 'POP') return;
         const next = readRoute(browserLocation.pathname);
-        onBack.current?.(next.page, next.teamId);
+        onBack.current?.(next.page ?? null, next.teamId);
     }, [browserLocation.key, navigationType]);
 
     return { ...route, pageRef, teamIdRef, revisionRef, commitRoute, onBack };

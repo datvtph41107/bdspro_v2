@@ -1,8 +1,8 @@
+import { useAppDispatch, useAppStore } from '~/redux/hooks.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useStore } from 'react-redux';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
 import { useOperation } from '~/app/context.js';
@@ -30,8 +30,8 @@ export default function Notifications() {
   const { busy, perform } = useOperation();
   const { record, key: scopeKey, current, onInvalidSession } = useAccountScope();
   const sessionId = record?.id;
-  const store = useStore();
-  const dispatch = useDispatch();
+  const store = useAppStore();
+  const dispatch = useAppDispatch();
   const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
   const t=key=>translate(key,undefined,snapshot);
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};

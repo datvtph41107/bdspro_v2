@@ -6,13 +6,22 @@ import { requestErrorMessage } from '../core/i18n/index.js';
 // (disabled). Every scope change/retry creates a new attempt, even A -> B -> A.
 // Reads and explicit canonical acknowledgements only. No cache, polling,
 // mutation execution/replay, or authorization decision.
+/** @typedef {string | number | boolean | null} ReadScopeKey */
+/** @typedef {{scopeKey: ReadScopeKey, revision: number}} ReadAttempt */
+/** @template T
+ * @typedef {{scopeKey: ReadScopeKey, read: (options: {signal: AbortSignal, current: () => boolean}) => T | Promise<T>, isCurrent?: () => boolean, onInvalidSession?: () => unknown}} ReadOptions
+ */
+/** @template T
+ * @typedef {{attempt: ReadAttempt, data: T, failure: null} | {attempt: ReadAttempt, data: null, failure: ReturnType<typeof requestErrorMessage>}} ReadSnapshot
+ */
+/** @template T @param {ReadOptions<T>} options */
 export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const [revision,setRevision] = useState(0);
   const revisionRef = useRef(0);
-  const [result,setResult] = useState(null);
+  const [result,setResult] = useState(/** @type {ReadSnapshot<T> | null} */ (null));
   const attempt = useMemo(()=>({scopeKey,revision}),[scopeKey,revision]);
-  const committed = useRef(null);
-  const callbacks = useRef(null);
+  const committed = useRef(/** @type {ReadAttempt | null} */ (null));
+  const callbacks = useRef({read,isCurrent,onInvalidSession});
 
   useLayoutEffect(()=>{
     callbacks.current = {read,isCurrent,onInvalidSession};
@@ -65,6 +74,7 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
     return Boolean(scopeKey !== null && value && !value.failure && committed.current === attempt &&
       revisionRef.current === attempt.revision && (isCurrent?.() ?? true));
   }
+  /** @param {T} data */
   function accept(data) {
     if (!isReady()) return false;
     setResult({attempt,data,failure:null});

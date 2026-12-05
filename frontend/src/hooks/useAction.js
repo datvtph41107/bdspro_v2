@@ -6,7 +6,16 @@ import { startOperation, finishOperation, selectBusy } from '../redux/slices/ope
 // It is not a server rollback or authorization decision.
 export const staleOperation = Symbol('staleOperation');
 
+/** @typedef {{isCurrent?: () => boolean}} OperationOptions */
+/** @template T
+ * @typedef {{status: 'completed', value: T} | {status: 'stale' | 'skipped' | 'failed'}} OperationResult
+ */
+/** @template S
+ * @typedef {{capture: (intent?: string) => S, isScopeCurrent: (scope: S) => boolean, onStart: () => void, onError: (error: unknown, scope: S | undefined) => unknown}} OperationHandlers
+ */
+
 // A single exclusive UI operation, never an HTTP retry mechanism.
+/** @template S @param {OperationHandlers<S>} options */
 export function useAction({ capture, isScopeCurrent, onStart, onError }) {
     const store = useAppStore();
     const isBusy = useCallback(() => selectBusy(store.getState()), [store]);
@@ -18,12 +27,20 @@ export function useAction({ capture, isScopeCurrent, onStart, onError }) {
 
     // configureStore already installs thunk middleware. The callback and
     // captured scope stay in this closure, never in a Redux action payload.
-    const perform = useCallback((action, intent, { isCurrent } = {}) =>
-        store.dispatch(async (dispatch, getState) => {
+    const perform = useCallback(
+        /** @template T
+         * @param {() => T | Promise<T>} action
+         * @param {string} [intent]
+         * @param {OperationOptions} [options]
+         * @returns {Promise<OperationResult<Exclude<Awaited<T>, typeof staleOperation>>>}
+         */
+        function perform(action, intent, { isCurrent } = {}) {
+        return store.dispatch(async (dispatch, getState) => {
             if (isCurrent && !isCurrent()) return { status: 'stale' };
             if (selectBusy(getState())) return { status: 'skipped' };
 
             const owner = handlers.current;
+            /** @type {S | undefined} */
             let scope;
             let acquired = false;
             try {
@@ -56,7 +73,8 @@ export function useAction({ capture, isScopeCurrent, onStart, onError }) {
             } finally {
                 if (acquired) dispatch(finishOperation());
             }
-        }), [store]);
+        });
+        }, [store]);
 
     return { isBusy, perform };
 }
