@@ -1,7 +1,10 @@
-import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+import type { BaseQueryFn } from '@reduxjs/toolkit/query';
+import { api } from '~/core/http/api.ts';
 import { requestErrorCode } from '~/core/http/error.ts';
 
 type QueryError = { code: string; status?: number };
+type SessionRead = Readonly<{ sessionId: string; url: string }>;
 
 export function queryError(error: unknown): QueryError {
     const code: unknown = requestErrorCode(error);
@@ -16,11 +19,25 @@ export function queryError(error: unknown): QueryError {
     };
 }
 
-// Domain endpoints use the existing secure HTTP transport through queryFn.
-// No generic retry, bearer token, or raw response/error body in Redux.
+// Only ordinary, session-scoped reads use this adapter. The explicit
+// session ID and RTK cancellation signal reach the existing secure client.
+// Proof-bearing operations and writes remain in explicit services.
+const sessionRead: BaseQueryFn<SessionRead, unknown, QueryError> = async (
+    { sessionId, url },
+    { signal },
+) => {
+    try {
+        return { data: await api.session(sessionId).get(url, { signal }) };
+    } catch (error) {
+        return { error: queryError(error) };
+    }
+};
+
 export const baseApi = createApi({
     reducerPath: 'api',
-    baseQuery: fakeBaseQuery<QueryError>(),
+    baseQuery: sessionRead,
+    // Do not expose raw schema issues or response payloads in Redux errors.
+    catchSchemaFailure: (): QueryError => ({ code: 'unexpected_response' }),
     keepUnusedDataFor: 0,
     endpoints: () => ({}),
 });
