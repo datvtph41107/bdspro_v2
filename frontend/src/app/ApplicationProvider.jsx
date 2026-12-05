@@ -80,7 +80,7 @@ export default function ApplicationProvider({ runtime, children }) {
     const current = selectNavigation(state);
     if (current.page !== routePublic.continueAccount.id || selectBusy(state)) return;
     const { available, verifiedCandidates, candidatesPending, candidateUnavailable } =
-      selectSessionCandidates(state, current.page, current.revision);
+      selectSessionCandidates(state);
     if (!available.length || (!verifiedCandidates.length && !candidatesPending && !candidateUnavailable)) {
       commitRoute(routePublic.signIn.id, { replace: true });
     }

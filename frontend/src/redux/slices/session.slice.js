@@ -153,8 +153,8 @@ export const selectSessionCandidates = createSelector(
     [
         state => state.session.available,
         state => state.session.candidateCheck,
-        (_state, page) => page,
-        (_state, _page, revision) => revision,
+        state => state.navigation.page,
+        state => state.navigation.revision,
     ],
     (available, candidateCheck, page, revision) => {
         const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision

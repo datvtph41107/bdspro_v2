@@ -29,10 +29,7 @@ export function useSession() {
 }
 
 export function useSessionCandidates() {
-    return useSelector(state => {
-        const { page, revision } = selectNavigation(state);
-        return selectSessionCandidates(state, page, revision);
-    });
+    return useSelector(selectSessionCandidates);
 }
 
 export function useAuth() {

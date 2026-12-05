@@ -127,7 +127,7 @@ export function useSessionController({
     // Admission must use the latest verification, not the rendered list.
     // A registry refresh may complete before the account button re-renders.
     const isCurrent = () => current() &&
-      selectSessionCandidates(store.getState(), pageRef.current, revisionRef.current)
+      selectSessionCandidates(store.getState())
         .verifiedCandidates.some(candidate => sameRecord(candidate, record));
     return perform(async () => {
       const result = await sessionRuntime.inspectProfile(record);

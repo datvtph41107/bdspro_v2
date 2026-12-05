@@ -25,7 +25,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const identity = useSession();
   const { selection, selectedRef, selectionKey: selectionIdentity } = identity;
   const restoreRevision = useSelector(selectRestoreRevision);
-  const candidates = useSelector(state => selectSessionCandidates(state, page, routeRevision));
+  const candidates = useSelector(selectSessionCandidates);
   const candidateRevision=useRef(0);
 
   function refreshRegistry() {
@@ -97,7 +97,20 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     const revision=++candidateRevision.current;
     const origin=pageRef.current;
     const routeRevision=revisionRef.current;
-    const results=await sessionRuntime.verifyCandidates({ current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh });
+    let results;
+    try {
+      results = await sessionRuntime.verifyCandidates({
+        current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh,
+      });
+    } catch {
+      // A local reconciliation failure is not evidence of invalid credentials.
+      // Keep surviving candidates and expose a retry instead of a stuck chooser.
+      if (!mounted.current || revision !== candidateRevision.current ||
+          revisionRef.current !== routeRevision || pageRef.current !== origin) return;
+      console.warn('BDSPro: candidate verification failed.');
+      results = records().filter(record => !sameRecord(selectedRef.current, record))
+        .map(record => ({ record, kind: 'unavailable' }));
+    }
     refreshRegistry();
     if(mounted.current&&revision===candidateRevision.current&&revisionRef.current===routeRevision&&pageRef.current===origin){
       dispatch(receiveCandidateCheck(origin, routeRevision, results));
