@@ -29,7 +29,7 @@ export default function ActiveSessions() {
     reader: async () => (await import('~/services/sessionService.js')).sessionService.sessions,
   });
   const sessions = read.data?.sessions ?? null;
-  const ordered = useMemo(() => sessions?.toSorted((a, b) =>
+  const ordered = useMemo(() => sessions?.slice().sort((a, b) =>
     Number(b.current) - Number(a.current) || Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt)
   ) ?? [], [sessions]);
   const { loading, failure, refresh } = read;

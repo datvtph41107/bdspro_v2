@@ -54,7 +54,7 @@ export function useScopedRead({scopeKey, read, isCurrent, onInvalidSession}) {
   const value = scopeKey !== null && result?.attempt === attempt ? result : null;
   const refresh = useCallback(() => {
     // An old event or post-mutation callback cannot invalidate a newer read.
-    if (committed.current !== attempt || revisionRef.current !== attempt.revision ||
+    if (attempt.scopeKey === null || committed.current !== attempt || revisionRef.current !== attempt.revision ||
         !(callbacks.current?.isCurrent?.() ?? true)) return false;
     setRevision(++revisionRef.current);
     return true;

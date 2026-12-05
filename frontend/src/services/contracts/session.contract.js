@@ -19,7 +19,8 @@ export function decodeSessions(data, sessionId) {
   return decode(data, value => Array.isArray(value?.sessions) && value.sessions.every(isSession) &&
     new Set(value.sessions.map(item=>item.id)).size === value.sessions.length &&
     value.sessions.filter(item=>item.current).length <= 1 &&
-    (sessionId === undefined || value.sessions.every(item => item.current === (item.id === sessionId))));
+    (sessionId === undefined || (value.sessions.some(item => item.current && item.id === sessionId) &&
+      value.sessions.every(item => item.current === (item.id === sessionId)))));
 }
 
 export function decodeRevocation(data) {

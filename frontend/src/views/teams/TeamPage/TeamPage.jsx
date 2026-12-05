@@ -9,7 +9,6 @@ import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { readTeamSelection, writeTeamSelection } from '~/core/session/team-selection.js';
-import { useMountedRef } from '~/hooks/useMountedRef.js';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Breadcrumb } from '~/components/ui/Breadcrumb/index.js';
@@ -38,11 +37,11 @@ export default function TeamPage({children}){
   const {busy,perform}=useOperation();
   const dispatch=useDispatch();
   const {currentTeam,setCurrentTeam:updateCurrentTeam,setRouteTeam:updateRouteTeam}=useWorkspace();
-  const isRouteCurrent=scope.current,onInvalidSession=scope.onInvalidSession;
+  const current=scope.current,onInvalidSession=scope.onInvalidSession;
   function setCurrentTeam(team){
-    if(isRouteCurrent()){updateCurrentTeam(team);writeTeamSelection(sessionId,team?.id)}
+    if(current()){updateCurrentTeam(team);writeTeamSelection(sessionId,team?.id)}
   }
-  function setRouteTeam(team){if(isRouteCurrent())updateRouteTeam(team)}
+  function setRouteTeam(team){if(current())updateRouteTeam(team)}
   function signInAgain(){const address=selection.user.email;addAccount();dispatch(setEmail(address))}
 
   const snapshot=useLocale();
@@ -50,9 +49,7 @@ export default function TeamPage({children}){
   const [result,setResult]=useState(null);
   const [revision,setRevision]=useState(0);
   const revisionRef=useRef(0);
-  const active=useMountedRef();
   const [exitTeam,setExitTeam]=useState(null);
-  const current=()=>active.current&&isRouteCurrent();
   const back=()=>{if(current())navigate(routePrivate.workspaces.id)};
   const refresh=()=>{
     if(!current()||revisionRef.current!==revision)return;
@@ -113,7 +110,12 @@ export default function TeamPage({children}){
       }catch(error){
         if(!readCurrent())return;
         failure=error?.message?requestErrorMessage(error):message('teams.TeamPage.loadFailed');
-        if(isSessionInvalid(error))onInvalidSession();
+        if(isSessionInvalid(error)) {
+          // Reconcile the exact captured session; a failed reconciliation
+          // must not become an unhandled rejection or replace the read error.
+          try { await onInvalidSession(); }
+          catch { if(readCurrent()) console.warn('BDSPro: team session reconciliation failed.'); }
+        }
       }finally{
         if(readCurrent())setResult({revision,list,detail,failure});
       }

@@ -5,7 +5,6 @@ import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useSession } from '~/redux/hooks.js';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import styles from './MFASettings.module.css';
@@ -17,11 +16,9 @@ import { Button } from '../../../components/ui/Button/index.js';
 export default function MFASettings() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
-  const { user } = useSession();
   const { busy } = useOperation();
   const read = useAccountRead({
     reader: async () => (await import('~/services/mfaService.js')).mfaService.mfaStatus,
-    enabled: Boolean(user),
   });
   const status = read.data;
   const { loading, refresh } = read;
