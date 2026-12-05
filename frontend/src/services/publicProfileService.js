@@ -1,5 +1,5 @@
-import { api } from '../core/http/api.js';
-import { decode, isString } from '../core/http/contract.js';
+import { api } from '../core/http/api.ts';
+import { decode, isString } from '../core/http/contract.ts';
 
 // The public entry has no dependency on account mutations or session decoders.
 export async function readPublicProfile(username, options) {

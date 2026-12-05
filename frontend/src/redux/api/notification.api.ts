@@ -1,4 +1,4 @@
-import { api } from '~/core/http/api.js';
+import { api } from '~/core/http/api.ts';
 import { decodeNotificationPreferences } from '~/schemas/notification.schema.ts';
 import type { NotificationPreferences } from '~/schemas/notification.schema.ts';
 import { baseApi, queryError } from './baseApi.ts';

@@ -1,5 +1,5 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
-import { isBoundedID } from '../core/http/contract.js';
+import { isBoundedID } from '../core/http/contract.ts';
 import { pages, durableRoutes, aliases, routePath } from './pages.js';
 import { routePrivate } from '../config/routes.config.js';
 import { teamIdParameter } from '../config/route.constants.js';

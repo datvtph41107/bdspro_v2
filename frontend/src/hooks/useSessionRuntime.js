@@ -4,7 +4,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import { useSession } from '../redux/hooks.js';
 import { useMountedRef } from './useMountedRef.js';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.js';
-import { isSessionInvalid } from '../core/http/error.js';
+import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/session-store.js';
 import { rememberAccount } from '../core/session/remembered-accounts.js';
 import { isActivityPage } from '../routes/pages.js';

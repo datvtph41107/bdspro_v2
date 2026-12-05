@@ -8,7 +8,7 @@ import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
 import { useLocale, translate, renderMessage, requestErrorMessage } from '../../../core/i18n/index.js';
-import { isSessionInvalid } from '../../../core/http/error.js';
+import { isSessionInvalid } from '../../../core/http/error.ts';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';

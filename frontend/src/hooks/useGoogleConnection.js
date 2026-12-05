@@ -1,7 +1,7 @@
 import { routePrivate } from '~/config/routes.config.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { requestErrorMessage } from '../core/i18n/index.js';
-import { isSessionInvalid } from '../core/http/error.js';
+import { isSessionInvalid } from '../core/http/error.ts';
 import { saveOAuthAttempt } from '../core/security/auth-links.js';
 import { staleOperation } from './useAction.js';
 import { captureVerificationRequest } from './verification-request.js';

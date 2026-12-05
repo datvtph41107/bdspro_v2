@@ -44,7 +44,7 @@ test('native controls, fetch and browser storage have explicit owners',()=>{
       assert.doesNotMatch(source,/<Input\b[^>]*\btype=["'](?:checkbox|radio)["']/,path);
     assert.doesNotMatch(source,/<Form\b[^>]*\bsubmit=/,path);
     assert.doesNotMatch(source,/<InputField\b[^>]*\bmultiline\b/,path);
-    if(path!=='core/http/request.js') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
+    if(path!=='core/http/request.ts') assert.doesNotMatch(source,/\bfetch\s*\(/,path);
     if(!path.startsWith('core/session/')&&!path.startsWith('core/security/')&&path!=='core/i18n/locale.js'&&path!=='core/preferences/store.js') assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage)\b/,path);
     assert.doesNotMatch(source,/document\s*\.\s*cookie\b/,path);
   }
@@ -99,8 +99,8 @@ test('transport internals and application bootstrap have a single caller boundar
   for(const {file,path,source} of entries){
     for(const spec of imports(source)){
       const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
-      if(target==='core/http/request.js')assert.equal(path,'core/http/api.js',path);
-      if(target==='core/http/transport.js')assert.ok(['core/http/api.js','core/http/request.js'].includes(path),path);
+      if(target==='core/http/request.ts')assert.equal(path,'core/http/api.ts',path);
+      if(target==='core/http/transport.ts')assert.ok(['core/http/api.ts','core/http/request.ts'].includes(path),path);
       if(target==='app/bootstrap.js')assert.equal(path,'main.jsx',path);
       if(target==='styles/index.css')assert.equal(path,'main.jsx',path);
     }

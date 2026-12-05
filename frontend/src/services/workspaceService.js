@@ -1,4 +1,4 @@
-import { api } from '../core/http/api.js';
+import { api } from '../core/http/api.ts';
 import { decodeWorkspaceList, decodeWorkspace, decodeCreatedWorkspace, decodeWorkspaceAccess, decodeWorkspaceChange, decodeInvitationResponse } from './contracts/workspace.contract.js';
 
 

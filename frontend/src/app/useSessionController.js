@@ -7,7 +7,7 @@ import { resetNavigationDraft } from '../redux/slices/authentication.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
-import { isRequestTimeout } from '../core/http/error.js';
+import { isRequestTimeout } from '../core/http/error.ts';
 import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { prepareRoute } from '../routes/load.js';

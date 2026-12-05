@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { isSessionInvalid } from '../core/http/error.js';
+import { isSessionInvalid } from '../core/http/error.ts';
 import { requestErrorMessage } from '../core/i18n/index.js';
 
 // Scoped snapshot lifecycle. A scope is a stable primitive key or null

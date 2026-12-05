@@ -1,5 +1,5 @@
 import { sessionConfig } from '../../config/session.config.js';
-import { isSessionInvalid } from '../http/error.js';
+import { isSessionInvalid } from '../http/error.ts';
 import { records, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './session-store.js';
 import { rememberAccount, removeRememberedAccounts } from './remembered-accounts.js';
 

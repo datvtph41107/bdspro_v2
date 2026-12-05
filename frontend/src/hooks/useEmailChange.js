@@ -1,7 +1,7 @@
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.js';
-import { isSessionInvalid } from '../core/http/error.js';
+import { isSessionInvalid } from '../core/http/error.ts';
 import { recordByID, sameRecord } from '../core/session/session-store.js';
 import { captureVerificationRequest } from './verification-request.js';
 

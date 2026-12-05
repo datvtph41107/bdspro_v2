@@ -1,9 +1,9 @@
-import { api } from '../core/http/api.js';
+import { api } from '../core/http/api.ts';
 import { decodeCookieLogin } from './contracts/auth.contract.js';
 import { decodeMFAStatus } from './contracts/mfa.contract.js';
 import { decodeSignInRequired } from './contracts/account.contract.js';
 import { parseEnrollment, readRecoverySet } from '../core/security/mfa-enrollment.js';
-import { decode } from '../core/http/contract.js';
+import { decode } from '../core/http/contract.ts';
 
 
 export const mfaService = {

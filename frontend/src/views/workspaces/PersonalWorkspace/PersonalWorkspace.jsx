@@ -5,7 +5,7 @@ import { useLocale, renderMessage } from '../../../core/i18n/index.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { staleOperation } from '~/hooks/useAction.js';
-import { isSessionInvalid } from '~/core/http/error.js';
+import { isSessionInvalid } from '~/core/http/error.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';

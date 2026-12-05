@@ -1,11 +1,21 @@
-import { httpConfig } from '../../config/http.config.js';
+import { httpConfig } from '../../config/http.config.ts';
 import { getSnapshot } from '../i18n/store.js';
-import { ApiError } from './error.js';
-import { applyTransport, publicTransport } from './transport.js';
+import { ApiError } from './error.ts';
+import { applyTransport, publicTransport } from './transport.ts';
+import type { RequestTransport } from './transport.ts';
+import { isObject } from './contract.ts';
+
+export type RequestOptions = { signal?: AbortSignal };
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+type TransportOptions = RequestOptions & {
+  method?: HttpMethod;
+  body?: unknown;
+  transport?: RequestTransport;
+};
 
 // Retry-After permits delay-seconds or an HTTP date. Never turn malformed
 // or negative values into a client cooldown.
-function retryAfterSeconds(value) {
+function retryAfterSeconds(value: string | null): number {
   if (!value) return 0;
   if (/^\d+$/.test(value)) {
     const seconds = Number(value);
@@ -19,8 +29,8 @@ function retryAfterSeconds(value) {
   return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 
-/** Internal transport; callers use api.js, not fetch or header flags. */
-export async function request(path, { method = 'GET', body, transport = publicTransport, signal } = {}) {
+/** Internal transport; callers use api.ts, not fetch or header flags. */
+export async function request(path: string, { method = 'GET', body, transport = publicTransport, signal }: TransportOptions = {}): Promise<unknown> {
   if (typeof path !== 'string' || !(path.startsWith(httpConfig.prefix + '/') || path === '/health' || path === '/ready') ||
       path.includes('#') || path.includes('\\') || /[\u0000-\u001f\u007f]/.test(path)) throw new Error('invalid_api_path');
   const target = new URL(path, 'https://bdspro.invalid');
@@ -33,14 +43,14 @@ export async function request(path, { method = 'GET', body, transport = publicTr
   if (!apiRequest && (method !== 'GET' || body !== undefined || transport.kind !== 'public')) {
     throw new Error('invalid_session_transport');
   }
-  const headers = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   applyTransport(headers, transport, method, target.pathname);
   const timeout = AbortSignal.timeout(httpConfig.timeout);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   requestSignal.throwIfAborted();
   const payload = body === undefined ? undefined : JSON.stringify(body);
-  let response;
+  let response: Response;
   try {
     response = await fetch(path, {
       method, headers, body: payload,
@@ -59,13 +69,13 @@ export async function request(path, { method = 'GET', body, transport = publicTr
   requestSignal.throwIfAborted();
   const requestId = response.headers.get('X-Request-ID');
   const retryAfter = response.ok ? 0 : retryAfterSeconds(response.headers.get('Retry-After'));
-  let data;
+  let data: unknown;
   try { data = await response.json(); }
   catch (error) {
     // Abort/timeout may occur after headers arrive, while reading the body.
     // Do not turn a cancellation into a server response or session invalidation.
     requestSignal.throwIfAborted();
-    if (error?.name === 'AbortError' || error?.name === 'TimeoutError') throw error;
+    if (isObject(error) && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
     // Body-stream failure is not a parsed server rejection. Preserve the
     // request ID without treating an interrupted 401 body as invalid_session.
     if (error instanceof TypeError) throw new ApiError(response.status, { status: 'network_error' }, retryAfter, requestId);

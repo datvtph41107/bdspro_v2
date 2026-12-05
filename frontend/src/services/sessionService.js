@@ -1,5 +1,5 @@
-import { api } from '../core/http/api.js';
-import { decode } from '../core/http/contract.js';
+import { api } from '../core/http/api.ts';
+import { decode } from '../core/http/contract.ts';
 import { decodeSession, decodeSessions, decodeRevocation } from './contracts/session.contract.js';
 
 

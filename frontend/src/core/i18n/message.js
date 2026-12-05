@@ -1,5 +1,5 @@
 import { getSnapshot,translate } from './store.js';
-import { requestErrorCode } from '../http/error.js';
+import { requestErrorCode } from '../http/error.ts';
 // State stores message identity, never a snapshot of its translated wording.
 export function message(key,values,status){return {key,values,status}}
 export function errorMessage(code,status){

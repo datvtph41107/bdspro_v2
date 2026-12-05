@@ -1,6 +1,6 @@
 import { staleOperation } from '~/hooks/useAction.js';
 import { useAccountScope } from '~/hooks/useAccountScope.js';
-import { isSessionInvalid } from '~/core/http/error.js';
+import { isSessionInvalid } from '~/core/http/error.ts';
 import { useOperation } from '~/app/context.js';
 
 // The originating account scope must remain current for local effects.

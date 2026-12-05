@@ -1,4 +1,4 @@
-import { decode, isDate, isString } from '../../core/http/contract.js';
+import { decode, isDate, isString } from '../../core/http/contract.ts';
 import { isSession } from './session.contract.js';
 import { decodeUser } from './account.contract.js';
 

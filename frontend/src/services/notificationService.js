@@ -1,4 +1,4 @@
-import { api } from '../core/http/api.js';
+import { api } from '../core/http/api.ts';
 import { decodeNotificationUpdate } from '../schemas/notification.schema.ts';
 
 export const notificationService = {

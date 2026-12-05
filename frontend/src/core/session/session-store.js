@@ -1,4 +1,4 @@
-import { isID, isBoundedID } from '../http/contract.js';
+import { isID, isBoundedID } from '../http/contract.ts';
 
 // Public account metadata only. Session credentials live in HttpOnly cookies.
 // A registry entry is a candidate, never evidence of authentication.

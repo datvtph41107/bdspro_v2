@@ -1,5 +1,5 @@
 import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
-import { requestErrorCode } from '~/core/http/error.js';
+import { requestErrorCode } from '~/core/http/error.ts';
 
 type QueryError = { code: string; status?: number };
 

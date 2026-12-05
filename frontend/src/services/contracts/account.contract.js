@@ -1,4 +1,4 @@
-import { decode, isID, isString, isBoolean, isObject, isDate } from '../../core/http/contract.js';
+import { decode, isID, isString, isBoolean, isObject, isDate } from '../../core/http/contract.ts';
 import { isSession } from './session.contract.js';
 
 /** @typedef {{id:string, email:string, displayName:string, username?:string, emailVerified:boolean, hasPassword:boolean}} User */

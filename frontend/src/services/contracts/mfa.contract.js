@@ -1,4 +1,4 @@
-import { decode } from '../../core/http/contract.js';
+import { decode } from '../../core/http/contract.ts';
 
 /** @typedef {{enabled:boolean,passwordConfigured:boolean,recoveryCodesRemaining:number,enrollmentAvailable?:boolean,managementAvailable?:boolean}} MFAStatus */
 export function decodeMFAStatus(data) {

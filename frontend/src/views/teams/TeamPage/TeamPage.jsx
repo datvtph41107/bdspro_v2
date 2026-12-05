@@ -13,7 +13,7 @@ import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Breadcrumb } from '~/components/ui/Breadcrumb/index.js';
 import { workspaceService } from '~/services/workspaceService.js';
-import { isSessionInvalid } from '~/core/http/error.js';
+import { isSessionInvalid } from '~/core/http/error.ts';
 
 
 async function openTeam(id,sessionId,{signal,current}){

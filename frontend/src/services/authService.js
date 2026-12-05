@@ -1,4 +1,4 @@
-import { api } from '../core/http/api.js';
+import { api } from '../core/http/api.ts';
 import { decodeReauthentication, decodeRecoveryRequest, decodeResetLink, decodePasswordReset, decodePrimaryLogin, decodeGoogleStart, decodeRegistrationStatus, decodeVerifiedRegistration } from './contracts/auth.contract.js';
 
 import { decodeSignInRequired } from './contracts/account.contract.js';

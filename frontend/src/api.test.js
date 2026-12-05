@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { request } from './core/http/request.js';
-import { api } from './core/http/api.js';
+import { request } from './core/http/request.ts';
+import { api } from './core/http/api.ts';
 import { authService } from './services/authService.js';
 import { sessionService } from './services/sessionService.js';
 import { mfaService } from './services/mfaService.js';

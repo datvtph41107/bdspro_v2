@@ -1,4 +1,4 @@
-import { decode, isObject, isBoundedID, isString, isDate } from '../../core/http/contract.js';
+import { decode, isObject, isBoundedID, isString, isDate } from '../../core/http/contract.ts';
 
 const isRole = value => ['owner', 'editor', 'viewer'].includes(value);
 const isMemberRole = value => ['editor', 'viewer'].includes(value);

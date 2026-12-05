@@ -5,7 +5,7 @@ import { useScopedRead } from '../../../hooks/useScopedRead.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '../../../components/ui/Button/index.js';
-import { isSessionInvalid } from '../../../core/http/error.js';
+import { isSessionInvalid } from '../../../core/http/error.ts';
 import { accountService } from '../../../services/accountService.js';
 import { downloadBlob } from '../../../core/browser/download.js';
 

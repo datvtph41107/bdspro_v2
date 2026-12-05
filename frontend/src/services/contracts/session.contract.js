@@ -1,4 +1,4 @@
-import { decode, isObject, isBoundedID, isString, isBoolean, isDate } from '../../core/http/contract.js';
+import { decode, isObject, isBoundedID, isString, isBoolean, isDate } from '../../core/http/contract.ts';
 
 /** @typedef {{id:string,createdAt:string,mode:'short'|'remembered',authMethod:string,secondFactor:string,idleTimeoutSeconds:number,userAgent:string,current:boolean,authenticatedAt:string,lastSeenAt:string,idleExpiresAt:string,expiresAt:string}} Session */
 /** @typedef {{status:'active',session:Session}} SessionResponse */

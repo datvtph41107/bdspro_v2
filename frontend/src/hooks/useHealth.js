@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../core/http/api.js';
+import { api } from '../core/http/api.ts';
 
 export function useHealth(enabled) {
   const [health, setHealth] = useState('checking');
