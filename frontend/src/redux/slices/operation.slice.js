@@ -64,8 +64,8 @@ export const selectServerErrors = createSelector(
     [
         state => state.operation.fieldIssue,
         selectSelectedSession,
-        (_state, page) => page,
-        (_state, _page, revision) => revision,
+        state => state.navigation.page,
+        state => state.navigation.revision,
     ],
     (issue, selection, page, revision) =>
         issue && issue.page === page && issue.revision === revision &&

@@ -3,7 +3,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
-import { useAccountRead } from '~/hooks/useAccountRead.js';
+import { useMFAStatus } from '~/hooks/useMFAStatus.js';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
@@ -17,9 +17,7 @@ export default function MFASettings() {
   const heading = usePageCopy();
   const { navigate } = useNavigation();
   const { busy } = useOperation();
-  const read = useAccountRead({
-    reader: async () => (await import('~/services/mfaService.js')).mfaService.mfaStatus,
-  });
+  const read = useMFAStatus();
   const status = read.data;
   const { loading, refresh } = read;
   function enroll() {

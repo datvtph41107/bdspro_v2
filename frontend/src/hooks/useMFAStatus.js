@@ -8,11 +8,5 @@ const readMFAStatus = async () => {
 // Fresh status belongs to the selected account, route visit and action.
 // It is never a permission grant or shared authorization cache.
 export function useMFAStatus({ enabled = true, scopeKey = '' } = {}) {
-    const read = useAccountRead({ reader: readMFAStatus, enabled, scopeKey });
-    return {
-        security: read.data,
-        securityError: Boolean(read.failure),
-        retry: read.refresh,
-        isReady: read.isReady,
-    };
+    return useAccountRead({ reader: readMFAStatus, enabled, scopeKey });
 }

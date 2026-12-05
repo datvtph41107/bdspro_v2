@@ -7,7 +7,6 @@ import {
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
 } from './slices/authentication.slice.js';
 import { sessionKey } from '../core/session/session-store.js';
-import { selectNavigation } from './slices/navigation.slice.js';
 import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.js';
 
 export function useSession() {
@@ -67,17 +66,13 @@ export function useFeedbackActions() {
 export function useFieldErrors() {
     const store = useStore();
     const dispatch = useDispatch();
-    const serverErrors = useSelector(state => {
-        const { page, revision } = selectNavigation(state);
-        return selectServerErrors(state, page, revision);
-    });
+    const serverErrors = useSelector(selectServerErrors);
     const clear = useCallback(field => {
         if (!Object.hasOwn(serverErrors, field)) return;
         const state = store.getState();
-        const { page, revision } = selectNavigation(state);
         // A prior field callback must not clear a replacement account/visit's
         // error or a newer issue published during its native change handler.
-        if (selectServerErrors(state, page, revision) === serverErrors) {
+        if (selectServerErrors(state) === serverErrors) {
             dispatch(clearFieldError(field));
         }
     }, [store, dispatch, serverErrors]);

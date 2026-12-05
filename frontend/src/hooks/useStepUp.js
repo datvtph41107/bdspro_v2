@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isValidFactorCode } from '../core/security/mfa-factor.js';
 import { routePrivate } from '../config/routes.config.js';
-import { useAccountRead } from './useAccountRead.js';
+import { useMFAStatus } from './useMFAStatus.js';
 
 const sensitivePages = new Set([
     routePrivate.googleLink.id,
@@ -11,22 +11,11 @@ const sensitivePages = new Set([
     routePrivate.changePassword.id,
 ]);
 
-const readMFAStatus = async () => {
-  const { mfaService } = await import('../services/mfaService.js');
-  return async (sessionId, options) => {
-    const data = await mfaService.mfaStatus(sessionId, options);
-    return {enabled: data.enabled};
-  };
-};
-
 // Presentation gate, not authorization. Status reads share the canonical
 // scoped lifecycle; factor drafts never leave the exact successful snapshot.
 export function useStepUp({ page, enabled }) {
   const sensitivePage = sensitivePages.has(page);
-  const read = useAccountRead({
-    enabled: enabled && sensitivePage,
-    reader: readMFAStatus,
-  });
+  const read = useMFAStatus({ enabled: enabled && sensitivePage });
 
   const [draft, setDraft] = useState(null);
   const stepUp = read.data;
