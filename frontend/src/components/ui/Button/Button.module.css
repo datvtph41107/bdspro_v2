@@ -22,7 +22,7 @@
 .button[data-variant=ghost]:hover:not(:disabled){background:var(--ui-ghost-hover,var(--ui-soft))}
 .button[data-variant=link]{background:transparent;color:var(--link-action);padding:0;min-height:0;line-height:inherit;font-size:inherit}
 .button[data-variant=link]:hover:not(:disabled){text-decoration:underline}
-.button[data-size=sm]{min-height:28px;padding:4px 10px;font-size:12px}
+.button[data-size=sm]{min-height:28px;padding:var(--ui-control-sm-padding,4px 10px);font-size:var(--ui-control-sm-font-size,12px);line-height:var(--ui-control-sm-line-height,1.4);font-weight:var(--ui-control-sm-font-weight,var(--ui-control-font-weight))}
 .button[data-size=icon]{min-height:30px;width:30px;padding:5px}
 .button[data-block=true]{width:100%}
 .button:disabled{opacity:.46;cursor:not-allowed;box-shadow:none}

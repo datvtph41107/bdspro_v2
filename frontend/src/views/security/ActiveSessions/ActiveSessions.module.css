@@ -1,3 +1,28 @@
-.sessions{width:100%;--setting-row-height:78px;--setting-row-padding:16px;--setting-title-gap:4px}
-.actions{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-5)}
-.empty{padding:var(--space-4) 0;color:var(--muted)}
+.page {
+  width:100%;
+  max-width:1096px;
+  margin-inline:auto;
+  --page-heading-size:22px;
+  --page-heading-default-margin:0 0 4px;
+  --page-subtitle-size:16px;
+  --page-subtitle-line-height:1.5;
+  --page-subtitle-margin:0 0 20px;
+  --setting-row-height:78px;
+  --setting-row-padding:16px;
+  --setting-title-gap:4px;
+  --setting-title-size:16px;
+  --setting-title-line-height:20px;
+  --setting-description-size:14px;
+  --setting-description-line-height:20px;
+  --setting-divider:var(--border);
+  --ui-control-sm-font-size:14px;
+  --ui-control-sm-padding:3px 10px;
+  --ui-control-sm-line-height:20px;
+  --ui-control-sm-font-weight:400;
+}
+.sessions {width:100%}
+.actions {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-top:20px}
+.empty {padding:var(--space-4) 0;color:var(--muted)}
+@media(max-width:620px) {
+  .page {--setting-row-height:78px;--setting-row-mobile-padding:16px;--page-subtitle-size:14px}
+}

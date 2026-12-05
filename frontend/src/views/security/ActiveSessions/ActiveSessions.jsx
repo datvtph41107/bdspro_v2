@@ -50,7 +50,7 @@ export default function ActiveSessions() {
   }
 
   return (
-    <>
+    <section className={styles.page}>
       <PageHeading {...heading}/>
       <PageFeedback/>
       <div className={styles.sessions} aria-busy={loading}>
@@ -102,6 +102,6 @@ export default function ActiveSessions() {
           />
         )}
       </div>
-    </>
+    </section>
   );
 }
