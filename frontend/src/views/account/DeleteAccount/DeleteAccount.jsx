@@ -7,7 +7,7 @@ import { useRouteAction } from '~/hooks/useRouteAction.ts';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useAppDispatch, useSession } from '~/redux/hooks.ts';
 import { setEmail as setAuthenticationEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '../../../core/i18n/index.js';
 import { deleteAccountRules } from '../../../core/validation/identity.js';
@@ -18,7 +18,7 @@ import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function DeleteAccount() {
   const heading = usePageCopy();
-  const { navigate, backToAccount } = useNavigation();
+  const { navigate, backToAccount } = useNavigationActions();
   const { user } = useSession();
   const { onAccountDeleted } = useSessionActions();
   const { busy } = useOperation();

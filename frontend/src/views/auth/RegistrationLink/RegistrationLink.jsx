@@ -4,7 +4,7 @@ import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { selectEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -12,7 +12,7 @@ import { Button } from '~/components/ui/Button/index.js';
 
 export default function RegistrationLink() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const email = useSelector(selectEmail);
   const { registration } = useAuthentication();

@@ -8,7 +8,7 @@ import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useSession, useFieldErrors } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '../../../core/i18n/index.js';
 import { changePasswordRules } from '../../../core/validation/identity.js';
@@ -20,7 +20,7 @@ import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function ChangePassword() {
   const heading = usePageCopy();
-  const { navigate, backToAccount } = useNavigation();
+  const { navigate, backToAccount } = useNavigationActions();
   const { user } = useSession();
   const { onPasswordChanged } = useSessionActions();
   const { busy } = useOperation();

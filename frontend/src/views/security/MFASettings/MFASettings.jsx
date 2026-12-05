@@ -5,7 +5,7 @@ import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
 import { useMFAStatus } from '~/hooks/useMFAStatus.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import styles from './MFASettings.module.css';
 import { useResources } from '../../../core/i18n/index.js';
@@ -15,7 +15,7 @@ import { Button } from '../../../components/ui/Button/index.js';
 
 export default function MFASettings() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const read = useMFAStatus();
   const status = read.data;

@@ -28,5 +28,3 @@ export function routeCollection(route) {
   return route?.access === RouteAccess.Session ? RouteCollection.Private : RouteCollection.Public;
 }
 
-// Existing source-check compatibility; canonical presentation definition lives in AuthLayout.
-export { compactPageIds as simplePages } from '../layouts/AuthLayout/presentation.js';

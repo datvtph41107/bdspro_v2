@@ -8,7 +8,7 @@ import ReadFailure from '~/components/ui/ReadFailure';
 import { useSession } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useGoogleAccount } from '~/app/authentication/context.js';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
@@ -19,7 +19,7 @@ import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.
 
 export default function AuthorizedApps() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { selection, user } = useSession();
   const { busy, perform } = useOperation();
   const dispatch = useDispatch();

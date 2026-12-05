@@ -1,14 +1,14 @@
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React from 'react';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import styles from './SignInTimeout.module.css';
 
 export default function SignInTimeout() {
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const copy = useResources($ => $.routes[routePublic.signInTimeout.id]);
   return (

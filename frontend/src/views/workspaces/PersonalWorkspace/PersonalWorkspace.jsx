@@ -18,14 +18,14 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
 import React, {useState} from 'react';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 
 // API determines all access; role-based UI is only an affordance.
 export default function PersonalWorkspace() {
   const heading=usePageCopy();
-  const {navigate}=useNavigation();
+  const {navigate}=useNavigationActions();
   const scope=useAccountScope();
   const {busy,perform}=useOperation();
   const sessionId=scope.record.id,onInvalidSession=scope.onInvalidSession,isRouteCurrent=scope.current;

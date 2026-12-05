@@ -4,7 +4,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import React, { useState } from 'react';
 import { useFieldErrors } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -16,7 +16,7 @@ import { Form, FormActions } from '~/components/ui/Form';
 
 export default function ResetPassword() {
   const heading = usePageCopy();
-  const { navigate, backToAccount } = useNavigation();
+  const { navigate, backToAccount } = useNavigationActions();
   const { busy } = useOperation();
   const { serverErrors, clearFieldError } = useFieldErrors();
   const { validation, retry, reset } = usePasswordReset();

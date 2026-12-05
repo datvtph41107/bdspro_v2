@@ -35,3 +35,8 @@ R01-A: consolidate duplicated route outlet/provider composition in AuthLayout an
 References: https://api.reactrouter.com/v7/functions/react-router.useRoutes.html ; https://api.reactrouter.com/v7/functions/react-router.Outlet.html ; https://react.dev/learn/preserving-and-resetting-state .
 
 Remaining R01: reconcile navigation context with Redux ownership, review displayPage alias and route metadata's legacy presentation export, provider preload ownership and route config contract. Review actual callers before removal. No final R01 acceptance yet.
+
+
+## R01-B — navigation state and commands
+
+Keep React Router as browser history owner and Redux as internal page/team/revision owner, because transient proof screens and restoration must not be restored from URL history. Remove the mirrored route snapshot and viewPage/displayPage aliases from NavigationContext. selectViewPage derives the render page from Redux's current navigation/session state, with the same private-page restoration gate. Command-only consumers use useNavigationActions; route-dependent consumers retain useNavigation with explicit Redux subscriptions. Stable command context contains existing live accessors and navigation commands, not credentials or another state store. No claim of measured rendering improvements. Remove the layout presentation re-export from route metadata; adjust only the existing check's import to its actual owner (no new test or test logic). Keep direct bindings, keys, POP handling and route admission unchanged. No new packages, no test/CI/Actions runs. R01 still open: review route config/binding duplication and remaining provider coordination; full import graph and local runtime acceptance deferred.

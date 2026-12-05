@@ -4,7 +4,7 @@ import { routePublic } from '~/config/routes.config.js';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '~/redux/hooks.ts';
 import { clearFailure } from '~/redux/slices/operation.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -19,7 +19,7 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy, perform } = useOperation();
   const dispatch = useDispatch();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();

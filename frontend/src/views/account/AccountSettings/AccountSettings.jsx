@@ -6,7 +6,7 @@ import React, { lazy, useState } from 'react';
 import { useSession } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail as setAuthenticationEmail, setNewEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 
@@ -42,7 +42,7 @@ export default function AccountSettings() {
 }
 
 function AccountSettingsPanel() {
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { user } = useSession();
   const { addAccount } = useSessionActions();
   const { busy, perform } = useOperation();

@@ -6,14 +6,14 @@ import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useSession, useAccount } from '~/redux/hooks.ts';
 import { useSelector } from 'react-redux';
 import { selectCooldown } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 
 export default function EmailSent() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { selectedRef, user } = useSession();
   const { choose } = useSessionActions();
   const { busy } = useOperation();

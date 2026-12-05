@@ -3,7 +3,7 @@ import { routePublic } from '~/config/routes.config.js';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { useFeedbackActions } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -15,7 +15,7 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function MFALogin() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const { setFailure } = useFeedbackActions();
   const { verifyFactor, mfaLogin, now } = useAuthentication();

@@ -114,11 +114,9 @@ export default function ApplicationProvider({ runtime, children }) {
     const ready = selectSessionConfirmed(state);
     navigate(ready ? routePrivate.account.id : routePublic.signIn.id);
   }, [store, navigate]);
-  const sessionPending = pages[page]?.access === RouteAccess.Session && !sessionConfirmed;
-  const viewPage = sessionPending ? routePublic.loading.id : page;
-  const displayPage = viewPage;
-  const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage }),
-    [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage]);
+  const navigation = useMemo(() => ({
+    revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount,
+  }), [revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount]);
   return (
     <NavigationContext.Provider value={navigation}>
       <SessionActionsContext.Provider value={actions}>

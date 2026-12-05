@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
@@ -18,7 +18,7 @@ import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import { localMailbox, localMailboxURL } from '../../../config/runtime.js';
 export default function RegistrationCode() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const dispatch = useDispatch();
   const { registration, now, seconds } = useAuthentication();

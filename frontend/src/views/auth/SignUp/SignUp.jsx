@@ -2,7 +2,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
 import { useFieldErrors, useAuth } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -18,7 +18,7 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignUp() {
   const heading = useResources($ => $.routes[routePublic.signUp.id]);
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy, perform } = useOperation();
   const { serverErrors, clearFieldError } = useFieldErrors();
   const { email, setEmail, staySignedIn, setStaySignedIn } = useAuth();

@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectEmail, setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -14,7 +14,7 @@ import { useFormValidation } from '~/hooks/useFormValidation.js';
 
 export default function ForgotPassword() {
   const heading = usePageCopy();
-  const { backToAccount } = useNavigation();
+  const { backToAccount } = useNavigationActions();
   const { busy } = useOperation();
   const email = useSelector(selectEmail);
   const dispatch = useDispatch();

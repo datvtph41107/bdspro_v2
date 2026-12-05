@@ -6,7 +6,7 @@ import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useSelector } from 'react-redux';
 import { selectEmail, selectCooldown } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
@@ -15,7 +15,7 @@ import { localMailbox, localMailboxURL } from '~/config/runtime.js';
 
 export default function RecoverySent() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { busy } = useOperation();
   const email = useSelector(selectEmail);
   const recovery = usePasswordReset();

@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
 import React, { useEffect, useState } from 'react';
 import { useSession } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/sessionStorage.ts';
 import { Form } from '../../../components/ui/Form/index.js';
@@ -23,7 +23,7 @@ import AuthenticatorQR from '../components/AuthenticatorQR/index.js';
 
 export default function MFAEnrollment() {
   const heading = usePageCopy();
-  const { navigate } = useNavigation();
+  const { navigate } = useNavigationActions();
   const { selection, user } = useSession();
   const { verifyCandidates } = useSessionActions();
   const { busy, perform } = useOperation();

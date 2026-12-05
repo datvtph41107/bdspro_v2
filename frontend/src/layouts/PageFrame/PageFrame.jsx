@@ -4,17 +4,15 @@ import React, { useEffect, useRef } from 'react';
 import { localMailbox } from '../../config/runtime.js';
 import { isCompactPage, isCompactFrame, hasSignupIntro } from '../AuthLayout/presentation.js';
 import { pageCopyKey } from './copy.js';
-import { pages } from '~/routes/pages.js';
-import { RouteGroup } from '~/config/route.constants.js';
-import { useSelector } from 'react-redux';
+import { useAppSelector } from '~/redux/hooks.ts';
 import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.ts';
 import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { routePrivate } from '~/config/routes.config.js';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {
-  const { viewPage, displayPage } = useNavigation();
-  const key = pageCopyKey(pages[viewPage]?.layout === RouteGroup.Workspace ? viewPage : displayPage);
+  const { viewPage } = useNavigation();
+  const key = pageCopyKey(viewPage);
   const copy = useResources($ => $.routes[key]);
   return { ...copy, resourceKey: 'routes.' + key };
 }
@@ -22,10 +20,10 @@ export function usePageCopy() {
 export function PageFeedback() {
   const snapshot = useLocale();
   const copy = snapshot.resources.layout.PageFrame;
-  const notice=useSelector(selectNotice);
-  const failure=useSelector(selectFailure);
-  const connection=useSelector(selectConnection);
-  const hasSelection=useSelector(state=>Boolean(selectSelectedSession(state)));
+  const notice=useAppSelector(selectNotice);
+  const failure=useAppSelector(selectFailure);
+  const connection=useAppSelector(selectConnection);
+  const hasSelection=useAppSelector(state=>Boolean(selectSelectedSession(state)));
   return <>
     {notice && <div className="notice" role="status">{renderMessage(notice,snapshot)}</div>}
     {failure && <div className="error" role="alert">{renderMessage(failure,snapshot)}</div>}
