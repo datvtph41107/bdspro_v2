@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeWorkspace, decodeWorkspaceList } from './services/contracts/workspace.contract.js';
+import { decodeWorkspace, decodeWorkspaceList } from './schemas/workspace.schema.ts';
 
 const workspace = { id: '1', name: 'Workspace', kind: 'personal', tagline: '', logoColor: 'pink', ownerID: '2' };
 const member = { userID: '2', username: '', displayName: 'Owner', role: 'owner' };

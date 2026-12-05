@@ -12,7 +12,7 @@ import FactorField, { FactorSwitch } from '../../../components/security/FactorFi
 import { workspaceNameIssue } from '../../../core/validation/workspace.js';
 import { currentPasswordIssue } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { workspaceService } from '../../../services/workspaceService.js';
+import { workspaceService } from '../../../services/workspaceService.ts';
 import { mfaService } from '../../../services/mfaService.js';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';

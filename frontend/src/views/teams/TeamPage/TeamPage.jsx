@@ -12,7 +12,7 @@ import { readTeamSelection, writeTeamSelection } from '~/core/session/teamSelect
 import { staleOperation } from '~/hooks/useAction.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Breadcrumb } from '~/components/ui/Breadcrumb/index.js';
-import { workspaceService } from '~/services/workspaceService.js';
+import { workspaceService } from '~/services/workspaceService.ts';
 import { isSessionInvalid } from '~/core/http/error.ts';
 
 
