@@ -1,7 +1,6 @@
 import { lazyFeature } from '../app/lazy-feature.js';
-import { RouteAccess, RouteCollection } from '../config/route.constants.js';
-import { pages, routeCollection } from './pages.js';
-import { routePublic } from '../config/routes.config.js';
+import { RouteCollection } from '../config/route.constants.js';
+import { pages, routeCollection, visiblePage } from './pages.js';
 import { deferredModuleForPage } from './deferredViews.js';
 import { providerForPage } from '../app/authentication/providers.js';
 
@@ -41,5 +40,5 @@ export function prepareRoute(page) {
 }
 
 export function prepareInitialRoute(page) {
-    prepareRoute(pages[page]?.access === RouteAccess.Session ? routePublic.loading.id : page);
+    prepareRoute(visiblePage(page, false));
 }

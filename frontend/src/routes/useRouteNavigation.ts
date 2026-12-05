@@ -2,10 +2,9 @@ import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { readRoute, pagePath, validTeamId } from './location.js';
-import { teamIdParameter } from '../config/route.constants.js';
-import { pages } from './pages.js';
-import { routePublic, routePrivate } from '../config/routes.config.js';
+import { readRoute, pagePath } from './location.js';
+import { normalizeRouteTarget } from './pages.js';
+import { routePublic } from '../config/routes.config.js';
 
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
@@ -34,20 +33,13 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     latest.current = { prepare, navigate };
 
     const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
-        if (!Object.hasOwn(pages, next)) next = routePublic.signIn.id;
-        if (pages[next].path?.includes(teamIdParameter)) {
-            if (!validTeamId(teamId)) {
-                next = routePrivate.workspaces.id;
-                teamId = null;
-            }
-        } else teamId = null;
-
+        const target = normalizeRouteTarget(next, teamId);
         const current = selectNavigation(store.getState());
-        if (restart || next !== current.page || teamId !== current.teamId) {
-            latest.current.prepare(next);
-            store.dispatch(commitNavigation({ page: next, teamId }));
+        if (restart || target.page !== current.page || target.teamId !== current.teamId) {
+            latest.current.prepare(target.page);
+            store.dispatch(commitNavigation(target));
         }
-        const path = pagePath(next, teamId);
+        const path = pagePath(target.page, target.teamId);
         if (location.pathname !== path || location.search || location.hash) {
             latest.current.navigate(path, { replace });
         }

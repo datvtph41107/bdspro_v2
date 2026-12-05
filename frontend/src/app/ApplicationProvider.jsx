@@ -1,4 +1,4 @@
-import { RouteAccess, RouteGroup } from '../config/route.constants.js';
+import { RouteGroup } from '../config/route.constants.js';
 import React, { useCallback, useMemo, useState } from 'react';
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { useAppDispatch, useAppSelector, useAppStore } from '../redux/hooks.ts';
@@ -9,7 +9,7 @@ import { NavigationContext } from '../routes/context.js';
 import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.ts';
-import { pages, protectedPages } from '../routes/pages.js';
+import { pages, protectedPages, normalizeRouteTarget, visiblePage } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
 import { selectExpired, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
@@ -33,12 +33,12 @@ function ExpiredSessionNotice() {
 /** @param {{runtime: import('./bootstrap.ts').AppRuntime, children: import('react').ReactNode}} props */
 export default function ApplicationProvider({ runtime, children }) {
   const store = useAppStore();
-  const { page, teamId, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useRouteNavigation(next => {
+  const { page, revision, revisionRef, pageRef, teamIdRef, commitRoute, onBack } = useRouteNavigation(next => {
     // A restore may have committed its profile before React renders again.
     // Read the current confirmed selection/profile, not a previous render.
     const state = store.getState();
     const ready = selectSessionConfirmed(state);
-    prepareRoute(pages[next]?.access === RouteAccess.Session && !ready ? routePublic.loading.id : next);
+    prepareRoute(visiblePage(next, ready));
   });
   const dispatch = useAppDispatch();
   const [verification] = useState(() => createVerification(
@@ -48,16 +48,18 @@ export default function ApplicationProvider({ runtime, children }) {
 
   // Ordinary navigation cancels transient proofs. Workspace links do not
   // restart an already selected page unless explicitly requested.
-  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart = replace || pages[next]?.layout !== RouteGroup.Workspace } = {}) => {
+  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart } = {}) => {
     if(next===routePublic.continueAccount.id&&!records().length)next=routePublic.signIn.id;
-    if(!restart && next===pageRef.current && teamId===teamIdRef.current){
-      if(replace)commitRoute(next, { teamId, replace });
+    const target = normalizeRouteTarget(next, teamId);
+    const shouldRestart = restart ?? (replace || pages[target.page]?.layout !== RouteGroup.Workspace);
+    if(!shouldRestart && target.page===pageRef.current && target.teamId===teamIdRef.current){
+      if(replace)commitRoute(target.page, { teamId: target.teamId, replace });
       return;
     }
     clearProof();
     dispatch(clearFeedback());
-    commitRoute(next, { teamId, replace, restart: true });
-    dispatch(resetNavigationDraft(next));
+    commitRoute(target.page, { teamId: target.teamId, replace, restart: true });
+    dispatch(resetNavigationDraft(target.page));
   }, [clearProof, commitRoute, pageRef, teamIdRef, dispatch]);
 
   const { selectedRef, actions } = useSessionController({

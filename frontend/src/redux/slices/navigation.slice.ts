@@ -1,15 +1,13 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../store.ts';
-import { pages } from '../../routes/pages.js';
+import { normalizeRouteTarget, visiblePage } from '../../routes/pages.js';
 import { routePublic } from '../../config/routes.config.js';
-import { RouteAccess, teamIdParameter } from '../../config/route.constants.js';
 import { selectSessionConfirmed } from './session.slice.ts';
 
 export function initialNavigation(page: string = routePublic.signIn.id, teamId: string | null = null) {
     return {
-        page,
-        teamId: pages[page]?.path?.includes(teamIdParameter) ? teamId : null,
+        ...normalizeRouteTarget(page, teamId),
         revision: 0,
     };
 }
@@ -35,7 +33,6 @@ export const selectNavigation = (state: RootState) => state.navigation;
 // Derived, never a second navigation state or a new browser history entry.
 export const selectViewPage = (state: RootState): string => {
     const { page } = selectNavigation(state);
-    return pages[page]?.access === RouteAccess.Session && !selectSessionConfirmed(state)
-        ? routePublic.loading.id : page;
+    return visiblePage(page, selectSessionConfirmed(state));
 };
 export default slice.reducer;

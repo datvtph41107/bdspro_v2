@@ -12,14 +12,13 @@ import teamStyles from '../../../components/team/TeamLayout/index.js';
 import { PageFeedback } from '~/layouts/PageFrame';
 import React from 'react';
 import TeamPage from '~/views/teams/TeamPage';
-import { routePath } from '~/routes/pages.js';
 import { routePrivate } from '~/config/routes.config.js';
 
 export default function CreateTeam() {
   return (
     <>
       <PageFeedback/>
-      <TeamPage>{({busy,create,back}) => <CreateTeamForm teamHrefTemplate={location.origin+routePath(routePrivate.teamProfile.id).replace(':teamId','{team-id}')} busy={busy} create={create} back={back}/>}</TeamPage>
+      <TeamPage>{({busy,create,back}) => <CreateTeamForm teamHrefTemplate={location.origin+routePrivate.teamProfile.renderPath.replace(':teamId','{team-id}')} busy={busy} create={create} back={back}/>}</TeamPage>
     </>
   );
 }
