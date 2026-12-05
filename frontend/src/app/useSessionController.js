@@ -2,6 +2,7 @@ import { RouteGroup } from '../config/route.constants.js';
 import { useCallback, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.js';
+import { clearFeedback } from '../redux/slices/operation.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -150,16 +151,15 @@ export function useSessionController({
   }
 
   function openAccountChooser() {
-    clearProof();
-    setFailure('');
-    setNotice('');
+    dispatch(clearFeedback());
     choose(null, routePublic.continueAccount.id);
   }
 
   function addAccount() {
-    choose(null, routePublic.signIn.id);
+    dispatch(clearFeedback());
     setEmail('');
-    navigate(routePublic.signIn.id);
+    setStaySignedIn(false);
+    choose(null, routePublic.signIn.id);
   }
 
 

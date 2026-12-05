@@ -62,7 +62,7 @@ export default function ApplicationProvider({ runtime, children }) {
     setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, setNotice, setFailure,
   });
   const { selection, selectedRef, user } = identity;
-  const { available, verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = candidates;
+  const { available, verifiedCandidates, candidateUnavailable, candidatesPending } = candidates;
   const { checkSelected, choose } = actions;
 
   const { perform, isBusy } = useOperationFeedback({
@@ -112,7 +112,7 @@ export default function ApplicationProvider({ runtime, children }) {
   }, [store, navigate]);
   const sessionPending = pages[page]?.access === RouteAccess.Session && !(selection && user);
   const viewPage = sessionPending ? routePublic.loading.id : page;
-  const displayPage = chooserWaiting || sessionPending ? routePublic.loading.id : page;
+  const displayPage = sessionPending ? routePublic.loading.id : page;
   const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage }),
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage]);
   return (

@@ -84,13 +84,13 @@ export default function AuthLayout() {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
-  const { verifiedCandidates } = useSessionCandidates();
+  const { available } = useSessionCandidates();
   const { openAccountChooser } = useSessionActions();
   const busy = useSelector(selectBusy);
   const expired = useSelector(selectExpired);
   const links = page === routePublic.signIn.id ? <>
     <Button variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>
-    {verifiedCandidates.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
+    {available.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const verification = useVerification();
   const Provider = providerForPage(page)?.Component;

@@ -3,6 +3,7 @@ import { createSessionRuntime } from '../core/session/session.js';
 import { readRoute } from '../routes/location.js';
 import { protectedPages } from '../routes/pages.js';
 import { resolveInitialPage } from './initial-page.js';
+import { routePublic } from '../config/routes.config.js';
 
 // main.jsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
@@ -13,6 +14,10 @@ export function bootstrap(proofs) {
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
       initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
   const requestedRoute = readRoute();
+  // Explicit account selection routes release only this tab's selection.
+  // Preserve callback/proof precedence and the remembered session registry.
+  if (!initialCallback && (requestedRoute.page === routePublic.signIn.id ||
+      requestedRoute.page === routePublic.continueAccount.id)) selectRecord(null);
   const runtime = {
     initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
     legacyDiscarded, initialCallback, initialRecord: selectedRecord(),
