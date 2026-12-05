@@ -259,7 +259,6 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	a.notifySignIn(r.Context(), r, result.Email, "password", issued.CreatedAt.Time, false)
 	a.writeLoginSession(w,r,result,issued,token)
 }
 

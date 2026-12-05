@@ -308,14 +308,12 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	}
 	if status==http.StatusAccepted { writeMFARequired(w,mfaProof); return }
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
-	if linkedNow {
-		// One shared notification timeout; do not send a second welcome.
-		ctx,cancel:=context.WithTimeout(r.Context(),a.mail.cfg.Timeout)
-		a.notifyAccountChange(ctx,user.Email,"google_connected")
-		a.notifySignIn(ctx,r,user.Email,"google",issued.CreatedAt.Time,false)
-		cancel()
-	} else {
-		a.notifySignIn(r.Context(), r, user.Email, "google", issued.CreatedAt.Time, created)
+	// Welcome belongs to account creation, not routine session issuance.
+	// A newly associated Google identity remains an account security change.
+	if created {
+		a.notifyWelcome(r.Context(),user.Email)
+	} else if linkedNow {
+		a.notifyAccountChange(r.Context(),user.Email,"google_connected")
 	}
 	a.writeLoginSession(w,r,toUserResponse(user),issued,token)
 }

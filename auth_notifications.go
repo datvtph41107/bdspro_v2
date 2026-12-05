@@ -32,18 +32,6 @@ func (a *authService) notifyWelcome(ctx context.Context, email string) {
 	}
 }
 
-// Only successful session issuance calls this, after the transaction commits.
-// Reuse/status/activity do not send a notification. Bound both messages by
-// one SMTP timeout; delivery failure never rolls back identity or sessions.
-func (a *authService) notifySignIn(ctx context.Context, r *http.Request, email, method string, issuedAt time.Time, created bool) {
-	ctx, cancel := context.WithTimeout(ctx, a.mail.cfg.Timeout)
-	defer cancel()
-	if created { a.notifyWelcome(ctx, email) }
-	if err := a.mail.Send(ctx, signInMessage(r, email, method, a.frontendURL, issuedAt)); err != nil {
-		log.Print("sign-in notification delivery failed")
-	}
-}
-
 // Only fixed catalog keys supplied by credential/account handlers are used here.
 func (a *authService) notifyAccountChange(ctx context.Context, email, kind string) {
 	if err := a.mail.Send(ctx, renderMail(ctx, kind, email, mailTemplateData{})); err != nil {
