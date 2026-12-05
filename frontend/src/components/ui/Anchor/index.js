@@ -1,1 +1,1 @@
-export { Anchor } from './Anchor.jsx';
+export { Anchor } from './Anchor.tsx';

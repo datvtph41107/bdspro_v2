@@ -1,2 +1,2 @@
-export { Form } from './Form.jsx';
+export { Form } from './Form.tsx';
 export { FormActions } from './FormActions.jsx';

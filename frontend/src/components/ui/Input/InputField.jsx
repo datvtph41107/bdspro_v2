@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
-import { Input } from './Input.jsx';
-import { Textarea } from './Textarea.jsx';
+import { Input } from './Input.tsx';
+import { Textarea } from './Textarea.tsx';
 import { Select } from '../Select/index.js';
 import styles from './Input.module.css';
 

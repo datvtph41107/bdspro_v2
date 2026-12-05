@@ -1,3 +1,3 @@
-export { Input, Checkbox, Radio } from './Input.jsx';
-export { Textarea } from './Textarea.jsx';
+export { Input, Checkbox, Radio } from './Input.tsx';
+export { Textarea } from './Textarea.tsx';
 export { InputField } from './InputField.jsx';

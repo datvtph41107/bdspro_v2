@@ -9,7 +9,7 @@ function sourceFiles(dir) {
   return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     const path=join(dir,entry.name);
     if(entry.isDirectory()) return entry.name==='vendor'?[]:sourceFiles(path);
-    return /\.(jsx?|mjs)$/.test(entry.name)&&!entry.name.endsWith('.test.js')?[path]:[];
+    return /\.(jsx?|tsx?|mjs)$/.test(entry.name)&&!entry.name.endsWith('.test.js')&&!entry.name.endsWith('.d.ts')?[path]:[];
   });
 }
 const files=sourceFiles(root);
@@ -29,16 +29,16 @@ test('every local source import resolves',()=>{
 test('native controls, fetch and browser storage have explicit owners',()=>{
   for(const {path,source} of entries){
     const owners = {
-      button: 'components/ui/Button/Button.jsx',
-      input: 'components/ui/Input/Input.jsx',
-      select: 'components/ui/Select/Select.jsx',
-      textarea: 'components/ui/Input/Textarea.jsx',
-      form: 'components/ui/Form/Form.jsx',
-      a: 'components/ui/Anchor/Anchor.jsx',
+      button: 'components/ui/Button/Button.tsx',
+      input: 'components/ui/Input/Input.tsx',
+      select: 'components/ui/Select/Select.tsx',
+      textarea: 'components/ui/Input/Textarea.tsx',
+      form: 'components/ui/Form/Form.tsx',
+      a: 'components/ui/Anchor/Anchor.tsx',
     };
     for(const match of source.matchAll(/<(button|input|select|textarea|form|a)(?=[\s/>])/g))
       assert.equal(path,owners[match[1]],path+' -> '+match[1]);
-    if(path!=='components/ui/Input/Input.jsx')
+    if(path!=='components/ui/Input/Input.tsx')
       assert.doesNotMatch(source,/<Input\b[^>]*\btype=["'](?:checkbox|radio)["']/,path);
     assert.doesNotMatch(source,/<Form\b[^>]*\bsubmit=/,path);
     assert.doesNotMatch(source,/<InputField\b[^>]*\bmultiline\b/,path);

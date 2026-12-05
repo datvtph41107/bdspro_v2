@@ -49,7 +49,7 @@ function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === 'vendor' ? [] : sourceFiles(path);
-    return /\.(jsx?|mjs)$/.test(entry.name) && !entry.name.endsWith('.test.js') ? [path] : [];
+    return /\.(jsx?|tsx?|mjs)$/.test(entry.name) && !entry.name.endsWith('.test.js') && !entry.name.endsWith('.d.ts') ? [path] : [];
   });
 }
 const files = sourceFiles(join(root, 'src')).map(path => ({
