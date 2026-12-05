@@ -45,6 +45,10 @@ export async function request(path, { method = 'GET', body, transport = publicTr
     response = await fetch(path, {
       method, headers, body: payload,
       mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+      // The document uses no-referrer. For non-CORS POST/DELETE that can
+      // serialize Origin as null. Share only the origin (never the URL path
+      // or proof), preserving the server's exact-origin CSRF check.
+      referrerPolicy: 'strict-origin',
       signal: requestSignal,
     });
   } catch (error) {

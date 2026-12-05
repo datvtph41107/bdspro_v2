@@ -13,7 +13,7 @@
   --accent-soft:#fff4ed;
   --focus:#0265d2;
   --ui-primary:var(--accent);
-  --ui-on-primary:var(--text);
+  --ui-on-primary:var(--accent-brand-text);
   --ui-primary-hover:var(--accent-hover);
   --ui-primary-disabled:#ffb091;
   --ui-soft-hover:#ffeadf;
