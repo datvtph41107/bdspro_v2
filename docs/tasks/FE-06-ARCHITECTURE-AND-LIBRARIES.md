@@ -1,6 +1,6 @@
 # FE-06 — Frontend architecture, coding standard and library adoption
 
-Status: OPEN — requirement and source observations recorded; no runtime implementation or acceptance in this checkpoint.
+Status: DECIDED TARGET / IMPLEMENTATION OPEN — see [FE-06 technology and source standard](../engineering/FE-06-FRONTEND-ARCHITECTURE.md). No runtime implementation or acceptance in this checkpoint.
 Baseline: b45140be119af5e0de2ef06d7d709a3675eaeb13. Branch: dev. REQ-06 S07 remains paused. Scope: frontend and its development tooling; preserve backend contracts and security semantics.
 
 ## Objective
@@ -20,10 +20,10 @@ Make the source discoverable and maintainable for a small team. A file, director
 - Vite config resolves ~; Node tests use relative imports with extensions. Inspect IDE and Node resolution before changing aliases.
 - Existing engineering documents include superseded descriptions. This requirement is the forward decision tracker, not evidence that older runtime gates passed.
 
-## Proposed source conventions (to be ratified in ARC-01)
+## Source conventions (target; implementation tracked in ARC-01)
 
-- .jsx for modules containing JSX; .js for non-JSX modules, including hooks, schemas, services, stores, config and pure functions. A hook returning JSX is not a naming violation by extension alone; review presentation ownership. If TypeScript is adopted, use .tsx/.ts analogously in one staged migration. No mixed JS/TS duplicates.
-- React component/view/layout: PascalCase and matching principal symbol. Hooks: useCamelCase. Service: camelCaseService.js with matching public symbol (unless replaced by RTK Query endpoints). Redux: domain.slice.js. Config: domain.config.js. Schemas/contracts: domain.schema.js/domain.contract.js only while responsibilities genuinely differ. Pure helpers: descriptive camelCase or agreed kebab-case chosen once in ARC-01; do not use both for the same category. CSS: Component.module.css. Avoid vague names such as helper.js, common.js, utils.js or manager.js without a bounded responsibility.
+- .jsx for modules containing JSX; .js for non-JSX modules, including hooks, schemas, services, stores, config and pure functions. A hook returning JSX is not a naming violation by extension alone; review presentation ownership. TypeScript is the selected target; use .tsx/.ts in the staged migration. No mixed JS/TS duplicates.
+- React component/view/layout: PascalCase and matching principal symbol. Hooks: useCamelCase. Service: camelCaseService.js with matching public symbol (unless replaced by RTK Query endpoints). Redux: domain.slice.js. Config: domain.config.js. Schemas/contracts: domain.schema.js/domain.contract.js only while responsibilities genuinely differ. Pure helpers: descriptive camelCase; do not mix kebab-case for the same category. CSS: Component.module.css. Avoid vague names such as helper.js, common.js, utils.js or manager.js without a bounded responsibility.
 - index.js re-exports only a deliberate module public contract. No React rendering, initialization, business logic or broad wildcard barrel. Single-purpose files need no mandatory enclosing folder/index. Keep existing colocated component folders where they own styles or private implementation.
 - Prefer explicit named imports and public symbols. Default export for a principal route view/layout, named exports for multi-symbol modules and hooks. Direct route component imports retained; lazy-loading only at justified, measured boundaries. Across src modules prefer ~/... after IDE and tooling resolution is verified; use relative imports for same module and direct Node-consumed pure modules where required. No parallel aliases.
 - Organize imports consistently (external dependencies, project dependencies, local modules, styles). Consistent indentation, spacing and line breaking. Prefer readable control flow over nested ternaries or dense JSX, but don't extract a function just to reduce line count.
@@ -40,9 +40,9 @@ Make the source discoverable and maintainable for a small team. A file, director
 | ARC-05 | View/component cohesion | Review Profile/onboarding, StepUpFields, team/workspace and auth; split only independent responsibilities; preserve forms, styling and behavior |
 | ARC-06 | Hooks, helpers, contexts, indexes and dead code | Exact caller/dependency audit including dynamic imports and tools; remove obsolete exports, unnecessary wrappers and compatibility layers |
 | ARC-07 | Coding standard and static tooling | ESLint and React Hooks rules; Prettier; IDE alias configuration; review diagnostics rather than silence them; no new CI required |
-| ARC-08 | Type-system decision | Assess incremental TypeScript vs current JSDoc; decide before a broad extension rename; no speculative wholesale migration |
+| ARC-08 | Type-system migration | TypeScript selected as target; TS-01–12 track implementation; no speculative wholesale rename |
 | ARC-09 | Documentation consolidation | Current standard references one agreed source structure; superseded decisions explicitly identified |
-| LIB-01 | HTTP client evaluation | Compare Fetch/Axios/Ky against same-origin, Origin, redirect, timeout/cancellation, headers, errors and path restrictions; choose one |
+| LIB-01 | HTTP client baseline | Retain native Fetch; verify same-origin, Origin, redirect, timeout/cancellation, headers, errors and path restrictions; reopen only for demonstrated value |
 | LIB-02 | RTK Query pilot | One ordinary read domain first; session-scoped keys, invalidation, cancellation and logout cleanup; no proof/auth evidence from cache |
 | LIB-03 | React Hook Form pilot | One form migrated with native field semantics and server errors; no duplicate field state |
 | LIB-04 | Zod schema/response contract pilot | Preserve Unicode byte/rune limits, IDs, status and identity invariants; no duplicated schema and old decoder for same responsibility |
@@ -52,11 +52,45 @@ Make the source discoverable and maintainable for a small team. A file, director
 | LIB-08 | Replacement closure | Remove displaced implementation and unused dependencies; no indefinite dual runtime |
 | LIB-09 | Verification | Build, existing checks, manual browser flows, security invariants, bundle/request evidence; distinguish source implementation and runtime acceptance |
 
-All rows OPEN at baseline; observations are not proof of completed review.
+Technology decisions recorded in ED-01–09; implementation and acceptance remain OPEN. ARC-10–19 are subcriteria of ARC-01–09, not a second workstream. Observations are not proof of completed review.
 
-## Execution order
+## Detailed source review criteria
 
-ARC-01/02 and ARC-07 tooling baseline first, alongside LIB-01. Then LIB-02 ordinary server reads and LIB-03/04 form/contract pilots, coordinated with ARC-03/05/06. Review route composition with ARC-04 in its own reversible checkpoint. Evaluate i18n and UI libraries after core owners are settled. Complete ARC-08/09 and LIB-08/09 before FE-06 closure. Preserve existing dev checkpoint and commit bounded changes; no bulk renaming ahead of library choices.
+| ID | Parent | Acceptance |
+|---|---|---|
+| ARC-10 | ARC-01 | Naming: same module role uses same rule; explicit exceptions |
+| ARC-11 | ARC-03 | File responsibility: each file owns coherent behavior, not an arbitrary function dump |
+| ARC-12 | ARC-07 | Internal code: readable import/state/handler/render order, consistent format |
+| ARC-13 | ARC-05 | Domain cohesion: review onboarding/profile, ChangeEmail, TeamPage, authentication |
+| ARC-14 | ARC-02/06 | Public contract: exports and index files have actual callers |
+| ARC-15 | ARC-03 | Directory boundary: pure helpers not in generic hooks, private logic near owner |
+| ARC-16 | ARC-08 | Type/schema consistency: inference where appropriate, no duplicate declarations |
+| ARC-17 | ARC-02/03 | Dependency direction: inspect cycles and cross-layer imports |
+| ARC-18 | ARC-02 | IDE traceability: Ctrl+Click, Find References, Rename Symbol |
+| ARC-19 | ARC-06/LIB-08 | Cleanup: eliminate displaced code, wrappers and empty folders |
+
+## TypeScript migration tracker
+
+| ID | Scope | Gate |
+|---|---|---|
+| TS-01 | Compiler, tsconfig, package/lockfile | Compatible dependencies installed; local typecheck command |
+| TS-02 | Alias, module resolution, build/scripts | Vite, IDE and Node-consumed files resolve; update path-sensitive tools deliberately |
+| TS-03 | HTTP, error, identifier, session types | Preserve runtime invariants; no unchecked external JSON casts |
+| TS-04 | Redux store/slices/hooks | Inferred RootState/AppDispatch and typed hooks |
+| TS-05 | Config/router/navigation | Typed direct route declarations; preserve URL/proof/session behavior |
+| TS-06 | API and schema | RTK Query/Zod pilot; no parallel server state owner |
+| TS-07 | Shared components | Native props, events/ref, accessibility |
+| TS-08 | Forms | RHF/Zod pilot; field errors, cleanup and draft ownership |
+| TS-09 | Views/layouts/providers | Migrate screen by screen with coherent modules |
+| TS-10 | Resources and configuration | EN/VI and environment types; no secrets in browser |
+| TS-11 | Cleanup | No replaced JS/JSX implementation left; disable allowJs for application source, documented tooling/vendor exceptions |
+| TS-12 | Acceptance | Strict typecheck, existing checks, lint, build and manual runtime; disclose blockers |
+
+## Execution order and first checkpoint
+
+FE-06.00 / ED-01–09 target decisions recorded. Next: **FE-06.01 Foundation (TS-01/02 + ARC-01/02/07 + LIB-07)**. Inspect installed tooling constraints, choose compatible versions from package metadata, commit reproducible npm lockfile, configure TypeScript strict incremental migration and IDE alias, ESLint/Prettier with bounded adoption, establish local commands and actual baseline diagnostics. Do not bulk rename or format the entire tree in this checkpoint.
+
+Then TS-03/04 core and store; LIB-02/TS-06 ordinary server-state pilot (e.g. non-proof notification preference read); LIB-03/04/TS-08 form/schema pilot; TS-05/07/09 with ARC-03–06/10–19 domain migration and route review; TS-10 with LIB-05/06 conditional UI/i18n pilots; TS-11/12, ARC-09, LIB-08/09 closure. Evaluate the result of each pilot before expanding; preserve actual source checkpoints, record path moves and verification, no duplicate owners indefinitely. Existing S07 backend work remains paused.
 
 ## Constraints and acceptance
 

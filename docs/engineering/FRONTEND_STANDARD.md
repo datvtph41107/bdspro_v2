@@ -1,4 +1,4 @@
-> Forward requirement (OPEN): [FE-06 — Architecture, coding standard and library adoption](../tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md). Proposed conventions and migration gates are tracked there; the existing implementation and runtime acceptance status are unchanged.
+> Current FE-06 target (implementation OPEN): [Frontend architecture and technology decisions](FE-06-FRONTEND-ARCHITECTURE.md) and [FE-06 execution tracker](../tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md). These supersede conflicting historical JS-only, naming, alias and dependency recommendations below for future implementation; runtime source remains unchanged until migration commits land.
 
 > Current source checkpoint: [FE-04 product experience and canonical architecture](FRONTEND_PRODUCT_EXPERIENCE.md). Source-first dev integration is not production acceptance. Current UI public entries are component-local `index.js`; older root-barrel and pre-module descriptions below are historical.
 
