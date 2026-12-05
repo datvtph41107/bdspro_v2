@@ -19,7 +19,9 @@ const imports=source=>[...source.replace(/\/\*\*[\s\S]*?\*\//g,'').matchAll(/(?:
 
 function resolveImport(file, spec) {
   const target = spec.startsWith('~/') ? resolve(root, spec.slice(2)) : resolve(dirname(file), spec);
-  if (existsSync(target) && !/\.[a-z]+$/i.test(target)) return join(target, 'index.js');
+  if (existsSync(target) && !/\.[a-z]+$/i.test(target)) {
+    return ['index.ts', 'index.js'].map(name => join(target, name)).find(existsSync) ?? join(target, 'index.ts');
+  }
   return target;
 }
 
@@ -60,15 +62,16 @@ test('shared UI, core and API service dependencies point inward',()=>{
 
 test('React module files match their owner and expose an index',()=>{
   for(const {file,path} of entries){
-    if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!path.endsWith('.jsx'))continue;
-    assert.ok(existsSync(join(dirname(file), path.split('/').at(-2)+'.jsx')),path);
-    assert.ok(existsSync(join(dirname(file),'index.js')),path);
+    if(!/^(views|layouts|components\/(?:team|preferences|security))\//.test(path)||!/\.[jt]sx$/.test(path))continue;
+    const moduleName = path.split('/').at(-2);
+    assert.ok(['.tsx', '.jsx'].some(extension => existsSync(join(dirname(file), moduleName + extension))),path);
+    assert.ok(['index.ts', 'index.js'].some(name => existsSync(join(dirname(file), name))),path);
   }
 });
 test('external React feature imports use the module public entry',()=>{
   for(const {file,path,source} of entries)for(const spec of imports(source)){
     const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
-    if(/^(views|layouts|components\/(?:team|preferences|security))\//.test(target)&&target.endsWith('.jsx'))
+    if(/^(views|layouts|components\/(?:team|preferences|security))\//.test(target)&&/\.[jt]sx$/.test(target))
       assert.equal(dirname(resolveImport(file,spec)),dirname(file),path+' -> '+target);
   }
 });
@@ -84,7 +87,7 @@ test('styles are owned by a feature or the global foundation',()=>{
   assert.equal(existsSync(join(root,'styles/patterns.css')),false);
   assert.equal(existsSync(join(root,'views/teams/Teams.module.css')),false);
   for(const {file,path,source} of entries){
-    if(!path.endsWith('.jsx'))continue;
+    if(!/\.[jt]sx$/.test(path))continue;
     for(const spec of imports(source).filter(value=>value.endsWith('.module.css'))){
       // Shared UI controls may share one implementation; feature styles are local.
       if(/^(views|layouts)\//.test(path))assert.equal(dirname(resolveImport(file,spec)),dirname(file),path+' -> '+spec);
@@ -112,7 +115,7 @@ test('legacy i18n aliases do not return through production imports',()=>{
   }
 });
 
-test('every production JavaScript module is reachable from the application entry',()=>{
+test('every production source module is reachable from the application entry',()=>{
   const graph=new Map(entries.map(entry=>[entry.file,entry]));
   const visited=new Set();
   function visit(file){

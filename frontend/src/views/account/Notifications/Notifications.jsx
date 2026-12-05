@@ -63,7 +63,7 @@ export default function Notifications() {
   function refresh(){
     if(!current())return;
     setSaved(false);
-    if (args !== skipToken) void query.refetch();
+    if (args !== skipToken && !query.isUninitialized) void query.refetch();
   }
   function update(topic,channel,enabled){
     if (busy || !data || !isReady()) return;

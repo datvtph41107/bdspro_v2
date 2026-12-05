@@ -38,8 +38,7 @@ function RequireGuest({ children }) {
 }
 
 /**
- * @typedef {{id: string, path: string, component: import('react').ElementType,
- * layout: import('react').ElementType}} RouteBinding
+ * @typedef {import('./route.types.ts').RouteBinding} RouteBinding
  */
 
 // Compile each lazy collection once. Group by direct layout reference so

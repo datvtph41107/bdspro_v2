@@ -40,7 +40,7 @@ function CreateTeamForm({busy,create,back,teamHrefTemplate}){
     await create({ name: values.name.trim(), kind: 'team', logoColor: values.logoColor });
   });
   return <section className={styles.create}>
-    <Breadcrumb busy={busy} items={[{label:copy.teams,onClick:back},{label:copy.create_team}]}/>
+    <Breadcrumb busy={submitting} items={[{label:copy.teams,onClick:back},{label:copy.create_team}]}/>
     <h2>{copy.set_up_your_team}</h2>
     <Form noValidate onSubmit={submit} aria-busy={submitting}>
       <div className={styles.createIdentity}><div className={styles.name}><InputField label={copy.team_name} required disabled={submitting} autoFocus error={nameError ? validation[nameError] || '' : ''} {...register('name')}/></div><LogoPicker name={name} color={color} onChange={value => setValue('logoColor', value, { shouldDirty: true })} busy={submitting}/></div>
