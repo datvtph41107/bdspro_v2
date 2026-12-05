@@ -1,15 +1,14 @@
+import React, { useMemo, useState } from 'react';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
-import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import React, { useState } from 'react';
-import { useAccountRead } from '~/hooks/useAccountRead.js';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useSession } from '~/redux/hooks.js';
+import { Button } from '~/components/ui/Button';
+import { SettingGroup, SettingRow } from '~/components/ui/Settings';
+import { ConfirmDialog } from '~/components/ui/ConfirmDialog';
+import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
+import { useAccountRead } from '~/hooks/useAccountRead.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { formatCopy, useLocale, useDateFormatter } from '../../../core/i18n/index.js';
-import { Button } from '../../../components/ui/Button/index.js';
-import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
-import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
+import { formatCopy, useLocale, useDateFormatter } from '~/core/i18n/index.js';
 import styles from './ActiveSessions.module.css';
 
 function deviceName(agent = '',copy) {
@@ -24,52 +23,85 @@ function deviceName(agent = '',copy) {
 
 export default function ActiveSessions() {
   const heading = usePageCopy();
-  const { user } = useSession();
   const { revokeAction } = useSessionActions();
   const { busy } = useOperation();
   const read = useAccountRead({
     reader: async () => (await import('~/services/sessionService.js')).sessionService.sessions,
-    enabled: Boolean(user),
   });
   const sessions = read.data?.sessions ?? null;
-  const { loading, refresh } = read;
-  function revoke(id) {
-    if (read.isReady() && sessions?.some(item => item.id === id && !item.current)) return revokeAction('one', id, refresh, read.isReady);
+  const ordered = useMemo(() => sessions?.toSorted((a, b) =>
+    Number(b.current) - Number(a.current) || Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt)
+  ) ?? [], [sessions]);
+  const { loading, failure, refresh } = read;
+  const { locale, resources } = useLocale();
+  const copy = resources.security.ActiveSessions;
+  const common = resources.common;
+  const formatDate = useDateFormatter(locale);
+  const [confirmation, setConfirmation] = useState(null);
+  const activeConfirmation = confirmation?.snapshot === sessions ? confirmation : null;
+
+  function confirmRevocation() {
+    if (!activeConfirmation || !read.isReady() || busy) return;
+    const { kind, id } = activeConfirmation;
+    if (kind === 'one' && !sessions.some(item => item.id === id && !item.current)) return;
+    if (kind === 'all' && !sessions.length) return;
+    setConfirmation(null);
+    return revokeAction(kind, id ?? null, refresh, read.isReady);
   }
-  function revokeOthers() {
-    if (read.isReady() && sessions?.some(item => !item.current)) return revokeAction('others', null, refresh, read.isReady);
-  }
-  function revokeAll() {
-    if (read.isReady() && sessions?.length) return revokeAction('all', null, refresh, read.isReady);
-  }
-  const {locale,resources}=useLocale(),copy=resources.security.ActiveSessions,common=resources.common;
-  const [confirmation,setConfirmation]=useState(null);
-  const activeConfirmation=confirmation?.snapshot===sessions?confirmation:null;
-  const formatDate=useDateFormatter(locale);
-  const date=value=>formatDate(value,'date')||common.unknown;
-  const time=value=>formatDate(value)||common.unknown;
-  return <>
-    <PageHeading {...heading}/>
-    <PageFeedback/>
-    <ReadFailure failure={read.failure}/>
-    <div className={styles.sessions}>
-    {loading?<LoadingIndicator variant="skeleton" label={common.loading}/>:sessions===null?<p role="status">{copy.session_list_not_loaded}</p>:
-    <SettingGroup>{sessions.length===0?<p>{copy.no_active_sessions_returned}</p>:sessions.map(item=>
-      <SettingRow key={item.id} title={deviceName(item.userAgent,copy)} description={item.current?copy.current:formatCopy(copy.lastAccessed,{date:date(item.lastSeenAt)})}
-        action={!item.current&&<Button variant="secondary" disabled={busy} onClick={()=>setConfirmation({kind:'one',id:item.id,snapshot:sessions})}>{copy.revoke}</Button>}>
-        <details className={styles.details}><summary>{copy.session_details}</summary>
-          <small>{copy.sign_in}{item.authMethod} · {formatCopy(copy.sessionNumber,{id:item.id})}</small>
-          <small>{copy.second_factor}{item.secondFactor||copy.notRecorded} · {formatCopy(copy.policy,{mode:item.mode})}</small>
-          <small>{copy.expires}{time(item.expiresAt)} · {formatCopy(copy.idleExpires,{date:time(item.idleExpiresAt)})}</small>
-        </details>
-      </SettingRow>)}</SettingGroup>}
-    <div className={styles.actions}>
-      <Button variant="secondary" disabled={busy||!sessions?.some(item=>!item.current)} onClick={()=>setConfirmation({kind:'others',snapshot:sessions})}>{copy.revoke_all_other_sessions}</Button>
-      <Button variant="secondary" disabled={busy||!sessions?.length} onClick={()=>setConfirmation({kind:'all',snapshot:sessions})}>{copy.sign_out_everywhere}</Button>
-      <Button variant="link" disabled={busy||loading} onClick={refresh}>{copy.refresh}</Button>
-    </div>
-    <details className={styles.help}><summary>{copy.about_active_sessions}</summary><small>{copy.device_names_are_inferred_from}</small></details>
-    {activeConfirmation&&<ConfirmDialog title={activeConfirmation.kind==='all'?copy.confirmSignOutAll:activeConfirmation.kind==='others'?copy.confirmRevokeOthers:copy.confirmRevokeSession} action={activeConfirmation.kind==='all'?copy.sign_out_everywhere:copy.revoke} busy={busy} cancel={()=>setConfirmation(null)} confirm={()=>{const {kind,id}=activeConfirmation;setConfirmation(null);if(kind==='all')revokeAll();else if(kind==='others')revokeOthers();else revoke(id)}}/>}
-  </div>
-  </>;
+
+  return (
+    <>
+      <PageHeading {...heading}/>
+      <PageFeedback/>
+      <div className={styles.sessions} aria-busy={loading}>
+        <ReadFailure failure={failure}/>
+        {loading ? (
+          <LoadingIndicator variant="skeleton" label={common.loading}/>
+        ) : !sessions ? (
+          <div className="stack">
+            {!failure && <p role="status">{copy.session_list_not_loaded}</p>}
+            <Button variant="neutral" size="sm" disabled={busy} onClick={refresh}>{common.retry}</Button>
+          </div>
+        ) : (
+          <>
+            <SettingGroup>
+              {ordered.length === 0 ? <p className={styles.empty}>{copy.no_active_sessions_returned}</p> :
+                ordered.map(item => (
+                  <SettingRow
+                    key={item.id}
+                    title={deviceName(item.userAgent, copy)}
+                    description={item.current ? copy.current : formatCopy(copy.lastAccessed, {
+                      date: formatDate(item.lastSeenAt, 'date') || common.unknown,
+                    })}
+                    action={!item.current && (
+                      <Button variant="neutral" size="sm" disabled={busy}
+                        onClick={() => setConfirmation({ kind: 'one', id: item.id, snapshot: sessions })}>
+                        {copy.revoke}
+                      </Button>
+                    )}
+                  />
+                ))}
+            </SettingGroup>
+            {ordered.length > 0 && (
+              <div className={styles.actions}>
+                <Button variant="neutral" size="sm" disabled={busy}
+                  onClick={() => setConfirmation({ kind: 'all', snapshot: sessions })}>
+                  {copy.sign_out_everywhere}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+        {activeConfirmation && (
+          <ConfirmDialog
+            title={activeConfirmation.kind === 'all' ? copy.confirmSignOutAll : copy.confirmRevokeSession}
+            action={activeConfirmation.kind === 'all' ? copy.sign_out_everywhere : copy.revoke}
+            busy={busy}
+            cancel={() => setConfirmation(null)}
+            confirm={confirmRevocation}
+          />
+        )}
+      </div>
+    </>
+  );
 }

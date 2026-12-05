@@ -12,6 +12,8 @@
 .button[data-variant=primary]:disabled{background:var(--ui-primary-disabled);opacity:1}
 .button[data-variant=secondary]{background:var(--ui-soft);color:var(--ui-secondary-text)}
 .button[data-variant=secondary]:hover:not(:disabled){background:var(--ui-soft-hover)}
+.button[data-variant=neutral]{background:var(--ui-neutral);color:var(--text);border-radius:var(--radius-lg)}
+.button[data-variant=neutral]:hover:not(:disabled){background:var(--ui-neutral-hover)}
 .button[data-variant=outline]{background:var(--surface);color:var(--text);border-color:var(--ui-outline-border)}
 .button[data-variant=outline]:hover:not(:disabled){background:var(--outline-hover);border-color:var(--outline-hover-border)}
 .button[data-variant=danger]{background:var(--ui-danger-soft);color:var(--ui-danger)}

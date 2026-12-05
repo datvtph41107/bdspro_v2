@@ -600,7 +600,7 @@
       "second_factor": "Yếu tố thứ hai: ",
       "expires": "Hết hạn: ",
       "revoke_all_other_sessions": "Thu hồi tất cả phiên khác",
-      "sign_out_everywhere": "Đăng xuất mọi nơi",
+      "sign_out_everywhere": "Thu hồi tất cả phiên của tài khoản này",
       "about_active_sessions": "Giới thiệu phiên đang hoạt động",
       "unknown_client": "Thiết bị không xác định",
       "device_names_are_inferred_from": "Tên thiết bị được suy ra từ User-Agent. Các thao tác này áp dụng cho tài khoản; có thể thu hồi riêng quyền truy cập nhóm trong mục Nhóm.",

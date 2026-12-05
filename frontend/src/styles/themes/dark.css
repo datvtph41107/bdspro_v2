@@ -39,8 +39,10 @@
   --workspace-chrome:#292825;
   --workspace-hover:#34322f;
   --workspace-selected:#403731;
-  --workspace-secondary:#34322f;
-  --workspace-secondary-hover:#403d39;
+  --ui-neutral:var(--workspace-hover);
+  --ui-neutral-hover:#403d39;
+  --workspace-secondary:var(--ui-neutral);
+  --workspace-secondary-hover:var(--ui-neutral-hover);
   --workspace-info:#293b49;
   --workspace-info-text:#b3cfe1;
   --workspace-checkbox:#75a9ff;

@@ -3,7 +3,7 @@ import styles from './Button.module.css';
 
 /**
  * @typedef {import('react').ComponentPropsWithRef<'button'> & {
- *   variant?: 'primary'|'secondary'|'outline'|'danger'|'destructive'|'ghost'|'link',
+ *   variant?: 'primary'|'secondary'|'neutral'|'outline'|'danger'|'destructive'|'ghost'|'link',
  *   size?: 'sm'|'md'|'lg'|'icon',
  *   block?: boolean,
  *   layout?: 'default'|'multiline',
