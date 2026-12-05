@@ -14,8 +14,7 @@ import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
 import { useSelector } from 'react-redux';
-import { useSessionCandidates } from '~/redux/hooks.js';
-import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.js';
+import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.js';
 import { selectBusy } from '~/redux/slices/operation.slice.js';
 import { sessionKey } from '~/core/session/session-store.js';
 import { useNavigation } from '~/routes/context.js';
@@ -84,13 +83,13 @@ export default function AuthLayout() {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, displayPage, revision, navigate } = useNavigation();
   const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
-  const { available } = useSessionCandidates();
+  const hasCandidates = useSelector(selectHasSessionCandidates);
   const { openAccountChooser } = useSessionActions();
   const busy = useSelector(selectBusy);
   const expired = useSelector(selectExpired);
   const links = page === routePublic.signIn.id ? <>
     <Button variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>
-    {available.length > 0 && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
+    {hasCandidates && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const verification = useVerification();
   const provider = providerForPage(page);

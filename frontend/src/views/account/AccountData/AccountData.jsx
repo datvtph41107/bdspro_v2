@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
 import { useScopedRead } from '../../../hooks/useScopedRead.js';
@@ -46,7 +47,7 @@ export default function AccountData({sessionId,userId,busy,perform,back,signInAg
     <small>{copy.export_requires_a_new_sign}</small>
     <Button variant="secondary" disabled={busy} onClick={signInAgain}>{common.signInAgain}</Button>
     <h3>{copy.recent_security_activity}</h3>
-    {loading?<p role="status">{common.loading}</p>:readError?<p role="alert" className="error">{renderMessage(readError,snapshot)}</p>:events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="surface-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
+    {loading?<LoadingIndicator variant="skeleton" label={common.loading}/>:readError?<p role="alert" className="error">{renderMessage(readError,snapshot)}</p>:events===null?<p>{copy.activity_not_loaded}</p>:events.length===0?<p>{copy.no_recorded_activity_in_the}</p>:events.map((event,i)=><div className="surface-row" key={i}><strong>{event.event.replaceAll('.',' ')}</strong><small>{formatDate(event.occurredAt)}</small></div>)}
     <small>{copy.recent_committed_security_changes_only}</small>
     <Button variant="secondary" disabled={busy||loading} onClick={history.refresh}>{copy.refresh_activity}</Button>
     <Button variant="link" disabled={busy} onClick={back}>{common.close}</Button>

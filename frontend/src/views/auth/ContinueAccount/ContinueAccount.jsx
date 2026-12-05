@@ -47,6 +47,8 @@ export default function ContinueAccount() {
         </div>;
       })}
     </section>)}
+    {candidatesPending && <LoadingIndicator variant="inline" label={appText.checkingSessions}/>}
+    {candidateUnavailable && !candidatesPending && <div className="stack"><p role="alert">{appText.the_request_could_not_be}</p><Button variant="secondary" disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></div>}
     <div className={styles.addAccount}>
       <Button variant="outline" disabled={busy} onClick={addAccount}>{copy.sign_in_with_a_different}</Button>
     </div>

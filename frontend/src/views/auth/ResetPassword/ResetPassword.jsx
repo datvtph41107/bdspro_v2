@@ -1,3 +1,4 @@
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.js';
@@ -39,7 +40,7 @@ export default function ResetPassword() {
     <NewPasswordField label={common.newPassword} busy={busy || !linkValid}
       {...form.field('password', event => setPassword(event.target.value))}/>
     <FormActions submitLabel={copy.reset_password} busy={busy} disabled={!linkValid} onBack={backToAccount}>
-      {validation === 'loading' ? <p role="status">{common.loading}</p>
+      {validation === 'loading' ? <LoadingIndicator variant="inline" label={common.loading}/>
         : validation === 'unavailable' ? <Button variant="secondary" disabled={busy} onClick={retry}>{common.retry}</Button>
         : validation === 'invalid' ? <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.request_a_new_reset_link}</Button>
         : null}

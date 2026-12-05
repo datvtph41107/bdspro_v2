@@ -146,6 +146,7 @@ export const selectSessionConfirmed = state => {
 };
 export const selectConnection = state => state.session.connection;
 export const selectExpired = state => state.session.expired;
+export const selectHasSessionCandidates = state => state.session.available.length > 0;
 
 // Results belong to the exact chooser visit, not simply a matching URL.
 export const selectSessionCandidates = createSelector(
