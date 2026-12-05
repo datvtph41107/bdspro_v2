@@ -3,7 +3,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.js';
 import React from 'react';
-import { useMFAStatus } from '~/hooks/useMFAStatus.js';
+import { useMFAStatus } from '~/hooks/useMFAStatus.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';

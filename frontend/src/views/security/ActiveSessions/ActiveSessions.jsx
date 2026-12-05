@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/Button';
 import { SettingGroup, SettingRow } from '~/components/ui/Settings';
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { useAccountRead } from '~/hooks/useAccountRead.js';
+import { useAccountRead } from '~/hooks/useAccountRead.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { formatCopy, useLocale, useDateFormatter } from '~/core/i18n/index.js';
 import styles from './ActiveSessions.module.css';

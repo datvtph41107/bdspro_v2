@@ -3,7 +3,7 @@ import { useStore } from 'react-redux';
 import { routePublic } from '../config/routes.config.js';
 import { selectCooldown } from '../redux/slices/authentication.slice.ts';
 import { captureVerificationRequest } from './verification-request.js';
-import { staleOperation } from './useAction.js';
+import { staleOperation } from './useAction.ts';
 import { decodeRegistrationDelivery } from '../schemas/auth.schema.ts';
 import { pendingRegistration, savePendingRegistration } from '../core/security/registrationProof.ts';
 import { isValidFactorCode } from '../core/security/mfaFactor.ts';

@@ -1,9 +1,9 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React,{useState} from 'react';
-import { useScopedRead } from '../../../hooks/useScopedRead.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.js';
-import { staleOperation } from '~/hooks/useAction.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.ts';
+import { useMountedRef } from '../../../hooks/useMountedRef.ts';
+import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { isSessionInvalid } from '../../../core/http/error.ts';
 import { accountService } from '../../../services/accountService.ts';

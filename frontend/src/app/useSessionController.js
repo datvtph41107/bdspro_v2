@@ -4,7 +4,7 @@ import { useCallback, useRef } from 'react';
 import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
 import { clearFeedback } from '../redux/slices/operation.slice.ts';
 import { resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
-import { staleOperation } from '../hooks/useAction.js';
+import { staleOperation } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.ts';

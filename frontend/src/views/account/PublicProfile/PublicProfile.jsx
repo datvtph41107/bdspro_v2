@@ -2,7 +2,7 @@ import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import React,{useEffect} from 'react';
-import { useScopedRead } from '../../../hooks/useScopedRead.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.ts';
 import { readPublicProfile } from '../../../services/publicProfileService.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import ProfileCover from '../components/ProfileCover/index.js';

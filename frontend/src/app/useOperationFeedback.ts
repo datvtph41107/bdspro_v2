@@ -1,5 +1,5 @@
 import { routePublic, routePrivate } from '../config/routes.config.js';
-import { useAction } from '../hooks/useAction.js';
+import { useAction } from '../hooks/useAction.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.ts';
 import { isObject } from '../core/http/contract.ts';

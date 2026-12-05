@@ -7,7 +7,7 @@ import { AuthenticationContext } from './context.js';
 import { useVerification, useVerificationCleanup } from './verification.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
-import { staleOperation } from '../../hooks/useAction.js';
+import { staleOperation } from '../../hooks/useAction.ts';
 import { useRegistration } from '../../hooks/useRegistration.js';
 import { usePrimaryLogin } from '../../hooks/usePrimaryLogin.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';

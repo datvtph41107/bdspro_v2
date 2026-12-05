@@ -12,7 +12,7 @@ export function useSessionActions() {
 }
 
 // Only the executable command belongs in Context; Redux owns admission.
-/** @typedef {ReturnType<typeof import('../hooks/useAction.js').useAction>['perform']} PerformOperation */
+/** @typedef {import('../hooks/useAction.ts').PerformOperation} PerformOperation */
 /** @type {import('react').Context<PerformOperation | null>} */
 export const OperationContext = createContext(null);
 export function useOperation() {

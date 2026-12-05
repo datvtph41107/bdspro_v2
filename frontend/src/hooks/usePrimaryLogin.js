@@ -1,7 +1,7 @@
 import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfaLogin.ts';
-import { staleOperation } from './useAction.js';
+import { staleOperation } from './useAction.ts';
 import { captureVerificationRequest } from './verification-request.js';
 
 // Both password and Google login feed the same primary authentication result.

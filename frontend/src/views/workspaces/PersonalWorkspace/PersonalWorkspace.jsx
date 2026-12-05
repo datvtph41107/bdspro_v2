@@ -2,9 +2,9 @@ import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
-import { useScopedRead } from '../../../hooks/useScopedRead.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.js';
-import { staleOperation } from '~/hooks/useAction.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.ts';
+import { useMountedRef } from '../../../hooks/useMountedRef.ts';
+import { staleOperation } from '~/hooks/useAction.ts';
 import { isSessionInvalid } from '~/core/http/error.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
@@ -20,7 +20,7 @@ import { routePrivate } from '~/config/routes.config.js';
 import React, {useState} from 'react';
 import { useNavigation } from '~/routes/context.js';
 import { useOperation } from '~/app/context.js';
-import { useAccountScope } from '~/hooks/useAccountScope.js';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
 
 // API determines all access; role-based UI is only an affordance.
 export default function PersonalWorkspace() {

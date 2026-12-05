@@ -1,7 +1,7 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
-import { useMountedRef } from './useMountedRef.js';
+import { useMountedRef } from './useMountedRef.ts';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { saveOAuthAttempt } from '../core/security/authLinks.ts';
-import { staleOperation } from './useAction.js';
+import { staleOperation } from './useAction.ts';
 import { captureVerificationRequest } from './verification-request.js';
 
 function callbackBody(proof, password) {

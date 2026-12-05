@@ -1,8 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
-import { staleOperation } from '~/hooks/useAction.js';
-import { useRouteAction } from '~/hooks/useRouteAction.js';
+import { staleOperation } from '~/hooks/useAction.ts';
+import { useRouteAction } from '~/hooks/useRouteAction.ts';
 import { useSession, useFieldErrors } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';

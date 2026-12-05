@@ -5,7 +5,7 @@ import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
-import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
+import { useMFAStatus } from '../../../hooks/useMFAStatus.ts';
 import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthentication/index.js';
 import styles from './TeamMembers.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';

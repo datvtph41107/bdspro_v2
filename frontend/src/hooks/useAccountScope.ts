@@ -3,7 +3,7 @@ import { selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions } from '~/app/context.js';
 import { sameRecord, sessionKey } from '~/core/session/sessionStorage.ts';
-import { useMountedRef } from './useMountedRef.js';
+import { useMountedRef } from './useMountedRef.ts';
 
 // This is a UI continuation guard, not authorization. It remains false
 // after a route restart even if the same account and page are selected.

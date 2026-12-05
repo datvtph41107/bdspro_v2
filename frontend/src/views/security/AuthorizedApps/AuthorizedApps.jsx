@@ -3,7 +3,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate, routePublic } from '~/config/routes.config.js';
 import React from 'react';
-import { useAccountRead } from '~/hooks/useAccountRead.js';
+import { useAccountRead } from '~/hooks/useAccountRead.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useSession } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';

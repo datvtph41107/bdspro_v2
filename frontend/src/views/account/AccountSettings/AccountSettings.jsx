@@ -8,14 +8,14 @@ import { useDispatch } from 'react-redux';
 import { setEmail as setAuthenticationEmail, setNewEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { useAccountScope } from '~/hooks/useAccountScope.js';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
 
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
-import { useScopedRead } from '../../../hooks/useScopedRead.js';
+import { useScopedRead } from '../../../hooks/useScopedRead.ts';
 import { workspaceService } from '../../../services/workspaceService.js';
-import { useMFAStatus } from '../../../hooks/useMFAStatus.js';
+import { useMFAStatus } from '../../../hooks/useMFAStatus.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';

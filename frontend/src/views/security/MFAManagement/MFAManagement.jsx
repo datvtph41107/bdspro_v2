@@ -9,7 +9,7 @@ import { publishSessionChange } from '~/core/session/sessionStorage.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../core/i18n/index.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
