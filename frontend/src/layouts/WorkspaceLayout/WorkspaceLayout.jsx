@@ -90,7 +90,9 @@ function SelectedWorkspace() {
   const verification = useVerification();
   const Provider = providerForPage(viewPage)?.Component;
   const content = <PageFrame page={page} signedInWorkspace>
-    <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
+    <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}>
+      {Provider ? <Provider startup={verification.readStartup()}><Outlet/></Provider> : <Outlet/>}
+    </RuntimeBoundary>
   </PageFrame>;
   const copy=useResources($ => $.layout.WorkspaceLayout);
   const sections=[
@@ -131,7 +133,7 @@ function SelectedWorkspace() {
           {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
         </nav>
       </aside>)}
-      <section className={styles['workspace-content']} aria-label={copy.account_settings_content}>{Provider ? <Provider startup={verification.readStartup()}>{content}</Provider> : content}</section>
+      <section className={styles['workspace-content']} aria-label={copy.account_settings_content}>{content}</section>
     </div>
   </div>
   </WorkspaceContext.Provider>;

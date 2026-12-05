@@ -95,7 +95,9 @@ export default function AuthLayout() {
   const verification = useVerification();
   const Provider = providerForPage(page)?.Component;
   const content = <PageFrame after={links} page={displayPage} signedInWorkspace={false}>
-    <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>
+    <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}>
+      {Provider ? <Provider startup={verification.readStartup()}><Outlet/></Provider> : <Outlet/>}
+    </RuntimeBoundary>
   </PageFrame>;
   const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);
@@ -112,7 +114,7 @@ export default function AuthLayout() {
         <ul><li>{copy.signupIdentity}</li><li>{copy.signupWorkspace}</li><li>{copy.signupTeams}</li></ul>
         <ShowcaseSlot blocked={blocked} />
       </aside>}
-      {Provider ? <Provider startup={verification.readStartup()}>{content}</Provider> : content}
+      {content}
     </section>
     <AuthFooter blocked={blocked} compactBrand={compactBrand}/>
   </div>;

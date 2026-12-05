@@ -1,6 +1,7 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
+import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useSessionCandidates } from '~/redux/hooks.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
@@ -16,7 +17,7 @@ export default function ContinueAccount() {
   const appText = useResources($ => $.app.App);
   const copy = useResources($ => $.auth.ContinueAccount);
   if (chooserWaiting) return (<><PageHeading {...heading}/><PageFeedback/><div className="stack">
-              {candidateUnavailable&&!candidatesPending?<><p role="alert">{appText.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></>:<p role="status">{appText.checkingSessions}</p>}
+              {candidateUnavailable&&!candidatesPending?<><p role="alert">{appText.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></>:<LoadingIndicator label={appText.checkingSessions}/>}
               <Button variant="link" disabled={busy} onClick={addAccount}>{appText.return_to_sign_in}</Button>
             </div></>
   );

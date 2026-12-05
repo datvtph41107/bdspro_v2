@@ -2,16 +2,15 @@ import React, { Suspense } from 'react';
 import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../Button/index.js';
 import styles from './RuntimeBoundary.module.css';
+import LoadingIndicator from '../LoadingIndicator';
 
-function RuntimeFeedback({failed=false}) {
+function RuntimeFailure() {
   const copy=useResources($ => $.app.RuntimeBoundary);
-  return failed
-    ? <section className={styles.feedback} role="alert">
+  return <section className={styles.feedback} role="alert">
         <p>{copy.failed}</p>
         <small>{copy.hint}</small>
         <Button variant="secondary" onClick={()=>location.reload()}>{copy.reload}</Button>
-      </section>
-    : <div className={styles.feedback} role="status" aria-busy="true">{copy.loading}</div>;
+      </section>;
 }
 
 // React caches rejected lazy imports. A reload is explicit, not automatic:
@@ -23,7 +22,7 @@ export default class RuntimeBoundary extends React.Component {
   componentDidCatch() { this.props.onFailure?.(); }
 
   render() {
-    const { children, beforeFallback, fallback = <RuntimeFeedback/>, errorFallback = <RuntimeFeedback failed/> } = this.props;
+    const { children, beforeFallback, fallback = <LoadingIndicator/>, errorFallback = <RuntimeFailure/> } = this.props;
     if(this.state.failed)return <>{beforeFallback}{errorFallback}</>;
     return <Suspense fallback={<>{beforeFallback}{fallback}</>}>{children}</Suspense>;
   }

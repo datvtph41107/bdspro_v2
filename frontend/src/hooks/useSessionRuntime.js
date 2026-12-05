@@ -172,6 +172,9 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   return { identity, candidates,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
-      if (mounted.current) dispatch(retryProfile());
+      if (mounted.current && selectedRef.current) {
+        callbacks.current.onFailure('');
+        dispatch(retryProfile());
+      }
     } };
 }

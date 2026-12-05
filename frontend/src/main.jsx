@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/index.js';
+import LoadingIndicator from './components/ui/LoadingIndicator/index.js';
 import { consumeAuthProofs } from './core/security/auth-links.js';
 import { lazyFeature } from './app/lazy-feature.js';
 import { matchPublicRoute } from './routes/public-entry.js';
@@ -17,6 +18,7 @@ async function start() {
   const publicRoute = matchPublicRoute(location.pathname);
   const proofs = publicRoute ? null : consumeAuthProofs();
   initializePreferences();
+  root.render(<LoadingIndicator variant="screen"/>);
   // Proofs have already been consumed. Start code loading alongside language setup.
   const entry = publicRoute ? lazyFeature(publicRoute.route.component) : application;
   void entry.load().catch(() => {});
@@ -33,7 +35,7 @@ async function start() {
   await language;
   const Entry = entry.Component;
   const props = publicRoute ? publicRoute.params : { runtime };
-  root.render(<RuntimeBoundary><Entry {...props}/></RuntimeBoundary>);
+  root.render(<RuntimeBoundary fallback={<LoadingIndicator variant="screen"/>}><Entry {...props}/></RuntimeBoundary>);
 }
 
 void start().catch(() => {
