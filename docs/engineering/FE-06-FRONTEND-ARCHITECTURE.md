@@ -65,3 +65,7 @@ Official documentation entry points for verification during pilots (not claims o
 
 Preserve registration/verification, Google OAuth, Continue/switch account, onboarding without username, existing profile alias rules, current 7-character minimum/256-byte maximum password contract (security tradeoff previously documented), Active Sessions and primary button appearance, welcome-only routine login mail behavior, and account/team authorization. No change to backend/database in this frontend project session. Do not weaken Origin/CSRF, expose cookies or proof values, reuse cached authentication evidence, or automatically retry unsafe mutations. Verify existing checks, typecheck, lint, production build and manual browser flows when tooling/runtime is available. Record blocked gates rather than claim acceptance.
 
+
+## Execution rebaseline
+
+See [FE-06 rebaseline](FE-06-REBASELINE.md) for active problem-oriented sessions R00–R09. ED-01–09 remain the baseline, with alternatives assessed by concrete replacement value, not package count or extension migration.

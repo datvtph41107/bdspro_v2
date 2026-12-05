@@ -213,3 +213,11 @@ Code-first implementation only per user direction. No new tests, test runs, CI c
 ## Implementation checkpoint FE-06.06-E — canonical typed operation and read hooks
 
 Replace seven JS hooks with TypeScript: useAction, useScopedRead, useAccountRead, useAccountScope, useRouteAction, useMFAStatus and useMountedRef. The existing operation thunk retains exclusive admission and finally cleanup; operation results have a generic discriminant and stale sentinel, while sensitive inputs stay in closures. Fresh scoped reads retain attempt identity, abort, refresh and acknowledgement gates; account reads still guard session and route scope and load the service only when admitted. Update the identified application, hook, Account, Security, Team and Workspace callers and remove superseded JS files. Keep the session-controller and authentication feature hooks transitional. No new abstraction, package, backend, test, CI or Actions change. Source-only checkpoint; full caller graph, compiler and runtime acceptance remain open.
+
+## Active execution order (rebaseline)
+
+The active engineering sessions are now [R00–R09](../engineering/FE-06-REBASELINE.md). The prior sequential FE-06.06 checkpoints remain historical implementation evidence; do not extend them as an independent migration workstream. ARC/LIB/TS acceptance requirements remain unchanged.
+
+## R00 / R01-A — route content ownership
+
+Record the rebaseline and consolidate duplicate verification-provider mounting, startup proof read, lazy/error boundary and child Outlet composition in routes/RouteOutlet.jsx. Both layouts now render their own shell/frame and supply the existing exact reset key to the common route content owner. Keep provider-entry key outside the per-screen key to preserve registration/recovery multi-screen lifetimes. AuthLayout removes its local displayPage alias usage (equal to viewPage) and uses canonical Redux selector hooks. Preserve direct imports, lazy entries, authorization checks and proof ownership. No new package, test, CI or Actions operation. Source-only; full caller and runtime verification deferred. R01 remains open.

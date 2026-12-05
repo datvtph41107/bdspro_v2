@@ -1,15 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { providerForPage } from '~/app/authentication/providers.js';
-import { useVerification } from '~/app/authentication/verification.js';
-import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
+import RouteOutlet from '~/routes/RouteOutlet.jsx';
 import { routePrivate } from '~/config/routes.config.js';
 import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Input } from '~/components/ui/Input/index.js';
 import styles from './WorkspaceLayout.module.css';
-import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
+import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector, useSession } from '~/redux/hooks.ts';
 import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
@@ -86,16 +83,8 @@ function SelectedWorkspace() {
   const [currentTeam,setCurrentTeam] = useState(null);
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
-  const verification = useVerification();
-  const provider = providerForPage(viewPage);
-  const Provider = provider?.Component;
-  const outlet = <RuntimeBoundary key={JSON.stringify([page, teamId, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>;
   const content = <PageFrame page={page} signedInWorkspace>
-    {Provider ? (
-      <RuntimeBoundary key={provider.entry} beforeFallback={<PageFeedback/>}>
-        <Provider startup={verification.readStartup()}>{outlet}</Provider>
-      </RuntimeBoundary>
-    ) : outlet}
+    <RouteOutlet page={viewPage} resetKey={JSON.stringify([page, teamId, selectionKey, revision])}/>
   </PageFrame>;
   const copy=useResources($ => $.layout.WorkspaceLayout);
   const sections=[

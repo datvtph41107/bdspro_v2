@@ -1,0 +1,37 @@
+# FE-06 — Rebaseline execution plan (R00–R09)
+
+Status: ACTIVE SOURCE IMPLEMENTATION / RUNTIME ACCEPTANCE DEFERRED.
+Rebaseline commit: 2cba69e16cc1a2437a0952992d5db633b775a6cb. Branch: dev. Preserve prior commits and the selected layered source target. This document supersedes the previous sequential extension-migration execution order, not the security constraints or accepted technology decisions in FE-06-FRONTEND-ARCHITECTURE.md. ARC/LIB/TS requirements remain the acceptance ledger; R sessions group existing requirements by engineering problem, not a new parallel requirement system.
+
+## Evidence at rebaseline
+
+The historical 331-path inventory plus Git compare (205 changed paths against the historical inventory commit) reconstructs 260 application JS/JSX/TS/TSX files excluding tests and vendor: 115 JS, 74 JSX, 59 TS, 12 TSX. This is a reconstructed inventory, not a full recursive tree verification. Only Notifications uses RTK Query; RHF is used in CreateTeam and TeamProfile. ApplicationProvider still owns several lifecycles (146 lines), useSessionController 318 lines, 18 hooks remain. Type migration is progress, not architecture closure.
+
+## Sessions and deliverables
+
+| Session | Engineering problem and required source outcome | Existing requirements |
+| --- | --- | --- |
+| R00 | Rebaseline current source, keep/replace/merge/move/remove decisions, establish code-first execution | ARC-01/03/09 |
+| R01 | Router/application ownership, direct route declarations, remove redundant routing/presentation/proof composition, preserve history and lazy boundaries | ARC-02/03/04/06, TS-05/09 |
+| R02 | HTTP/API programming model: compare current Fetch, Ky, Axios, fetchBaseQuery and OpenAPI contract tooling against actual transport invariants; choose and implement only replacements with demonstrated value | LIB-01/02/04/08, TS-03/06 |
+| R03 | Redux state, session/proof lifecycles and ordinary server state: classify each read and operation, expand RTK Query where safe, remove replaced state/cache/hook owners | ARC-03/06, LIB-02/08, TS-04/06/09 |
+| R04 | RHF/Zod form contract migration by domain; remove duplicate form state, rule/decoder implementations and custom form engine when callers gone | LIB-03/04/08, TS-08 |
+| R05 | Native UI props, shared components, CSS/tokens, selectively evaluate Radix/Lucide against real interaction needs | ARC-05/06, LIB-06, TS-07 |
+| R06 | Refactor Auth/Account/Security/Team/Workspace views by business responsibility, keep feature-local behavior near owners, converge TSX | ARC-05/13/15, TS-09 |
+| R07 | Evaluate i18next versus current engine, retain EN/VI and loading behavior; replace only if value and ownership are clear | LIB-05/08, TS-10 |
+| R08 | Review subscriptions, render/request lifecycle, bundle and lazy boundaries; implement justified optimization; actual performance measurements deferred to local acceptance | ARC-02/03/06, LIB-09 |
+| R09 | Full caller/import/export/naming and dependency cleanup, remove displaced JS and obsolete wrappers, synchronize source target and tooling, record unresolved runtime gates | ARC-01–09, LIB-07/08/09, TS-01/02/11/12 |
+
+## Decision rules
+
+Keep typed Redux, Zod, native component contracts, direct route imports and the ordinary-read RTK Query pilot. Review HTTP Core, session controller, application contexts/providers and custom hooks by responsibility before migration. Replace form infrastructure with RHF/Zod in applicable forms, evaluate i18n and complex UI libraries with concrete code examples. No new speculative hierarchy, duplicate state or compatibility layers. A checkpoint must identify the problem, compare the native/library option, show the target usage and deliver source replacement plus identified callers; record remaining boundaries. Do not migrate a file simply because it is JS.
+
+Code-first user direction: do not add tests, run tests, manually trigger Actions or create CI. Keep existing tooling; defer dependency installation, strict compiler/build, browser and performance acceptance to the user's local run. Do not claim successful runtime or benchmark. Maintain secure transport, exact account/session scope, transient proofs, server authorization and no unsafe automatic retry. Keep backend/database outside FE-06.
+
+## Current session
+
+R00: execution rebaseline recorded.
+R01-A: consolidate duplicated route outlet/provider composition in AuthLayout and WorkspaceLayout. Keep React Router nested Outlet, direct bindings, independent public/private lazy collections and existing provider/screen keys. Official React Router v7 useRoutes supports an explicit render location; React state is keyed by tree position and key. Do not flatten these boundaries just to shorten the file graph.
+References: https://api.reactrouter.com/v7/functions/react-router.useRoutes.html ; https://api.reactrouter.com/v7/functions/react-router.Outlet.html ; https://react.dev/learn/preserving-and-resetting-state .
+
+Remaining R01: reconcile navigation context with Redux ownership, review displayPage alias and route metadata's legacy presentation export, provider preload ownership and route config contract. Review actual callers before removal. No final R01 acceptance yet.

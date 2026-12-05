@@ -161,3 +161,7 @@ Ordinary server state belongs to RTK Query; fresh authentication and proof verif
 The previous 331-path map can be inspected at [historical inventory/provisional mapping](https://github.com/datvtph41107/bdspro_v2/blob/ae3f2d7e60bf9429b2f60eedbce544887f8567a3/docs/engineering/FE-06-SOURCE-TARGET.md). It is NOT a prescribed migration destination. Do not mechanically keep old folders or file names to satisfy that map. During each checkpoint, record the existing paths inspected, actual keep/move/merge/replace/remove decisions, caller changes and the resulting commit. Reconcile the baseline inventory at closure against the actual source, with explicit reasons for retained exceptions and additional modules.
 
 Start with FE-06.01 Foundation and follow the execution tracker. No runtime migration has yet been performed by this document change; no build, typecheck or runtime acceptance is claimed.
+
+## Active implementation sessions
+
+See [FE-06 rebaseline](FE-06-REBASELINE.md). The selected architecture remains normative; the execution order is now problem-oriented rather than a file-extension migration.

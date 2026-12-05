@@ -1,10 +1,8 @@
 import { routePublic } from '~/config/routes.config.js';
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { providerForPage } from '~/app/authentication/providers.js';
+import RouteOutlet from '~/routes/RouteOutlet.jsx';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
-import { useVerification } from '~/app/authentication/verification.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import { Anchor } from '~/components/ui/Anchor/index.js';
 import LanguageSetting from '~/components/preferences/LanguageSetting/index.js';
@@ -12,8 +10,8 @@ import { useHealth } from '~/hooks/useHealth.js';
 import { localMailbox, localMailboxURL } from '~/config/runtime.js';
 import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
-import PageFrame, { PageFeedback } from '~/layouts/PageFrame/index.js';
-import { useSelector } from 'react-redux';
+import PageFrame from '~/layouts/PageFrame/index.js';
+import { useAppSelector } from '~/redux/hooks.ts';
 import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
@@ -81,34 +79,26 @@ function AuthFooter({blocked,compactBrand}) {
 
 export default function AuthLayout() {
   const signInText = useResources($ => $.auth.SignIn);
-  const { viewPage: page, displayPage, revision, navigate } = useNavigation();
-  const selectionKey = useSelector(state => sessionKey(selectSelectedSession(state)));
-  const hasCandidates = useSelector(selectHasSessionCandidates);
+  const { viewPage: page, revision, navigate } = useNavigation();
+  const selectionKey = useAppSelector(state => sessionKey(selectSelectedSession(state)));
+  const hasCandidates = useAppSelector(selectHasSessionCandidates);
   const { openAccountChooser } = useSessionActions();
-  const busy = useSelector(selectBusy);
-  const expired = useSelector(selectExpired);
+  const busy = useAppSelector(selectBusy);
+  const expired = useAppSelector(selectExpired);
   const links = page === routePublic.signIn.id ? <>
     <Button variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>
     {hasCandidates && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
-  const verification = useVerification();
-  const provider = providerForPage(page);
-  const Provider = provider?.Component;
-  const outlet = <RuntimeBoundary key={JSON.stringify([page, selectionKey, revision])} beforeFallback={<PageFeedback/>}><Outlet/></RuntimeBoundary>;
-  const content = <PageFrame after={links} page={displayPage} signedInWorkspace={false}>
-    {Provider ? (
-      <RuntimeBoundary key={provider.entry} beforeFallback={<PageFeedback/>}>
-        <Provider startup={verification.readStartup()}>{outlet}</Provider>
-      </RuntimeBoundary>
-    ) : outlet}
+  const content = <PageFrame after={links} page={page} signedInWorkspace={false}>
+    <RouteOutlet page={page} resetKey={JSON.stringify([page, selectionKey, revision])}/>
   </PageFrame>;
   const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);
-  const registration = hasSignupIntro(displayPage);
-  const compactBrand = isCompactFrame(displayPage);
+  const registration = hasSignupIntro(page);
+  const compactBrand = isCompactFrame(page);
   const brand = <div className={styles.brand}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span>{copy.bdspro}</div>;
 
-  return <div className={styles.shell} data-auth-page={displayPage} data-auth-frame={compactBrand?'compact':'standard'}>
+  return <div className={styles.shell} data-auth-page={page} data-auth-frame={compactBrand?'compact':'standard'}>
     {!registration && <header className={styles.header} inert={blocked}>{compactBrand?<div className={styles.markOnly} aria-label={copy.bdspro}><span className={styles.brandMark} aria-hidden="true">{copy.b}</span></div>:brand}</header>}
     <section className={registration ? styles.registration : styles.panel} inert={blocked}>
       {registration && <aside className={styles.intro}>
