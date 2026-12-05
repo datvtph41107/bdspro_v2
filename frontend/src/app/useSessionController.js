@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.js';
 import { clearFeedback } from '../redux/slices/operation.slice.js';
+import { resetNavigationDraft } from '../redux/slices/authentication.slice.js';
 import { staleOperation } from '../hooks/useAction.js';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -47,10 +48,14 @@ export function useSessionController({
   const { identity, candidates,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
-    onSelect: nextPage => {
+    onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
       restoreTarget.current = null;
-      if (!preservesProofOnSessionChange(nextPage)) clearProof();
-      commitRoute(nextPage===routePublic.continueAccount.id&&!records().length?routePublic.signIn.id:nextPage);
+      const target = nextPage === routePublic.continueAccount.id && !records().length
+        ? routePublic.signIn.id : nextPage;
+      if (resetDraft || !preservesProofOnSessionChange(target)) clearProof();
+      if (resetDraft) dispatch(clearFeedback());
+      commitRoute(target, routeOptions);
+      if (resetDraft) dispatch(resetNavigationDraft(target));
     },
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
@@ -103,7 +108,6 @@ export function useSessionController({
     // A server-issued cookie may survive a route change. Register its metadata,
     // but never switch the user's current selection from a superseded operation.
     if (!current()) { refreshRegistry(); return staleOperation; }
-    clearProof();
     setStaySignedIn(false);
     setExpired(null);
     // accept() saved the candidate to localStorage, notifying other tabs.
@@ -144,7 +148,6 @@ export function useSessionController({
         return;
       }
       if (!current()) return staleOperation;
-      clearProof();
       setExpired(null);
       choose(record, routePublic.loading.id, result.result);
     }, undefined, { isCurrent });
@@ -249,9 +252,8 @@ export function useSessionController({
     refreshRegistry();
     publishSessionChange();
     if (current()) {
-      choose(null, routePublic.resetSuccess.id);
+      choose(null, routePublic.resetSuccess.id, null, { restart: true, resetDraft: true });
       setEmail(address);
-      navigate(routePublic.resetSuccess.id);
     }
   }
 

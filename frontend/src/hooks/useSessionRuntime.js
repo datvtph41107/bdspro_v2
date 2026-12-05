@@ -52,13 +52,13 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return true;
   }
 
-  function choose(record, nextPage = routePublic.loading.id, snapshot = null) {
+  function choose(record, nextPage = routePublic.loading.id, snapshot = null, routeOptions) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     if (!mounted.current) return;
     candidateRevision.current++;
     selectRecord(record);
     dispatch(selectSession(record));
-    callbacks.current.onSelect(nextPage);
+    callbacks.current.onSelect(nextPage, routeOptions);
     if (record && snapshot) {
       // applyProfile owns the registry refresh for a successful snapshot.
       if (applyProfile(record, snapshot)) callbacks.current.onRestore(snapshot);

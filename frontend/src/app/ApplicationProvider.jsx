@@ -12,11 +12,11 @@ import { NavigationContext } from '../routes/context.js';
 import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { useOperationFeedback } from './useOperationFeedback.js';
-import { pages, canRenderWorkspace, protectedPages } from '../routes/pages.js';
+import { pages, protectedPages } from '../routes/pages.js';
 import { routePublic, routePrivate } from '../config/routes.config.js';
 import { useRouteNavigation } from '../routes/useRouteNavigation.js';
-import { selectSelectedSession, selectProfile, selectExpired, selectSessionConfirmed, selectSessionCandidates } from '../redux/slices/session.slice.js';
-import { records, matchesProfile } from '../core/session/session-store.js';
+import { selectExpired, selectSessionConfirmed, selectSessionCandidates } from '../redux/slices/session.slice.js';
+import { records } from '../core/session/session-store.js';
 import { useSessionController } from './useSessionController.js';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
@@ -61,7 +61,8 @@ export default function ApplicationProvider({ runtime, children }) {
     clearProof,
     setEmail: updateEmail, setStaySignedIn: updateStaySignedIn, setNotice, setFailure,
   });
-  const { selection, selectedRef, user } = identity;
+  const { selectedRef } = identity;
+  const sessionConfirmed = useSelector(selectSessionConfirmed);
   const { available, verifiedCandidates, candidateUnavailable, candidatesPending } = candidates;
   const { checkSelected, choose } = actions;
 
@@ -86,11 +87,11 @@ export default function ApplicationProvider({ runtime, children }) {
   }, [store, commitRoute, page, busy, available.length, verifiedCandidates.length, candidatesPending, candidateUnavailable]);
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
-  const signedInWorkspace = canRenderWorkspace(page, selection, user);
+  const signedInWorkspace = sessionConfirmed && pages[page]?.layout === RouteGroup.Workspace;
   // Back/forward is an ordinary navigation. Never restore a transient proof.
   onBack.current = (next,id) => {
     const state = store.getState();
-    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
+    const ready = selectSessionConfirmed(state);
     if (isBusy() || selectExpired(state)) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
     if (next && protectedPages.includes(next)) {
       if (!ready) { commitRoute(routePublic.signIn.id, { replace: true }); return; }
@@ -98,8 +99,11 @@ export default function ApplicationProvider({ runtime, children }) {
       return;
     }
     if (next) {
-      if (selectedRef.current && next !== routePublic.forgotPassword.id) choose(null, next);
-      navigate(next, { replace: true });
+      if (selectedRef.current && next !== routePublic.forgotPassword.id) {
+        choose(null, next, null, { replace: true, restart: true, resetDraft: true });
+      } else {
+        navigate(next, { replace: true });
+      }
     } else {
       if (ready) navigate(routePrivate.account.id);
       else navigate(routePublic.signIn.id);
@@ -107,12 +111,12 @@ export default function ApplicationProvider({ runtime, children }) {
   };
   const backToAccount = useCallback(() => {
     const state = store.getState();
-    const ready = matchesProfile(selectSelectedSession(state), selectProfile(state));
+    const ready = selectSessionConfirmed(state);
     navigate(ready ? routePrivate.account.id : routePublic.signIn.id);
   }, [store, navigate]);
-  const sessionPending = pages[page]?.access === RouteAccess.Session && !(selection && user);
+  const sessionPending = pages[page]?.access === RouteAccess.Session && !sessionConfirmed;
   const viewPage = sessionPending ? routePublic.loading.id : page;
-  const displayPage = sessionPending ? routePublic.loading.id : page;
+  const displayPage = viewPage;
   const navigation = useMemo(() => ({ page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage }),
     [page, teamId, revision, revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount, viewPage, displayPage]);
   return (
