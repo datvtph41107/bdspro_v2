@@ -1,4 +1,4 @@
-import { isValidFactorCode } from '../../../../core/security/mfa-factor.js';
+import { isValidFactorCode } from '../../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../../core/i18n/index.js';
 import React from 'react';
 import FactorField, { FactorSwitch } from '../../../../components/security/FactorField/index.js';

@@ -3,7 +3,7 @@ import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../../ui/Button/index.js';
 import { InputField } from '../../ui/Input/index.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
-import { factorInput, factorIssue, normalizeFactorCode } from '../../../core/security/mfa-factor.js';
+import { factorInput, factorIssue, normalizeFactorCode } from '../../../core/security/mfaFactor.ts';
 
 function Field({ factor, value, onChange, label, ...props }) {
   const copy = useResources($ => $.security.FactorField);

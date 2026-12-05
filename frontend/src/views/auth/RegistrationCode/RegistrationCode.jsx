@@ -12,7 +12,7 @@ import { formatCopy, useResources } from '../../../core/i18n/index.js';
 import React from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
-import { factorIssue } from '../../../core/security/mfa-factor.js';
+import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import { localMailbox, localMailboxURL } from '../../../config/runtime.js';

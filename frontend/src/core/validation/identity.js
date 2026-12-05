@@ -1,5 +1,5 @@
-import { newPasswordIssue, MAX_PASSWORD_BYTES } from '../security/password.js';
-import { utf8Length } from './text.js';
+import { newPasswordIssue, MAX_PASSWORD_BYTES } from '../security/password.ts';
+import { utf8Length } from './text.ts';
 
 // Presentation checks mirror the current backend limits. Server-side
 // identity, password and email validation remains authoritative.

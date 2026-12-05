@@ -7,7 +7,7 @@ import { useNavigation } from '~/routes/context.js';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/sessionStorage.ts';
 import { Form } from '../../../components/ui/Form/index.js';
-import { factorIssue } from '../../../core/security/mfa-factor.js';
+import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../core/i18n/index.js';
 import { useMountedRef } from '../../../hooks/useMountedRef.js';
 import { Button } from '../../../components/ui/Button/index.js';

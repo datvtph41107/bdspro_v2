@@ -1,7 +1,7 @@
-import { newPasswordIssue } from '../../core/security/password.js';
-import { isValidFactorCode } from '../../core/security/mfa-factor.js';
+import { newPasswordIssue } from '../../core/security/password.ts';
+import { isValidFactorCode } from '../../core/security/mfaFactor.ts';
 import { authService } from '../../services/authService.ts';
-import { newMFABrowserToken } from '../../core/security/mfa-login.js';
+import { newMFABrowserToken } from '../../core/security/mfaLogin.ts';
 
 export async function submitRegistration({ username,address,password }) {
   if (newPasswordIssue(password)) throw new Error('invalid_new_password');

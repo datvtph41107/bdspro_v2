@@ -1,5 +1,5 @@
 import { identifierIssue } from './identity.js';
-import { codePointLength } from './text.js';
+import { codePointLength } from './text.ts';
 
 export const TAGLINE_MAX_LENGTH = 140;
 export const taglineLength = value => codePointLength(value.trim());

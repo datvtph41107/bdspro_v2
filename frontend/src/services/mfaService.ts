@@ -4,7 +4,7 @@ import { isObject } from '../core/http/contract.ts';
 import { decodeCookieLogin } from '../schemas/auth.schema.ts';
 import { decodeMFAStatus, decodeEnrollmentCanceled } from '../schemas/mfa.schema.ts';
 import { decodeSignInRequired } from '../schemas/account.schema.ts';
-import { parseEnrollment, readRecoverySet } from '../core/security/mfa-enrollment.js';
+import { parseEnrollment, readRecoverySet } from '../core/security/mfaEnrollment.ts';
 
 type FactorProof = { factor: 'totp' | 'recovery'; code: string };
 type MFALoginRequest = FactorProof & { loginProof: string; browserToken: string };

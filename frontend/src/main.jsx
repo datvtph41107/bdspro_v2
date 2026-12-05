@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import RuntimeBoundary from './components/ui/RuntimeBoundary/index.js';
 import LoadingIndicator from './components/ui/LoadingIndicator/index.js';
-import { consumeAuthProofs } from './core/security/auth-links.js';
+import { consumeAuthProofs } from './core/security/authLinks.ts';
 import { lazyFeature } from './app/lazy-feature.js';
 import { matchPublicRoute } from './routes/public-entry.js';
 import { initializePreferences } from './core/preferences/index.js';

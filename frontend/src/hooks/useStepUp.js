@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isValidFactorCode } from '../core/security/mfa-factor.js';
+import { isValidFactorCode } from '../core/security/mfaFactor.ts';
 import { routePrivate } from '../config/routes.config.js';
 import { useMFAStatus } from './useMFAStatus.js';
 

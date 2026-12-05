@@ -114,7 +114,7 @@ export function decodeVerifiedRegistration(data: unknown, email: string) {
     return user;
 }
 
-const registrationDeliverySchema = registrationTimingSchema.safeExtend({
+const registrationDeliverySchema = z.looseObject({
     status: z.string(),
     retryAfter: nonnegativeInteger,
 });
@@ -122,5 +122,5 @@ const registrationDeliverySchema = registrationTimingSchema.safeExtend({
 export function decodeRegistrationDelivery(data: unknown, allowedStatuses: readonly string[]) {
     const delivery = decodeSchema(data, registrationDeliverySchema);
     if (!allowedStatuses.includes(delivery.status)) throw new Error('unexpected_response');
-    return { expiresAt: Date.parse(delivery.expiresAt), until: Date.parse(delivery.resendUntil) };
+    return decodeRegistrationTiming(delivery);
 }

@@ -1,5 +1,5 @@
 import { usernameIssue } from './identity.js';
-import { codePointLength, utf8Length } from './text.js';
+import { codePointLength, utf8Length } from './text.ts';
 
 export const BIO_MAX_LENGTH = 140;
 export const bioLength = value => codePointLength(value.trim());

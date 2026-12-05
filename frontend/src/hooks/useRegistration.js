@@ -5,8 +5,8 @@ import { selectCooldown } from '../redux/slices/authentication.slice.ts';
 import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.js';
 import { decodeRegistrationDelivery } from '../schemas/auth.schema.ts';
-import { pendingRegistration, savePendingRegistration } from '../core/security/registration-proof.js';
-import { isValidFactorCode } from '../core/security/mfa-factor.js';
+import { pendingRegistration, savePendingRegistration } from '../core/security/registrationProof.ts';
+import { isValidFactorCode } from '../core/security/mfaFactor.ts';
 import { message } from '../core/i18n/index.js';
 
 // One registration attempt. Proofs stay within the existing browser-proof policy.

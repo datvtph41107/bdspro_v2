@@ -1,6 +1,6 @@
 import { routePublic } from '~/config/routes.config.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { mfaLoginChallenge } from '../core/security/mfa-login.js';
+import { mfaLoginChallenge } from '../core/security/mfaLogin.ts';
 import { staleOperation } from './useAction.js';
 import { captureVerificationRequest } from './verification-request.js';
 
