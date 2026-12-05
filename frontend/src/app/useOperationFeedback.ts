@@ -8,7 +8,8 @@ import { serverFieldIssue } from '../core/validation/server-errors.js';
 
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
 import type { useRouteNavigation } from '../routes/useRouteNavigation.ts';
-import type { useClock, useFeedbackActions } from '../redux/hooks.ts';
+import { useAppDispatch, useFeedbackActions } from '../redux/hooks.ts';
+import { startCooldown } from '../redux/slices/authentication.slice.ts';
 
 type OperationScope = {
     record: SessionRecord | null;
@@ -22,17 +23,16 @@ type FeedbackOptions = {
     selectedRef: { readonly current: SessionRecord | null };
     checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean) => Promise<unknown>;
     navigate: ReturnType<typeof useRouteNavigation>['commitRoute'];
-    cooldown: ReturnType<typeof useClock>['cooldown'];
-    feedback: ReturnType<typeof useFeedbackActions>;
 };
 
 // Interpret transport errors for the originating operation and account.
 // Session invalidation must still reconcile the affected record even if the
 // originating route has been replaced.
 export function useOperationFeedback({
-    pageRef, revisionRef, selectedRef, checkSelected, navigate, cooldown, feedback,
+    pageRef, revisionRef, selectedRef, checkSelected, navigate,
 }: FeedbackOptions) {
-  const { setFailure, setFieldIssue, clearFeedback } = feedback;
+  const dispatch = useAppDispatch();
+  const { setFailure, setFieldIssue, clearFeedback } = useFeedbackActions();
   const isScopeCurrent = (scope: OperationScope | undefined) => !!scope && scope.epoch === revisionRef.current &&
     (!scope.record && !selectedRef.current || sameRecord(selectedRef.current, scope.record));
   return useAction({
@@ -49,7 +49,7 @@ export function useOperationFeedback({
       }
       // A late error from a different account must not mutate this account's UI.
       if (!scope || !current()) return;
-      if (isObject(err) && typeof err.retryAfter === 'number' && err.retryAfter > 0) cooldown(err.retryAfter);
+      if (isObject(err) && typeof err.retryAfter === 'number' && err.retryAfter > 0) dispatch(startCooldown(err.retryAfter));
       const code = requestErrorCode(err);
       // Only primary authentication gets a restart screen. Timeouts in
       // recovery, registration and workspace retain the originating form.

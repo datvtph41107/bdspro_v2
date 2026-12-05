@@ -3,8 +3,38 @@ import { useResources } from '../../../../core/i18n/index.js';
 import React,{useId} from 'react';
 import { Dialog } from '../../../../components/ui/Dialog/index.js';
 import { Button } from '../../../../components/ui/Button/index.js';
+import { useAppDispatch, useAppSelector, useAppStore } from '~/redux/hooks.ts';
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { selectExpired, setExpired } from '~/redux/slices/session.slice.ts';
+import { setEmail } from '~/redux/slices/authentication.slice.ts';
+import { routePublic } from '~/config/routes.config.js';
+import { useNavigationActions } from '~/routes/context.js';
 
-export default function SessionExpiredDialog({expired,busy,signOut,signIn}) {
+export default function SessionExpiredDialog({ expired }) {
+  const store = useAppStore();
+  const dispatch = useAppDispatch();
+  const busy = useAppSelector(selectBusy);
+  const { navigate } = useNavigationActions();
+
+  // A stale dialog must not dismiss or overwrite a newer expiry.
+  function current() {
+    const state = store.getState();
+    return selectExpired(state) === expired && !selectBusy(state);
+  }
+
+  function signOut() {
+    if (!current()) return;
+    dispatch(setExpired(null));
+    navigate(routePublic.continueAccount.id);
+  }
+
+  function signIn() {
+    if (!current()) return;
+    dispatch(setEmail(expired.reason === 'email_changed' ? '' : expired.user.email));
+    dispatch(setExpired(null));
+    navigate(routePublic.signIn.id);
+  }
+
   const copy = useResources($ => $.security.SessionExpiredDialog);
   const sessionReasons = useResources($ => $.sessionReasons);
   const titleId=useId(),reasonId=useId();

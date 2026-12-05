@@ -1,9 +1,11 @@
-import { useAppDispatch, useAppSelector, useAppStore } from '../redux/hooks.ts';
+import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
 import { RouteGroup } from '../config/route.constants.js';
-import { useCallback, useRef } from 'react';
-import { setExpired as updateExpired, selectExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
-import { clearFeedback } from '../redux/slices/operation.slice.ts';
-import { resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { bindActionCreators } from '@reduxjs/toolkit';
+import { setExpired as updateExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
+import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
+import { selectNavigation } from '../redux/slices/navigation.slice.ts';
+import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updateStaySignedIn } from '../redux/slices/authentication.slice.ts';
 import { staleOperation } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
@@ -29,11 +31,19 @@ function preservesProofOnSessionChange(page) {
   return verificationPages.has(page);
 }
 
+// The chooser is only useful while a candidate is usable, pending or
+// unavailable. Subscribe to the decision, not the entire candidate list.
+function shouldLeaveChooser(state) {
+  if (selectNavigation(state).page !== routePublic.continueAccount.id || selectBusy(state)) return false;
+  const { available, verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
+  return !available.length || (!verifiedCandidates.length && !candidatesPending && !candidateUnavailable);
+}
+
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
   runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform,
-  clearProof, setEmail, setStaySignedIn, setNotice, setFailure,
+  clearProof,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
   // A deep link is a one-time startup target for the initial session only.
@@ -43,9 +53,20 @@ export function useSessionController({
     : null);
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const expired = useAppSelector(selectExpired);
+  const { setEmail, setStaySignedIn } = useMemo(() => bindActionCreators({
+    setEmail: updateEmail, setStaySignedIn: updateStaySignedIn,
+  }, dispatch), [dispatch]);
+  const { setNotice, setFailure } = useFeedbackActions();
+  const leaveChooser = useAppSelector(shouldLeaveChooser);
+  useEffect(() => {
+    // Read the live store again: a newer route or candidate refresh may
+    // have superseded the render before the effect executes.
+    if (leaveChooser && shouldLeaveChooser(store.getState())) {
+      commitRoute(routePublic.signIn.id, { replace: true });
+    }
+  }, [leaveChooser, revision, store, commitRoute]);
   const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
-  const { identity, candidates,
+  const { identity,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
@@ -313,5 +334,5 @@ export function useSessionController({
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
 
-  return { identity, candidates, actions, expired, setExpired };
+  return { selectedRef, actions };
 }

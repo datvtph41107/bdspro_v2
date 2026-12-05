@@ -2,7 +2,7 @@ import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
 import { useMountedRef } from './useMountedRef.ts';
-import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectSessionCandidates, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
+import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
 import { rememberAccount } from '../core/session/rememberedAccounts.ts';
@@ -24,7 +24,6 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const identity = useSession();
   const { selection, selectedRef, selectionKey: selectionIdentity } = identity;
   const restoreRevision = useAppSelector(selectRestoreRevision);
-  const candidates = useAppSelector(selectSessionCandidates);
   const candidateRevision=useRef(0);
 
   function refreshRegistry() {
@@ -181,7 +180,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   }), []);
 
 
-  return { identity, candidates,
+  return { identity,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
       if (mounted.current && selectedRef.current) {
