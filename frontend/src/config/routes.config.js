@@ -1,8 +1,19 @@
 import { RouteAccess, RouteGroup } from './route.constants.js';
 
+/** @typedef {(typeof RouteGroup)[keyof typeof RouteGroup]} RouteGroupValue */
+/** @typedef {(typeof RouteAccess)[keyof typeof RouteAccess]} RouteAccessValue */
+/** @typedef {{id: string, path?: string}} RouteInput */
+/** @typedef {Readonly<RouteInput & {layout: RouteGroupValue, access: RouteAccessValue, renderPath: string}>} RouteDefinition */
+
 // path is a resumable browser URL; renderPath also covers in-memory verification screens.
+/** @param {string} id */
 export const transientRoutePath = id => '/_flow/' + id;
 
+/** @template {RouteInput & {access: RouteAccessValue}} T
+ * @param {RouteGroupValue} layout
+ * @param {T} route
+ * @returns {Readonly<T & RouteDefinition>}
+ */
 function defineRoute(layout, route) {
     return Object.freeze({
         ...route,
@@ -11,10 +22,20 @@ function defineRoute(layout, route) {
     });
 }
 
+/** @template {RouteInput} T
+ * @param {T} route
+ * @param {RouteGroupValue} [layout]
+ * @returns {Readonly<T & RouteDefinition>}
+ */
 function privateRoute(route, layout = RouteGroup.Workspace) {
     return defineRoute(layout, { ...route, access: RouteAccess.Session });
 }
 
+/** @template {RouteInput} T
+ * @param {T} route
+ * @param {RouteAccessValue} [access]
+ * @returns {Readonly<T & RouteDefinition>}
+ */
 function publicRoute(route, access = RouteAccess.Public) {
     return defineRoute(RouteGroup.Auth, { ...route, access });
 }

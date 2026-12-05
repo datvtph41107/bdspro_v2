@@ -91,12 +91,12 @@ for (const { key } of matches.slice(0, 30)) {
       const key = Object.keys(config).find(name => config[name].id === id);
       const definition = key ? configName + '.' + key : null;
       const file = files.find(entry => entry.path === routeModuleForPage(id).bindingsEntry);
-      const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'id: ' + definition + '.id,') ?? -1 : -1;
+      const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'route: ' + definition + ',') ?? -1 : -1;
       console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {
         console.log('  Binding: ' + file.path + ':' + (line + 1));
-        console.log(file.lines.slice(line, line + 5).map(value => '    ' + value.trim()).join('\n'));
-        const component = file.lines.slice(line, line + 4).join('\n').match(/\bcomponent:\s*(\w+),/)?.[1];
+        console.log(file.lines.slice(line, line + 4).map(value => '    ' + value.trim()).join('\n'));
+        const component = file.lines.slice(line, line + 3).join('\n').match(/\bcomponent:\s*(\w+),/)?.[1];
         const source = component && files.find(entry => entry.lines.some(value => value.includes('function ' + component + '(')));
         if (source) {
           const headingLine = source.lines.findIndex(value => value.includes('<PageHeading'));

@@ -29,162 +29,137 @@ const MFAManagement = mfaManagementModule.Component;
 export const privateRoutes = [
     // Session-bound onboarding
     {
-        id: routePrivate.onboarding.id,
-        path: routePrivate.onboarding.renderPath,
+        route: routePrivate.onboarding,
         component: Profile,
         layout: AuthLayout,
     },
 
     // Account and profile
     {
-        id: routePrivate.account.id,
-        path: routePrivate.account.renderPath,
+        route: routePrivate.account,
         component: AccountSettings,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.profile.id,
-        path: routePrivate.profile.renderPath,
+        route: routePrivate.profile,
         component: Profile,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.notifications.id,
-        path: routePrivate.notifications.renderPath,
+        route: routePrivate.notifications,
         component: Notifications,
         layout: WorkspaceLayout,
     },
 
     // Workspace and teams
     {
-        id: routePrivate.workspaces.id,
-        path: routePrivate.workspaces.renderPath,
+        route: routePrivate.workspaces,
         component: TeamList,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.personalWorkspace.id,
-        path: routePrivate.personalWorkspace.renderPath,
+        route: routePrivate.personalWorkspace,
         component: PersonalWorkspace,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.createTeam.id,
-        path: routePrivate.createTeam.renderPath,
+        route: routePrivate.createTeam,
         component: CreateTeam,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.teamProfile.id,
-        path: routePrivate.teamProfile.renderPath,
+        route: routePrivate.teamProfile,
         component: TeamProfile,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.teamMembers.id,
-        path: routePrivate.teamMembers.renderPath,
+        route: routePrivate.teamMembers,
         component: TeamMembers,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.teamAccess.id,
-        path: routePrivate.teamAccess.renderPath,
+        route: routePrivate.teamAccess,
         component: TeamAccess,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.leaveTeam.id,
-        path: routePrivate.leaveTeam.renderPath,
+        route: routePrivate.leaveTeam,
         component: LeaveTeam,
         layout: WorkspaceLayout,
     },
 
     // Account security
     {
-        id: routePrivate.activeSessions.id,
-        path: routePrivate.activeSessions.renderPath,
+        route: routePrivate.activeSessions,
         component: ActiveSessions,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.authorizedApps.id,
-        path: routePrivate.authorizedApps.renderPath,
+        route: routePrivate.authorizedApps,
         component: AuthorizedApps,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.deleteAccount.id,
-        path: routePrivate.deleteAccount.renderPath,
+        route: routePrivate.deleteAccount,
         component: DeleteAccount,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.changePassword.id,
-        path: routePrivate.changePassword.renderPath,
+        route: routePrivate.changePassword,
         component: ChangePassword,
         layout: WorkspaceLayout,
     },
 
     // Multi-factor authentication
     {
-        id: routePrivate.mfaSettings.id,
-        path: routePrivate.mfaSettings.renderPath,
+        route: routePrivate.mfaSettings,
         component: MFASettings,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.mfaEnrollment.id,
-        path: routePrivate.mfaEnrollment.renderPath,
+        route: routePrivate.mfaEnrollment,
         component: MFAEnrollment,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.mfaRegenerate.id,
-        path: routePrivate.mfaRegenerate.renderPath,
+        route: routePrivate.mfaRegenerate,
         component: MFAManagement,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.mfaDisable.id,
-        path: routePrivate.mfaDisable.renderPath,
+        route: routePrivate.mfaDisable,
         component: MFAManagement,
         layout: WorkspaceLayout,
     },
 
     // Account connection and email changes
     {
-        id: routePrivate.googleLink.id,
-        path: routePrivate.googleLink.renderPath,
+        route: routePrivate.googleLink,
         component: GoogleConnection,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.googleUnlink.id,
-        path: routePrivate.googleUnlink.renderPath,
+        route: routePrivate.googleUnlink,
         component: GoogleConnection,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.changeEmailMailbox.id,
-        path: routePrivate.changeEmailMailbox.renderPath,
+        route: routePrivate.changeEmailMailbox,
         component: ChangeEmail,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.changeEmailMailboxSent.id,
-        path: routePrivate.changeEmailMailboxSent.renderPath,
+        route: routePrivate.changeEmailMailboxSent,
         component: EmailMailboxSent,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.changeEmail.id,
-        path: routePrivate.changeEmail.renderPath,
+        route: routePrivate.changeEmail,
         component: ChangeEmail,
         layout: WorkspaceLayout,
     },
     {
-        id: routePrivate.changeEmailSent.id,
-        path: routePrivate.changeEmailSent.renderPath,
+        route: routePrivate.changeEmailSent,
         component: EmailSent,
         layout: WorkspaceLayout,
     },

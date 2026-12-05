@@ -1,9 +1,10 @@
-import { useNavigation } from '~/routes/context.js';
+import { useAppSelector } from '~/redux/hooks.ts';
+import { selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import { routeModuleForPage } from './load.js';
 import { pages } from './pages.js';
 
 export default function AppRoutes() {
-    const { viewPage } = useNavigation();
+    const viewPage = useAppSelector(selectViewPage);
     if (!Object.hasOwn(pages, viewPage)) return null;
     const Routes = routeModuleForPage(viewPage).Component;
     return <Routes />;

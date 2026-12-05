@@ -130,14 +130,14 @@ import { routePublic } from '~/config/routes.config';
 
 export const publicRoutes = [
     {
-        path: routePublic.signIn.renderPath,
+        route: routePublic.signIn,
         component: SignIn,
         layout: AuthLayout,
     },
 ];
 ```
 
-The final typed route contract must account for access, identity and location without duplicating authoritative route data. App/router rendering is separate from route declarations. Preserve browser history, session confirmation, proof routes and justified lazy loading boundaries. Avoid hidden navigation and a second router/state owner.
+The binding references the canonical route configuration object once; React Router receives its id and renderPath when compiling the route tree. The configuration owns the durable browser path separately from the internal render path. Do not repeat either path or id in the binding. App/router rendering is separate from route declarations. Preserve browser history, session confirmation, proof routes and justified lazy loading boundaries. Avoid hidden navigation and a second router/state owner.
 
 Ordinary server state belongs to RTK Query; fresh authentication and proof verification do not rely on cache. Forms use RHF with Zod where migrated, not parallel local form engines. Keep native Fetch security invariants; never replace domain authorization with frontend guards.
 

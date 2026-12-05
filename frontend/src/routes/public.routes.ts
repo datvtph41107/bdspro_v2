@@ -20,132 +20,112 @@ import type { RouteBinding } from './route.types.ts';
 export const publicRoutes = [
     // Sign-in and account selection
     {
-        id: routePublic.signIn.id,
-        path: routePublic.signIn.renderPath,
+        route: routePublic.signIn,
         component: SignIn,
         layout: AuthLayout,
     },
     {
-        id: routePublic.continueAccount.id,
-        path: routePublic.continueAccount.renderPath,
+        route: routePublic.continueAccount,
         component: ContinueAccount,
         layout: AuthLayout,
     },
     {
-        id: routePublic.mfaLogin.id,
-        path: routePublic.mfaLogin.renderPath,
+        route: routePublic.mfaLogin,
         component: MFALogin,
         layout: AuthLayout,
     },
     {
-        id: routePublic.signInTimeout.id,
-        path: routePublic.signInTimeout.renderPath,
+        route: routePublic.signInTimeout,
         component: SignInTimeout,
         layout: AuthLayout,
     },
 
     // Registration
     {
-        id: routePublic.signUp.id,
-        path: routePublic.signUp.renderPath,
+        route: routePublic.signUp,
         component: SignUp,
         layout: AuthLayout,
     },
     {
-        id: routePublic.registrationCode.id,
-        path: routePublic.registrationCode.renderPath,
+        route: routePublic.registrationCode,
         component: RegistrationCode,
         layout: AuthLayout,
     },
     {
-        id: routePublic.registrationLink.id,
-        path: routePublic.registrationLink.renderPath,
+        route: routePublic.registrationLink,
         component: RegistrationLink,
         layout: AuthLayout,
     },
     {
-        id: routePublic.registrationVerified.id,
-        path: routePublic.registrationVerified.renderPath,
+        route: routePublic.registrationVerified,
         component: RegistrationVerified,
         layout: AuthLayout,
     },
 
     // Password recovery
     {
-        id: routePublic.forgotPassword.id,
-        path: routePublic.forgotPassword.renderPath,
+        route: routePublic.forgotPassword,
         component: ForgotPassword,
         layout: AuthLayout,
     },
     {
-        id: routePublic.recoverySent.id,
-        path: routePublic.recoverySent.renderPath,
+        route: routePublic.recoverySent,
         component: RecoverySent,
         layout: AuthLayout,
     },
     {
-        id: routePublic.resetPassword.id,
-        path: routePublic.resetPassword.renderPath,
+        route: routePublic.resetPassword,
         component: ResetPassword,
         layout: AuthLayout,
     },
     {
-        id: routePublic.resetSuccess.id,
-        path: routePublic.resetSuccess.renderPath,
+        route: routePublic.resetSuccess,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
 
     // Mailbox verification
     {
-        id: routePublic.emailChangeAuthorize.id,
-        path: routePublic.emailChangeAuthorize.renderPath,
+        route: routePublic.emailChangeAuthorize,
         component: MailboxChangeEmail,
         layout: AuthLayout,
     },
     {
-        id: routePublic.emailChangeSentMailbox.id,
-        path: routePublic.emailChangeSentMailbox.renderPath,
+        route: routePublic.emailChangeSentMailbox,
         component: MailboxEmailSent,
         layout: AuthLayout,
     },
     {
-        id: routePublic.emailChangeVerify.id,
-        path: routePublic.emailChangeVerify.renderPath,
+        route: routePublic.emailChangeVerify,
         component: MailboxChangeEmail,
         layout: AuthLayout,
     },
 
     // Identity change confirmations
     {
-        id: routePublic.googleLinked.id,
-        path: routePublic.googleLinked.renderPath,
+        route: routePublic.googleLinked,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        id: routePublic.googleUnlinked.id,
-        path: routePublic.googleUnlinked.renderPath,
+        route: routePublic.googleUnlinked,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        id: routePublic.emailChanged.id,
-        path: routePublic.emailChanged.renderPath,
+        route: routePublic.emailChanged,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        id: routePublic.passwordChanged.id,
-        path: routePublic.passwordChanged.renderPath,
+        route: routePublic.passwordChanged,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
 
     // Startup / session restoration
     {
-        id: routePublic.loading.id,
-        path: routePublic.loading.renderPath,
+        route: routePublic.loading,
         component: Loading,
         layout: AuthLayout,
     },
