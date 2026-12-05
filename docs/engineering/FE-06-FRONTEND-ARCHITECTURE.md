@@ -18,6 +18,10 @@ Status: DECIDED TARGET / IMPLEMENTATION OPEN. Source baseline: 1f655c6c6910bf126
 
 React, React DOM, React Router, Vite and Redux Toolkit remain. No Next.js, Tailwind, separate state store or duplicate HTTP/form/query engine. Go backend and PostgreSQL are unchanged by this migration. TypeScript types do not validate remote JSON or authorize requests. All package/version compatibility and runtime gates remain OPEN until verified. These decisions are recommendations consolidated from the agreed project direction; individual library pilots may reject adoption if the evidence does not justify it.
 
+## Full source target
+
+Use the [complete target tree and path-by-path migration map](FE-06-SOURCE-TARGET.md) for implementation. It covers every tracked frontend file at the baseline and identifies conditional library replacements; do not mechanically create all provisional entries.
+
 ## Source ownership baseline
 
 - app: startup, composition and application-wide lifecycle only.

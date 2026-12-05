@@ -86,6 +86,10 @@ Technology decisions recorded in ED-01–09; implementation and acceptance remai
 | TS-11 | Cleanup | No replaced JS/JSX implementation left; disable allowJs for application source, documented tooling/vendor exceptions |
 | TS-12 | Acceptance | Strict typecheck, existing checks, lint, build and manual runtime; disclose blockers |
 
+## Full source target
+
+[FE-06 source target and migration map](../engineering/FE-06-SOURCE-TARGET.md) records all 331 baseline paths, their proposed destinations/actions and the target tree. ARC-01/03/06 and TS-11 must reconcile each path with actual commits; REVIEW/PILOT entries are conditional, not mandatory new files.
+
 ## Execution order and first checkpoint
 
 FE-06.00 / ED-01–09 target decisions recorded. Next: **FE-06.01 Foundation (TS-01/02 + ARC-01/02/07 + LIB-07)**. Inspect installed tooling constraints, choose compatible versions from package metadata, commit reproducible npm lockfile, configure TypeScript strict incremental migration and IDE alias, ESLint/Prettier with bounded adoption, establish local commands and actual baseline diagnostics. Do not bulk rename or format the entire tree in this checkpoint.
