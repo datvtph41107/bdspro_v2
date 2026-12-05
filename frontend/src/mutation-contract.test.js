@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeRevocation } from './services/contracts/session.contract.js';
+import { decodeRevocation } from './schemas/session.schema.ts';
 import { decodeNotificationUpdate } from './schemas/notification.schema.ts';
-import { decodeSignInRequired } from './services/contracts/account.contract.js';
+import { decodeSignInRequired } from './schemas/account.schema.ts';
 
 test('session revocation permits idempotent zero count but rejects invalid acknowledgement',()=>{
   const response={status:'sessions_revoked',count:0};
-  assert.equal(decodeRevocation(response),response);
+  assert.deepEqual(decodeRevocation(response),response);
   for(const count of [-1,1.5,'1',Infinity,undefined,Number.MAX_SAFE_INTEGER+1]){
     assert.throws(()=>decodeRevocation({...response,count}),/unexpected_response/);
   }
@@ -29,7 +29,7 @@ test('notification update must confirm the requested topic and channel value',()
 
 test('sign-in-required mutation cannot issue another credential',()=>{
   const response={status:'mfa_disabled',signInRequired:true};
-  assert.equal(decodeSignInRequired(response,'mfa_disabled'),response);
+  assert.deepEqual(decodeSignInRequired(response,'mfa_disabled'),response);
   for(const field of ['session','user','accessToken','tokenType']){
     assert.throws(()=>decodeSignInRequired({...response,[field]:null},'mfa_disabled'),/unexpected_response/);
   }

@@ -1,7 +1,7 @@
 import { api } from '../core/http/api.ts';
 import { decodeCookieLogin } from './contracts/auth.contract.js';
 import { decodeMFAStatus } from './contracts/mfa.contract.js';
-import { decodeSignInRequired } from './contracts/account.contract.js';
+import { decodeSignInRequired } from '../schemas/account.schema.ts';
 import { parseEnrollment, readRecoverySet } from '../core/security/mfa-enrollment.js';
 import { decode } from '../core/http/contract.ts';
 

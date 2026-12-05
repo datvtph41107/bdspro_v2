@@ -1,6 +1,6 @@
 import { api } from '../core/http/api.ts';
 import { decode } from '../core/http/contract.ts';
-import { decodeSession, decodeSessions, decodeRevocation } from './contracts/session.contract.js';
+import { decodeSession, decodeSessions, decodeRevocation } from '../schemas/session.schema.ts';
 
 
 export const sessionService = {

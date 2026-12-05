@@ -2,12 +2,10 @@ import { createSelector, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/sessionStorage.ts';
 import type { SessionRecord } from '../../core/session/sessionStorage.ts';
-import type { ProfileResponse } from '../../services/contracts/account.contract.js';
-import type { Session } from '../../services/contracts/session.contract.js';
+import type { ConfirmedProfile } from '../../schemas/account.schema.ts';
 import type { RootState } from '../store.ts';
 import { routePublic } from '../../config/routes.config.js';
 
-type ConfirmedProfile = ProfileResponse & { session: Session };
 type CandidateKind = 'valid' | 'invalid' | 'unavailable';
 type CandidateResult = { record: SessionRecord; kind: CandidateKind };
 type CandidateCheck = { page: string; routeRevision: number; results: CandidateResult[] };

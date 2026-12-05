@@ -1,12 +1,12 @@
 import { decode, isDate, isString } from '../../core/http/contract.ts';
-import { isSession } from './session.contract.js';
-import { decodeUser } from './account.contract.js';
+import { isSession } from '../../schemas/session.schema.ts';
+import { decodeUser } from '../../schemas/account.schema.ts';
 
 /** Wire contracts derived from user.go, mfa_login.go and session_transport.go. */
 /** @typedef {{username:string,email:string,password:string}} RegisterRequest */
 /** @typedef {{identifier:string,password:string,staySignedIn:boolean,browserToken:string}} LoginRequest */
 /** @typedef {{status:'mfa_required',loginProof:string,expiresIn:number}} MFAChallenge */
-/** @typedef {{transport:'cookie',user:import('./account.contract.js').User,session:import('./session.contract.js').Session,expiresAt:string}} CookieLogin */
+/** @typedef {{transport:'cookie',user:import('../../schemas/account.schema.ts').User,session:import('../../schemas/session.schema.ts').Session,expiresAt:string}} CookieLogin */
 /** @typedef {CookieLogin|MFAChallenge} LoginResponse */
 /** @typedef {{email:string,browserToken:string,code?:string}} RegistrationProof */
 /** @typedef {{email:string,resetToken:string,password:string}} ResetPasswordRequest */

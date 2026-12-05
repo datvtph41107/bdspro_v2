@@ -1,6 +1,6 @@
 import { api } from '../core/http/api.ts';
 import { decode } from '../core/http/contract.ts';
-import { decodeUser, decodeProfile, decodeRestoreProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired, decodeProfileSaved, decodeEmailChangeReauth } from './contracts/account.contract.js';
+import { decodeUser, decodeProfile, decodeRestoreProfile, decodeSignInMethods, decodeSecurityHistory, decodeAccountExport, decodeDeletion, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired, decodeProfileSaved, decodeEmailChangeReauth } from '../schemas/account.schema.ts';
 
 
 export const accountService = {

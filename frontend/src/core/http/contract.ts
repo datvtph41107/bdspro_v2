@@ -1,3 +1,5 @@
+import type { ZodType } from 'zod';
+
 // A decoder asserts the wire contract, not the user's authorization.
 // Never include response payloads or proofs in validation exceptions.
 export function decode<T>(value: T, predicate: (value: T) => boolean): T {
@@ -24,3 +26,10 @@ export const isBoolean = (value: unknown): value is boolean => typeof value === 
 export const isString = (value: unknown): value is string => typeof value === 'string';
 export const isDate = (value: unknown): value is string =>
     isString(value) && Number.isFinite(Date.parse(value));
+
+// One response error boundary: never propagate validation issues containing wire data.
+export function decodeSchema<T>(value: unknown, schema: ZodType<T>): T {
+    const result = schema.safeParse(value);
+    if (!result.success) throw new Error('unexpected_response');
+    return result.data;
+}

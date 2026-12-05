@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { decodeSchema } from '../core/http/contract.ts';
 
 const notificationPreferenceSchema = z.object({
     topic: z.string(),
@@ -22,17 +23,13 @@ const notificationUpdateSchema = z.object({
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 
 export function decodeNotificationPreferences(data: unknown): NotificationPreferences {
-    const result = notificationPreferencesSchema.safeParse(data);
-    if (!result.success) throw new Error('unexpected_response');
     // Only the declared fields may enter the server-state cache.
-    return result.data;
+    return decodeSchema(data, notificationPreferencesSchema);
 }
 
 export function decodeNotificationUpdate(data: unknown, request: unknown): NotificationPreferences {
     const value = decodeNotificationPreferences(data);
-    const input = notificationUpdateSchema.safeParse(request);
-    if (!input.success) throw new Error('unexpected_response');
-    const { topic, channel, enabled } = input.data;
+    const { topic, channel, enabled } = decodeSchema(request, notificationUpdateSchema);
     if (!value.preferences.some(item => item.topic === topic && item[channel] === enabled)) {
         throw new Error('unexpected_response');
     }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeSession, decodeSessions } from './services/contracts/session.contract.js';
-import { decodeSecurityHistory, decodeAccountExport, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './services/contracts/account.contract.js';
+import { decodeSession, decodeSessions } from './schemas/session.schema.ts';
+import { decodeSecurityHistory, decodeAccountExport, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './schemas/account.schema.ts';
 import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodeRegistrationTiming } from './services/contracts/auth.contract.js';
 
 const date='2026-01-01T00:00:00Z';
@@ -10,10 +10,10 @@ const reject=(decoder,values)=>{for(const value of values)assert.throws(()=>deco
 
 test('session endpoints validate fields consumed by UI and exact identity',()=>{
   const active={status:'active',session};
-  assert.equal(decodeSession(active),active);
+  assert.deepEqual(decodeSession(active),active);
   reject(decodeSession,[null,{status:'active',session:{...session,id:42}},{status:'active',session:{...session,current:false}},{status:'active',session:{...session,userAgent:null}},{status:'active',session:{...session,expiresAt:'invalid'}}]);
   const list={sessions:[session,{...session,id:'43',current:false}]};
-  assert.equal(decodeSessions(list),list);
+  assert.deepEqual(decodeSessions(list),list);
   assert.deepEqual(decodeSessions({sessions:[]}),{sessions:[]});
   reject(decodeSessions,[{sessions:[null]},{sessions:[session,session]},{sessions:[session,{...session,id:'43'}]},{sessions:[{...session,idleTimeoutSeconds:0}]}]);
 });
@@ -21,10 +21,10 @@ test('session endpoints validate fields consumed by UI and exact identity',()=>{
 test('history and export reject malformed events before rendering or downloading',()=>{
   const event={event:'mfa.enabled',occurredAt:date};
   const history={events:[event]};
-  assert.equal(decodeSecurityHistory(history),history);
+  assert.deepEqual(decodeSecurityHistory(history),history);
   reject(decodeSecurityHistory,[{events:[null]},{events:[{...event,event:12}]},{events:[{...event,occurredAt:12}]}]);
   const data={data:{account:{id:'42',email:'test@example.invalid'},exportedAt:date},recentSecurityEvents:[event]};
-  assert.equal(decodeAccountExport(data),data);
+  assert.deepEqual(decodeAccountExport(data),data);
   reject(decodeAccountExport,[{...data,recentSecurityEvents:[{}]},{...data,data:{account:{id:42,email:'test@example.invalid'},exportedAt:date}}]);
 });
 
@@ -32,9 +32,9 @@ test('email and password actions require server success contracts',()=>{
   const request={status:'email_change_verification_required',newEmail:'test@example.invalid',expiresIn:600,retryAfter:60};
   const verified={status:'email_changed',email:request.newEmail,signInRequired:true};
   const changed={status:'password_changed',signInRequired:true};
-  assert.equal(decodeEmailChangeRequest(request),request);
-  assert.equal(decodeEmailChangeVerification(verified),verified);
-  assert.equal(decodeSignInRequired(changed,'password_changed'),changed);
+  assert.deepEqual(decodeEmailChangeRequest(request),request);
+  assert.deepEqual(decodeEmailChangeVerification(verified),verified);
+  assert.deepEqual(decodeSignInRequired(changed,'password_changed'),changed);
   reject(decodeEmailChangeRequest,[{...request,newEmail:null},{...request,retryAfter:-1},{...request,status:'ok'}]);
   reject(decodeEmailChangeVerification,[{...verified,signInRequired:false},{...verified,email:undefined}]);
   reject(value=>decodeSignInRequired(value,'password_changed'),[{status:'ok'},null,{...changed,signInRequired:false}]);
