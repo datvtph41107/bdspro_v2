@@ -4,9 +4,11 @@ import { BrowserRouter } from 'react-router-dom';
 import { createStore } from './redux/store.ts';
 import AppRoutes from './routes/index.ts';
 import ApplicationProvider from './app/ApplicationProvider.jsx';
+import type { AppRuntime } from './app/bootstrap.ts';
+import type { MessageValue } from './core/i18n/message.js';
 import { message, errorMessage } from './core/i18n/index.js';
 
-function startupNotice(runtime) {
+function startupNotice(runtime: AppRuntime): MessageValue {
     if (runtime.initialCallback?.error) return errorMessage(runtime.initialCallback.error);
     if (runtime.initialCallback?.intent === 'link' && !runtime.initialRecord) {
         return message('app.App.linkingSessionMissing');
@@ -14,7 +16,7 @@ function startupNotice(runtime) {
     return runtime.legacyDiscarded ? message('app.App.storageUpgraded') : '';
 }
 
-export default function App({ runtime }) {
+export default function App({ runtime }: { runtime: AppRuntime }) {
     const [store] = useState(() => createStore({
         record: runtime.initialRecord,
         email: runtime.initialRegistrationLink?.email || runtime.initialResetLink?.email || '',

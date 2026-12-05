@@ -1,7 +1,15 @@
 import { routePublic, routePrivate } from '../config/routes.config.js';
+import type { consumeAuthProofs } from '../core/security/authLinks.ts';
+import type { SessionRecord } from '../core/session/sessionStorage.ts';
+
+type StartupSelection = ReturnType<typeof consumeAuthProofs> & {
+    initialRecord: SessionRecord | null;
+    requestedPage: string | null;
+};
+
 // Startup route selection. No browser I/O, React state or authentication decisions.
 // Proof routes precede remembered candidates; protected routes require server validation.
-export function resolveInitialPage(runtime, hasCandidates, protectedPages) {
+export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boolean, protectedPages: readonly string[]): string {
   const { initialEmailChangeAuthorization, initialEmailChangeLink, initialRegistrationLink,
     initialResetLink, initialCallback, initialRecord, requestedPage } = runtime;
   if (initialEmailChangeAuthorization) return routePublic.emailChangeAuthorize.id;

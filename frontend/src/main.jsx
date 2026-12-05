@@ -9,7 +9,7 @@ import { matchPublicRoute } from './routes/public-entry.js';
 import { initializePreferences } from './core/preferences/index.js';
 import { initializeLanguage, getSnapshot } from './core/i18n/index.js';
 
-const application = lazyFeature(() => import('./App.jsx'));
+const application = lazyFeature(() => import('./App.tsx'));
 
 const root = createRoot(document.getElementById('root'));
 
@@ -26,7 +26,7 @@ async function start() {
   let runtime = null;
   if (!publicRoute) {
     const [{ bootstrap }, { prepareInitialRoute }] = await Promise.all([
-      import('./app/bootstrap.js'),
+      import('./app/bootstrap.ts'),
       import('./routes/load.js'),
     ]);
     runtime = bootstrap(proofs);

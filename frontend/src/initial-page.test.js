@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveInitialPage } from './app/initial-page.js';
+import { resolveInitialPage } from './app/initialPage.ts';
 const protectedPages=['account','team-profile'];
 test('startup resolves proofs before session candidates and never restores protected pages directly',()=>{
   const initialRecord={id:'42'};
