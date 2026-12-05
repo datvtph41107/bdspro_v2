@@ -1,12 +1,15 @@
 import { useAppSelector, useAppStore } from '~/redux/hooks.ts';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
+import type { RouteObject } from 'react-router-dom';
+import type { RouteBinding } from './route.types.ts';
 
 import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.ts';
 import { selectNavigation, selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import { sameRecord } from '~/core/session/sessionStorage.ts';
 import { useSessionActions } from '~/app/context.js';
-import { pages, routeCollection } from './pages.js';
+import { pages, routeCollection } from '~/config/routes.config.js';
 import { RouteAccess, RouteCollection } from '~/config/route.constants.js';
 import { renderPath } from './location.js';
 
@@ -15,7 +18,7 @@ function RequireSession() {
     return confirmed ? <Outlet /> : null;
 }
 
-function RequireGuest({ children }) {
+function RequireGuest({ children }: { children: ReactNode }) {
     const store = useAppStore();
     const selection = useAppSelector(selectSelectedSession);
     const { choose } = useSessionActions();
@@ -36,27 +39,25 @@ function RequireGuest({ children }) {
     return selection ? null : children;
 }
 
-/**
- * @typedef {import('./route.types.ts').RouteBinding} RouteBinding
- */
-
-// Compile each lazy collection once. Group by direct layout reference so
-// navigation between workspace screens does not remount the workspace shell.
-/** @param {readonly RouteBinding[]} bindings
- * @param {(typeof RouteCollection)[keyof typeof RouteCollection]} collection
- * @returns {import('react-router-dom').RouteObject[]}
- */
-export function createRoutes(bindings, collection) {
+// Compile native route objects once per lazy collection; shared layouts
+// retain their shell across navigation. Resolve IDs/access from config paths.
+export function createRoutes(
+    bindings: readonly RouteBinding[],
+    collection: (typeof RouteCollection)[keyof typeof RouteCollection],
+): RouteObject[] {
     const expected = Object.values(pages).filter(route => routeCollection(route) === collection);
-    const ids = new Set(bindings.map(({ route }) => route.id));
-    if (ids.size !== bindings.length || expected.length !== ids.size ||
-        expected.some(route => !ids.has(route.id))) throw new Error('invalid_route_group_bindings');
+    const definitions = new Map(expected.map(route => [route.renderPath, route]));
+    const paths = new Set(bindings.map(binding => binding.path));
+    if (definitions.size !== expected.length || paths.size !== bindings.length ||
+        definitions.size !== paths.size || [...paths].some(path => !definitions.has(path))) {
+        throw new Error('invalid_route_group_bindings');
+    }
 
-    const layouts = new Map();
-    for (const { route, component: View, layout: Layout } of bindings) {
-        const { id, renderPath: path } = route;
-        if (pages[id] !== route || !View || !Layout)
-            throw new Error('invalid_route_binding');
+    const layouts = new Map<ComponentType, RouteObject[]>();
+    for (const { path, component: View, layout: Layout } of bindings) {
+        const route = definitions.get(path);
+        if (!route || !View || !Layout) throw new Error('invalid_route_binding');
+        const { id } = route;
 
         let group = layouts.get(Layout);
         if (!group) {
@@ -77,8 +78,7 @@ export function createRoutes(bindings, collection) {
         : routes;
 }
 
-/** @param {{routes: import('react-router-dom').RouteObject[]}} props */
-export function RouteRenderer({ routes }) {
+export function RouteRenderer({ routes }: { routes: RouteObject[] }) {
     const viewPage = useAppSelector(selectViewPage);
     const teamId = useAppSelector(state => selectNavigation(state).teamId);
     return useRoutes(routes, renderPath(viewPage, teamId));

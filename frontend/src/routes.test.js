@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pages, workspacePages, activityPages, canRenderWorkspace } from './routes/pages.js';
+import { pages, workspacePages, activityPages, canRenderWorkspace } from './config/routes.config.js';
 import { compactPageIds as simplePages } from './layouts/AuthLayout/presentation.js';
 
 test('all route policy entries have page metadata', () => {

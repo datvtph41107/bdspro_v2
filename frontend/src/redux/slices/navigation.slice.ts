@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../store.ts';
-import { normalizeRouteTarget, visiblePage } from '../../routes/pages.js';
+import { normalizeRouteTarget, visiblePage } from '../../routes/location.js';
 import { routePublic } from '../../config/routes.config.js';
 import { selectSessionConfirmed } from './session.slice.ts';
 

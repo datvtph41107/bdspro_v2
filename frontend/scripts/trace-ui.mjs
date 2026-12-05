@@ -3,8 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { flattenResource } from '../src/core/i18n/resource.js';
-import { pages, routePath, routeCollection } from '../src/routes/pages.js';
-import { routePublic, routePrivate } from '../src/config/routes.config.js';
+import { pages, routePath, routeCollection, routePublic, routePrivate } from '../src/config/routes.config.js';
 import { RouteCollection } from '../src/config/route.constants.js';
 import { pageCopyKey } from '../src/layouts/PageFrame/copy.js';
 import { routeModuleForPage } from '../src/routes/load.js';
@@ -91,7 +90,7 @@ for (const { key } of matches.slice(0, 30)) {
       const key = Object.keys(config).find(name => config[name].id === id);
       const definition = key ? configName + '.' + key : null;
       const file = files.find(entry => entry.path === routeModuleForPage(id).bindingsEntry);
-      const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'route: ' + definition + ',') ?? -1 : -1;
+      const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'path: ' + definition + '.renderPath,') ?? -1 : -1;
       console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {
         console.log('  Binding: ' + file.path + ':' + (line + 1));

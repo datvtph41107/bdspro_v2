@@ -2,8 +2,7 @@ import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { readRoute, pagePath } from './location.js';
-import { normalizeRouteTarget } from './pages.js';
+import { readRoute, pagePath, normalizeRouteTarget } from './location.js';
 import { routePublic } from '../config/routes.config.js';
 
 // React Router owns browser history. Redux owns the internal screen and

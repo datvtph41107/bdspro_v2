@@ -1,10 +1,9 @@
 import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/sessionStorage.ts';
 import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
 import { readRoute } from '../routes/location.js';
-import { protectedPages } from '../routes/pages.js';
 import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
-import { routePublic } from '../config/routes.config.js';
+import { protectedPages, routePublic } from '../config/routes.config.js';
 
 // main.jsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.

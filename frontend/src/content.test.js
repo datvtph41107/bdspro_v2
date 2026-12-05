@@ -5,7 +5,7 @@ import { formatCopy } from './core/i18n/format.js';
 import { getSnapshot, changeLanguage, subscribe, translate, initializeLanguage } from './core/i18n/store.js';
 import { message, errorMessage, renderMessage } from './core/i18n/message.js';
 import { detectLocale } from './core/i18n/locale.js';
-import { pages } from './routes/pages.js';
+import { pages } from './config/routes.config.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../resources/lang/'+name+'.json',import.meta.url),'utf8'));
 import { flattenResource,compileResource } from './core/i18n/resource.js';

@@ -1,6 +1,7 @@
 import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteCollection } from '../config/route.constants.js';
-import { pages, routeCollection, visiblePage } from './pages.js';
+import { pages, routeCollection } from '../config/routes.config.js';
+import { visiblePage } from './location.js';
 import { deferredModuleForPage } from './deferredViews.js';
 import { providerForPage } from '../app/authentication/providers.js';
 

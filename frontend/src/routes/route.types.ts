@@ -1,10 +1,9 @@
 import type { ComponentType } from 'react';
-import type { RouteDefinition } from '../config/routes.config.js';
 
-// The metadata object is shared with navigation and browser matching.
-// Bindings supply only the view and its layout.
+// One path from canonical config, with direct component/layout references.
+// The renderer resolves access and identity from that path; no duplicate IDs.
 export type RouteBinding = {
-    route: RouteDefinition;
+    path: string;
     component: ComponentType;
     layout: ComponentType;
 };

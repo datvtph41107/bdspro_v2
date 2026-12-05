@@ -1,6 +1,6 @@
 # FE-06 — Target frontend architecture and source organization
 
-Status: TARGET AGREED / IMPLEMENTATION OPEN. Frontend only, branch dev. Corrects the previous path-by-path proposal at ae3f2d7e60bf9429b2f60eedbce544887f8567a3. The selected architecture and source-structure models are the normative target. The old 331-file inventory is baseline evidence, not the destination architecture. See [technology decisions](FE-06-FRONTEND-ARCHITECTURE.md) and [execution tracker](../tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md).
+Status: TWO TARGETS / IMPLEMENTATION OPEN; R01 reopened for source-organization alignment. Frontend only, branch dev. Corrects the previous path-by-path proposal at ae3f2d7e60bf9429b2f60eedbce544887f8567a3. The selected architecture and source-structure models are the normative target. The old 331-file inventory is baseline evidence, not the destination architecture. See [technology decisions](FE-06-FRONTEND-ARCHITECTURE.md) and [execution tracker](../tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md).
 
 ## 1. Target architecture
 
@@ -130,14 +130,14 @@ import { routePublic } from '~/config/routes.config';
 
 export const publicRoutes = [
     {
-        route: routePublic.signIn,
+        path: routePublic.signIn.renderPath,
         component: SignIn,
         layout: AuthLayout,
     },
 ];
 ```
 
-The binding references the canonical route configuration object once; React Router receives its id and renderPath when compiling the route tree. The configuration owns the durable browser path separately from the internal render path. Do not repeat either path or id in the binding. App/router rendering is separate from route declarations. Preserve browser history, session confirmation, proof routes and justified lazy loading boundaries. Avoid hidden navigation and a second router/state owner.
+The binding uses the original requested `path`, `component`, `layout` syntax. `path` references the canonical configuration renderPath; the renderer resolves the matching configuration definition within its collection, obtaining its id and access without a duplicated declaration. The configuration owns the durable browser path separately from the internal render path. App/router rendering is separate from route declarations. Preserve browser history, session confirmation, proof routes and justified lazy loading boundaries. Avoid hidden navigation and a second router/state owner.
 
 Ordinary server state belongs to RTK Query; fresh authentication and proof verification do not rely on cache. Forms use RHF with Zod where migrated, not parallel local form engines. Keep native Fetch security invariants; never replace domain authorization with frontend guards.
 
@@ -165,3 +165,33 @@ Start with FE-06.01 Foundation and follow the execution tracker. No runtime migr
 ## Active implementation sessions
 
 See [FE-06 rebaseline](FE-06-REBASELINE.md). The selected architecture remains normative; the execution order is now problem-oriented rather than a file-extension migration.
+
+
+## 7. Two-target alignment — normative implementation standard
+
+The selected Source Organization and Technical Architecture models are both mandatory, not alternative workstreams. R00–R09 are delivery sessions; no extra target or parallel requirement ledger. Each checkpoint must identify the actual paths inspected, proposed destination and owner, Keep/Move/Merge/Replace/Remove decision, caller synchronization, library/native comparison as applicable, and resulting source. Do not count extension changes, moving an unchanged orchestration layer, or a new wrapper as architectural closure.
+
+The baseline reconstructed from the historical inventory and Git compare at f0e74b2b907196601fb2466160e607cb00406668 has 343 frontend paths (218 changed relative to the historical inventory baseline), including CSS, entries, tests and tooling. It is not an independently verified recursive tree. package-lock.json is absent at that commit. Preserve existing tests/tooling; do not fabricate a lockfile.
+
+### Destination ownership by layer
+
+| Owner | Required target and file decisions |
+| --- | --- |
+| config/ | routes.config.ts, route.constants.ts (or merge if cohesion warrants), http.config.ts, session.config.ts, runtime.config.ts. Route definitions and derived static metadata belong here, without React imports. |
+| routes/ | public.routes.ts, private.routes.ts, route.types.ts, AppRoutes.tsx, index.ts are the main contract. Retain PublicRoutes.tsx/PrivateRoutes.tsx only for separate lazy collection entries. RouteRenderer.tsx owns typed native route compilation, guards and rendering. URL matching, path generation and navigation normalization belong to location.ts. Navigation context/hook and explicit module preload must justify their respective responsibilities; keep public profile isolation. Rename vague names only alongside ownership work. No route headings/forms/actions in declarations. |
+| app/ | Startup bootstrap and initial page, ApplicationProvider composition, application-wide session runtime/controller and operation feedback. Name application and authentication contexts by owner. Reconcile scoped auth providers and proof lifetime before changing their boundaries; move session lifecycle hook from generic hooks when migrated. Remove app/actions as a mandatory layer; move auth/account/security action logic into the actual domain owner or remove forwarding wrappers. |
+| layouts/ | AuthLayout, WorkspaceLayout, PageFrame: PascalCase TSX + owned CSS + deliberate index.ts. Keep responsive showcase as AuthLayout-local feature; review workspace context and PageFrame copy helper, remove duplicated query/server state and vague helper names. |
+| views/auth/ | ContinueAccount, SignIn, SignInTimeout, SignUp, ForgotPassword, ResetPassword, RecoverySent, RegistrationCode, RegistrationLink, RegistrationVerified, MFALogin, ReturnToSignIn, Loading, local GoogleSignInButton. Move auth-specific hooks/actions to actual proof/provider or view owner. |
+| views/account/ | AccountSettings, Profile, PublicProfile, ChangePassword, ChangeEmail, DeleteAccount, EmailMailboxSent, EmailSent, MailboxChangeEmail, MailboxEmailSent, Notifications. Evaluate Onboarding as distinct view only with independent contract and shared form primitives. AccountData, AccountDataDialog and ProfileCover belong to account-local components when not independent routes. |
+| views/security/ | ActiveSessions, AuthorizedApps, GoogleConnection, MFAEnrollment, MFAManagement, MFASettings; local AuthenticatorQR, RecoveryCodes, SessionExpiredDialog, StepUpFields. Keep fresh verification and credential/proof handling outside cache. |
+| views/teams/, views/workspaces/ | TeamList, CreateTeam, TeamProfile, TeamMembers, TeamAccess, LeaveTeam, local TeamReauthentication and PersonalWorkspace. Review TeamPage's reads/mutations/layout responsibilities; move ordinary reads into RTK Query before deciding its remaining UI owner. |
+| components/ | Native Button/Input/Checkbox/Radio/Select/Textarea/Form/Anchor, composed InputField/FormActions/Dialog/ConfirmDialog/Breadcrumb/PageHeading/LoadingIndicator/ReadFailure/RuntimeBoundary/Settings, shared domain security/FactorField and NewPasswordField, team/TeamAvatar, preferences/LanguageSetting and RegionalSettings. Keep cohesive modules, CSS and index.ts; no native control wrappers with a second event model. Evaluate Radix/Lucide on concrete usage. |
+| redux/ | store.ts, hooks.ts, session/authentication/navigation/operation.slice.ts, api/baseApi.ts and notification.api.ts. Evaluate account/session/workspace ordinary read endpoints under same API, not a second server-state library. No duplicate context snapshots, proof/credential or form data in Redux. |
+| services/ | authService, accountService, sessionService, workspaceService, mfaService, notificationService, publicProfileService; retain operations with distinct non-query responsibilities and remove corresponding methods when replaced by RTK Query. No repository/manager layer. |
+| schemas/ | auth/account/session/mfa/workspace/notification/publicProfile.schema.ts; canonical Zod contracts and inference. Input and output schemas are distinct when contracts differ. Replace form rule engines and obsolete decoders, preserve limits and identity checks. |
+| hooks/ | Cross-feature React hooks only. Review useAction/useAccountScope/useRouteAction/useMountedRef/useCountdown; replace ordinary useScopedRead/useAccountRead with RTK Query where justified, remove useFormValidation after RHF migration. Move useSessionRuntime to app; usePrimaryLogin/useRegistration/usePasswordRecovery/useEmailChange/useGoogleConnection to actual auth owner; useHealth to its feature if local; review useMFAStatus/useStepUp separately for freshness. Move verification-request.js pure capture logic to verification owner. |
+| core/ | HTTP, session, security, i18n, preferences, browser, shared validation text utilities. Evaluate Fetch/Ky/Axios/fetchBaseQuery/OpenAPI against existing invariants; no second transport. Move domain rules to schemas, preserve shared Unicode/ID invariants; review error mapping owner. Evaluate i18next without duplicate runtime. |
+| styles/, resources/lang/ | Keep existing global/tokens/utilities/theme CSS and one EN/VI catalog. Local CSS stays with React module. |
+| entry/tooling | main.tsx, App.tsx, index.html, existing scripts/dev showcase/vendor/tests, strict TS, ESLint/Prettier/Vite and real npm lockfile. Keep Node-import resolution and existing check compatibility; no fabricated diagnostics or lock. |
+
+File trees describe owners and destination conventions, not a mandate for empty files. Do not create a per-view hook/form/service or split a cohesive component just to fill the tree. Preserve application behavior and actual supported screens. R01-A–F are implementation history, not completion of both targets. R01 remains open until its remaining file organization and caller decisions are delivered; R03/R09 may remove lifecycle-only modules if their actual replacements are complete. Code-first: no new tests, no test/build/typecheck execution, no CI or manual Actions; runtime acceptance is deferred.

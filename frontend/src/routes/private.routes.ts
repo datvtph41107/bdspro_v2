@@ -26,141 +26,141 @@ import type { RouteBinding } from './route.types.ts';
 const MFAEnrollment = mfaEnrollmentModule.Component;
 const MFAManagement = mfaManagementModule.Component;
 
-export const privateRoutes = [
+export const privateRoutes: RouteBinding[] = [
     // Session-bound onboarding
     {
-        route: routePrivate.onboarding,
+        path: routePrivate.onboarding.renderPath,
         component: Profile,
         layout: AuthLayout,
     },
 
     // Account and profile
     {
-        route: routePrivate.account,
+        path: routePrivate.account.renderPath,
         component: AccountSettings,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.profile,
+        path: routePrivate.profile.renderPath,
         component: Profile,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.notifications,
+        path: routePrivate.notifications.renderPath,
         component: Notifications,
         layout: WorkspaceLayout,
     },
 
     // Workspace and teams
     {
-        route: routePrivate.workspaces,
+        path: routePrivate.workspaces.renderPath,
         component: TeamList,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.personalWorkspace,
+        path: routePrivate.personalWorkspace.renderPath,
         component: PersonalWorkspace,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.createTeam,
+        path: routePrivate.createTeam.renderPath,
         component: CreateTeam,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.teamProfile,
+        path: routePrivate.teamProfile.renderPath,
         component: TeamProfile,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.teamMembers,
+        path: routePrivate.teamMembers.renderPath,
         component: TeamMembers,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.teamAccess,
+        path: routePrivate.teamAccess.renderPath,
         component: TeamAccess,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.leaveTeam,
+        path: routePrivate.leaveTeam.renderPath,
         component: LeaveTeam,
         layout: WorkspaceLayout,
     },
 
     // Account security
     {
-        route: routePrivate.activeSessions,
+        path: routePrivate.activeSessions.renderPath,
         component: ActiveSessions,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.authorizedApps,
+        path: routePrivate.authorizedApps.renderPath,
         component: AuthorizedApps,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.deleteAccount,
+        path: routePrivate.deleteAccount.renderPath,
         component: DeleteAccount,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.changePassword,
+        path: routePrivate.changePassword.renderPath,
         component: ChangePassword,
         layout: WorkspaceLayout,
     },
 
     // Multi-factor authentication
     {
-        route: routePrivate.mfaSettings,
+        path: routePrivate.mfaSettings.renderPath,
         component: MFASettings,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.mfaEnrollment,
+        path: routePrivate.mfaEnrollment.renderPath,
         component: MFAEnrollment,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.mfaRegenerate,
+        path: routePrivate.mfaRegenerate.renderPath,
         component: MFAManagement,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.mfaDisable,
+        path: routePrivate.mfaDisable.renderPath,
         component: MFAManagement,
         layout: WorkspaceLayout,
     },
 
     // Account connection and email changes
     {
-        route: routePrivate.googleLink,
+        path: routePrivate.googleLink.renderPath,
         component: GoogleConnection,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.googleUnlink,
+        path: routePrivate.googleUnlink.renderPath,
         component: GoogleConnection,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.changeEmailMailbox,
+        path: routePrivate.changeEmailMailbox.renderPath,
         component: ChangeEmail,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.changeEmailMailboxSent,
+        path: routePrivate.changeEmailMailboxSent.renderPath,
         component: EmailMailboxSent,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.changeEmail,
+        path: routePrivate.changeEmail.renderPath,
         component: ChangeEmail,
         layout: WorkspaceLayout,
     },
     {
-        route: routePrivate.changeEmailSent,
+        path: routePrivate.changeEmailSent.renderPath,
         component: EmailSent,
         layout: WorkspaceLayout,
     },
-] satisfies RouteBinding[];
+];

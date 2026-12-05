@@ -17,116 +17,116 @@ import Loading from '~/views/auth/Loading';
 import { routePublic } from '~/config/routes.config.js';
 import type { RouteBinding } from './route.types.ts';
 
-export const publicRoutes = [
+export const publicRoutes: RouteBinding[] = [
     // Sign-in and account selection
     {
-        route: routePublic.signIn,
+        path: routePublic.signIn.renderPath,
         component: SignIn,
         layout: AuthLayout,
     },
     {
-        route: routePublic.continueAccount,
+        path: routePublic.continueAccount.renderPath,
         component: ContinueAccount,
         layout: AuthLayout,
     },
     {
-        route: routePublic.mfaLogin,
+        path: routePublic.mfaLogin.renderPath,
         component: MFALogin,
         layout: AuthLayout,
     },
     {
-        route: routePublic.signInTimeout,
+        path: routePublic.signInTimeout.renderPath,
         component: SignInTimeout,
         layout: AuthLayout,
     },
 
     // Registration
     {
-        route: routePublic.signUp,
+        path: routePublic.signUp.renderPath,
         component: SignUp,
         layout: AuthLayout,
     },
     {
-        route: routePublic.registrationCode,
+        path: routePublic.registrationCode.renderPath,
         component: RegistrationCode,
         layout: AuthLayout,
     },
     {
-        route: routePublic.registrationLink,
+        path: routePublic.registrationLink.renderPath,
         component: RegistrationLink,
         layout: AuthLayout,
     },
     {
-        route: routePublic.registrationVerified,
+        path: routePublic.registrationVerified.renderPath,
         component: RegistrationVerified,
         layout: AuthLayout,
     },
 
     // Password recovery
     {
-        route: routePublic.forgotPassword,
+        path: routePublic.forgotPassword.renderPath,
         component: ForgotPassword,
         layout: AuthLayout,
     },
     {
-        route: routePublic.recoverySent,
+        path: routePublic.recoverySent.renderPath,
         component: RecoverySent,
         layout: AuthLayout,
     },
     {
-        route: routePublic.resetPassword,
+        path: routePublic.resetPassword.renderPath,
         component: ResetPassword,
         layout: AuthLayout,
     },
     {
-        route: routePublic.resetSuccess,
+        path: routePublic.resetSuccess.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
 
     // Mailbox verification
     {
-        route: routePublic.emailChangeAuthorize,
+        path: routePublic.emailChangeAuthorize.renderPath,
         component: MailboxChangeEmail,
         layout: AuthLayout,
     },
     {
-        route: routePublic.emailChangeSentMailbox,
+        path: routePublic.emailChangeSentMailbox.renderPath,
         component: MailboxEmailSent,
         layout: AuthLayout,
     },
     {
-        route: routePublic.emailChangeVerify,
+        path: routePublic.emailChangeVerify.renderPath,
         component: MailboxChangeEmail,
         layout: AuthLayout,
     },
 
     // Identity change confirmations
     {
-        route: routePublic.googleLinked,
+        path: routePublic.googleLinked.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        route: routePublic.googleUnlinked,
+        path: routePublic.googleUnlinked.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        route: routePublic.emailChanged,
+        path: routePublic.emailChanged.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
     {
-        route: routePublic.passwordChanged,
+        path: routePublic.passwordChanged.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,
     },
 
     // Startup / session restoration
     {
-        route: routePublic.loading,
+        path: routePublic.loading.renderPath,
         component: Loading,
         layout: AuthLayout,
     },
-] satisfies RouteBinding[];
+];

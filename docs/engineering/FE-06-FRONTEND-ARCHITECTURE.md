@@ -69,3 +69,7 @@ Preserve registration/verification, Google OAuth, Continue/switch account, onboa
 ## Execution rebaseline
 
 See [FE-06 rebaseline](FE-06-REBASELINE.md) for active problem-oriented sessions R00–R09. ED-01–09 remain the baseline, with alternatives assessed by concrete replacement value, not package count or extension migration.
+
+## Two-target alignment
+
+[Source Target §7](FE-06-SOURCE-TARGET.md) is the normative detailed owner map. Every R checkpoint must deliver both source organization and technical architecture, not a sequence of extension migrations. R01 reopened after A–F; R01-G restores the requested path/component/layout declaration and removes the separate pages.js owner. Retain React Router matching/history, scoped proofs and justified lazy collection entries. No runtime acceptance implied.

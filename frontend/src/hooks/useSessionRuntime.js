@@ -6,8 +6,7 @@ import { selectSession, retryProfile, receiveProfile, receiveCandidates, receive
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
 import { rememberAccount } from '../core/session/rememberedAccounts.ts';
-import { isActivityPage } from '../routes/pages.js';
-import { routePublic } from '../config/routes.config.js';
+import { isActivityPage, routePublic } from '../config/routes.config.js';
 
 function inspectsCandidates(page) {
   return page === routePublic.signIn.id || page === routePublic.continueAccount.id;
