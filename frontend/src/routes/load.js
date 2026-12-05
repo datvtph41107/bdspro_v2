@@ -1,7 +1,8 @@
 import { lazyFeature } from '../app/lazy-feature.js';
 import { RouteAccess, RouteCollection } from '../config/route.constants.js';
 import { pages, routeCollection } from './pages.js';
-import { routePublic, routePrivate } from '../config/routes.config.js';
+import { routePublic } from '../config/routes.config.js';
+import { deferredModuleForPage } from './deferredViews.js';
 import { providerForPage } from '../app/authentication/providers.js';
 
 // One named module per lazy entry. Rendering, preloading and the build
@@ -16,38 +17,27 @@ export const privateRouteModule = Object.freeze({
     bindingsEntry: 'src/routes/private.routes.ts',
     ...lazyFeature(() => import('./PrivateRoutes.tsx')),
 });
-export const mfaEnrollmentModule = Object.freeze({
-    entry: 'src/views/security/MFAEnrollment/index.js',
-    ...lazyFeature(() => import('../views/security/MFAEnrollment/index.js')),
-});
-export const mfaManagementModule = Object.freeze({
-    entry: 'src/views/security/MFAManagement/index.js',
-    ...lazyFeature(() => import('../views/security/MFAManagement/index.js')),
-});
-
 export function routeModuleForPage(page) {
     return routeCollection(pages[page]) === RouteCollection.Private ? privateRouteModule : publicRouteModule;
 }
 
-export function deferredModuleForPage(page) {
-    switch (page) {
-        case routePrivate.mfaEnrollment.id:
-            return mfaEnrollmentModule;
-        case routePrivate.mfaRegenerate.id:
-        case routePrivate.mfaDisable.id:
-            return mfaManagementModule;
-        default:
-            return null;
-    }
+// Runtime and build diagnostics must describe the same route dependencies.
+// Only start the requested collection, provider and explicitly deferred view.
+export function routeModulesForPage(page) {
+    if (!Object.hasOwn(pages, page)) return [];
+    const modules = [routeModuleForPage(page)];
+    const provider = providerForPage(page);
+    if (provider) modules.push(provider);
+    const deferred = deferredModuleForPage(page);
+    if (deferred) modules.push(deferred);
+    return modules;
 }
 
 export function prepareRoute(page) {
-    if (!Object.hasOwn(pages, page)) return;
-    void routeModuleForPage(page).load().catch(() => {});
-    const provider = providerForPage(page);
-    if (provider) void provider.load().catch(() => {});
-    const deferred = deferredModuleForPage(page);
-    if (deferred) void deferred.load().catch(() => {});
+    for (const module of routeModulesForPage(page)) {
+        // The same rejected Promise will reach React's error boundary if rendered.
+        void module.load().catch(() => {});
+    }
 }
 
 export function prepareInitialRoute(page) {

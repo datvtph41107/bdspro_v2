@@ -1,6 +1,8 @@
 import { lazy } from 'react';
 
-// One loader per feature. Preloading and rendering share the exact promise.
+// React.lazy caches its own render-time load. This tiny adapter additionally
+// shares the promise with explicit preloading before the first render.
+// Vite handles dependent chunk/CSS loading; no custom chunk cache or retry.
 // A rejection remains visible to the error boundary; never replay an API operation.
 export function lazyFeature(importModule) {
   let promise;

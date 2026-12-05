@@ -9,9 +9,8 @@ import { RouteAccess } from '../src/config/route.constants.js';
 import { routePublic } from '../src/config/routes.config.js';
 import { build } from 'vite';
 import { pages } from '../src/routes/pages.js';
-import { routeModuleForPage, deferredModuleForPage } from '../src/routes/load.js';
+import { routeModulesForPage } from '../src/routes/load.js';
 import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
-import { providerForPage } from '../src/app/authentication/providers.js';
 import { publicEntries } from '../src/routes/public-entry.js';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -80,11 +79,9 @@ try {
     ...publicEntries.map(route => [route.id, ['index.html', route.entry]]),
     ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.ts','src/routes/load.js','src/App.tsx',
       ...(startup === 'restore' && pages[page].access === RouteAccess.Session
-        ? [routeModuleForPage(routePublic.loading.id).entry] : []),
-      routeModuleForPage(page).entry,
-      ...(deferredModuleForPage(page) ? [deferredModuleForPage(page).entry] : []),
-      ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : []),
-      ...(providerForPage(page) ? [providerForPage(page).entry] : [])]]),
+        ? routeModulesForPage(routePublic.loading.id).map(module => module.entry) : []),
+      ...routeModulesForPage(page).map(module => module.entry),
+      ...(hasSignupIntro(page) && desktop ? ['src/layouts/AuthLayout/ProductShowcase/index.js'] : [])]]),
   ];
   const closure = roots => collect(manifest, [...roots, ...localeRoots]);
   const baseline = from === null ? null : new Set(closure(groups.find(([route]) => route === from)[1]));
