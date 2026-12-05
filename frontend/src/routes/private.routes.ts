@@ -1,4 +1,3 @@
-import React from 'react';
 import AuthLayout from '~/layouts/AuthLayout';
 import WorkspaceLayout from '~/layouts/WorkspaceLayout';
 import GoogleConnection from '~/views/security/GoogleConnection';
@@ -21,14 +20,12 @@ import EmailMailboxSent from '~/views/account/EmailMailboxSent';
 import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
 import { routePrivate } from '~/config/routes.config.js';
-import { RouteCollection } from '~/config/route.constants.js';
 import { mfaEnrollmentModule, mfaManagementModule } from './load.js';
-import { createRoutes, RouteRenderer } from './compose.jsx';
+import type { RouteBinding } from './route.types.ts';
 
 const MFAEnrollment = mfaEnrollmentModule.Component;
 const MFAManagement = mfaManagementModule.Component;
 
-/** @type {import('./compose.jsx').RouteBinding[]} */
 export const privateRoutes = [
     // Session-bound onboarding
     {
@@ -191,10 +188,4 @@ export const privateRoutes = [
         component: EmailSent,
         layout: WorkspaceLayout,
     },
-];
-
-const routes = createRoutes(privateRoutes, RouteCollection.Private);
-
-export default function PrivateRoutes() {
-    return <RouteRenderer routes={routes} />;
-}
+] satisfies RouteBinding[];

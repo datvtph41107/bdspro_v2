@@ -1,4 +1,3 @@
-import React from 'react';
 import AuthLayout from '~/layouts/AuthLayout';
 import SignInTimeout from '~/views/auth/SignInTimeout';
 import SignIn from '~/views/auth/SignIn';
@@ -16,10 +15,8 @@ import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
 import { routePublic } from '~/config/routes.config.js';
-import { RouteCollection } from '~/config/route.constants.js';
-import { createRoutes, RouteRenderer } from './compose.jsx';
+import type { RouteBinding } from './route.types.ts';
 
-/** @type {import('./compose.jsx').RouteBinding[]} */
 export const publicRoutes = [
     // Sign-in and account selection
     {
@@ -152,10 +149,4 @@ export const publicRoutes = [
         component: Loading,
         layout: AuthLayout,
     },
-];
-
-const routes = createRoutes(publicRoutes, RouteCollection.Public);
-
-export default function PublicRoutes() {
-    return <RouteRenderer routes={routes} />;
-}
+] satisfies RouteBinding[];

@@ -90,7 +90,7 @@ for (const { key } of matches.slice(0, 30)) {
       const config = collection === RouteCollection.Private ? routePrivate : routePublic;
       const key = Object.keys(config).find(name => config[name].id === id);
       const definition = key ? configName + '.' + key : null;
-      const file = files.find(entry => entry.path === routeModuleForPage(id).entry);
+      const file = files.find(entry => entry.path === routeModuleForPage(id).bindingsEntry);
       const line = definition ? file?.lines.findIndex(value => value.trimStart() === 'id: ' + definition + '.id,') ?? -1 : -1;
       console.log('  Route: ' + (definition ?? id) + ' (' + id + ') -> ' + routePath(id));
       if (line >= 0) {

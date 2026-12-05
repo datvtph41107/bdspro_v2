@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { createStore } from './redux/store.js';
-import AppRoutes from './routes/index.jsx';
+import AppRoutes from './routes/index.ts';
 import ApplicationProvider from './app/ApplicationProvider.jsx';
 import { message, errorMessage } from './core/i18n/index.js';
 

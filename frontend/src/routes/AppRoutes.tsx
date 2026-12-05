@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigation } from '~/routes/context.js';
 import { routeModuleForPage } from './load.js';
 import { pages } from './pages.js';

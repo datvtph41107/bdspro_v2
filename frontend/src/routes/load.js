@@ -7,12 +7,14 @@ import { providerForPage } from '../app/authentication/providers.js';
 // One named module per lazy entry. Rendering, preloading and the build
 // report share the same import promise and source entry.
 export const publicRouteModule = Object.freeze({
-    entry: 'src/routes/public.routes.jsx',
-    ...lazyFeature(() => import('./public.routes.jsx')),
+    entry: 'src/routes/PublicRoutes.tsx',
+    bindingsEntry: 'src/routes/public.routes.ts',
+    ...lazyFeature(() => import('./PublicRoutes.tsx')),
 });
 export const privateRouteModule = Object.freeze({
-    entry: 'src/routes/private.routes.jsx',
-    ...lazyFeature(() => import('./private.routes.jsx')),
+    entry: 'src/routes/PrivateRoutes.tsx',
+    bindingsEntry: 'src/routes/private.routes.ts',
+    ...lazyFeature(() => import('./PrivateRoutes.tsx')),
 });
 export const mfaEnrollmentModule = Object.freeze({
     entry: 'src/views/security/MFAEnrollment/index.js',

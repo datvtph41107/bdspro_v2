@@ -1,0 +1,10 @@
+import { RouteCollection } from '~/config/route.constants.js';
+import { privateRoutes } from './private.routes.ts';
+import { createRoutes, RouteRenderer } from './compose.jsx';
+
+// Preserve the independent lazy entry and compile its bindings once.
+const routes = createRoutes(privateRoutes, RouteCollection.Private);
+
+export default function PrivateRoutes() {
+    return <RouteRenderer routes={routes} />;
+}
