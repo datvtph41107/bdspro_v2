@@ -1,3 +1,5 @@
+> Forward requirement (OPEN): [FE-06 — Architecture, coding standard and library adoption](../tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md). Proposed conventions and migration gates are tracked there; the existing implementation and runtime acceptance status are unchanged.
+
 > Current source checkpoint: [FE-04 product experience and canonical architecture](FRONTEND_PRODUCT_EXPERIENCE.md). Source-first dev integration is not production acceptance. Current UI public entries are component-local `index.js`; older root-barrel and pre-module descriptions below are historical.
 
 > Current runtime work: [FE-02 runtime foundation](FRONTEND_RUNTIME_FOUNDATION.md). Current style/resource conventions: [style and resource ownership](FRONTEND_STYLE_RESOURCE_OWNERSHIP.md). Historical descriptions below are not current acceptance evidence.
