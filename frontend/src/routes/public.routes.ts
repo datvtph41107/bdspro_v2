@@ -14,7 +14,7 @@ import RegistrationVerified from '~/views/auth/RegistrationVerified';
 import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import type { RouteBinding } from './route.types.ts';
 
 export const publicRoutes: RouteBinding[] = [

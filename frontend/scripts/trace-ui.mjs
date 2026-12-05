@@ -3,8 +3,8 @@ import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { flattenResource } from '../src/core/i18n/resource.js';
-import { pages, routePath, routeCollection, routePublic, routePrivate } from '../src/config/routes.config.js';
-import { RouteCollection } from '../src/config/route.constants.js';
+import { pages, routePath, routeCollection, routePublic, routePrivate } from '../src/config/routes.config.ts';
+import { RouteCollection } from '../src/config/route.constants.ts';
 import { pageCopyKey } from '../src/layouts/PageFrame/copy.js';
 import { routeModuleForPage } from '../src/routes/load.js';
 

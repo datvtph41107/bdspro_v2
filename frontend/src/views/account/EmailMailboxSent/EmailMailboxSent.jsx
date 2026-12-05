@@ -1,8 +1,8 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React from 'react';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';

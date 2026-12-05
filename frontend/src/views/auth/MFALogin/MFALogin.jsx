@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { useFeedbackActions } from '~/redux/hooks.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';

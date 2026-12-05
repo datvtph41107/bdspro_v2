@@ -1,4 +1,4 @@
-import { routePublic } from '../../config/routes.config.js';
+import { routePublic } from '../../config/routes.config.ts';
 
 // Auth shell presentation only. No access, proof or navigation policy.
 export const compactPageIds = Object.freeze([routePublic.signInTimeout.id, routePublic.signIn.id, routePublic.mfaLogin.id, routePublic.continueAccount.id, routePublic.recoverySent.id, routePublic.resetPassword.id, routePublic.resetSuccess.id, routePublic.signUp.id, routePublic.forgotPassword.id]);

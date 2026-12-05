@@ -1,4 +1,4 @@
-import { routePublic, routePrivate } from '../../config/routes.config.js';
+import { routePublic, routePrivate } from '../../config/routes.config.ts';
 // Only errors that identify an editable field for the exact operation.
 // Credential rejection, proof expiry, throttling and transport errors stay
 // at form/application level. Never infer a field from an arbitrary status.

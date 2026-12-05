@@ -1,8 +1,8 @@
-import { routePrivate } from '../../config/routes.config.js';
+import { routePrivate } from '../../config/routes.config.ts';
 import React from 'react';
 import { useAppSelector, useSession, useFeedbackActions } from '~/redux/hooks.ts';
 import { selectStaySignedIn } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { GoogleAccountContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';

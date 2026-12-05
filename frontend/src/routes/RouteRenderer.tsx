@@ -9,9 +9,10 @@ import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/se
 import { selectNavigation, selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import { sameRecord } from '~/core/session/sessionStorage.ts';
 import { useSessionActions } from '~/app/context.js';
-import { pages, routeCollection } from '~/config/routes.config.js';
-import { RouteAccess, RouteCollection } from '~/config/route.constants.js';
-import { renderPath } from './location.js';
+import { pages, routeCollection } from '~/config/routes.config.ts';
+import { RouteAccess, RouteCollection } from '~/config/route.constants.ts';
+import type { RouteCollectionValue } from '~/config/route.constants.ts';
+import { renderPath } from './location.ts';
 
 function RequireSession() {
     const confirmed = useAppSelector(selectSessionConfirmed);
@@ -43,7 +44,7 @@ function RequireGuest({ children }: { children: ReactNode }) {
 // retain their shell across navigation. Resolve IDs/access from config paths.
 export function createRoutes(
     bindings: readonly RouteBinding[],
-    collection: (typeof RouteCollection)[keyof typeof RouteCollection],
+    collection: RouteCollectionValue,
 ): RouteObject[] {
     const expected = Object.values(pages).filter(route => routeCollection(route) === collection);
     const definitions = new Map(expected.map(route => [route.renderPath, route]));

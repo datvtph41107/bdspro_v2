@@ -1,4 +1,4 @@
-import { routePublic, routePrivate } from '../config/routes.config.js';
+import { routePublic, routePrivate } from '../config/routes.config.ts';
 import { useAction } from '../hooks/useAction.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.ts';

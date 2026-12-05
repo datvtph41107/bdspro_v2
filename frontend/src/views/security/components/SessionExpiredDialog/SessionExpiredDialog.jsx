@@ -7,8 +7,8 @@ import { useAppDispatch, useAppSelector, useAppStore } from '~/redux/hooks.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { selectExpired, setExpired } from '~/redux/slices/session.slice.ts';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { routePublic } from '~/config/routes.config.js';
-import { useNavigationActions } from '~/routes/context.js';
+import { routePublic } from '~/config/routes.config.ts';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 
 export default function SessionExpiredDialog({ expired }) {
   const store = useAppStore();

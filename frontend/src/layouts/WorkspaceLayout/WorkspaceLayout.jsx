@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import RouteOutlet from '~/routes/RouteOutlet.jsx';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';
 import { Button } from '~/components/ui/Button/index.js';
@@ -11,7 +11,7 @@ import { useAppSelector, useSession } from '~/redux/hooks.ts';
 import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions } from '~/app/context.js';
 import { WorkspaceContext } from './context.js';
 

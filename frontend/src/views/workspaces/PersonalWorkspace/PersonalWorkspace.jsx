@@ -16,9 +16,9 @@ import { workspaceService } from '../../../services/workspaceService.ts';
 import { mfaService } from '../../../services/mfaService.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React, {useState} from 'react';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 

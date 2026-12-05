@@ -1,9 +1,9 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
@@ -15,7 +15,7 @@ import FactorField from '../../../components/security/FactorField/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
-import { localMailbox, localMailboxURL } from '../../../config/runtime.js';
+import { localMailbox, localMailboxURL } from '../../../config/runtime.config.ts';
 export default function RegistrationCode() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();

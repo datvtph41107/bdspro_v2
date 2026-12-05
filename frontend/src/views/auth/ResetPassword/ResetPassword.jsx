@@ -1,10 +1,10 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
 import { useFieldErrors } from '~/redux/hooks.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';

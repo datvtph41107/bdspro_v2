@@ -1,6 +1,6 @@
 import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { selectSelectedSession } from '~/redux/slices/session.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { selectNavigation } from '~/redux/slices/navigation.slice.ts';
 import { useSessionActions } from '~/app/context.js';
 import { sameRecord, sessionKey } from '~/core/session/sessionStorage.ts';

@@ -1,10 +1,10 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { selectEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';

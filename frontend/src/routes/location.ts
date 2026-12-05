@@ -1,35 +1,37 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
 import { isBoundedID } from '../core/http/contract.ts';
-import { pages, durableRoutes, aliases, routePath, routePrivate, routePublic } from '../config/routes.config.js';
-import { teamIdParameter, RouteAccess } from '../config/route.constants.js';
+import { pages, durableRoutes, aliases, routePath, routePrivate, routePublic } from '../config/routes.config.ts';
+import { teamIdParameter, RouteAccess } from '../config/route.constants.ts';
 const browserRoutes = [...durableRoutes, ...aliases];
 
-export function readRoute(pathname = location.pathname) {
+export type RouteTarget = { page: string; teamId: string | null };
+export type MatchedRoute = { page: string | null; teamId: string | null };
+
+export function readRoute(pathname = location.pathname): MatchedRoute {
   const match = matchRoutes(browserRoutes, pathname)?.at(-1);
   if (!match) return { page: null, teamId: null };
   const teamId = match.params.teamId ?? null;
   if (teamId !== null && !isBoundedID(teamId)) return { page: null, teamId: null };
-  return { page: match.route.id, teamId };
+  return { page: match.route.id ?? null, teamId };
 }
 export const readPage = () => readRoute().page;
-function resolvePath(path, teamId) {
+function resolvePath(path: string, teamId: string | null): string {
   if (!path.includes(teamIdParameter)) return path;
   return isBoundedID(teamId) ? generatePath(path, { teamId }) : routePrivate.workspaces.path;
 }
 
-export function pagePath(page, teamId = null) {
+export function pagePath(page: string, teamId: string | null = null): string {
   return resolvePath(pages[page]?.path ?? '/', teamId);
 }
 
-export function renderPath(page, teamId = null) {
+export function renderPath(page: string, teamId: string | null = null): string {
   return resolvePath(routePath(page), teamId);
 }
 
 // Normalize a destination before any draft, history or Redux state changes.
 // Unknown pages fall back to Sign In; a missing/invalid team ID falls back
 // to the workspace list. Non-team routes never retain a team parameter.
-/** @param {string} page @param {string | null} [teamId] */
-export function normalizeRouteTarget(page, teamId = null) {
+export function normalizeRouteTarget(page: string, teamId: string | null = null): RouteTarget {
     if (!Object.hasOwn(pages, page)) page = routePublic.signIn.id;
     if (!pages[page]?.path?.includes(teamIdParameter)) return { page, teamId: null };
     return isBoundedID(teamId)
@@ -38,8 +40,7 @@ export function normalizeRouteTarget(page, teamId = null) {
 }
 
 // A private request may be retained while its visible screen is Loading.
-/** @param {string} page @param {boolean} sessionConfirmed */
-export function visiblePage(page, sessionConfirmed) {
+export function visiblePage(page: string, sessionConfirmed: boolean): string {
     return pages[page]?.access === RouteAccess.Session && !sessionConfirmed
         ? routePublic.loading.id : page;
 }

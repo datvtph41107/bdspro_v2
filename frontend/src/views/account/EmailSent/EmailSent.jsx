@@ -1,12 +1,12 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePrivate, routePublic } from '~/config/routes.config.js';
+import { routePrivate, routePublic } from '~/config/routes.config.ts';
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useSession, useAccount } from '~/redux/hooks.ts';
 import { useSelector } from 'react-redux';
 import { selectCooldown } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';

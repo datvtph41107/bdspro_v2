@@ -10,7 +10,7 @@ import TeamReauthentication,{canReauthenticate} from '../components/TeamReauthen
 import styles from './LeaveTeam.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';
 import { PageFeedback } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React,{useState} from 'react';
 import TeamPage from '~/views/teams/TeamPage';
 

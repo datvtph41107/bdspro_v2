@@ -1,4 +1,4 @@
-import { routePublic, routePrivate } from '../../config/routes.config.js';
+import { routePublic, routePrivate } from '../../config/routes.config.ts';
 import { lazyFeature } from '../lazy-feature.js';
 
 // Each provider shares its import promise between rendering and preloading.

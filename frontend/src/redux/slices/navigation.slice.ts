@@ -1,8 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../store.ts';
-import { normalizeRouteTarget, visiblePage } from '../../routes/location.js';
-import { routePublic } from '../../config/routes.config.js';
+import { normalizeRouteTarget, visiblePage } from '../../routes/location.ts';
+import { routePublic } from '../../config/routes.config.ts';
 import { selectSessionConfirmed } from './session.slice.ts';
 
 export function initialNavigation(page: string = routePublic.signIn.id, teamId: string | null = null) {

@@ -1,4 +1,4 @@
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import React, { lazy, useEffect, useRef, useState } from 'react';
 import RouteOutlet from '~/routes/RouteOutlet.jsx';
 import { useResources } from '~/core/i18n/index.js';
@@ -7,7 +7,7 @@ import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import { Anchor } from '~/components/ui/Anchor/index.js';
 import LanguageSetting from '~/components/preferences/LanguageSetting/index.js';
 import { useHealth } from '~/hooks/useHealth.js';
-import { localMailbox, localMailboxURL } from '~/config/runtime.js';
+import { localMailbox, localMailboxURL } from '~/config/runtime.config.ts';
 import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
@@ -15,7 +15,7 @@ import { useAppSelector } from '~/redux/hooks.ts';
 import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions } from '~/app/context.js';
 
 const ProductShowcase = lazy(() => import('./ProductShowcase/index.js'));

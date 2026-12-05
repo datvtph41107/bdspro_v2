@@ -1,4 +1,4 @@
-import { RouteCollection } from '~/config/route.constants.js';
+import { RouteCollection } from '~/config/route.constants.ts';
 import { publicRoutes } from './public.routes.ts';
 import { createRoutes, RouteRenderer } from './RouteRenderer.tsx';
 

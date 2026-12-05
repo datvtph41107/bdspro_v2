@@ -1,12 +1,12 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePrivate, routePublic } from '~/config/routes.config.js';
+import { routePrivate, routePublic } from '~/config/routes.config.ts';
 import React, { lazy, useState } from 'react';
 import { useSession } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail as setAuthenticationEmail, setNewEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 

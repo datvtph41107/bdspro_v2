@@ -1,8 +1,8 @@
-import { routePrivate, routePublic } from '../../config/routes.config.js';
+import { routePrivate, routePublic } from '../../config/routes.config.ts';
 import React from 'react';
 import { useAppDispatch, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { setNewEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { EmailVerificationContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';

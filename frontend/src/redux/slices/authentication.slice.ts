@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { RootState } from '../store.ts';
-import { routePublic } from '../../config/routes.config.js';
+import { routePublic } from '../../config/routes.config.ts';
 
 // Only non-credential values shared across authentication screens.
 // Passwords, OTPs, proof tokens, callbacks and runtime objects stay outside Redux.

@@ -1,4 +1,4 @@
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 import { selectCooldown } from '../redux/slices/authentication.slice.ts';

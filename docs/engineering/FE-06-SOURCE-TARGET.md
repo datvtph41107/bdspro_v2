@@ -195,3 +195,5 @@ The baseline reconstructed from the historical inventory and Git compare at f0e7
 | entry/tooling | main.tsx, App.tsx, index.html, existing scripts/dev showcase/vendor/tests, strict TS, ESLint/Prettier/Vite and real npm lockfile. Keep Node-import resolution and existing check compatibility; no fabricated diagnostics or lock. |
 
 File trees describe owners and destination conventions, not a mandate for empty files. Do not create a per-view hook/form/service or split a cohesive component just to fill the tree. Preserve application behavior and actual supported screens. R01-A–F are implementation history, not completion of both targets. R01 remains open until its remaining file organization and caller decisions are delivered; R03/R09 may remove lifecycle-only modules if their actual replacements are complete. Code-first: no new tests, no test/build/typecheck execution, no CI or manual Actions; runtime acceptance is deferred.
+
+R01-H implements the typed configuration/location/navigation-context destinations listed above. See the execution tracker for remaining routing boundaries; this does not close both targets.

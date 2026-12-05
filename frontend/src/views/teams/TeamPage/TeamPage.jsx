@@ -1,10 +1,10 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigation } from '~/routes/context.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';

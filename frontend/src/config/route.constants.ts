@@ -4,3 +4,7 @@ export const RouteAccess = Object.freeze({ Guest: 'guest', Public: 'public', Ses
 export const teamIdParameter = ':teamId';
 
 export const RouteCollection = Object.freeze({ Public: 'public', Private: 'private' });
+
+export type RouteGroupValue = (typeof RouteGroup)[keyof typeof RouteGroup];
+export type RouteAccessValue = (typeof RouteAccess)[keyof typeof RouteAccess];
+export type RouteCollectionValue = (typeof RouteCollection)[keyof typeof RouteCollection];

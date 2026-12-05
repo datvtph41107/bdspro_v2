@@ -1,4 +1,4 @@
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { requestErrorMessage } from '../core/i18n/index.js';
 import { isSessionInvalid } from '../core/http/error.ts';

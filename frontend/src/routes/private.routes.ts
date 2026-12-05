@@ -19,7 +19,7 @@ import ChangeEmail from '~/views/account/ChangeEmail';
 import EmailMailboxSent from '~/views/account/EmailMailboxSent';
 import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import { mfaEnrollmentModule, mfaManagementModule } from './deferredViews.js';
 import type { RouteBinding } from './route.types.ts';
 

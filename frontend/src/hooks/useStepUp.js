@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { isValidFactorCode } from '../core/security/mfaFactor.ts';
-import { routePrivate } from '../config/routes.config.js';
+import { routePrivate } from '../config/routes.config.ts';
 import { useMFAStatus } from './useMFAStatus.ts';
 
 const sensitivePages = new Set([

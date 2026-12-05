@@ -1,17 +1,17 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePublic } from '~/config/routes.config.js';
+import { routePublic } from '~/config/routes.config.ts';
 import { Anchor } from '~/components/ui/Anchor/index.js';
 import React from 'react';
 import { useLocalClock } from '~/hooks/useCountdown.js';
 import { useSelector } from 'react-redux';
 import { selectEmail, selectCooldown } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { formatCopy, useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
-import { localMailbox, localMailboxURL } from '~/config/runtime.js';
+import { localMailbox, localMailboxURL } from '~/config/runtime.config.ts';
 
 export default function RecoverySent() {
   const heading = usePageCopy();

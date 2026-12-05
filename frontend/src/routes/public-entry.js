@@ -1,7 +1,7 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
 import { usernameIssue } from '../core/validation/identity.js';
 
-import { publicProfileRoute } from '../config/routes.config.js';
+import { publicProfileRoute } from '../config/routes.config.ts';
 
 // Public entry does not load or initialize the authenticated route registry.
 export const publicEntries = [

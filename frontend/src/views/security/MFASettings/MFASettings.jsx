@@ -1,11 +1,11 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React from 'react';
 import { useMFAStatus } from '~/hooks/useMFAStatus.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import styles from './MFASettings.module.css';
 import { useResources } from '../../../core/i18n/index.js';

@@ -4,7 +4,7 @@ import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/
 import type { SessionRecord } from '../../core/session/sessionStorage.ts';
 import type { ConfirmedProfile } from '../../schemas/account.schema.ts';
 import type { RootState } from '../store.ts';
-import { routePublic } from '../../config/routes.config.js';
+import { routePublic } from '../../config/routes.config.ts';
 
 type CandidateKind = 'valid' | 'invalid' | 'unavailable';
 type CandidateResult = { record: SessionRecord; kind: CandidateKind };

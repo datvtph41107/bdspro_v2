@@ -3,7 +3,7 @@ import { Button } from '../../../components/ui/Button/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog/index.js';
 import { PageFeedback } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React,{useState} from 'react';
 import TeamPage from '~/views/teams/TeamPage';
 

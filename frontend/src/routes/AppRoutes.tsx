@@ -1,7 +1,7 @@
 import { useAppSelector } from '~/redux/hooks.ts';
 import { selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import { routeModuleForPage } from './load.js';
-import { pages } from '~/config/routes.config.js';
+import { pages } from '~/config/routes.config.ts';
 
 export default function AppRoutes() {
     const viewPage = useAppSelector(selectViewPage);

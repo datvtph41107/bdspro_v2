@@ -1,14 +1,14 @@
 import { useLocale, useResources, renderMessage } from '../../core/i18n/index.js';
 import styles from './PageFrame.module.css';
 import React, { useEffect, useRef } from 'react';
-import { localMailbox } from '../../config/runtime.js';
+import { localMailbox } from '../../config/runtime.config.ts';
 import { isCompactPage, isCompactFrame, hasSignupIntro } from '../AuthLayout/presentation.js';
 import { pageCopyKey } from './copy.js';
 import { useAppSelector } from '~/redux/hooks.ts';
 import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.ts';
 import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.ts';
-import { useNavigation } from '~/routes/context.js';
-import { routePrivate } from '~/config/routes.config.js';
+import { useNavigation } from '~/routes/navigation.context.ts';
+import { routePrivate } from '~/config/routes.config.ts';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {
   const { viewPage } = useNavigation();

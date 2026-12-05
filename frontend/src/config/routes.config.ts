@@ -1,20 +1,21 @@
-import { RouteAccess, RouteGroup, RouteCollection } from './route.constants.js';
+import { RouteAccess, RouteGroup, RouteCollection } from './route.constants.ts';
+import type { RouteAccessValue, RouteGroupValue, RouteCollectionValue } from './route.constants.ts';
 
-/** @typedef {(typeof RouteGroup)[keyof typeof RouteGroup]} RouteGroupValue */
-/** @typedef {(typeof RouteAccess)[keyof typeof RouteAccess]} RouteAccessValue */
-/** @typedef {{id: string, path?: string}} RouteInput */
-/** @typedef {Readonly<RouteInput & {layout: RouteGroupValue, access: RouteAccessValue, renderPath: string}>} RouteDefinition */
+type RouteInput = { id: string; path?: string };
 
-// path is a resumable browser URL; renderPath also covers in-memory verification screens.
-/** @param {string} id */
-export const transientRoutePath = id => '/_flow/' + id;
+export type RouteDefinition = Readonly<RouteInput & {
+    layout: RouteGroupValue;
+    access: RouteAccessValue;
+    renderPath: string;
+}>;
 
-/** @template {RouteInput & {access: RouteAccessValue}} T
- * @param {RouteGroupValue} layout
- * @param {T} route
- * @returns {Readonly<T & RouteDefinition>}
- */
-function defineRoute(layout, route) {
+// Browser paths are resumable; internal verification screens are not.
+export const transientRoutePath = (id: string) => '/_flow/' + id;
+
+function defineRoute<T extends RouteInput & { access: RouteAccessValue }>(
+    layout: RouteGroupValue,
+    route: T,
+): Readonly<T & RouteDefinition> {
     return Object.freeze({
         ...route,
         layout,
@@ -22,21 +23,11 @@ function defineRoute(layout, route) {
     });
 }
 
-/** @template {RouteInput} T
- * @param {T} route
- * @param {RouteGroupValue} [layout]
- * @returns {Readonly<T & RouteDefinition>}
- */
-function privateRoute(route, layout = RouteGroup.Workspace) {
+function privateRoute<T extends RouteInput>(route: T, layout: RouteGroupValue = RouteGroup.Workspace) {
     return defineRoute(layout, { ...route, access: RouteAccess.Session });
 }
 
-/** @template {RouteInput} T
- * @param {T} route
- * @param {RouteAccessValue} [access]
- * @returns {Readonly<T & RouteDefinition>}
- */
-function publicRoute(route, access = RouteAccess.Public) {
+function publicRoute<T extends RouteInput>(route: T, access: RouteAccessValue = RouteAccess.Public) {
     return defineRoute(RouteGroup.Auth, { ...route, access });
 }
 
@@ -205,8 +196,7 @@ export const publicProfileRoute = Object.freeze({ id: 'public-profile', path: '/
 
 // Derived route metadata shares the canonical configuration owner.
 // Navigation and matching are derived from config, never from React views.
-/** @type {Readonly<Record<string, RouteDefinition>>} */
-export const pages = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(
+export const pages: Readonly<Record<string, RouteDefinition>> = Object.freeze(Object.assign(Object.create(null), Object.fromEntries(
     [...Object.values(routePublic), ...Object.values(routePrivate)].map(route => [route.id, route]),
 )));
 
@@ -214,21 +204,21 @@ export const workspacePages = Object.keys(pages).filter(id=>pages[id].layout===R
 export const activityPages = Object.values(routePrivate).map(route => route.id);
 export const pagePaths = Object.freeze(Object.fromEntries(Object.entries(pages).filter(([,page])=>page.path).map(([id,page])=>[id,page.path])));
 export const protectedPages = workspacePages.filter(id=>Boolean(pages[id].path));
-export function canRenderWorkspace(page, selection, user) {
+export function canRenderWorkspace(page: string, selection: unknown, user: unknown): boolean {
   return Boolean(selection && user && pages[page]?.layout===RouteGroup.Workspace);
 }
-export function isActivityPage(page) { return pages[page]?.access === RouteAccess.Session; }
+export function isActivityPage(page: string): boolean { return pages[page]?.access === RouteAccess.Session; }
 
 // Browser paths are resumable; temporary verification screens exist only in the render location.
-export const durableRoutes = Object.entries(pages).filter(([,route]) => route.path)
-  .map(([id,route]) => ({ id, path: route.path, caseSensitive: true }));
+export const durableRoutes = Object.values(pages).flatMap(route => route.path
+    ? [{ id: route.id, path: route.path, caseSensitive: true }]
+    : []);
 export const aliases = Object.freeze([
   { id: routePrivate.account.id, path: '/account/data', caseSensitive: true },
   { id: routePrivate.authorizedApps.id, path: '/account/sign-in-methods', caseSensitive: true },
 ]);
-export const routePath = id => pages[id]?.renderPath ?? transientRoutePath(id);
+export const routePath = (id: string): string => pages[id]?.renderPath ?? transientRoutePath(id);
 
-/** @param {RouteDefinition | undefined} route */
-export function routeCollection(route) {
+export function routeCollection(route: RouteDefinition | undefined): RouteCollectionValue {
   return route?.access === RouteAccess.Session ? RouteCollection.Private : RouteCollection.Public;
 }

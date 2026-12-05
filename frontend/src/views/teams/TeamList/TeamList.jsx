@@ -5,7 +5,7 @@ import { TeamAvatar } from '../../../components/team/TeamAvatar/index.js';
 import styles from './TeamList.module.css';
 import teamStyles from '../../../components/team/TeamLayout/index.js';
 import { PageFeedback } from '~/layouts/PageFrame';
-import { routePrivate } from '~/config/routes.config.js';
+import { routePrivate } from '~/config/routes.config.ts';
 import React from 'react';
 import TeamPage from '~/views/teams/TeamPage';
 

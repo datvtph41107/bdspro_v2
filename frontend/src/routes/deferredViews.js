@@ -1,4 +1,4 @@
-import { routePrivate } from '../config/routes.config.js';
+import { routePrivate } from '../config/routes.config.ts';
 import { lazyFeature } from '../app/lazy-feature.js';
 
 // Independent view chunks used by both bindings and early route preloading.

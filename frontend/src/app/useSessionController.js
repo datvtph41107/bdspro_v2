@@ -1,5 +1,5 @@
 import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
-import { RouteGroup } from '../config/route.constants.js';
+import { RouteGroup } from '../config/route.constants.ts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { setExpired as updateExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
@@ -10,7 +10,7 @@ import { staleOperation } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.ts';
-import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.js';
+import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/load.js';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';

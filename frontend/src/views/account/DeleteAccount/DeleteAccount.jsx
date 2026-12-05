@@ -1,13 +1,13 @@
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { routePublic, routePrivate } from '~/config/routes.config.js';
+import { routePublic, routePrivate } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { useRouteAction } from '~/hooks/useRouteAction.ts';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useAppDispatch, useSession } from '~/redux/hooks.ts';
 import { setEmail as setAuthenticationEmail } from '~/redux/slices/authentication.slice.ts';
-import { useNavigationActions } from '~/routes/context.js';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useResources } from '../../../core/i18n/index.js';
 import { deleteAccountRules } from '../../../core/validation/identity.js';

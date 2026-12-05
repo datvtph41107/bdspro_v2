@@ -2,10 +2,15 @@ import { createContext, useContext, useMemo } from 'react';
 import { useAppSelector } from '../redux/hooks.ts';
 import { selectNavigation, selectViewPage } from '../redux/slices/navigation.slice.ts';
 
-/** @typedef {ReturnType<typeof import('./useRouteNavigation.ts').useRouteNavigation>} RouteNavigation */
-/** @typedef {Pick<RouteNavigation, 'pageRef' | 'teamIdRef' | 'revisionRef' | 'commitRoute'> & {navigate: RouteNavigation['commitRoute'], backToAccount: () => void}} NavigationActions */
-/** @type {import('react').Context<NavigationActions | null>} */
-export const NavigationContext = createContext(null);
+import type { useRouteNavigation } from './useRouteNavigation.ts';
+
+type RouteNavigation = ReturnType<typeof useRouteNavigation>;
+export type NavigationActions = Pick<RouteNavigation, 'pageRef' | 'teamIdRef' | 'revisionRef' | 'commitRoute'> & {
+    navigate: RouteNavigation['commitRoute'];
+    backToAccount: () => void;
+};
+
+export const NavigationContext = createContext<NavigationActions | null>(null);
 
 // Command-only consumers need no route-state subscription.
 export function useNavigationActions() {

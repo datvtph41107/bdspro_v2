@@ -1,4 +1,4 @@
-import { routePublic, routePrivate } from '../config/routes.config.js';
+import { routePublic, routePrivate } from '../config/routes.config.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
 

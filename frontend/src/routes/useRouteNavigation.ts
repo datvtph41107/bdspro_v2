@@ -2,8 +2,8 @@ import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { readRoute, pagePath, normalizeRouteTarget } from './location.js';
-import { routePublic } from '../config/routes.config.js';
+import { readRoute, pagePath, normalizeRouteTarget } from './location.ts';
+import { routePublic } from '../config/routes.config.ts';
 
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
@@ -29,7 +29,9 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     const onBack = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
     const seenLocation = useRef(browserLocation.key);
     const latest = useRef({ prepare, navigate });
-    latest.current = { prepare, navigate };
+    useLayoutEffect(() => {
+        latest.current = { prepare, navigate };
+    }, [prepare, navigate]);
 
     const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
         const target = normalizeRouteTarget(next, teamId);
@@ -56,7 +58,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         if (navigationType !== 'POP') return;
         const next = readRoute(browserLocation.pathname);
         onBack.current?.(next.page ?? null, next.teamId);
-    }, [browserLocation.key, navigationType]);
+    }, [browserLocation.key, browserLocation.pathname, navigationType]);
 
     return { ...route, pageRef, teamIdRef, revisionRef, commitRoute, onBack };
 }

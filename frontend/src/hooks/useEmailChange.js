@@ -1,4 +1,4 @@
-import { routePrivate, routePublic } from '~/config/routes.config.js';
+import { routePrivate, routePublic } from '~/config/routes.config.ts';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { staleOperation } from './useAction.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
