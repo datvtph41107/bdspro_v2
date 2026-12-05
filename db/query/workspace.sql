@@ -10,9 +10,26 @@ WHERE sqlc.arg(kind)::text <> 'personal'
 RETURNING id;
 
 -- name: ListUserWorkspaces :many
-SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline',w.tagline,'logoColor',w.logo_color,'role',CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' ELSE m.role END) )::jsonb AS data
-FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=sqlc.arg(user_id)::bigint
-WHERE w.owner_user_id=sqlc.arg(user_id)::bigint OR m.user_id IS NOT NULL ORDER BY w.id;
+-- Ownership and team membership are disjoint access paths.
+SELECT jsonb_build_object(
+    'id', accessible.id::text, 'name', accessible.name, 'kind', accessible.kind,
+    'tagline', accessible.tagline, 'logoColor', accessible.logo_color, 'role', accessible.role
+)::jsonb AS data
+FROM (
+    SELECT w.id, w.name, w.kind, w.tagline, w.logo_color, 'owner'::text AS role
+    FROM workspaces w
+    WHERE w.owner_user_id = sqlc.arg(user_id)::bigint
+      AND w.kind IN ('personal', 'team')
+    UNION ALL
+    SELECT w.id, w.name, w.kind, w.tagline, w.logo_color, m.role
+    FROM workspace_memberships m
+    JOIN workspaces w ON w.id = m.workspace_id
+    WHERE m.user_id = sqlc.arg(user_id)::bigint
+      AND w.owner_user_id <> sqlc.arg(user_id)::bigint
+      AND w.kind = 'team'
+      AND m.role IN ('editor', 'viewer')
+) accessible
+ORDER BY accessible.id;
 
 -- name: LockWorkspace :one
 SELECT owner_user_id FROM workspaces WHERE id=sqlc.arg(id)::bigint FOR UPDATE;
@@ -29,8 +46,18 @@ SELECT (jsonb_build_object('id',w.id::text,'name',w.name,'kind',w.kind,'tagline'
 
 -- name: ListWorkspaceMembers :many
 SELECT (jsonb_build_object('userID',u.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',x.role) )::jsonb AS data
-FROM (SELECT owner_user_id AS user_id,'owner'::text AS role FROM workspaces WHERE id=sqlc.arg(workspace_id)::bigint UNION ALL
-SELECT user_id,role FROM workspace_memberships WHERE workspace_id=sqlc.arg(workspace_id)::bigint) x JOIN users u ON u.id=x.user_id ORDER BY x.role,u.id;
+FROM (
+    SELECT owner_user_id AS user_id, 'owner'::text AS role
+    FROM workspaces WHERE id = sqlc.arg(workspace_id)::bigint
+    UNION ALL
+    SELECT m.user_id, m.role
+    FROM workspace_memberships m JOIN workspaces w ON w.id = m.workspace_id
+    WHERE m.workspace_id = sqlc.arg(workspace_id)::bigint
+      AND w.kind = 'team'
+      AND m.user_id <> w.owner_user_id
+      AND m.role IN ('editor', 'viewer')
+) x JOIN users u ON u.id = x.user_id
+ORDER BY x.role, u.id;
 
 -- name: RenameWorkspace :execrows
 UPDATE workspaces SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::bigint;

@@ -81,3 +81,49 @@ Canonical `sqlc.yaml`: PostgreSQL, schema `db/migrations`, queries `db/query`, G
 All 23 query sources inspected; 21 matching generated query files inspected for named operation/kind inventory, plus models.go. 125 source operations; 20 missing named bindings and 3 known annotation mismatches by static inspection. Matching names are not proof of SQL equivalence. Preserve generated files until reproducible regeneration; never hand-edit generated SQL or Go. SQLC generation, compiler type inference, Go build, and PostgreSQL execution remain blocked (sqlc absent, github.com binary download DNS failure, local Go 1.23.2 vs repository 1.27.1).
 
 S07.03 source hardening: MFA proof discovery resolves generation through a scalar user lookup (duplicate generations fail closed with cardinality error rather than arbitrary first row); invitation acceptance only copies editor/viewer roles. Existing query names, arguments, result columns/annotation and migration history unchanged. These changes require regeneration before they take effect in a compiled application. Full integrity/performance and caller audit follows separately.
+
+
+## Query access paths and index candidates (S07.05)
+
+The 22-table baseline defines primary keys only. A PostgreSQL primary key already has a unique B-tree index. Keep all 44 applied migration blobs immutable. The following are candidates, NOT applied DDL or benchmark findings. Review duplicates and deployment requirements before approving unique indexes; do not repair duplicate records by choosing an arbitrary row.
+
+| Priority | Table / candidate B-tree key | Source query or lifecycle | Existing coverage / trade-off |
+|---|---|---|---|
+| P0 | users (email) | GetUserByEmail | id PK cannot seek email; uniqueness candidate after normalized-email audit. |
+| P0 | users (username) WHERE username IS NOT NULL | GetUserByUsername, GetPublicProfile | Nullable username; uniqueness candidate, preserve multiple NULLs. |
+| P0 | sessions (token_hash) | GetSessionUser, GetActiveSession, GetSessionByToken, GetProfileSnapshot, GetSignInMethods | All retained tokens must be considered, including revoked/expired; do not use an active-only index as a uniqueness boundary. |
+| P0 | user_oauth_accounts (provider, provider_user_id) | GetOAuthAccount | Canonical provider subject; uniqueness candidate. |
+| P0 | user_oauth_accounts (user_id, provider) | GetUserOAuthAccount, GetSignInMethods, DeleteAccountOAuthMappings | User/provider uniqueness candidate and user-leading deletion path. |
+| P0 | user_totp_credentials (generation) | GetMFALoginProof, ActivatePendingTOTPCredential | user_id PK cannot seek generation; uniqueness candidate after audit. |
+| P1 | sessions (user_id) | ListActiveSessions, RevokeUserSessions, DeleteAccountSessions | Compare against (user_id, last_seen_at DESC, id DESC) WHERE revoked_at IS NULL for active listing only; not both by default. Sorting index adds activity-write cost. Full user_id index serves retained-row cleanup. |
+| P1 | workspaces (owner_user_id, kind) | CreateWorkspace, ListUserWorkspaces, CountTeamResponsibilities, DeletePersonalWorkspaces | Optional partial unique owner_user_id WHERE kind='personal' is separate integrity decision. |
+| P1 | workspace_memberships (user_id, workspace_id) | ListUserWorkspaces, CountTeamResponsibilities | Existing PK (workspace_id,user_id) already serves member lookup and workspace cleanup; reverse index candidate for user-leading lookup. |
+| P1 | workspace_invitations (workspace_id, user_id) | PutWorkspaceInvitation, ListWorkspaceInvitations | Unique pair candidate after audit. Compare (user_id, expires_at) for ListMyInvitations and account deletion separately. |
+| P1 | workspace_session_grants (session_id) | DeleteAccountSessions, PurgeSessions | Existing (workspace_id,session_id) PK covers team/session lookup and workspace cleanup, not efficient session-only search. |
+| P1 | mfa_login_proofs (generation, browser_hash) | PutMFALoginProof, DeleteUserMFALoginProofs | token_hash PK already covers token lookup; unique pair only after lifecycle review. |
+| P1 | security_events (user_id, occurred_at DESC, id DESC) | GetOwnSecurityHistory | Match equality + order/limit; compare event insertion overhead. |
+| P2 | expires_at / window_ends_at / occurred_at as applicable | Purge* in maintenance.sql | Measure retention backlog and write cost; prioritize large tables, not one index per field. Session purge OR predicates need separate plan evaluation. |
+
+Already covered by existing PKs: email_verifications.email; google_oauth_requests.state_hash; user_profiles.user_id; password_reset_links.user_id; reauthentication_proofs(session_id,purpose); email_change_requests.session_id; pending_totp_enrollments.session_id; totp_recovery_codes(generation,code_hash); auth_rate_limits.bucket_hash; mfa_verification_budgets.user_id; notification_preferences(user_id,topic,channel); workspace_memberships(workspace_id,user_id); workspace_session_grants(workspace_id,session_id). Do not add redundant indexes for these exact lookups. No index on a moving time predicate such as expires_at > now(); index predicates must use immutable expressions. B-tree is the starting point; no GIN/BRIN/hash without workload evidence.
+
+### Reproducible plan comparison (disposable PostgreSQL 17 only)
+
+1. Create a new disposable schema/database with migrations 1–22; use synthetic data at representative sizes (e.g. 1k/10k/100k users, varying session and workspace membership distributions), never production tokens or credentials. Record PostgreSQL version, row counts and indexes; ANALYZE after loading.
+2. Capture baseline and candidate plans with the same data, representative existing/missing IDs and identical parameters. Use EXPLAIN (ANALYZE, BUFFERS, TIMING OFF) for read statements. Example below uses synthetic user ID 1 and the current canonical ListUserWorkspaces access paths (projection omitted only for the diagnostic; compare full named query as well).
+```sql
+EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)
+SELECT id FROM workspaces
+WHERE owner_user_id = 1 AND kind IN ('personal','team')
+UNION ALL
+SELECT w.id FROM workspace_memberships m
+JOIN workspaces w ON w.id = m.workspace_id
+WHERE m.user_id = 1 AND w.owner_user_id <> 1
+  AND w.kind = 'team' AND m.role IN ('editor','viewer');
+```
+3. Test one candidate at a time only on the disposable DB; e.g. CREATE INDEX review_memberships_user ON workspace_memberships(user_id,workspace_id). ANALYZE, repeat the baseline queries, then DROP INDEX review_memberships_user before comparing the next alternative. Do not execute this DDL against a retained or production database.
+4. Record actual rows/loops, shared hit/read blocks, planning/execution time, sort method, index size and mutation cost on synthetic writes. EXPLAIN ANALYZE executes writes; do not run mutation plans on real data. Compare repeated warm/cold runs without forcing enable_seqscan off. Small-table sequential scans can be optimal. Require matching valid-data result sets and explicitly verify corrupted-data rejection before accepting any query rewrite.
+5. Promote only measured useful indexes by a separately approved additive migration strategy; no historical rewrite. Full generated parity, PostgreSQL execution and benchmarks remain blocked in current environment.
+
+Sources: PostgreSQL 17 documentation: https://www.postgresql.org/docs/17/indexes-multicolumn.html ; https://www.postgresql.org/docs/17/indexes-partial.html ; https://www.postgresql.org/docs/17/indexes-unique.html ; https://www.postgresql.org/docs/17/sql-explain.html ; https://www.postgresql.org/docs/17/sql-createindex.html .
+
+S07.05 source change: ListUserWorkspaces uses disjoint owner and team-member branches with UNION ALL, preserving ordered JSON response and single query; ListWorkspaceMembers excludes invalid member roles, duplicated owner membership and personal workspace member rows. These improve consistency with locked Go authorization, not a claim of faster measured query plans. Account export remains a separate data inventory contract, not an authorization list.
