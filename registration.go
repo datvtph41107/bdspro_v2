@@ -77,8 +77,12 @@ func (a *authService) register(w http.ResponseWriter, r *http.Request) {
 	req.Email = normalizeEmail(req.Email)
 	req.Username = normalizeUsername(req.Username)
 	if !validUsername(req.Username) { writeStatus(w,http.StatusBadRequest,"invalid_username"); return }
-	if !validEmail(req.Email) || !validPassword(req.Password) {
+	if !validEmail(req.Email) {
 		writeStatus(w, http.StatusBadRequest, "invalid_registration")
+		return
+	}
+	if !validPassword(req.Password) {
+		writeStatus(w, http.StatusBadRequest, "invalid_new_password")
 		return
 	}
 	if a.passwordBlocked(req.Password,req.Email,req.Username) { writeStatus(w,400,"password_blocked"); return }

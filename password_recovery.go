@@ -25,8 +25,12 @@ func (a *authService) resetPassword(w http.ResponseWriter,r *http.Request) {
 	}
 	req.Email = normalizeEmail(req.Email)
 	hash,ok := tokenHash(req.ResetToken)
-	if !validEmail(req.Email) || !ok || !validPassword(req.Password) {
+	if !validEmail(req.Email) || !ok {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
+		return
+	}
+	if !validPassword(req.Password) {
+		writeStatus(w,http.StatusBadRequest,"invalid_new_password")
 		return
 	}
 	if !a.allow(w,r,"reset",req.Email,10) || !a.acquire(w) {

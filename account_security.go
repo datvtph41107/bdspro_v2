@@ -102,8 +102,12 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 	}
 	if !readAuthJSON(w,r,&req) { return }
 	proofHash,ok:=tokenHash(req.ReauthToken)
-	if !ok || !validPassword(req.NewPassword) || req.SignOutOthers==nil {
+	if !ok || req.SignOutOthers==nil {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
+		return
+	}
+	if !validPassword(req.NewPassword) {
+		writeStatus(w,http.StatusBadRequest,"invalid_new_password")
 		return
 	}
 	hash,ok:=a.securityActor(w,r,"change_password")

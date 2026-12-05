@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.js';
 import { useRouteAction } from '~/hooks/useRouteAction.js';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession } from '~/redux/hooks.js';
+import { useSession, useFieldErrors } from '~/redux/hooks.js';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.js';
 import { useNavigation } from '~/routes/context.js';
@@ -27,6 +27,7 @@ export default function ChangePassword() {
   const dispatch = useDispatch();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();
+  const { serverErrors, clearFieldError } = useFieldErrors();
   const changePassword = input => run(async ({record, current}) => {
     if (!user?.hasPassword) throw new Error('password_not_set');
     try {
@@ -38,7 +39,7 @@ export default function ChangePassword() {
     } finally {
       if (current()) stepUp.proof.clearCode();
     }
-  });
+  }, 'change-password');
   function forgot() {
     navigate(routePublic.forgotPassword.id);
     dispatch(setEmail(user?.email || ''));
@@ -50,15 +51,14 @@ export default function ChangePassword() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [signOutOthers, setSignOutOthers] = useState(true);
-  const form = useFormValidation({ currentPassword, password, confirmPassword }, changePasswordRules);
+  const form = useFormValidation({ currentPassword, password, confirmPassword }, changePasswordRules, serverErrors, clearFieldError);
 
 
   async function submit(event) {
     event.preventDefault();
     if (busy || stepUp.disabled || !user?.hasPassword || !form.validate()) return;
-    try {
-      await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
-    } finally {
+    const result = await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
+    if (result?.status === 'completed') {
       setCurrentPassword('');
       setPassword('');
       setConfirmPassword('');
