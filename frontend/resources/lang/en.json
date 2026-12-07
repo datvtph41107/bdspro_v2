@@ -204,6 +204,8 @@
       "if_you_opened_this_link": "If you opened this link in another browser, return to your original registration tab and enter the six-digit code."
     },
     "RegistrationVerified": {
+      "title": "Account successfully verified!",
+      "subtitle": "Sign in to continue using BDSPro.",
       "emailVerified": "✓ Your email has been verified.",
       "continue_to_sign_in": "Continue to Sign In"
     },
@@ -227,6 +229,8 @@
       "verifying": "Verifying…"
     },
     "RegistrationCode": {
+      "title": "Verify your account",
+      "subtitle": "",
       "resendWindowExpired": "The resend window has ended. Start over to request a new verification email.",
       "verificationCode": "Verification code",
       "resendCountdown": "Resend in {seconds}s",
@@ -579,17 +583,9 @@
       "title": "Reset your password",
       "subtitle": "Enter your email address and we will send you a link to reset your password."
     },
-    "register-code": {
-      "title": "Verify your account",
-      "subtitle": ""
-    },
     "register-link": {
       "title": "Verify your email",
       "subtitle": "Opening the verification link in your registration browser."
-    },
-    "register-verified": {
-      "title": "Account successfully verified!",
-      "subtitle": "Sign in to continue using BDSPro."
     },
     "google-link": {
       "title": "Confirm Google connection",

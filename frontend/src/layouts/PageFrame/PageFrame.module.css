@@ -16,3 +16,6 @@
 
 .authCard{--page-heading-size:var(--font-title);--page-heading-align:center;--page-heading-default-margin:0 0 var(--space-4);--page-subtitle-align:center}
 .workspacePage{--page-heading-size:21px;--page-heading-default-margin:0 0 var(--space-2);--page-subtitle-size:14px;--page-subtitle-line-height:1.5;--page-subtitle-margin:0 0 20px}
+
+.authCard[data-signup=true]:not(:has([data-registration-stage])) > .eyebrow,
+.authCard[data-signup=true]:not(:has([data-registration-stage])) > .localNote{display:none}

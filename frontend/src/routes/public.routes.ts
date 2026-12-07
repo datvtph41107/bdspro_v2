@@ -7,9 +7,7 @@ import ResetPassword from '~/views/auth/ResetPassword';
 import ReturnToSignIn from '~/views/auth/ReturnToSignIn';
 import SignUp from '~/views/auth/SignUp';
 import ForgotPassword from '~/views/auth/ForgotPassword';
-import RegistrationCode from '~/views/auth/RegistrationCode';
 import RegistrationLink from '~/views/auth/RegistrationLink';
-import RegistrationVerified from '~/views/auth/RegistrationVerified';
 import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
@@ -46,18 +44,8 @@ export const publicRoutes: RouteBinding[] = [
         layout: AuthLayout,
     },
     {
-        path: routePublic.registrationCode.renderPath,
-        component: RegistrationCode,
-        layout: AuthLayout,
-    },
-    {
         path: routePublic.registrationLink.renderPath,
         component: RegistrationLink,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.registrationVerified.renderPath,
-        component: RegistrationVerified,
         layout: AuthLayout,
     },
 

@@ -1,7 +1,7 @@
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { useAppSelector } from '~/redux/hooks.ts';
 import PageHeading from '~/components/ui/PageHeading';
-import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
+import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
@@ -10,7 +10,7 @@ import { useAuthentication } from '~/app/authentication/context.js';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
 import { formatCopy, useResources } from '../../../core/i18n/index.js';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Button } from '../../../components/ui/Button/index.js';
 import FactorField from '../../../components/security/FactorField/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
@@ -18,7 +18,8 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import { localMailbox, localMailboxURL } from '../../../config/runtime.config.ts';
 export default function RegistrationCode() {
-  const heading = usePageCopy();
+  const content = useRef(null);
+  useEffect(() => { content.current?.focus({ preventScroll: true }); }, []);
   const { navigate } = useNavigationActions();
   const busy = useAppSelector(selectBusy);
   const dispatch = useDispatch();
@@ -41,8 +42,8 @@ export default function RegistrationCode() {
     navigate(routePublic.signUp.id);
   }
 
-  return <>
-    <PageHeading {...heading}/>
+  return <div ref={content} tabIndex={-1} data-registration-stage="code">
+    <PageHeading title={copy.title} subtitle={copy.subtitle} resourceKey="auth.RegistrationCode"/>
     <PageFeedback/>
     <Form noValidate onSubmit={handleSubmit} className="stack" aria-busy={busy}>
     <div className="stack">
@@ -58,5 +59,5 @@ export default function RegistrationCode() {
     <Button variant="link" type="button" disabled={busy} onClick={startOver}>{copy.start_over}</Button>
     </FormActions>
     </Form>
-  </>;
+  </div>;
 }

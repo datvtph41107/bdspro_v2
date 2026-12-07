@@ -204,6 +204,8 @@
       "if_you_opened_this_link": "Nếu bạn mở liên kết này trong trình duyệt khác, hãy quay lại tab đăng ký ban đầu và nhập mã sáu chữ số."
     },
     "RegistrationVerified": {
+      "title": "Đã xác minh tài khoản thành công!",
+      "subtitle": "Đăng nhập để tiếp tục sử dụng BDSPro.",
       "emailVerified": "✓ Email của bạn đã được xác minh.",
       "continue_to_sign_in": "Tiếp tục đăng nhập"
     },
@@ -227,6 +229,8 @@
       "verifying": "Đang xác minh…"
     },
     "RegistrationCode": {
+      "title": "Xác minh tài khoản",
+      "subtitle": "",
       "resendWindowExpired": "Đã hết thời hạn gửi lại. Hãy bắt đầu lại để yêu cầu email xác minh mới.",
       "verificationCode": "Mã xác minh",
       "resendCountdown": "Gửi lại sau {seconds} giây",
@@ -452,17 +456,9 @@
       "title": "Đặt lại mật khẩu",
       "subtitle": "Nhập email và chúng tôi sẽ gửi liên kết đặt lại mật khẩu."
     },
-    "register-code": {
-      "title": "Xác minh tài khoản",
-      "subtitle": ""
-    },
     "register-link": {
       "title": "Xác minh email",
       "subtitle": "Đang mở liên kết xác minh trong trình duyệt đăng ký."
-    },
-    "register-verified": {
-      "title": "Đã xác minh tài khoản thành công!",
-      "subtitle": "Đăng nhập để tiếp tục sử dụng BDSPro."
     },
     "google-link": {
       "title": "Xác nhận kết nối Google",

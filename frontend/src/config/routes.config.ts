@@ -149,14 +149,8 @@ export const routePublic = Object.freeze({
         id: 'forgot',
         path: '/forgot-password',
     }),
-    registrationCode: publicRoute({
-        id: 'register-code',
-    }),
     registrationLink: publicRoute({
         id: 'register-link',
-    }),
-    registrationVerified: publicRoute({
-        id: 'register-verified',
     }),
     googleLinked: publicRoute({
         id: 'google-linked',

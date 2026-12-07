@@ -30,17 +30,11 @@ export default function AuthenticationProvider({ children, startup }) {
   const registration = useRegistration({
     initialToken: initialRegistrationLink?.token, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision,
     cooldown, perform,
-    onBegin: () => {
-      commitRoute(routePublic.registrationCode.id);
-    },
-    onVerified: address => {
-      setEmail(address);
-      commitRoute(routePublic.registrationVerified.id);
-    },
+    onVerified: setEmail,
     onNotice: setNotice,
   });
 
-  const registrationPage = page === routePublic.registrationCode.id;
+  const registrationPage = page === routePublic.signUp.id && registration.stage === 'code';
   const { now, seconds } = useLocalClock(
     registrationPage ? clock.until : 0,
     page === routePublic.mfaLogin.id,
@@ -70,7 +64,7 @@ export default function AuthenticationProvider({ children, startup }) {
 
   function register(input) {
     const current = () => revisionRef.current === revision && selectedRef.restoreRevision === restoreRevision &&
-      pageRef.current === routePublic.signUp.id && !selectedRef.current;
+      pageRef.current === routePublic.signUp.id && !selectedRef.current && registration.canRegister();
     const address = email.trim().toLowerCase();
     return perform(async () => {
       try {
@@ -85,6 +79,8 @@ export default function AuthenticationProvider({ children, startup }) {
           registration.begin(decodeRegistrationStart(error.body, 'delivery_failed'), address);
           // The proof is usable on the new OTP screen; this feedback belongs there.
           setFailure(requestErrorMessage(error));
+          if (error.retryAfter > 0) cooldown(error.retryAfter);
+          return staleOperation;
         }
         throw error;
       }
@@ -103,6 +99,7 @@ export default function AuthenticationProvider({ children, startup }) {
     verifyFactor: primaryLogin.verifyFactor,
     mfaLogin: primaryLogin.proof ? { deadline: primaryLogin.proof.deadline } : null,
     registration: {
+      stage: registration.stage,
       code: registration.code,
       setCode: registration.setCode,
       challenge: registration.challenge ? {
@@ -116,7 +113,7 @@ export default function AuthenticationProvider({ children, startup }) {
       resend: registration.resend,
     },
     register,
-    startGoogle: google.start,
+    startGoogle: intent => page === routePublic.signUp.id && !registration.canRegister() ? staleOperation : google.start(intent),
     now,
     seconds,
   };

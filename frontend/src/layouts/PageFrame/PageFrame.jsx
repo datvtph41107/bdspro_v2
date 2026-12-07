@@ -42,14 +42,15 @@ export default function PageFrame({page,signedInWorkspace,children,after}) {
   },[page]);
   // Recovery owns its local confirmation title; other pages use route copy.
   useEffect(() => {
-    if (page !== routePublic.forgotPassword.id) document.title = title ? title + ' | BDSPro' : 'BDSPro';
+    if (![routePublic.forgotPassword.id, routePublic.signUp.id, routePublic.registrationLink.id].includes(page)) document.title = title ? title + ' | BDSPro' : 'BDSPro';
   }, [page, title]);
   const compactAuth=!signedInWorkspace && isCompactFrame(page);
+  const signup = !signedInWorkspace && hasSignupIntro(page);
   const card=(
-        <div ref={frame} tabIndex={-1} data-page={import.meta.env.DEV ? page : undefined} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page===routePrivate.onboarding.id?styles.onboardingCard:''].filter(Boolean).join(' ')}>
-          {!signedInWorkspace && !simplePage && !compactAuth && page !== routePrivate.onboarding.id && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
+        <div ref={frame} tabIndex={-1} data-page={import.meta.env.DEV ? page : undefined} data-signup={signup || undefined} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page===routePrivate.onboarding.id?styles.onboardingCard:''].filter(Boolean).join(' ')}>
+          {!signedInWorkspace && (!simplePage || signup) && !compactAuth && page !== routePrivate.onboarding.id && <p className={styles.eyebrow}>{copy.bdspro_identity}</p>}
           {children}
-          {!signedInWorkspace && localMailbox && !compactAuth && !hasSignupIntro(page) && <p className={styles.localNote}>{copy.chi_dung_moi_truong_local}</p>}
+          {!signedInWorkspace && localMailbox && !compactAuth && <p className={styles.localNote}>{copy.chi_dung_moi_truong_local}</p>}
         </div>
   );
   return compactAuth?<div className={styles.authFrame}>{card}{after&&<nav className={styles.authLinks}>{after}</nav>}</div>:card;

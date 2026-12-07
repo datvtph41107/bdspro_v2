@@ -28,9 +28,7 @@ export function providerForPage(page: string) {
         case routePublic.signIn.id:
         case routePublic.mfaLogin.id:
         case routePublic.signUp.id:
-        case routePublic.registrationCode.id:
         case routePublic.registrationLink.id:
-        case routePublic.registrationVerified.id:
             return authentication;
         case routePublic.resetPassword.id:
         case routePublic.forgotPassword.id:

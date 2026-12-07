@@ -37,9 +37,7 @@ const verificationPages = new Set([
   routePublic.resetPassword.id,
   routePublic.resetSuccess.id,
   routePublic.forgotPassword.id,
-  routePublic.registrationCode.id,
   routePublic.registrationLink.id,
-  routePublic.registrationVerified.id,
 ]);
 
 function preservesProofOnSessionChange(page: string) {

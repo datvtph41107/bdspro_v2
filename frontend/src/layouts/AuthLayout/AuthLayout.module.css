@@ -29,3 +29,10 @@
   .panel,.shell[data-auth-frame=compact] .panel{padding:20px 12px 24px}
   .footer{padding:12px}
 }
+
+/* Signup verification is a feature stage, not a separate route. Keep the
+   centered verification shell without subscribing layout to proof. */
+.shell[data-signup=true]:not(:has([data-registration-stage])) .header{display:none}
+.registration:has([data-registration-stage]){display:flex;align-items:flex-start;justify-content:center;gap:0;padding:clamp(24px,4vh,44px) 16px 32px}
+.registration:has([data-registration-stage]) .intro{display:none}
+@media(max-width:480px){.registration:has([data-registration-stage]){padding:20px 12px 24px}}

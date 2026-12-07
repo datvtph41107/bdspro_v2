@@ -10,8 +10,10 @@ import { isValidFactorCode } from '../core/security/mfaFactor.ts';
 import { message } from '../core/i18n/index.js';
 
 // One registration attempt. Proofs stay within the existing browser-proof policy.
-// The caller owns navigation and the exclusive action/error boundary.
-export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, cooldown, perform, onBegin, onVerified, onNotice }) {
+// The feature owns registration stages; the caller owns the exclusive action/error boundary.
+export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, cooldown, perform, onVerified, onNotice }) {
+  const [stage, setStage] = useState('form');
+  const stageRef = useRef('form');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const activeChallenge = useRef(null);
@@ -20,13 +22,21 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
 
-  function capture(page) {
+  function transition(next) {
+    stageRef.current = next;
+    setStage(next);
+  }
+
+  function canRegister() { return stageRef.current === 'form'; }
+
+  function capture(page, expected) {
     const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page, routeRevision, restoreRevision });
-    return () => revisionRef.current === routeRevision && current();
+    return () => stageRef.current === expected && revisionRef.current === routeRevision && current();
   }
 
   function clear() {
     revision.current++;
+    transition('form');
     setCode('');
     activeChallenge.current = null;
     setChallenge(null);
@@ -55,12 +65,13 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     revision.current++;
     applyTiming(data, { email: address, browserToken: data.browserToken });
     setCode('');
-    onBegin();
+    transition('code');
     if(data.status==='verification_required')onNotice(message('feedback.registration.deliveryRequested'));
   }
 
   function finish(address) {
     revision.current++;
+    transition('verified');
     activeChallenge.current = null;
     setChallenge(null);
     setCode('');
@@ -71,7 +82,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
 
   function submitCode() {
     if (!challenge || activeChallenge.current !== challenge || !isValidFactorCode('totp', code)) return;
-    const current = capture(routePublic.registrationCode.id);
+    const current = capture(routePublic.signUp.id, 'code');
     const ready = () => current() && activeChallenge.current === challenge && Date.now() < challenge.expiresAt;
     const payload = { ...proof(), code };
     return perform(async () => {
@@ -89,7 +100,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   }
 
   function check() {
-    const current = capture(routePublic.registrationCode.id);
+    const current = capture(routePublic.signUp.id, 'code');
     const ready = () => current() && Boolean(challenge) && activeChallenge.current === challenge;
     return perform(async () => {
       if (!ready()) return staleOperation;
@@ -114,7 +125,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   }
 
   function verifyLink(email) {
-    const current = capture(routePublic.registrationLink.id);
+    const current = capture(routePublic.registrationLink.id, 'form');
     const token = linkToken.current;
     const ready = () => current() && linkToken.current === token;
     return perform(async () => {
@@ -141,7 +152,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
 
   function resend() {
     if (!challenge || activeChallenge.current !== challenge) return;
-    const current = capture(routePublic.registrationCode.id);
+    const current = capture(routePublic.signUp.id, 'code');
     const ready = () => {
       const now = Date.now();
       return current() && activeChallenge.current === challenge && now < challenge.until && now >= selectCooldown(store.getState());
@@ -170,5 +181,5 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     }, undefined, { isCurrent: ready });
   }
 
-  return { code, setCode, challenge, clear, begin, submitCode, check, verifyLink, resend };
+  return { stage, canRegister, code, setCode, challenge, clear, begin, submitCode, check, verifyLink, resend };
 }
