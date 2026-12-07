@@ -84,6 +84,12 @@ for (const { key } of matches.slice(0, 30)) {
   if (namespace === 'routes' && ['title', 'subtitle'].includes(field)) {
     const routes = Object.entries(pages).filter(([id]) => pageCopyKey(id) === routeKey);
     for (const [id, route] of routes) {
+      if (id === routePublic.loading.id) {
+        console.log('  Application state: session restoration (no route binding)');
+        console.log('  Entry: src/app/SessionRestoration.tsx');
+        console.log('  View: src/views/auth/Loading/Loading.jsx');
+        continue;
+      }
       const collection = routeCollection(route);
       const configName = collection === RouteCollection.Private ? 'routePrivate' : 'routePublic';
       const config = collection === RouteCollection.Private ? routePrivate : routePublic;

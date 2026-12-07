@@ -1,6 +1,6 @@
 import { lazyFeature } from '../app/lazyFeature.ts';
 import { RouteCollection } from '../config/route.constants.ts';
-import { pages, routeCollection } from '../config/routes.config.ts';
+import { pages, routeCollection, routePublic } from '../config/routes.config.ts';
 import { visiblePage } from './location.ts';
 import { deferredModuleForPage } from './deferredViews.ts';
 import { providerForPage } from '../app/authentication/providerModules.ts';
@@ -17,6 +17,12 @@ const privateRouteModule = Object.freeze({
     bindingsEntry: 'src/routes/private.routes.ts',
     ...lazyFeature(() => import('./PrivateRoutes.tsx')),
 });
+// Restoration is application presentation, not a member of PublicRoutes.
+export const sessionRestorationModule = Object.freeze({
+    entry: 'src/app/SessionRestoration.tsx',
+    ...lazyFeature(() => import('../app/SessionRestoration.tsx')),
+});
+
 export function routeModuleForPage(page: string) {
     return routeCollection(pages[page]) === RouteCollection.Private ? privateRouteModule : publicRouteModule;
 }
@@ -27,6 +33,7 @@ type PreloadModule = { readonly entry: string; load: () => Promise<unknown> };
 
 export function routeModulesForPage(page: string): PreloadModule[] {
     if (!Object.hasOwn(pages, page)) return [];
+    if (page === routePublic.loading.id) return [sessionRestorationModule];
     const modules: PreloadModule[] = [routeModuleForPage(page)];
     const provider = providerForPage(page);
     if (provider) modules.push(provider);

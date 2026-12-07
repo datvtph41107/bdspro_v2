@@ -79,7 +79,8 @@ function AuthFooter({blocked}) {
     </footer>;
 }
 
-export default function AuthLayout() {
+/** @param {{ children?: import('react').ReactNode }} [props] */
+export default function AuthLayout({ children } = {}) {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, navigate } = useNavigation();
   const hasCandidates = useAppSelector(selectHasSessionCandidates);
@@ -91,7 +92,7 @@ export default function AuthLayout() {
     {hasCandidates && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const content = <PageFrame after={links} page={page} signedInWorkspace={false}>
-    <Outlet />
+    {children ?? <Outlet />}
   </PageFrame>;
   const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);

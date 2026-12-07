@@ -100,7 +100,7 @@ try {
     }
   }
   console.log('\nRoute artifact closures (locale '+locale+', viewport '+viewport+', startup '+startup+', bytes, gzip estimates)');
-  if (startup === 'restore') console.log('Session routes include the initial public loading group, assuming successful restoration to the target.');
+  if (startup === 'restore') console.log('Session routes include the separate session-restoration entry, assuming successful restoration to the target.');
   if (from !== null) console.log('Incremental columns assume all '+from+' closure files already loaded; no runtime/browser cache assertion.');
   console.table(summary);
   console.log('Includes modeled route group, deferred view, authentication provider and desktop signup showcase. Excludes HTTP headers, runtime data, other deferred interactions and actual browser request timing. Shared files counted once per route.');

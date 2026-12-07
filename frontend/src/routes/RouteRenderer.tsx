@@ -7,7 +7,7 @@ import type { RouteBinding } from './route.types.ts';
 import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.ts';
 import { selectNavigation, selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import PageVisitBoundary from '~/app/PageVisitBoundary.tsx';
-import { pages, routeCollection } from '~/config/routes.config.ts';
+import { pages, routeCollection, routePublic } from '~/config/routes.config.ts';
 import { RouteAccess, RouteCollection } from '~/config/route.constants.ts';
 import type { RouteCollectionValue } from '~/config/route.constants.ts';
 import { renderPath } from './location.ts';
@@ -28,7 +28,9 @@ export function createRoutes(
     bindings: readonly RouteBinding[],
     collection: RouteCollectionValue,
 ): RouteObject[] {
-    const expected = Object.values(pages).filter(route => routeCollection(route) === collection);
+    const expected = Object.values(pages).filter(route =>
+        route.id !== routePublic.loading.id && routeCollection(route) === collection);
+    // Loading is rendered by AppRoutes before route matching.
     const definitions = new Map(expected.map(route => [route.renderPath, route]));
     const paths = new Set(bindings.map(binding => binding.path));
     if (definitions.size !== expected.length || paths.size !== bindings.length ||
