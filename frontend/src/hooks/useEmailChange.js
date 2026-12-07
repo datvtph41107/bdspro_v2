@@ -9,7 +9,7 @@ import { captureVerificationRequest } from './verification-request.js';
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
   initialEmailChangeLink, initialEmailChangeAuthorization, page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision,
-  user, perform, setNewEmail, onMailboxSent, onVerificationSent,
+  user, perform, setNewEmail, onVerificationSent,
   onEmailChanged, checkSelected,
 }) {
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
@@ -17,10 +17,21 @@ export function useEmailChange({
   const activeLink = useRef(initialEmailChangeLink);
   const activeAuthorization = useRef(initialEmailChangeAuthorization);
   const revision = useRef(0);
+  const [receipt, setReceipt] = useState(null);
+  const activeReceipt = useRef(null);
+  const sent = receipt?.page === page && receipt.current() ? receipt : null;
+
+  function acknowledge(kind, address, scope) {
+    const next = { kind, address, page, current: scope };
+    activeReceipt.current = next;
+    setReceipt(next);
+  }
   useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
+    activeReceipt.current = null;
+    setReceipt(null);
     activeLink.current = null;
     activeAuthorization.current = null;
     setEmailChangeLink(null);
@@ -34,7 +45,7 @@ export function useEmailChange({
     const publicProof = page === routePublic.emailChangeVerify.id || page === routePublic.emailChangeAuthorize.id;
     const owner = page === routePublic.emailChangeVerify.id ? activeLink : activeAuthorization;
     const link = page === routePublic.emailChangeVerify.id ? emailChangeLink : emailChangeAuthorization;
-    const ready = () => current() && (!publicProof || owner.current === link);
+    const ready = () => current() && !activeReceipt.current && (!publicProof || owner.current === link);
     const issuingRecord = publicProof ? recordByID(link?.id) : null;
     // A registry replacement cannot silently retarget a one-time proof.
     const requestCurrent = () => {
@@ -51,7 +62,7 @@ export function useEmailChange({
         if (page === routePrivate.changeEmailMailbox.id) {
           await actions.submitMailboxProof(record);
           if (!current()) return staleOperation;
-          onMailboxSent();
+          acknowledge('mailbox', null, current);
           return;
         }
         if (page === routePublic.emailChangeVerify.id) {
@@ -69,7 +80,8 @@ export function useEmailChange({
         }
         if (!result || !current()) return staleOperation;
         setNewEmail(result.newEmail);
-        onVerificationSent(result, page);
+        acknowledge('verification', result.newEmail, current);
+        onVerificationSent(result);
       } catch (error) {
         if (publicProof && isSessionInvalid(error) && issuingRecord) {
           // This request used the issuing cookie, not the UI selection.
@@ -97,6 +109,7 @@ export function useEmailChange({
 
   return {
     emailChangeLink, emailChangeAuthorization,
+    sent: sent ? { kind: sent.kind, address: sent.address } : null,
     clear, changeEmail,
   };
 }

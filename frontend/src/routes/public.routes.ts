@@ -8,7 +8,6 @@ import SignUp from '~/views/auth/SignUp';
 import ForgotPassword from '~/views/auth/ForgotPassword';
 import RegistrationLink from '~/views/auth/RegistrationLink';
 import MailboxChangeEmail from '~/views/account/MailboxChangeEmail';
-import MailboxEmailSent from '~/views/account/MailboxEmailSent';
 import Loading from '~/views/auth/Loading';
 import { routePublic } from '~/config/routes.config.ts';
 import type { RouteBinding } from './route.types.ts';
@@ -64,11 +63,6 @@ export const publicRoutes: RouteBinding[] = [
     {
         path: routePublic.emailChangeAuthorize.renderPath,
         component: MailboxChangeEmail,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.emailChangeSentMailbox.renderPath,
-        component: MailboxEmailSent,
         layout: AuthLayout,
     },
     {

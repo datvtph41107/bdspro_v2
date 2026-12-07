@@ -42,7 +42,7 @@ export default function PageFrame({page,signedInWorkspace,children,after}) {
   },[page]);
   // Auth feature stages own their title; other pages use route copy.
   useEffect(() => {
-    if (![routePublic.forgotPassword.id, routePublic.signIn.id, routePublic.signUp.id, routePublic.registrationLink.id].includes(page)) document.title = title ? title + ' | BDSPro' : 'BDSPro';
+    if (![routePublic.forgotPassword.id, routePublic.signIn.id, routePublic.signUp.id, routePublic.registrationLink.id, routePrivate.changeEmail.id, routePrivate.changeEmailMailbox.id, routePublic.emailChangeAuthorize.id, routePublic.emailChangeVerify.id].includes(page)) document.title = title ? title + ' | BDSPro' : 'BDSPro';
   }, [page, title]);
   const compactAuth=!signedInWorkspace && isCompactFrame(page);
   const signup = !signedInWorkspace && hasSignupIntro(page);

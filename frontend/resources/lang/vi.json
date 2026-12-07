@@ -1,6 +1,10 @@
 {
   "account": {
     "EmailVerification": {
+      "mailboxSentTitle": "Kiểm tra email hiện tại",
+      "mailboxSentSubtitle": "Mở liên kết mới nhất trong trình duyệt này trong vòng năm phút.",
+      "verificationSentTitle": "Kiểm tra email mới",
+      "verificationSentSubtitle": "Mở liên kết xác minh trong trình duyệt này.",
       "requestNewLink": "Yêu cầu liên kết mới",
       "requestLinkCountdown": "Yêu cầu liên kết mới sau {seconds} giây",
       "we_sent_a_verification_link": "Chúng tôi đã gửi liên kết xác minh đến ",
@@ -542,10 +546,6 @@
       "title": "Xác minh email hiện tại",
       "subtitle": "Chúng tôi sẽ gửi liên kết bảo mật đến hộp thư hiện tại đã xác minh."
     },
-    "change-email-mailbox-sent": {
-      "title": "Kiểm tra email hiện tại",
-      "subtitle": "Mở liên kết mới nhất trong trình duyệt này trong vòng năm phút."
-    },
     "change-email-authorize": {
       "title": "Nhập email mới",
       "subtitle": "Bằng chứng xác minh hộp thư hiện tại chỉ cho phép yêu cầu đổi email này."
@@ -553,10 +553,6 @@
     "change-email": {
       "title": "Cập nhật địa chỉ email",
       "subtitle": "Xác minh mật khẩu hiện tại và email mới. Tất cả phiên hiện có sẽ kết thúc sau khi thay đổi."
-    },
-    "change-email-sent": {
-      "title": "Kiểm tra email mới",
-      "subtitle": "Mở liên kết xác minh trong trình duyệt này."
     },
     "change-email-verify": {
       "title": "Xác nhận email mới",

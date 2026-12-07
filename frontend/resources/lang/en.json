@@ -1,6 +1,10 @@
 {
   "account": {
     "EmailVerification": {
+      "mailboxSentTitle": "Check your current email",
+      "mailboxSentSubtitle": "Open the latest link in this browser within five minutes.",
+      "verificationSentTitle": "Check your new email",
+      "verificationSentSubtitle": "Open the verification link in this browser.",
       "requestNewLink": "Request a new link",
       "requestLinkCountdown": "Request a new link in {seconds}s",
       "we_sent_a_verification_link": "We sent a verification link to ",
@@ -669,10 +673,6 @@
       "title": "Confirm your current email",
       "subtitle": "We will send a security link to your verified current mailbox."
     },
-    "change-email-mailbox-sent": {
-      "title": "Check your current email",
-      "subtitle": "Open the latest link in this browser within five minutes."
-    },
     "change-email-authorize": {
       "title": "Enter your new email",
       "subtitle": "Your current-mailbox proof authorizes only this email change request."
@@ -680,10 +680,6 @@
     "change-email": {
       "title": "Update Email Address",
       "subtitle": "Verify your current password and your new email. All existing sessions will end after the change."
-    },
-    "change-email-sent": {
-      "title": "Check your new email",
-      "subtitle": "Open the verification link in this browser."
     },
     "change-email-verify": {
       "title": "Confirm your new email",

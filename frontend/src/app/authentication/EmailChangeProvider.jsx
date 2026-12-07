@@ -1,4 +1,3 @@
-import { routePrivate, routePublic } from '../../config/routes.config.ts';
 import React from 'react';
 import { useAppSelector, useAppDispatch, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { setNewEmail } from '~/redux/slices/authentication.slice.ts';
@@ -12,7 +11,7 @@ import { useEmailChange } from '../../hooks/useEmailChange.js';
 
 export default function EmailChangeProvider({ children, startup }) {
   const dispatch = useAppDispatch();
-  const { page, pageRef, revision, revisionRef, commitRoute } = useNavigation();
+  const { page, pageRef, revision, revisionRef } = useNavigation();
   const { selectedRef, user } = useSession();
   const restoreRevision = useAppSelector(selectRestoreRevision);
   const { onEmailChanged, checkSelected } = useSessionActions();
@@ -23,10 +22,8 @@ export default function EmailChangeProvider({ children, startup }) {
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
     page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, user, perform, setNewEmail: value => dispatch(setNewEmail(value)),
-    onMailboxSent: () => commitRoute(routePrivate.changeEmailMailboxSent.id),
-    onVerificationSent: (result, origin) => {
+    onVerificationSent: result => {
       cooldown(result.retryAfter || 60);
-      commitRoute(origin === routePublic.emailChangeAuthorize.id ? routePublic.emailChangeSentMailbox.id : routePrivate.changeEmailSent.id);
       setNotice(message('feedback.account-actions.verification_link_sent_to_your'));
     },
     onEmailChanged, checkSelected,
@@ -34,6 +31,7 @@ export default function EmailChangeProvider({ children, startup }) {
 
   useVerificationCleanup(emailChange.clear);
   const value = {
+    sent: emailChange.sent,
     emailChangeLink: emailChange.emailChangeLink ? {
       id: emailChange.emailChangeLink.id,
       email: emailChange.emailChangeLink.email,

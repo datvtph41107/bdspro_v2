@@ -33,11 +33,8 @@ export function providerForPage(page: string) {
         case routePublic.forgotPassword.id:
             return passwordReset;
         case routePrivate.changeEmailMailbox.id:
-        case routePrivate.changeEmailMailboxSent.id:
         case routePrivate.changeEmail.id:
-        case routePrivate.changeEmailSent.id:
         case routePublic.emailChangeAuthorize.id:
-        case routePublic.emailChangeSentMailbox.id:
         case routePublic.emailChangeVerify.id:
             return emailChange;
         case routePrivate.account.id:

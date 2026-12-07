@@ -102,14 +102,8 @@ export const routePrivate = Object.freeze({
     changeEmailMailbox: privateRoute({
         id: 'change-email-mailbox',
     }),
-    changeEmailMailboxSent: privateRoute({
-        id: 'change-email-mailbox-sent',
-    }),
     changeEmail: privateRoute({
         id: 'change-email',
-    }),
-    changeEmailSent: privateRoute({
-        id: 'change-email-sent',
     }),
     changePassword: privateRoute({
         id: 'change-password',
@@ -157,9 +151,6 @@ export const routePublic = Object.freeze({
     }),
     emailChangeAuthorize: publicRoute({
         id: 'change-email-authorize',
-    }),
-    emailChangeSentMailbox: publicRoute({
-        id: 'change-email-sent-mailbox',
     }),
     emailChangeVerify: publicRoute({
         id: 'change-email-verify',

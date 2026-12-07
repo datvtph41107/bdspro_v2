@@ -15,8 +15,6 @@ import ActiveSessions from '~/views/security/ActiveSessions';
 import Notifications from '~/views/account/Notifications';
 import MFASettings from '~/views/security/MFASettings';
 import ChangeEmail from '~/views/account/ChangeEmail';
-import EmailMailboxSent from '~/views/account/EmailMailboxSent';
-import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
 import { routePrivate } from '~/config/routes.config.ts';
 import { mfaEnrollmentModule, mfaManagementModule } from './deferredViews.ts';
@@ -143,18 +141,8 @@ export const privateRoutes: RouteBinding[] = [
         layout: WorkspaceLayout,
     },
     {
-        path: routePrivate.changeEmailMailboxSent.renderPath,
-        component: EmailMailboxSent,
-        layout: WorkspaceLayout,
-    },
-    {
         path: routePrivate.changeEmail.renderPath,
         component: ChangeEmail,
-        layout: WorkspaceLayout,
-    },
-    {
-        path: routePrivate.changeEmailSent.renderPath,
-        component: EmailSent,
         layout: WorkspaceLayout,
     },
 ];
