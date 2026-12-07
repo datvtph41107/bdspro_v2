@@ -485,3 +485,39 @@ Confirmed logout, revoke-all and MFA disable select their success destination on
 Source checkpoint R03-B1/B2 delivered for the examined command paths. R03-C next: candidate check/registry consistency, monitor/activity revision and fresh inspection concurrency. R03-D/E retain broader workspace/server state and typed controller/context/caller cleanup; remaining MFA enrollment and caller-specific UI lifecycle review is deferred to those checkpoints. No new source file, dependency, backend, test code or execution of test/build/typecheck/lint/CI/manual Actions. Static diff review only, runtime acceptance pending.
 
 R03-C1 implemented at source: candidate receipt normalization, exact registry/restore checks, activity revision and visibility continuation. Evidence and debug matrix recorded in FE-06-REBASELINE. R03-C2 remains for lifecycle/concurrency and cross-tab review. Runtime acceptance deferred.
+
+
+## R01-J — routing responsibility correction / explicit end point (ARC-04 reopened)
+
+Baseline `85bf32dd674b0ed6a4b1096d9840612dcbbdc6fc`. Target: [FE-06-SOURCE-TARGET](../engineering/FE-06-SOURCE-TARGET.md#r01-j--routing-ownership-reset-r0-architecture-correction). Part of the existing R00–R09 tracker, not a parallel ledger. Frontend only.
+
+| ID | Status | Requirement | End point |
+| --- | --- | --- | --- |
+| J0 | source evidence recorded | Inventory route directory; trace startup, navigation, POP and proof stages | Explain each owner and obsolete mechanism; distinguish source from runtime evidence |
+| J1 | source delivered; runtime open | Read-only guest guard; native layout Outlet; one visit boundary | Session owner handles guest release; no duplicate reset-key/provider mounting in layouts; old RouteOutlet removed |
+| J2 | open | Audit all navigation/page/revision/teamId callers, providers, hooks, views, layouts, scripts, checks at pinned dev | Exact caller matrix; keep/migrate/remove; no unknown caller assumed safe |
+| J3 | open | Move registration, recovery, MFA, email and Google temporary stages into feature owners | No global synthetic route for feature-local stages; proof lifetime, cooldown and callback scrub preserved; explicit reload/Back behavior |
+| J4 | open | Native Link/NavLink/useNavigate/useLocation/useParams for durable routes; replace route-visit checks with location identity plus session/feature lifecycle | URL sole ordinary route authority; deep link, params, aliases, unknown path, POP and native PUSH work; stale result cannot redirect newer visit |
+| J5 | open | Remove displaced Redux navigation, context/hook, renderPath and custom matching when last caller migrated | No parallel page/teamId state or synthetic normal path; no compatibility shim; explicit three-field declarations |
+| J6 | open | Simplify App composition and scoped business providers | App assembles; auth/account/workspace own commands; layout presentation only; read-only guards |
+| J7 | open | Reconcile lazy loading, trace-ui, report-build and existing checks | No orphan imports or unnecessary wrappers; isolated public profile; measured chunk evidence, not speculative performance |
+| J8 | manual acceptance deferred | Integration and preserved behavior | Manual matrix below passed by developer; build/typecheck/runtime not claimed until executed |
+
+### Route and endpoint preservation
+
+Observed frontend contracts; HTTP prefix /api/v1 from http.config.ts. No backend redesign.
+
+| Scenario | Route/stage | Relevant HTTP endpoints (unchanged) | Acceptance |
+| --- | --- | --- | --- |
+| Startup | /account, /account/profile, /workspaces and team deep links | GET /auth/session; GET /me/profile | Loading pending; no protected view for invalid session; restore authorized target |
+| Sign-in/chooser | /sign-in, /continue; MFA/timeout | POST /auth/login; POST /auth/mfa/complete; GET /auth/session; GET /me/profile | Confirm identity; guest release preserves remembered candidates |
+| Registration | /sign-up; register-code/link/verified | POST /auth/register; /auth/register/resend; /auth/register/verify; /auth/register/verify/link; /auth/register/status | Feature owns proof; fresh verification and cooldown preserved |
+| Recovery | /forgot-password; reset-link/success | POST /auth/password/forgot; /auth/password/reset/link/validate; /auth/password/reset | One-use proof, no stale redirect, reconcile revoked sessions |
+| Google | sign-in / authorized apps; link/unlink | POST /auth/google/start; /auth/google/complete; /me/sign-in-methods/google/unlink | Callback scrub; selected identity and success reconciliation |
+| Account/profile | /account, /account/profile | GET /me/profile; PUT /me/profile | Native navigation; save only current selected identity |
+| Sessions | /account/sessions | POST /auth/logout; /auth/session/activity; /me/sessions/revoke-others; /me/sessions/revoke-all; DELETE /me/sessions/:id | Reconcile invalidated identity, no stale UI transition |
+| Email/security | /account/security; email/password/delete stages | POST /auth/reauth; /me/email/change/reauth; /me/email/change/request; /me/email/change/verify; /me/password/change; /me/delete | Fresh proof and server authorization |
+| Workspace | /workspaces, /workspaces/personal, /workspaces/:teamId/settings/{profile,members,access} | Existing workspaceService/workspace.api | Native params; invalid ID fallback; no stale team/cache leakage |
+| Public profile | /u/:username | Existing publicProfileService | Isolated startup without authenticated app |
+
+Manual acceptance: direct entry/reload, native navigation, Back/Forward, alias and unknown URLs, pending/invalid restoration, account switch, expiry, stale asynchronous completion, registration/recovery/email/Google/MFA, verification failure/cooldown, layout persistence and responsive authentication. Preserve existing checks; no new tests or test/build/typecheck/CI execution in this checkpoint. J1 does not close J2–J8. A moved file or temporary bridge is not final architecture closure.

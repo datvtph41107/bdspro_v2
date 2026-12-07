@@ -231,3 +231,24 @@ R03-B1: operation feedback and shared verification capture use existing Redux re
 R03-B2: keep exclusive operation in Redux/useAction; bind user session transitions to route/restore identity, separate confirmed mutation reconciliation from navigation, scope MFA management to the originating view, and prevent consumed reset proof reuse. R03-C next; no new layer or dependency. Runtime acceptance remains open.
 
 R03-C1: keep sessionConfig cadence, sessionService endpoint/decoder ownership, sessionRuntime browser lifecycle, useSessionRuntime React/Redux bridge, and session.slice canonical metadata plus key/outcome receipts. No additional transport/state engine. See R03-C1 in FE-06-REBASELINE for evidence and manual debug trace.
+
+
+## R01-J — routing ownership reset (R0 architecture correction)
+
+Baseline: `85bf32dd674b0ed6a4b1096d9840612dcbbdc6fc`. This section supersedes the destination interpretation in §4 and §7 that treats the durable/internal render-path split and Redux navigation as a permanent requirement. Existing behavior is a migration constraint, not the architecture target. ARC-04 is reopened; R03 lifecycle work remains a dependency.
+
+### Evidence and decision
+
+- AppRoutes selects a collection from Redux; RouteRenderer calls useRoutes with a synthesized path; useRouteNavigation dispatches a Redux page and updates browser history. Its browser listener only reconciles POP. Thus native Link/useNavigate PUSH is not currently an independent navigation contract. A second authority for ordinary URLs is not a requirement of React Router.
+- RouteRenderer previously invoked session choose from RequireGuest. AuthLayout and WorkspaceLayout each constructed visit reset keys and mounted a proof-aware RouteOutlet. These are session and visit lifecycle concerns, not layout or URL matching.
+- React Router declarative mode provides nested layout routes, Outlet, URL matching and params: https://reactrouter.com/start/declarative/routing ; https://reactrouter.com/start/declarative/navigating . Redux guidance recommends minimal stored state and deriving values, with ordinary form state kept locally: https://redux.js.org/style-guide/ . Retain existing packages; no replacement framework.
+
+### Normative destination
+
+main → App (startup/providers) → AppRoutes (native router) → access guard (read state) → Layout (native Outlet) → View (business composition). UI components have native props and no transport/session/navigation imports. Views own local workflow state; feature-local providers preserve it across steps where needed. React Router owns ordinary URL, params, history and matching. Redux owns shared session/application state; RTK Query owns ordinary server data. Proofs remain ephemeral, outside Redux, history, URLs, logs and persisted storage, except inbound proof links which must be consumed and scrubbed synchronously before asynchronous startup. Backend authorization remains authoritative. Session/account mutations and stale-response admission retain originating identity/visit scope, without a permanent global second page state.
+
+Retain explicit publicRoutes/privateRoutes path/component/layout declarations and direct imports. Preserve independent lazy public/private and public-profile boundaries where the chunk graph warrants them. Config ultimately declares stable browser paths rather than feature state; temporary screens belong to their feature unless a real navigable URL is needed. Shared layouts persist across sibling routes. No new generic navigation/manager/flow layer.
+
+### J1 implementation
+
+RouteRenderer now renders read-only session/guest guards and uses a native pathless child route with PageVisitBoundary. Both layouts render Outlet; one app boundary owns reset keys and proof-provider lifetime. Remove routes/RouteOutlet.tsx instead of leaving a compatibility export. Session controller owns guest-selection reconciliation with live route, revision, restore revision and selected record checks; remembered cookies are not cleared by guest admission. No route ID, URL, backend endpoint, provider mapping, dependency or lazy entry intentionally changed. PageVisitBoundary and legacy navigation remain transitional, not final closure. See the existing FE-06 task tracker R01-J for acceptance.

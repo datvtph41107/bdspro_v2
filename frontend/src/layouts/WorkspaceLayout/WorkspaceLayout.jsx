@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import RouteOutlet from '~/routes/RouteOutlet.tsx';
+import { Outlet } from 'react-router-dom';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';
@@ -75,8 +75,8 @@ function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,swit
 }
 
 function SelectedWorkspace() {
-  const { page, viewPage, teamId, revision, navigate } = useNavigation();
-  const { selectionKey, user } = useSession();
+  const { page, teamId, navigate } = useNavigation();
+  const { user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
@@ -84,7 +84,7 @@ function SelectedWorkspace() {
   const [routeTeam,setRouteTeam] = useState(null);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
   const content = <PageFrame page={page} signedInWorkspace>
-    <RouteOutlet page={viewPage} resetKey={JSON.stringify([page, teamId, selectionKey, revision])}/>
+    <Outlet />
   </PageFrame>;
   const copy=useResources($ => $.layout.WorkspaceLayout);
   const sections=[

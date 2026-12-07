@@ -1,5 +1,4 @@
-import { useAppSelector, useAppStore } from '~/redux/hooks.ts';
-import { useEffect } from 'react';
+import { useAppSelector } from '~/redux/hooks.ts';
 import type { ComponentType, ReactNode } from 'react';
 import { Outlet, useRoutes } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
@@ -7,8 +6,7 @@ import type { RouteBinding } from './route.types.ts';
 
 import { selectSelectedSession, selectSessionConfirmed } from '~/redux/slices/session.slice.ts';
 import { selectNavigation, selectViewPage } from '~/redux/slices/navigation.slice.ts';
-import { sameRecord } from '~/core/session/sessionStorage.ts';
-import { useSessionActions } from '~/app/context.js';
+import PageVisitBoundary from '~/app/PageVisitBoundary.tsx';
 import { pages, routeCollection } from '~/config/routes.config.ts';
 import { RouteAccess, RouteCollection } from '~/config/route.constants.ts';
 import type { RouteCollectionValue } from '~/config/route.constants.ts';
@@ -20,23 +18,7 @@ function RequireSession() {
 }
 
 function RequireGuest({ children }: { children: ReactNode }) {
-    const store = useAppStore();
     const selection = useAppSelector(selectSelectedSession);
-    const { choose } = useSessionActions();
-    const { page, revision } = useAppSelector(selectNavigation);
-
-    // Release selection, not the remembered account's cookie. A passive
-    // effect from an earlier guest screen must not release a newer selection.
-    useEffect(() => {
-        if (!selection) return;
-        const state = store.getState();
-        const current = selectNavigation(state);
-        if (current.page !== page || current.revision !== revision ||
-            pages[current.page]?.access !== RouteAccess.Guest ||
-            !sameRecord(selection, selectSelectedSession(state))) return;
-        choose(null, page);
-    }, [store, selection, page, revision, choose]);
-
     return selection ? null : children;
 }
 
@@ -72,7 +54,10 @@ export function createRoutes(
 
     const routes = [...layouts].map(([Layout, children]) => ({
         element: <Layout />,
-        children,
+        children: [{
+            element: <PageVisitBoundary><Outlet /></PageVisitBoundary>,
+            children,
+        }],
     }));
     return collection === RouteCollection.Private
         ? [{ element: <RequireSession />, children: routes }]

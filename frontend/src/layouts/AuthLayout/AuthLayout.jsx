@@ -1,6 +1,6 @@
 import { routePublic } from '~/config/routes.config.ts';
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import RouteOutlet from '~/routes/RouteOutlet.tsx';
+import { Outlet } from 'react-router-dom';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
@@ -12,9 +12,8 @@ import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector } from '~/redux/hooks.ts';
-import { selectSelectedSession, selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
+import { selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
-import { sessionKey } from '~/core/session/sessionStorage.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions } from '~/app/context.js';
 
@@ -79,8 +78,7 @@ function AuthFooter({blocked,compactBrand}) {
 
 export default function AuthLayout() {
   const signInText = useResources($ => $.auth.SignIn);
-  const { viewPage: page, revision, navigate } = useNavigation();
-  const selectionKey = useAppSelector(state => sessionKey(selectSelectedSession(state)));
+  const { viewPage: page, navigate } = useNavigation();
   const hasCandidates = useAppSelector(selectHasSessionCandidates);
   const { openAccountChooser } = useSessionActions();
   const busy = useAppSelector(selectBusy);
@@ -90,7 +88,7 @@ export default function AuthLayout() {
     {hasCandidates && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const content = <PageFrame after={links} page={page} signedInWorkspace={false}>
-    <RouteOutlet page={page} resetKey={JSON.stringify([page, selectionKey, revision])}/>
+    <Outlet />
   </PageFrame>;
   const copy=useResources($ => $.layout.AuthLayout);
   const blocked=Boolean(expired);
