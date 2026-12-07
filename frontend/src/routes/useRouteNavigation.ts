@@ -2,7 +2,7 @@ import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { readRoute, pagePath, resolveRouteTarget, sameRouteTarget } from './location.ts';
+import { readRoute, pagePath, resolveRouteTarget, sameRouteTarget, visiblePage } from './location.ts';
 import { pages, protectedPages } from '../config/routes.config.ts';
 import { writeLastRoute } from '../core/session/sessionStorage.ts';
 import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '../redux/slices/session.slice.ts';
@@ -53,7 +53,9 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         }
         const current = selectNavigation(store.getState());
         if (restart || !sameRouteTarget(target, current)) {
-            latest.current.prepare(target.page);
+            // Required imports follow the admitted visible route. An unconfirmed
+            // private destination must not bypass the optional warming gate.
+            latest.current.prepare(visiblePage(target.page, selectSessionConfirmed(store.getState())));
             store.dispatch(commitNavigation(target));
         }
         const path = pagePath(target.page, target.teamId);

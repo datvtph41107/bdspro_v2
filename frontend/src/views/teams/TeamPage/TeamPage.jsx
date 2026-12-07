@@ -89,9 +89,13 @@ export default function TeamPage({children}){
   const listRequestId=needsList?listRead.requestId:undefined;
   const snapshotResult=result?.revision===revision&&result.listRequestId===listRequestId&&
     (!needsList||listRead.data)?result:null;
-  const list=snapshotResult&&needsList?listRead.data:null;
   const detail=snapshotResult?.detail??null;
   const failure=listRead.failure??snapshotResult?.failure??null;
+  // The server-confirmed membership list does not depend on the optional
+  // remembered team label. Reveal it as soon as this query succeeds; leave
+  // detail still requires its own attempt, and commands remain gated below.
+  const list=page===routePrivate.workspaces.id&&!failure
+    ? listRead.data : snapshotResult&&needsList&&!failure?listRead.data:null;
   const loading=page!==routePrivate.createTeam.id&&!failure&&!snapshotResult;
   useEffect(()=>{
     const controller=new AbortController(),signal=controller.signal;
@@ -264,7 +268,9 @@ export default function TeamPage({children}){
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
   const exitTeam=list?.workspaces.find(item=>item.id===exitTeamId&&item.kind==='team'&&item.role!=='owner');
   const model = {
-    page, teamId, team, detail, list, currentTeam, busy, loading, sessionId, revision,
+    page, teamId, team, detail, list,
+    currentTeam: page===routePrivate.workspaces.id&&loading ? null : currentTeam,
+    busy, loading, sessionId, revision,
     navigate, create, switchTeam, change, leave, back, refresh: () => refresh(), onInvalidSession, signInAgain,
     respond: (id,action) => run(async()=>{
       if(!list?.invitations.some(item=>item.id===id))return staleOperation;

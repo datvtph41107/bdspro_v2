@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { measureNotificationNavigation } from './navigation-performance.mjs';
 
 const origin=process.env.BDS_BROWSER_ORIGIN;
 const otherOrigin=process.env.BDS_BROWSER_OTHER_ORIGIN;
@@ -210,6 +211,12 @@ try {
   await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Account',exact:true}).click();
   await account(a,emailA);
   pass(stage);
+
+  if (process.env.BDS_PERF_ITERATIONS) {
+    stage='optional warm navigation performance observation';
+    await measureNotificationNavigation(a,Number(process.env.BDS_PERF_ITERATIONS));
+    pass(stage);
+  }
 
   stage='reload and independent tabs';
   await a.reload();await account(a,emailA);
