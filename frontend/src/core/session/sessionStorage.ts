@@ -177,12 +177,22 @@ export function discardLegacy() {
     }
     return found;
 }
+// Track our own hints so the monitor can distinguish local cache
+// reconciliation from remote invalidation without sharing any identity.
+const publishedEvents = new Set<string>();
 export function publishSessionChange() {
   // One opaque ID for both transports. It is an invalidation hint, never
   // authentication evidence, credential, account ID or session ID.
   let eventId: string | undefined;
   try { eventId = crypto.randomUUID(); }
   catch { /* An uncorrelated broadcast remains a valid legacy hint. */ }
+  if (eventId) {
+    publishedEvents.add(eventId);
+    if (publishedEvents.size > 128) {
+      const oldest = publishedEvents.values().next().value;
+      if (oldest !== undefined) publishedEvents.delete(oldest);
+    }
+  }
   try {
     if (typeof BroadcastChannel !== 'undefined') {
       const channel = new BroadcastChannel(CHANNEL);
@@ -193,7 +203,7 @@ export function publishSessionChange() {
   try { if (eventId) localStorage.setItem(EVENT, eventId); }
   catch { /* A failed hint must not undo a successful server operation. */ }
 }
-export function subscribeSessionChanges(callback: () => void) {
+export function subscribeSessionChanges(callback: (remote: boolean) => void) {
   // Browser policy can expose the constructor but reject channel creation.
   // Storage notifications, focus and polling remain available in that case.
   let channel: BroadcastChannel | null = null;
@@ -215,7 +225,7 @@ export function subscribeSessionChanges(callback: () => void) {
       }
     }
     // Missing/malformed IDs and legacy hints are never grounds to skip a check.
-    callback();
+    callback(typeof eventId !== 'string' || !publishedEvents.has(eventId));
   }
   if (channel) channel.onmessage = event => {
     if (event.data?.type === 'check_sessions') notify(event.data.eventId);
@@ -227,7 +237,7 @@ export function subscribeSessionChanges(callback: () => void) {
       if (event.storageArea !== localStorage) return;
     } catch { return; }
     if (event.key === EVENT) notify(event.newValue);
-    else if (event.key === null || event.key?.startsWith(PREFIX)) callback();
+    else if (event.key === null || event.key?.startsWith(PREFIX)) callback(true);
   };
   window.addEventListener('storage', storageListener);
   return () => {

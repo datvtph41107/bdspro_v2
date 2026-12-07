@@ -6,7 +6,8 @@ import { selectSession, retryProfile, receiveProfile, receiveCandidates, receive
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
 import { rememberAccount } from '../core/session/rememberedAccounts.ts';
-import { isActivityPage, routePublic } from '../config/routes.config.ts';
+import { baseApi } from '../redux/api/baseApi.ts';
+import { isActivityPage, routePublic, routePrivate } from '../config/routes.config.ts';
 
 import type { AppRuntime } from '../app/bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
@@ -196,7 +197,18 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     checkSelected,
     checkCandidates: verifyCandidates,
     shouldCheckCandidates: () => inspectsCandidates(pageRef.current)&&!selectedRef.current,
-    onRegistryChange: refreshRegistry,
+    onRegistryChange: (refreshSessions) => {
+      refreshRegistry();
+      // Only the visible Active Sessions read is refreshed by external
+      // browser hints. Other routes retain their existing read lifecycle.
+      const record = selectedRef.current;
+      if (refreshSessions && mounted.current && record &&
+          document.visibilityState !== 'hidden' &&
+          pageRef.current === routePrivate.activeSessions.id &&
+          selectSessionConfirmed(store.getState())) {
+        dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+      }
+    },
   }), []);
 
   useEffect(() => {

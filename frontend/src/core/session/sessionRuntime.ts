@@ -23,7 +23,7 @@ type MonitorOptions = {
   checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean, fresh: boolean, active: () => boolean) => unknown;
   checkCandidates: (fresh: boolean, active: () => boolean) => unknown;
   shouldCheckCandidates: () => boolean;
-  onRegistryChange: () => void;
+  onRegistryChange: (refreshSessions: boolean) => void;
 };
 
 // Inject server operations; the core never imports React, routes or services.
@@ -188,13 +188,18 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     // Storage, BroadcastChannel and focus/visibility can describe the same event.
     // Coalesce one burst; a newer invalidation during a read still queues a fresh read.
     let scheduled: ReturnType<typeof setTimeout> | null = null;
-    const recheck=()=>{
-      if(stopped||scheduled!==null)return;
+    let refreshSessions = false;
+    const recheck=(refresh = false)=>{
+      if(stopped)return;
+      refreshSessions = refreshSessions || refresh;
+      if(scheduled!==null)return;
       scheduled=setTimeout(()=>{
         scheduled=null;
         if(stopped)return;
+        const refresh = refreshSessions;
+        refreshSessions = false;
         try {
-          onRegistryChange();
+          onRegistryChange(refresh);
         } catch {
           console.warn('BDSPro: session registry refresh failed.');
         }
@@ -212,10 +217,11 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     }
     function onVisibilityChange() {
       syncVisibility();
-      if (document.visibilityState !== 'hidden') recheck();
+      if (document.visibilityState !== 'hidden') recheck(true);
     }
+    const onFocus = () => recheck(true);
     syncVisibility();
-    window.addEventListener('focus', recheck);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibilityChange);
     const unsubscribe = subscribeSessionChanges(recheck);
     // Initial selected-session and chooser reads belong to useSessionRuntime's
@@ -224,7 +230,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       stopped = true;
       if (timer !== null) clearInterval(timer);
       if(scheduled!==null)clearTimeout(scheduled);
-      window.removeEventListener('focus', recheck);
+      window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       unsubscribe();
     };

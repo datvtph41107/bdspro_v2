@@ -10,7 +10,7 @@ import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updat
 import { staleOperation, useAction } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
-import { isRequestTimeout, isMutationOutcomeUnknown } from '../core/http/error.ts';
+import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
@@ -331,8 +331,13 @@ export function useSessionController({
         else if (action === 'one' && id) await sessionService.revokeSession(id, record.id);
         else return staleOperation;
       } catch (error) {
-        if (isMutationOutcomeUnknown(error)) {
+        // The target may have expired or been revoked elsewhere. A lost
+        // response may also follow a committed write. Refresh evidence,
+        // notify other tabs, and never retry the mutation automatically.
+        if (isMutationOutcomeUnknown(error) || requestErrorCode(error) === 'session_not_found') {
           dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+          publishSessionChange();
+          await verifyCandidates();
         }
         throw error;
       }
