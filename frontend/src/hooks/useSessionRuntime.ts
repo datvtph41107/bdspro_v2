@@ -25,7 +25,8 @@ type SessionRuntimeOptions = Pick<ReturnType<typeof useRouteNavigation>, 'page' 
 };
 
 function inspectsCandidates(page: string) {
-  return page === routePublic.signIn.id || page === routePublic.continueAccount.id;
+  return page === routePublic.signIn.id || page === routePublic.signUp.id ||
+    page === routePublic.continueAccount.id;
 }
 
 // Redux owns presentation state; the injected runtime owns transport and browser lifecycle.

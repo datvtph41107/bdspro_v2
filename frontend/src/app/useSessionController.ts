@@ -1,9 +1,9 @@
 import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
 import { RouteGroup } from '../config/route.constants.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { bindActionCreators } from '@reduxjs/toolkit';
-import { setExpired as updateExpired, selectSessionCandidates, selectExpired, selectRestoreRevision } from '../redux/slices/session.slice.ts';
+import { setExpired as updateExpired, selectSessionCandidates, selectExpired, selectRestoreRevision, selectSelectedSession } from '../redux/slices/session.slice.ts';
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updateStaySignedIn } from '../redux/slices/authentication.slice.ts';
@@ -123,6 +123,60 @@ export function useSessionController({
     onFailure: setFailure,
   });
   const { selection, selectedRef } = identity;
+
+  // A startup guest visit can follow another tab's successful login only
+  // before the user starts an independent authentication journey. Explicit
+  // add/switch commands and subsequent navigation advance existing revisions.
+  // Record interaction, not form values or credentials.
+  const startupGuest = !runtime.initialRecord &&
+    (runtime.initialPage === routePublic.signIn.id || runtime.initialPage === routePublic.signUp.id) &&
+    !runtime.initialCallback && !runtime.initialRegistrationLink && !runtime.initialResetLink &&
+    !runtime.initialEmailChangeLink && !runtime.initialEmailChangeAuthorization;
+  const guestInteracted = useRef(false);
+  useLayoutEffect(() => {
+    if (!startupGuest) return;
+    function markInteraction(event: Event) {
+      if (event.target instanceof Element && event.target.closest('form')) guestInteracted.current = true;
+    }
+    const events = ['focusin', 'input', 'change', 'pointerdown', 'submit'];
+    for (const type of events) document.addEventListener(type, markInteraction, true);
+    return () => {
+      for (const type of events) document.removeEventListener(type, markInteraction, true);
+    };
+  }, [startupGuest]);
+
+  const candidates = useAppSelector(selectSessionCandidates);
+  const busy = useAppSelector(selectBusy);
+  useEffect(() => {
+    if (!startupGuest || guestInteracted.current || busy || revision !== 0 || restoreRevision !== 0 ||
+        page !== runtime.initialPage || !candidates.verifiedCandidates.length || candidates.candidatesPending) return;
+    const state = store.getState();
+    const current = selectNavigation(state);
+    if (current.page !== runtime.initialPage || current.revision !== 0 ||
+        selectRestoreRevision(state) !== 0 || selectSelectedSession(state) ||
+        selectBusy(state) || selectExpired(state) || state.authentication.email ||
+        state.operation.failure || state.operation.fieldIssue ||
+        document.activeElement?.closest('form')) return;
+
+    const inspected = selectSessionCandidates(state);
+    const registered = records();
+    // A new storage change may precede the next monitor refresh. Never choose
+    // from a stale or ambiguous registry, even if one result was verified.
+    if (inspected.candidatesPending || !inspected.verifiedCandidates.length ||
+        registered.length !== inspected.available.length ||
+        registered.some(record => !inspected.available.some(candidate =>
+          sameRecord(candidate, record) && candidate.user.email === record.user.email))) return;
+
+    if (registered.length === 1 && inspected.verifiedCandidates.length === 1 &&
+        !inspected.candidateUnavailable && sameRecord(registered[0], inspected.verifiedCandidates[0])) {
+      // Candidate inspection is not profile confirmation. The existing
+      // selected-session restore validates identity before entering Account.
+      choose(registered[0], routePublic.loading.id, null, { replace: true, resetDraft: true });
+    } else {
+      choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
+    }
+  }, [startupGuest, busy, page, revision, restoreRevision, candidates, runtime.initialPage, store, choose]);
+
   const perform = useAction({ checkSelected, navigate });
 
   // User commands belong to the visit and restore that rendered them.
