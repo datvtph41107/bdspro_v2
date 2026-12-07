@@ -14,6 +14,7 @@ type Entry<T> = { promise: Promise<Inspection<T>>; pending: boolean };
 type InspectionGroup<T> = { latest: Entry<T>; active: number };
 type CurrentRecord = () => SessionRecord | null | undefined;
 type RuntimeOperations<S, P> = {
+  discoverSessions: () => Promise<SessionRecord[]>;
   readSession: (id: string) => Promise<S>;
   readProfile: (id: string, options: { signal?: AbortSignal }) => Promise<P>;
   sendActivity: (id: string, current: () => boolean) => Promise<unknown>;
@@ -28,7 +29,7 @@ type MonitorOptions = {
 
 // Inject server operations; the core never imports React, routes or services.
 export function createSessionRuntime<S extends { session: SessionIdentity }, P extends ProfileIdentity>(
-  { readSession, readProfile, sendActivity }: RuntimeOperations<S, P>,
+  { discoverSessions, readSession, readProfile, sendActivity }: RuntimeOperations<S, P>,
 ) {
   const inspections = new Map<string, InspectionGroup<S>>();
 
@@ -122,6 +123,17 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     if (confirmation.kind === 'unavailable') throw confirmation.error;
     rememberAccount(record.user, 'active');
     return record;
+  }
+
+  // Recover only metadata; a fresh selected-profile read is still mandatory.
+  // Ignore a discovery response from a superseded route/selection.
+  async function recoverCandidates(active: () => boolean) {
+    const discovered = await discoverSessions();
+    if (!active()) return;
+    for (const record of discovered) {
+      const metadata = sessionMetadata(record);
+      if (metadata && !recordByID(metadata.id)) saveRecord(metadata);
+    }
   }
 
   async function verifyCandidates({ current, onInvalid, active, fresh = false }: {
@@ -278,5 +290,5 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       window.removeEventListener('keydown', activity);
     };
   }
-  return Object.freeze({ inspect, inspectProfile, forget, accept, verifyCandidates, monitor, trackActivity });
+  return Object.freeze({ inspect, inspectProfile, forget, accept, recoverCandidates, verifyCandidates, monitor, trackActivity });
 }

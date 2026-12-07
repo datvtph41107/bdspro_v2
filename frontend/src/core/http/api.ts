@@ -2,7 +2,7 @@ import { httpConfig } from '../../config/http.config.ts';
 import { request } from './request.ts';
 import type { RequestOptions } from './request.ts';
 import { decode, isObject } from './contract.ts';
-import { publicTransport, issuanceTransport, sessionTransport } from './transport.ts';
+import { publicTransport, issuanceTransport, discoveryTransport, sessionTransport } from './transport.ts';
 import type { HttpMethod, RequestTransport } from './transport.ts';
 
 export type { RequestOptions } from './request.ts';
@@ -54,6 +54,7 @@ export const api = Object.freeze({
         post: (path: IssuancePath, body?: unknown, options?: RequestOptions) =>
             send(issuanceTransport, 'POST', path, body, options),
     }),
+    browserSessions: () => send(discoveryTransport, 'GET', httpConfig.discoveryPath, undefined),
     session: createSessionClient,
     ready: (options?: RequestOptions) => request('/ready', { signal: options?.signal })
         .then(data => decode(data, value => isObject(value) && value.status === 'ready')),

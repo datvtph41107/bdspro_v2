@@ -63,9 +63,10 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     }
     if (current.user.displayName !== data.user.displayName) {
       current = { ...current, user: { ...current.user, displayName: data.user.displayName } };
-      saveRecord(current);
-      selectRecord(current);
     }
+    // Rebuild missing registry metadata after an authoritative profile read.
+    saveRecord(current);
+    selectRecord(current);
     dispatch(receiveProfile(current, data, revision));
     if (!isSelectionCurrent(record, revision) || !selectSessionConfirmed(store.getState())) return false;
     rememberAccount(data.user, 'active');
@@ -130,13 +131,24 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       revisionRef.current === routeRevision && pageRef.current === origin &&
       selectedRef.restoreRevision === restore;
     let results: Awaited<ReturnType<AppRuntime['sessionRuntime']['verifyCandidates']>>;
+    let discoveryUnavailable = false;
     try {
-      results = await sessionRuntime.verifyCandidates({
+      const options = {
         current: () => selectedRef.current,
         active: current,
-        onInvalid: (record, reason) => { if (current()) sessionRuntime.forget(record, reason); },
+        onInvalid: (record: SessionRecord, reason?: string) => { if (current()) sessionRuntime.forget(record, reason); },
         fresh,
-      });
+      };
+      results = await sessionRuntime.verifyCandidates(options);
+      if (current() && inspectsCandidates(origin) && !selectedRef.current && !records().length) {
+        try {
+          await sessionRuntime.recoverCandidates(current);
+          if (!current()) return;
+          results = await sessionRuntime.verifyCandidates({ ...options, fresh: true });
+        } catch {
+          discoveryUnavailable = true;
+        }
+      }
     } catch {
       // A local reconciliation failure is not evidence of invalid credentials.
       // Keep surviving candidates and expose a retry instead of a stuck chooser.
@@ -147,7 +159,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     }
     if (!current()) return;
     refreshRegistry();
-    if (current()) dispatch(receiveCandidateCheck(origin, routeRevision, restore, results));
+    if (current()) dispatch(receiveCandidateCheck(origin, routeRevision, restore, results, discoveryUnavailable));
   }
 
   useEffect(() => {

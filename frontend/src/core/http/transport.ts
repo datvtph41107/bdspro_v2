@@ -6,10 +6,12 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 export type RequestTransport =
     | Readonly<{ kind: 'public' }>
     | Readonly<{ kind: 'issuance' }>
+    | Readonly<{ kind: 'discovery' }>
     | Readonly<{ kind: 'session'; sessionId: string }>;
 
 export const publicTransport = Object.freeze({ kind: 'public' as const });
 export const issuanceTransport = Object.freeze({ kind: 'issuance' as const });
+export const discoveryTransport = Object.freeze({ kind: 'discovery' as const });
 
 function validateSessionId(sessionId: unknown): string {
     if (!isBoundedID(sessionId)) throw new Error('invalid_session_id');
@@ -39,6 +41,10 @@ export function applyTransport(
                 throw new Error('invalid_session_transport');
             }
             headers[httpConfig.transportHeader] = 'cookie';
+            return;
+        case 'discovery':
+            if (method !== 'GET' || path !== httpConfig.prefix + httpConfig.discoveryPath) throw new Error('invalid_session_transport');
+            headers[httpConfig.transportHeader] = 'discover';
             return;
         case 'session':
             headers[httpConfig.sessionHeader] = validateSessionId(transport.sessionId);

@@ -48,7 +48,6 @@ export default function ApplicationProvider({ runtime, children }) {
   // Ordinary navigation cancels transient proofs. Workspace links do not
   // restart an already selected page unless explicitly requested.
   const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart } = {}) => {
-    if(next===routePublic.continueAccount.id&&!records().length)next=routePublic.signIn.id;
     const target = resolveTarget(next, teamId);
     if (target.page !== next) {
       // Rejected ordinary navigation does not reset session, proofs or cache.
@@ -101,7 +100,7 @@ export default function ApplicationProvider({ runtime, children }) {
         commitRoute(routePublic.signIn.id, { replace: true });
         return;
       }
-      if (records().length) {
+      if (records().length && next !== routePublic.signIn.id && next !== routePublic.signUp.id) {
         navigate(routePublic.continueAccount.id, { replace: true });
         return;
       }

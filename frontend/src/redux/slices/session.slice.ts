@@ -8,7 +8,7 @@ import { routePublic } from '../../config/routes.config.ts';
 
 type CandidateKind = 'valid' | 'invalid' | 'unavailable';
 type CandidateResult = { key: string; kind: CandidateKind };
-type CandidateCheck = { page: string; routeRevision: number; restoreRevision: number; results: CandidateResult[] };
+type CandidateCheck = { page: string; routeRevision: number; restoreRevision: number; results: CandidateResult[]; discoveryUnavailable: boolean };
 
 // Keep canonical account metadata in available; a check is only evidence
 // for that candidate identity/address, not a second copy of the account.
@@ -119,7 +119,7 @@ const slice = createSlice({
             },
         },
         receiveCandidateCheck: {
-            prepare: (page: string, routeRevision: number, restoreRevision: number, results: readonly { record: unknown; kind: string }[]) => {
+            prepare: (page: string, routeRevision: number, restoreRevision: number, results: readonly { record: unknown; kind: string }[], discoveryUnavailable = false) => {
                 const inspected: CandidateResult[] = [];
                 for (const { record, kind } of results) {
                     const metadata = sessionMetadata(record);
@@ -127,7 +127,7 @@ const slice = createSlice({
                         inspected.push({ key: candidateKey(metadata), kind });
                     }
                 }
-                return { payload: { page, routeRevision, restoreRevision, results: inspected } };
+                return { payload: { page, routeRevision, restoreRevision, results: inspected, discoveryUnavailable } };
             },
             reducer(state, { payload }: PayloadAction<CandidateCheck>) {
                 if (payload.restoreRevision !== state.restoreRevision) return;
@@ -137,6 +137,7 @@ const slice = createSlice({
                 if (!previous || previous.page !== payload.page ||
                     previous.routeRevision !== payload.routeRevision ||
                     previous.restoreRevision !== payload.restoreRevision ||
+                    previous.discoveryUnavailable !== payload.discoveryUnavailable ||
                     previous.results.length !== results.length ||
                     previous.results.some((item, index) =>
                         item.key !== results[index].key || item.kind !== results[index].kind)) {
@@ -199,12 +200,13 @@ export const selectSessionCandidates = createSelector(
         selectRestoreRevision,
     ],
     (available, candidateCheck, page, revision, restoreRevision) => {
-        const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision &&
-            candidateCheck.restoreRevision === restoreRevision ? candidateCheck.results : [];
+        const currentCheck = candidateCheck?.page === page && candidateCheck.routeRevision === revision &&
+            candidateCheck.restoreRevision === restoreRevision ? candidateCheck : null;
+        const inspected = currentCheck?.results ?? [];
         const kinds = new Map(inspected.map(item => [item.key, item.kind]));
         const verifiedCandidates: SessionRecord[] = [];
-        let candidateUnavailable = false;
-        let candidatesPending = false;
+        let candidateUnavailable = Boolean(currentCheck?.discoveryUnavailable);
+        let candidatesPending = page === routePublic.continueAccount.id && !currentCheck;
         for (const record of available) {
             const kind = kinds.get(candidateKey(record));
             if (kind === 'valid') verifiedCandidates.push(record);

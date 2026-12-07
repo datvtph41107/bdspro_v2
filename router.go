@@ -44,6 +44,7 @@ func newRouter(auth *authService, ready http.HandlerFunc) http.Handler {
 	mux.HandleFunc("POST /api/v1/me/mfa/disable", auth.disableTOTP)
 	mux.HandleFunc("POST /api/v1/me/sign-in-methods/google/unlink", auth.unlinkGoogle)
 	mux.HandleFunc("GET /api/v1/auth/session", auth.sessionStatus)
+	mux.HandleFunc("GET /api/v1/auth/browser-sessions", auth.browserSessions)
 	mux.HandleFunc("POST /api/v1/auth/session/activity", auth.sessionActivity)
 	mux.HandleFunc("GET /api/v1/me/sessions", auth.listSessions)
 	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", auth.revokeSession)

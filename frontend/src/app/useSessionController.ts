@@ -48,8 +48,8 @@ function preservesProofOnSessionChange(page: string) {
 function shouldLeaveChooser(state: RootState) {
   if (selectNavigation(state).page !== routePublic.continueAccount.id ||
       selectBusy(state) || selectExpired(state)) return false;
-  const { available, verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
-  return !available.length || (!verifiedCandidates.length && !candidatesPending && !candidateUnavailable);
+  const { verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
+  return !verifiedCandidates.length && !candidatesPending && !candidateUnavailable;
 }
 
 // Session lifecycle and reconciliation after committed identity mutations.
@@ -86,8 +86,7 @@ export function useSessionController({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
       restoreTarget.current = null;
-      const target = nextPage === routePublic.continueAccount.id && !records().length
-        ? routePublic.signIn.id : nextPage;
+      const target = nextPage;
       if (resetDraft || !preservesProofOnSessionChange(target)) clearProof();
       if (resetDraft || target !== pageRef.current || !preservesProofOnSessionChange(target)) {
         dispatch(clearFeedback());
@@ -128,7 +127,7 @@ export function useSessionController({
   // Record interaction, not form values or credentials.
   const startupGuest = !runtime.initialRecord &&
     (runtime.initialPage === routePublic.signIn.id || runtime.initialPage === routePublic.signUp.id) &&
-    !runtime.hasStartupProof;
+    !runtime.hasStartupProof && requestedPage !== routePublic.signIn.id && requestedPage !== routePublic.signUp.id;
   const guestInteracted = useRef(false);
   useLayoutEffect(() => {
     if (!startupGuest) return;

@@ -70,6 +70,7 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 		selectors := r.Header.Values(sessionSelectorHeader)
 		transports := r.Header.Values(sessionTransportHeader)
 		if len(selectors) == 0 && len(transports) == 0 {
+			if r.URL.Path == "/api/v1/auth/browser-sessions" { writeStatus(w,http.StatusBadRequest,"invalid_session_transport"); return }
 			if a.cookieOnly && (len(r.Header.Values("Authorization")) > 0 || isSessionIssuance(r)) {
 				writeStatus(w,http.StatusBadRequest,"cookie_transport_required");return
 			}
@@ -93,8 +94,16 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 			(len(sites) == 1 && sites[0] != "" && sites[0] != "same-origin") {
 			writeStatus(w,http.StatusForbidden,"invalid_request_origin"); return
 		}
+		if r.URL.Path == "/api/v1/auth/browser-sessions" && (len(transports)!=1 || transports[0]!="discover" || r.Method!=http.MethodGet) {
+			writeStatus(w,http.StatusBadRequest,"invalid_session_transport"); return
+		}
 		var selected browserSession
 		if len(transports)==1 {
+			// Explicit, read-only discovery is not a selected-session authorization.
+			if transports[0] == "discover" && r.Method == http.MethodGet && r.URL.Path == "/api/v1/auth/browser-sessions" {
+				next.ServeHTTP(w,r)
+				return
+			}
 			if transports[0] != "cookie" || !isSessionIssuance(r) {
 				writeStatus(w,http.StatusBadRequest,"invalid_session_transport"); return
 			}

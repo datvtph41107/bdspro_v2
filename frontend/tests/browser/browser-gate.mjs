@@ -48,7 +48,7 @@ async function focus(p) {
 }
 async function select(p,email) {
   await heading(p,'Continue using BDSPro').waitFor();
-  await candidate(p,email).getByRole('button',{name:/Continue session/}).click();
+  await candidate(p,email).getByRole('button',{name:/Active session/}).click();
   await account(p,email);
 }
 async function login(p,email,remembered) {
@@ -101,7 +101,26 @@ try {
   await a.reload();await account(a,emailA);
   assert.equal((await status(a,idA)).code,200);
   const b=await context.newPage();
-  await b.goto(origin);await select(b,emailA);
+  await b.goto(origin);await account(b,emailA);
+  await menuAction(b,'Add account');
+  await heading(b,'Sign in to BDSPro').waitFor();
+  await button(b,'Back to your accounts').click();
+  await select(b,emailA);
+  assert.equal((await status(b,idA)).code,200);
+  await menuAction(b,'Add account');
+  await b.reload();
+  await heading(b,'Sign in to BDSPro').waitFor();
+  await button(b,'Create free account').click();
+  await heading(b,'Create BDSPro account').waitFor();
+  await button(b,'Back to your accounts').click();
+  await select(b,emailA);
+  // Simulate lost browser metadata without touching the HttpOnly cookie.
+  await b.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('bdspro.local.session.v3.'))localStorage.removeItem(key)});
+  await menuAction(b,'Add account');
+  await heading(b,'Sign in to BDSPro').waitFor();
+  await button(b,'Back to your accounts').click();
+  await select(b,emailA);
+  assert.equal((await status(b,idA)).code,200);
   await menuAction(b,'Add account');
   const idB=await login(b,emailB,false);
   assert.notEqual(idA,idB);
@@ -231,7 +250,7 @@ try {
   // The changed address is remembered but cannot continue without a new login.
   const row=candidate(mailbox,changedEmail);
   await row.waitFor();
-  assert.equal(await row.getByRole('button',{name:/Continue session/}).count(),0);
+  assert.equal(await row.getByRole('button',{name:/Active session/}).count(),0);
   // The expired-account action's accessible name contains its email and
   // status, not a generic "Sign in" label.
   await row.getByRole('button').filter({hasText:changedEmail}).click();
@@ -287,7 +306,7 @@ try {
   assert.ok((await context.cookies(origin)).some(c=>c.name===prefix+gid && c.httpOnly && c.secure));
   await g.reload();
   await heading(g,'Continue using BDSPro').waitFor();
-  await candidate(g,googleEmail).getByRole('button',{name:/Continue session/}).click();
+  await candidate(g,googleEmail).getByRole('button',{name:/Active session/}).click();
   await g.getByLabel('What is your name?').fill('Browser Google only');
   await g.locator('input[name=profile-username]').fill('browser_google');
   await g.getByRole('radio',{name:'Real estate broker'}).check();
@@ -629,7 +648,7 @@ try {
     }
     await page.goto(origin);
     await heading(page,'Sign in to BDSPro').waitFor();
-    await button(page,'Create account').click();
+    await button(page,'Create free account').click();
     await heading(page,'Create BDSPro account').waitFor();
     const fillSignup=async(address,handle)=>{
       await page.locator('input[name=email]').fill(address);
@@ -728,7 +747,7 @@ try {
 
     stage='duplicate verified email and username rejected without new identity';
     await menuAction(page,'Add account');
-    await button(page,'Create account').click();
+    await button(page,'Create free account').click();
     await heading(page,'Create BDSPro account').waitFor();
     await fillSignup(signupEmail,'unused_signup_name');
     const duplicate=page.waitForResponse(r=>r.url()===origin+'/api/v1/auth/register'&&r.request().method()==='POST');

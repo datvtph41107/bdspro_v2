@@ -3,7 +3,7 @@ import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
 import { readRoute } from '../routes/location.ts';
 import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
-import { protectedPages } from '../config/routes.config.ts';
+import { protectedPages, routePublic } from '../config/routes.config.ts';
 
 // main.tsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
@@ -21,7 +21,8 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const hasProof = Boolean(initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
     initialEmailChangeAuthorization || initialCallback);
   let initialRecord = selectedRecord();
-  if (!initialRecord && !hasProof && candidates.length === 1) {
+  const requestedAuthForm = requestedRoute.page === routePublic.signIn.id || requestedRoute.page === routePublic.signUp.id;
+  if (!initialRecord && !hasProof && !requestedAuthForm && candidates.length === 1) {
     initialRecord = candidates[0];
     selectRecord(initialRecord);
   }
@@ -41,6 +42,7 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
     legacyDiscarded, initialRecord, initialPage,
     requestedPage, requestedTeamId: requestedRoute.teamId ?? null,
     sessionRuntime: createSessionRuntime({
+      discoverSessions: async () => (await import('../services/sessionService.ts')).sessionService.browserSessions(),
       readSession: async id => (await import('../services/sessionService.ts')).sessionService.session(id),
       readProfile: async (id, options) => (await import('../services/accountService.ts')).accountService.restoreProfile(id, options),
       sendActivity: async (id, current) => {

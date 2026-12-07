@@ -50,6 +50,18 @@ func testBrowserSessionTransport(t *testing.T,router http.Handler,emailA,passwor
 	selectorB,cb:=login(emailB,passwordB,true)
 	_,res:=request("GET","me","","","","",nil,ca,cb)
 	gateExpect(t,res,401,"invalid_session")
+	_,res=request("GET","auth/browser-sessions","","","","",nil,ca,cb)
+	gateExpect(t,res,400,"invalid_session_transport")
+	_,res=request("GET","auth/browser-sessions","","discover","https://evil.example.invalid","",nil,ca,cb)
+	gateExpect(t,res,403,"invalid_request_origin")
+	wDiscovery,res:=request("GET","auth/browser-sessions","","discover",origin,"",nil,ca,cb)
+	gateExpect(t,res,200,"")
+	list,ok:=res.body["sessions"].([]any)
+	if !ok || len(list)!=2 || strings.Contains(wDiscovery.Body.String(),ca.Value) || strings.Contains(wDiscovery.Body.String(),cb.Value) { t.Fatal("invalid browser session discovery") }
+	_,res=request("GET","auth/browser-sessions","","discover",origin,"",nil,ca,ca,cb)
+	gateExpect(t,res,200,"")
+	list,ok=res.body["sessions"].([]any)
+	if !ok || len(list)!=1 || list[0].(map[string]any)["id"]!=selectorB { t.Fatal("ambiguous cookie discovered") }
 	_,res=request("GET","me",selectorA,"","","",nil,ca,cb)
 	gateExpect(t,res,200,"")
 	if gateString(t,res.body,"id")!=userA { t.Fatal("cookie selector A crossed identity") }
@@ -85,6 +97,10 @@ func testBrowserSessionTransport(t *testing.T,router http.Handler,emailA,passwor
 	if len(deleted)!=1 || deleted[0].Name!=cb.Name || deleted[0].MaxAge>=0 { t.Fatal("revoke-all did not clear selected cookie") }
 	_,res=request("GET","auth/session",selectorB,"","","",nil,cb)
 	gateExpect(t,res,401,"invalid_session")
+	_,res=request("GET","auth/browser-sessions","","discover",origin,"",nil,ca,cb)
+	gateExpect(t,res,200,"")
+	list,ok=res.body["sessions"].([]any)
+	if !ok || len(list)!=0 { t.Fatal("revoked session discovered") }
 	// Stale cookies must not permanently block fresh login after the cap.
 	stale:=[]*http.Cookie{ca,cb}
 	for i:=0;i<browserSessionLimit-2;i++ {

@@ -79,6 +79,30 @@ function storageFixture() {
 }
 const issuance={transport:'cookie',session:record,user:record.user};
 
+test('discovery restores only metadata and ignores superseded visits', async()=>{
+  const restore=storageFixture();
+  try {
+    let resolve;
+    const runtime=createSessionRuntime({
+      discoverSessions:()=>new Promise(done=>{resolve=done}),
+      readSession:async()=>({session:record}), sendActivity:async()=>{},
+    });
+    let active=true;
+    const stale=runtime.recoverCandidates(()=>active);
+    active=false;
+    resolve([record]);
+    await stale;
+    assert.deepEqual(records(),[]);
+    active=true;
+    const current=runtime.recoverCandidates(()=>active);
+    resolve([{...record,accessToken:'not-metadata'}]);
+    await current;
+    assert.deepEqual(records(),[record]);
+    const results=await runtime.verifyCandidates({current:()=>null,active:()=>true,onInvalid:()=>{assert.fail('valid candidate rejected')}});
+    assert.equal(results[0].kind,'valid');
+  } finally {restore()}
+});
+
 test('cookie acceptance shares the in-flight confirmation with candidate reads',async()=>{
   const restore=storageFixture();
   try{

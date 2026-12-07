@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decodeSchema, isBoundedID, isDate } from '../core/http/contract.ts';
+import { decodeSchema, isBoundedID, isDate, isID } from '../core/http/contract.ts';
 
 const date = z.string().refine(isDate);
 export const sessionSchema = z.object({
@@ -18,6 +18,16 @@ export const sessionSchema = z.object({
 });
 
 export type Session = z.infer<typeof sessionSchema>;
+
+const browserSessionSchema = sessionSchema.pick({ id: true, createdAt: true, mode: true }).extend({
+    user: z.object({ id: z.string().refine(isID), email: z.string(), displayName: z.string() }),
+});
+const browserSessionsSchema = z.object({ sessions: z.array(browserSessionSchema).max(16) })
+    .refine(({ sessions }) => new Set(sessions.map(session => session.id)).size === sessions.length);
+
+export function decodeBrowserSessions(data: unknown) {
+    return decodeSchema(data, browserSessionsSchema).sessions;
+}
 
 export function isSession(value: unknown): value is Session {
     return sessionSchema.safeParse(value).success;

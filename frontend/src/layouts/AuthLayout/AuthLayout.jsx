@@ -12,7 +12,7 @@ import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector } from '~/redux/hooks.ts';
-import { selectExpired, selectHasSessionCandidates } from '~/redux/slices/session.slice.ts';
+import { selectExpired, selectSessionCandidates } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions } from '~/app/context.js';
@@ -83,7 +83,8 @@ function AuthFooter({blocked}) {
 export default function AuthLayout({ children } = {}) {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, navigate } = useNavigation();
-  const hasCandidates = useAppSelector(selectHasSessionCandidates);
+  const { available, candidateUnavailable } = useAppSelector(selectSessionCandidates);
+  const hasCandidates = available.length > 0 || candidateUnavailable;
   const { openAccountChooser } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);

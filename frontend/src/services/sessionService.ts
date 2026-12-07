@@ -1,12 +1,14 @@
 import { api } from '../core/http/api.ts';
 import {
     decodeSession,
+    decodeBrowserSessions,
     decodeRevocation,
     decodeSessionAcknowledgement,
 } from '../schemas/session.schema.ts';
 
 // Authentication evidence and revocation remain explicit server operations.
 export const sessionService = {
+    browserSessions: () => api.browserSessions().then(decodeBrowserSessions),
     logout: (sessionId: string) =>
         api.session(sessionId).post('/auth/logout')
             .then(data => decodeSessionAcknowledgement(data, 'logged_out')),

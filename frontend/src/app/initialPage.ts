@@ -23,6 +23,8 @@ export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boo
   // destination; rendering remains blocked until its profile is confirmed.
   if (initialRecord) return requestedPage && protectedPages.includes(requestedPage)
     ? requestedPage : routePrivate.account.id;
+  // Explicit guest forms remain available when no account is selected in this tab.
+  if (requestedPage === routePublic.signIn.id || requestedPage === routePublic.signUp.id) return requestedPage;
   // With multiple candidates, an ordinary URL must not open a new login.
   // The chooser is an explicit identity decision, not an authentication proof.
   if (hasCandidates) return routePublic.continueAccount.id;
