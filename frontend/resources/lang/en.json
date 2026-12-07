@@ -467,7 +467,8 @@
     "email_changed": "Your email address was changed. Sign in with your updated address.",
     "idle_timeout": "Your session timed out due to inactivity.",
     "absolute_timeout": "Your session has reached its maximum lifetime.",
-    "unknown_or_invalid": "Your session is no longer valid."
+    "unknown_or_invalid": "Your session is no longer valid.",
+    "mfa_disabled": "Two-factor authentication was disabled. Sign in again."
   },
   "errors": {
     "email_not_verified": "Verify your email address before signing in.",
@@ -783,9 +784,10 @@
       "done": "Done"
     },
     "SessionExpiredDialog": {
-      "session_expired": "Session Expired",
-      "sign_out": "Sign Out",
-      "sign_in": "Sign In"
+      "session_expired": "Session ended",
+      "sign_in": "Sign In Again",
+      "back_to_accounts": "Back to Accounts",
+      "use_another_account": "Use Another Account"
     },
     "FactorField": {
       "authenticator_code": "Authenticator code",

@@ -1,5 +1,5 @@
 .dialog{width:min(440px,calc(100vw - 32px));max-height:85dvh}
 .dialog h3{margin:0 0 12px;font-size:16px}
 .dialog p{font-size:var(--font-body);line-height:1.5;overflow-wrap:anywhere}
-.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:18px}
 .actions :global(.ui-button){min-width:82px}

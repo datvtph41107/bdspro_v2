@@ -46,7 +46,8 @@ function preservesProofOnSessionChange(page: string) {
 // The chooser is only useful while a candidate is usable, pending or
 // unavailable. Subscribe to the decision, not the entire candidate list.
 function shouldLeaveChooser(state: RootState) {
-  if (selectNavigation(state).page !== routePublic.continueAccount.id || selectBusy(state)) return false;
+  if (selectNavigation(state).page !== routePublic.continueAccount.id ||
+      selectBusy(state) || selectExpired(state)) return false;
   const { available, verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
   return !available.length || (!verifiedCandidates.length && !candidatesPending && !candidateUnavailable);
 }
@@ -97,7 +98,10 @@ export function useSessionController({
     onExpire: (record, reason) => {
       const previousPage = pageRef.current;
       const recovery = preservesProofOnSessionChange(previousPage);
-      choose(null, recovery ? previousPage : routePublic.continueAccount.id);
+      // An ended session cannot be restored through browser history.
+      // An in-progress recovery proof keeps its own existing visit.
+      choose(null, recovery ? previousPage : routePublic.continueAccount.id, null,
+        recovery ? undefined : { replace: true, resetDraft: true });
       if (!recovery) {
         setExpired({ user: record.user, reason });
       }
@@ -275,6 +279,19 @@ export function useSessionController({
   }
 
 
+  function resolveExpiredSession(expired: NonNullable<ReturnType<typeof selectExpired>>, action: 'sign-in' | 'another-account') {
+    const state = store.getState();
+    // The session is already invalid. Acknowledge that exact expiry, not
+    // a new selection or another dialog, without making a logout request.
+    if (selectExpired(state) !== expired || selectBusy(state) || selectSelectedSession(state)) return;
+    const signIn = action === 'sign-in';
+    const target = !signIn && records().length ? routePublic.continueAccount.id : routePublic.signIn.id;
+    choose(null, target, null, { replace: true, restart: true, resetDraft: true });
+    setEmail(signIn && expired.reason !== 'email_changed' && expired.reason !== 'account_deleted'
+      ? expired.user.email : '');
+    setStaySignedIn(false);
+  }
+
   async function afterMFADisabled(record: SessionRecord, current: Current) {
     // A committed mutation needs reconciliation even if its view unmounted.
     // Only its originating visit may choose the success destination.
@@ -447,7 +464,7 @@ export function useSessionController({
   const actions = {
     choose: chooseForVisit, checkSelected, verifyCandidates,
     retrySelection: () => { if (canChangeAccount()) retrySelection(); },
-    openAccountChooser, addAccount,
+    openAccountChooser, addAccount, resolveExpiredSession,
     continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };

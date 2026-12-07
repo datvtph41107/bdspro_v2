@@ -647,9 +647,10 @@
       "i_have_saved_my_recovery": " Tôi đã lưu mã khôi phục"
     },
     "SessionExpiredDialog": {
-      "session_expired": "Phiên đã hết hạn",
-      "sign_out": "Đăng xuất",
-      "sign_in": "Đăng nhập"
+      "session_expired": "Phiên đăng nhập đã kết thúc",
+      "sign_in": "Đăng nhập lại",
+      "back_to_accounts": "Quay lại danh sách tài khoản",
+      "use_another_account": "Dùng tài khoản khác"
     },
     "FactorField": {
       "authenticator_code": "Mã xác thực",
@@ -958,7 +959,8 @@
     "email_changed": "Địa chỉ email đã thay đổi. Hãy đăng nhập bằng địa chỉ mới.",
     "idle_timeout": "Phiên hết hạn do không hoạt động.",
     "absolute_timeout": "Phiên đã đạt thời gian tồn tại tối đa.",
-    "unknown_or_invalid": "Phiên của bạn không còn hợp lệ."
+    "unknown_or_invalid": "Phiên của bạn không còn hợp lệ.",
+    "mfa_disabled": "Xác thực hai yếu tố đã được tắt. Hãy đăng nhập lại."
   },
   "roles": {
     "owner": "Chủ sở hữu",
