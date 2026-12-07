@@ -10,7 +10,7 @@ import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updat
 import { staleOperation } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
-import { isRequestTimeout } from '../core/http/error.ts';
+import { isRequestTimeout, isMutationOutcomeUnknown } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
@@ -255,7 +255,9 @@ export function useSessionController({
         else if (action === 'others') await sessionService.revokeOthers(record.id);
         else await sessionService.revokeSession(id, record.id);
       } catch (error) {
-        dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+        if (isMutationOutcomeUnknown(error)) {
+          dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+        }
         throw error;
       }
       if (action === 'all') {

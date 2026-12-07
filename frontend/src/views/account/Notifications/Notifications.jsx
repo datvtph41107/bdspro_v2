@@ -9,7 +9,7 @@ import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
-import { isSessionInvalid } from '../../../core/http/error.ts';
+import { isSessionInvalid, isMutationOutcomeUnknown } from '../../../core/http/error.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { Checkbox } from '../../../components/ui/Input/index.js';
@@ -55,21 +55,25 @@ export default function Notifications() {
     return perform(async()=>{
       if (!isReady()) return staleOperation;
       setSaved(false);
-      let cacheUpdated = false;
+      let needsReconciliation = false;
       try{
         const value=await notificationService.update({topic,channel,enabled},sessionId);
-        if (!isReady()) return staleOperation;
+        if (!isReady()) {
+          needsReconciliation = true;
+          return staleOperation;
+        }
         dispatch(notificationApi.util.updateQueryData('getNotificationPreferences', args, () => value));
-        cacheUpdated = true;
         setSaved(true);
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
         // Reconcile by reading, never replay the mutation.
+        needsReconciliation = isMutationOutcomeUnknown(error);
         if(!current()&&!isSessionInvalid(error))return staleOperation;
         throw error;
       }finally{
-        // Even a lost acknowledgement or superseded visit may have committed.
-        if(!cacheUpdated)dispatch(notificationApi.util.invalidateTags([{type:'NotificationPreferences',id:sessionId}]));
+        // A confirmed rejection is not a changed preference. Read again only
+        // after an uncertain outcome or a success that could not update cache.
+        if(needsReconciliation)dispatch(notificationApi.util.invalidateTags([{type:'NotificationPreferences',id:sessionId}]));
       }
     }, undefined, { isCurrent: isReady });
   }

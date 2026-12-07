@@ -4,6 +4,7 @@ import { routePrivate } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
 import { useAppDispatch, useSession } from '~/redux/hooks.ts';
 import { baseApi } from '~/redux/api/baseApi.ts';
+import { isMutationOutcomeUnknown } from '~/core/http/error.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/sessionStorage.ts';
@@ -54,18 +55,22 @@ export default function MFAManagement() {
     const validPassword=passwordForm.validate(),validCode=codeForm.validate();
     if (!validPassword || !validCode) return;
     void perform(async () => {
+      let sessionsMayHaveChanged = false;
       try {
         const request = { currentPassword: password, factor, code };
         if (retiring) {
           await mfaService.disableMFA(request, sessionId);
+          sessionsMayHaveChanged = true;
           await afterMFADisabled(selection, current);
         } else {
           const issued = await mfaService.regenerateRecoveryCodes(request, sessionId);
+          sessionsMayHaveChanged = true;
           regenerated();
           if (!current()) return staleOperation;
           setCodes(issued);
         }
       } catch (err) {
+        sessionsMayHaveChanged ||= isMutationOutcomeUnknown(err);
         // A network/response failure can follow a committed mutation.
         // Review server state instead of retrying a destructive action blindly.
         if (current() && !['invalid_credentials','invalid_mfa_code','mfa_required','try_later'].includes(err.message)) {
@@ -73,7 +78,10 @@ export default function MFAManagement() {
         }
         throw err;
       } finally {
-        dispatch(baseApi.util.invalidateTags([{ type: 'MFAStatus', id: sessionId }]));
+        dispatch(baseApi.util.invalidateTags([
+          { type: 'MFAStatus', id: sessionId },
+          ...(sessionsMayHaveChanged ? [{ type: 'Sessions', id: sessionId }] : []),
+        ]));
         if (current()) { setPassword(''); setCode(''); passwordForm.reset(); codeForm.reset(); }
       }
     }, undefined, { isCurrent: current });

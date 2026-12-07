@@ -4,6 +4,7 @@ import { routePrivate } from '~/config/routes.config.ts';
 import React, { useEffect, useState } from 'react';
 import { useAppDispatch, useSession } from '~/redux/hooks.ts';
 import { baseApi } from '~/redux/api/baseApi.ts';
+import { isMutationOutcomeUnknown } from '~/core/http/error.ts';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
@@ -67,8 +68,10 @@ export default function MFAEnrollment() {
     event.preventDefault();
     if (!current() || busy || !pending || Date.now() >= pending.deadline || !codeForm.validate()) return;
     void perform(async () => {
+      let sessionsMayHaveChanged = false;
       try {
         const issued = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
+        sessionsMayHaveChanged = true;
         // Activation revokes other sessions even if this visit has ended.
         activated();
         if (!current()) return staleOperation;
@@ -76,6 +79,7 @@ export default function MFAEnrollment() {
         setCodes(issued);
         setStep('recovery');
       } catch (err) {
+        sessionsMayHaveChanged ||= isMutationOutcomeUnknown(err);
         // An interrupted confirmation may already have committed. Do not
         // infer failure, retry blindly or promise to recover the raw codes.
         if (current() && !['invalid_mfa_code','try_later'].includes(err.message)) {
@@ -83,7 +87,10 @@ export default function MFAEnrollment() {
         }
         throw err;
       } finally {
-        dispatch(baseApi.util.invalidateTags([{ type: 'MFAStatus', id: sessionId }]));
+        dispatch(baseApi.util.invalidateTags([
+          { type: 'MFAStatus', id: sessionId },
+          ...(sessionsMayHaveChanged ? [{ type: 'Sessions', id: sessionId }] : []),
+        ]));
         if (current()) {setCode('');codeForm.reset();}
       }
     }, undefined, { isCurrent: current });
