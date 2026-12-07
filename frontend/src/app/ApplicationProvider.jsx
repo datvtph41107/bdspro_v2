@@ -14,7 +14,7 @@ import { pages, protectedPages, routePublic, routePrivate } from '../config/rout
 import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
 import { selectExpired, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { records } from '../core/session/sessionStorage.ts';
-import { useSessionController } from './useSessionController.js';
+import { useSessionController } from './useSessionController.ts';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
 

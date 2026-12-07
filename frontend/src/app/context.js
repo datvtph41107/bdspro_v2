@@ -2,7 +2,7 @@ import { useAppSelector } from '../redux/hooks.ts';
 import { createContext, useContext } from 'react';
 import { selectBusy } from '../redux/slices/operation.slice.ts';
 // Commands retain the render scope in which they were acquired.
-/** @typedef {ReturnType<typeof import('./useSessionController.js').useSessionController>['actions']} SessionActions */
+/** @typedef {ReturnType<typeof import('./useSessionController.ts').useSessionController>['actions']} SessionActions */
 /** @type {import('react').Context<SessionActions | null>} */
 export const SessionActionsContext = createContext(null);
 export function useSessionActions() {

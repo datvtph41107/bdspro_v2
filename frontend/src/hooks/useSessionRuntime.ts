@@ -8,13 +8,29 @@ import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '.
 import { rememberAccount } from '../core/session/rememberedAccounts.ts';
 import { isActivityPage, routePublic } from '../config/routes.config.ts';
 
-function inspectsCandidates(page) {
+import type { AppRuntime } from '../app/bootstrap.ts';
+import type { SessionRecord } from '../core/session/sessionStorage.ts';
+import type { ConfirmedProfile } from '../schemas/account.schema.ts';
+import type { MessageValue } from '../core/i18n/message.js';
+import type { RouteOptions, useRouteNavigation } from '../routes/useRouteNavigation.ts';
+
+type SelectionOptions = RouteOptions & { resetDraft?: boolean; preserveStartupTarget?: boolean };
+type SessionRuntimeOptions = Pick<ReturnType<typeof useRouteNavigation>, 'page' | 'pageRef' | 'revisionRef'> & {
+  sessionRuntime: AppRuntime['sessionRuntime'];
+  routeRevision: number;
+  onSelect: (page: string, options?: SelectionOptions) => void;
+  onExpire: (record: SessionRecord, reason: string) => void;
+  onRestore: (profile: ConfirmedProfile) => void;
+  onFailure: (failure: MessageValue) => void;
+};
+
+function inspectsCandidates(page: string) {
   return page === routePublic.signIn.id || page === routePublic.continueAccount.id;
 }
 
 // Redux owns presentation state; the injected runtime owns transport and browser lifecycle.
 // A stable ref ensures long-lived listeners call the latest presentation callbacks.
-export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }) {
+export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision, revisionRef, ...handlers }: SessionRuntimeOptions) {
   const mounted = useMountedRef();
   const callbacks = useRef(handlers);
   useLayoutEffect(() => { callbacks.current = handlers; });
@@ -31,18 +47,18 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
   // Profile data is authoritative only after a server read for the selected
   // session. Update presentation metadata, never credential or session identity.
-  function isSelectionCurrent(record, revision) {
+  function isSelectionCurrent(record: SessionRecord | null, revision: number) {
     return mounted.current && selectRestoreRevision(store.getState()) === revision &&
       sameRecord(selectedRef.current, record);
   }
 
-  function applyProfile(record, data, revision) {
+  function applyProfile(record: SessionRecord, data: ConfirmedProfile, revision: number) {
     if (!isSelectionCurrent(record, revision)) return false;
-    if (!matchesProfile(selectedRef.current, data)) {
+    let current = selectedRef.current;
+    if (!current || !matchesProfile(current, data)) {
       expire(record);
       return false;
     }
-    let current = selectedRef.current;
     if (current.user.displayName !== data.user.displayName) {
       current = { ...current, user: { ...current.user, displayName: data.user.displayName } };
       saveRecord(current);
@@ -55,7 +71,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return isSelectionCurrent(record, revision);
   }
 
-  function choose(record, nextPage = routePublic.loading.id, snapshot = null, routeOptions) {
+  function choose(record: SessionRecord | null, nextPage: string = routePublic.loading.id, snapshot: ConfirmedProfile | null = null, routeOptions?: SelectionOptions) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     if (!mounted.current) return;
     candidateRevision.current++;
@@ -72,19 +88,19 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     refreshRegistry();
   }
 
-  function forgetInvalid(record, reason) {
+  function forgetInvalid(record: SessionRecord, reason?: string) {
     sessionRuntime.forget(record, reason);
     refreshRegistry();
   }
 
-  function expire(record, reason = 'unknown_or_invalid') {
+  function expire(record: SessionRecord, reason = 'unknown_or_invalid') {
     const revision = selectedRef.restoreRevision;
     forgetInvalid(record, reason);
     if (!isSelectionCurrent(record, revision)) return;
     callbacks.current.onExpire(record, reason);
   }
 
-  async function checkSelected(record, confirmedUnauthorized = false, fresh = false, active = () => true) {
+  async function checkSelected(record: SessionRecord, confirmedUnauthorized = false, fresh = false, active = () => true) {
     if (!mounted.current || !active()) return null;
     const revision = selectRestoreRevision(store.getState());
     const current = () => isSelectionCurrent(record, revision);
@@ -111,7 +127,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     const current = () => active() && mounted.current && revision === candidateRevision.current &&
       revisionRef.current === routeRevision && pageRef.current === origin &&
       selectedRef.restoreRevision === restore;
-    let results;
+    let results: Awaited<ReturnType<AppRuntime['sessionRuntime']['verifyCandidates']>>;
     try {
       results = await sessionRuntime.verifyCandidates({
         current: () => selectedRef.current,
@@ -125,7 +141,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       if (!current()) return;
       console.warn('BDSPro: candidate verification failed.');
       results = records().filter(record => !sameRecord(selectedRef.current, record))
-        .map(record => ({ record, kind: 'unavailable' }));
+        .map(record => ({ record, kind: 'unavailable' as const }));
     }
     if (!current()) return;
     refreshRegistry();
@@ -201,7 +217,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
 
   return { identity, restoreRevision,
-    choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
+    choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
       if (isSelectionCurrent(selection, restoreRevision) && revisionRef.current === routeRevision &&
           pageRef.current === page && !selectSessionConfirmed(store.getState())) {
