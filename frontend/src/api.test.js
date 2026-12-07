@@ -21,6 +21,7 @@ test('browser uses explicit cookie issuance and selector; never Authorization', 
       :path==='/api/v1/auth/login'?fixtureLogin
       :path==='/api/v1/auth/google/complete'?(options.headers['X-BDSPro-Session']?{status:'google_linked',signInRequired:true}:fixtureLogin)
       :path==='/api/v1/auth/logout'?{status:'logged_out'}
+      :path==='/api/v1/auth/register'?{status:'verification_required',browserToken:'fixture',expiresAt:date,resendUntil:date,retryAfter:60}
       :{status:'ok'};
     return {ok:true,headers:new Headers(),json:async()=>payload};
   };

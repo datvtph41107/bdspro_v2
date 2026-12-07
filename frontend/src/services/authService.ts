@@ -7,6 +7,8 @@ import {
     decodePasswordReset,
     decodePrimaryLogin,
     decodeGoogleStart,
+    decodeRegistrationStart,
+    decodeRegistrationDelivery,
     decodeRegistrationStatus,
     decodeVerifiedRegistration,
 } from '../schemas/auth.schema.ts';
@@ -34,9 +36,11 @@ type GoogleCallback = {
 // Proof-bearing operations are explicit and never cached in Redux.
 export const authService = {
     register: (body: RegisterRequest) =>
-        api.public.post('/auth/register', body),
+        api.public.post('/auth/register', body)
+            .then(data => decodeRegistrationStart(data, 'verification_required')),
     resendRegistration: (body: RegistrationProof) =>
-        api.public.post('/auth/register/resend', body),
+        api.public.post('/auth/register/resend', body)
+            .then(data => decodeRegistrationDelivery(data, ['verification_required'])),
     verifyRegistration: (body: RegistrationProof & { code: string }) =>
         api.public.post('/auth/register/verify', body)
             .then(data => decodeVerifiedRegistration(data, body.email)),

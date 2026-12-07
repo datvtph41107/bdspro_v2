@@ -8,6 +8,7 @@ import { useVerification, useVerificationCleanup } from './verification.js';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
 import { staleOperation } from '../../hooks/useAction.ts';
+import { decodeRegistrationStart } from '../../schemas/auth.schema.ts';
 import { useRegistration } from '../../hooks/useRegistration.js';
 import { usePrimaryLogin } from '../../hooks/usePrimaryLogin.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
@@ -77,8 +78,8 @@ export default function AuthenticationProvider({ children, startup }) {
         registration.begin(data,address);
       } catch(error) {
         if (!current()) return staleOperation;
-        if (error.status === 503 && error.body?.browserToken) {
-          registration.begin(error.body, address);
+        if (error.status === 503 && error.body?.status === 'delivery_failed' && error.body?.browserToken) {
+          registration.begin(decodeRegistrationStart(error.body, 'delivery_failed'), address);
           // The proof is usable on the new OTP screen; this feedback belongs there.
           setFailure(requestErrorMessage(error));
         }

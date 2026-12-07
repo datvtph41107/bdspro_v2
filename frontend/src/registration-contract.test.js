@@ -12,7 +12,9 @@ test('registration deadlines preserve server values and reject invalid response 
 
 test('registration delivery and completion have distinct response contracts',()=>{
   const data={status:'verification_required',expiresAt:'2026-12-01T00:10:00Z',resendUntil:'2026-12-01T01:00:00Z',retryAfter:60};
-  assert.deepEqual(decodeRegistrationDelivery(data,['verification_required']),decodeRegistrationTiming(data));
+  assert.deepEqual(decodeRegistrationDelivery(data,['verification_required']),{
+    ...decodeRegistrationTiming(data),status:data.status,retryAfter:data.retryAfter,
+  });
   assert.throws(()=>decodeRegistrationDelivery({...data,retryAfter:-1},['verification_required']),/unexpected_response/);
   assert.throws(()=>decodeRegistrationDelivery({...data,status:'delivery_failed'},['verification_required']),/unexpected_response/);
   assert.equal(decodeRegistrationStatus({status:'account_verified'}).status,'account_verified');

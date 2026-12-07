@@ -31,9 +31,13 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
     setLinkToken('');
   }
 
-  function applyTiming(data, pending, allowedStatuses) {
-    const timing = decodeRegistrationDelivery(data,allowedStatuses);
-    const next = { email: pending.email, browserToken: pending.browserToken, ...timing };
+  function applyTiming(data, pending) {
+    const next = {
+      email: pending.email,
+      browserToken: pending.browserToken,
+      expiresAt: data.expiresAt,
+      until: data.until,
+    };
     savePendingRegistration(next);
     setChallenge(next);
     cooldown(data.retryAfter);
@@ -45,9 +49,8 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   }
 
   function begin(data, address) {
-    if (typeof data?.browserToken !== 'string' || !data.browserToken) throw new Error('unexpected_response');
     revision.current++;
-    applyTiming(data, { email: address, browserToken: data.browserToken },['verification_required','delivery_failed']);
+    applyTiming(data, { email: address, browserToken: data.browserToken });
     setCode('');
     onBegin();
     if(data.status==='verification_required')onNotice(message('feedback.registration.deliveryRequested'));
@@ -92,7 +95,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
         if (!current()) return staleOperation;
         if (result.status === 'account_verified') finish(payload.email);
         else {
-          applyTiming(result, challenge,['verification_required','verification_expired']);
+          applyTiming(result, challenge);
           onNotice(message(result.status === 'verification_expired'
             ? 'feedback.registration.verificationExpired'
             : 'feedback.registration.notVerified'));
@@ -142,14 +145,14 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
         if (!ready()) return staleOperation;
         const result = await authService.resendRegistration(payload);
         if (!current()) return staleOperation;
-        applyTiming(result, challenge,['verification_required']);
+        applyTiming(result, challenge);
         setCode('');
         onNotice(message('feedback.registration.codeResent'));
       } catch (error) {
         if (!current()) return staleOperation;
         if (error.status === 503) setCode('');
         if (error.status === 503 && error.body?.status === 'delivery_failed') {
-          applyTiming(error.body, challenge, ['delivery_failed']);
+          applyTiming(decodeRegistrationDelivery(error.body, ['delivery_failed']), challenge);
         } else if ((error.status === 429 || error.status === 503) && !error.retryAfter) {
           // Valid Retry-After headers are handled once by operation feedback.
           cooldown(60);

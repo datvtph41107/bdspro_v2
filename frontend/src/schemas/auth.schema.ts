@@ -12,9 +12,51 @@ const registrationTimingSchema = z.object({
     resendUntil: date,
 }).refine(value => Date.parse(value.expiresAt) <= Date.parse(value.resendUntil));
 
-export function decodeRegistrationTiming(data: unknown) {
-    const timing = decodeSchema(data, registrationTimingSchema);
+function registrationTiming(timing: z.infer<typeof registrationTimingSchema>) {
     return { expiresAt: Date.parse(timing.expiresAt), until: Date.parse(timing.resendUntil) };
+}
+
+export function decodeRegistrationTiming(data: unknown) {
+    return registrationTiming(decodeSchema(data, registrationTimingSchema));
+}
+
+// Go registrationResponse: timing is shared; only initial issuance returns
+// the browser token. Normalize dates exactly once before updating UI state.
+const registrationDeliverySchema = registrationTimingSchema.safeExtend({
+    status: z.string(),
+    retryAfter: nonnegativeInteger,
+});
+
+const registrationStartSchema = registrationDeliverySchema.safeExtend({
+    status: z.enum(['verification_required', 'delivery_failed']),
+    browserToken: z.string().min(1),
+});
+
+type RegistrationDelivery<S extends string> = {
+    status: S;
+    expiresAt: number;
+    until: number;
+    retryAfter: number;
+};
+
+function registrationDelivery<S extends string>(
+    data: z.infer<typeof registrationDeliverySchema>,
+    status: S,
+): RegistrationDelivery<S> {
+    return { status, ...registrationTiming(data), retryAfter: data.retryAfter };
+}
+
+export function decodeRegistrationDelivery<const S extends string>(data: unknown, allowedStatuses: readonly S[]): RegistrationDelivery<S> {
+    const delivery = decodeSchema(data, registrationDeliverySchema);
+    const status = allowedStatuses.find(value => value === delivery.status);
+    if (status === undefined) throw new Error('unexpected_response');
+    return registrationDelivery(delivery, status);
+}
+
+export function decodeRegistrationStart<S extends 'verification_required' | 'delivery_failed'>(data: unknown, expectedStatus: S) {
+    const result = decodeSchema(data, registrationStartSchema);
+    if (result.status !== expectedStatus) throw new Error('unexpected_response');
+    return { ...registrationDelivery(result, expectedStatus), browserToken: result.browserToken };
 }
 
 const reauthenticationSchema = z.object({
@@ -93,14 +135,15 @@ export function decodeGoogleStart(data: unknown) {
     return result;
 }
 
-// Status is intentionally distinct from delivery. The caller validates
-// timing when a pending registration must be restored; verified needs no timing.
-const registrationStatusSchema = z.looseObject({
-    status: z.enum(['account_verified', 'verification_required', 'verification_expired']),
-});
+// A completion receipt has no timing or newly issued proof. Pending status
+// must carry the same validated delivery timing as registration/resend.
+const registrationVerifiedSchema = z.object({ status: z.literal('account_verified') });
 
 export function decodeRegistrationStatus(data: unknown) {
-    return decodeSchema(data, registrationStatusSchema);
+    if (isObject(data) && data.status === 'account_verified') {
+        return decodeSchema(data, registrationVerifiedSchema);
+    }
+    return decodeRegistrationDelivery(data, ['verification_required', 'verification_expired']);
 }
 
 export function decodeVerifiedRegistration(data: unknown, email: string) {
@@ -114,13 +157,3 @@ export function decodeVerifiedRegistration(data: unknown, email: string) {
     return user;
 }
 
-const registrationDeliverySchema = z.looseObject({
-    status: z.string(),
-    retryAfter: nonnegativeInteger,
-});
-
-export function decodeRegistrationDelivery(data: unknown, allowedStatuses: readonly string[]) {
-    const delivery = decodeSchema(data, registrationDeliverySchema);
-    if (!allowedStatuses.includes(delivery.status)) throw new Error('unexpected_response');
-    return decodeRegistrationTiming(delivery);
-}

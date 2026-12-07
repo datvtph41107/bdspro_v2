@@ -207,3 +207,5 @@ R02-B decision: retain Native Fetch + the single existing RTK Query baseQuery ad
 R02-C: keep the existing five HTTP modules with distinct owners. api.ts exposes ApiPath and config-derived IssuancePath; transport.ts owns HttpMethod and runtime method/issuance/session admission; request.ts remains the only Fetch implementation. Dynamic service paths and RTK Query use the shared client contract. No added abstraction or file; runtime acceptance remains open.
 
 R02-D: error.ts now owns canonical code/status projection consumed by baseApi and i18n, while request.ts owns composed-signal cancellation normalization. Preserve local ApiError body for scoped operations; Redux receives only code/status. No additional error wrapper or transport file. Runtime verification remains open.
+
+R02-E1: canonical registration response parsing lives in schemas/auth.schema.ts and authService.ts; the registration hook consumes validated timing, with explicit validated 503 proof delivery handling. No generated API files until authoritative backend spec is established. Backend source inspection is partial; other domain wire contracts remain open at R02-E2.
