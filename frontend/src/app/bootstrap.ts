@@ -1,6 +1,6 @@
 import { discardLegacy, records, selectedRecord, selectRecord, readLastRoute } from '../core/session/sessionStorage.ts';
 import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
-import { readRoute } from '../routes/location.ts';
+import { readRoute, startupPrivatePath } from '../routes/location.ts';
 import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
 import { protectedPages, pages, routePublic } from '../config/routes.config.ts';
@@ -35,6 +35,13 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const requestedPage = requestedRoute.page ?? null;
   const hasCandidates = !initialRecord && candidates.length > 0;
   const initialPage = resolveInitialPage({ ...proofs, initialRecord, requestedPage }, hasCandidates, protectedPages);
+  // Full-document URL entry precedes BrowserRouter's history subscription.
+  // Normalize once here so its initial location and Redux start in agreement.
+  // Proof URLs have their own one-time consumption and are never rewritten here.
+  const startupPath = startupPrivatePath(initialPage, requestedRoute, Boolean(initialRecord), hasProof);
+  if (startupPath && (location.pathname !== startupPath || location.search || location.hash)) {
+    history.replaceState(history.state, '', startupPath);
+  }
   // The verification owner releases this one startup reference on feature
   // adoption or cancellation. The durable runtime retains only metadata.
   const startupProofs: { current: ReturnType<typeof consumeAuthProofs> | null } = { current: proofs };

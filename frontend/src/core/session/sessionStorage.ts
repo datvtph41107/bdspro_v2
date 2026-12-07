@@ -126,7 +126,10 @@ export function selectedRecord() {
     const candidate = readSelection();
     if (!candidate) return null;
     const record = recordByID(candidate.id);
-    return sameRecord(record, candidate) ? record : null;
+    // The shared catalog is a convenience, not the owner of tab selection.
+    // If it is missing, restore this exact tab candidate through a fresh
+    // profile request. A conflicting existing identity still fails closed.
+    return record ? (sameRecord(record, candidate) ? record : null) : candidate;
 }
 
 export function selectRecord(record: unknown) {

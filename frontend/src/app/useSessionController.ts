@@ -114,8 +114,12 @@ export function useSessionController({
       } else if (pages[destination]?.layout === RouteGroup.Workspace) {
         // Confirmation makes the already-selected destination visible.
         // No navigation revision or second history entry is necessary.
+        // Reconcile the actual URL as well: a successful profile must not
+        // leave a stale guest address after a full-document restore.
+        const target = selectNavigation(store.getState());
         setFailure('');
         prepareRoute(destination);
+        commitRoute(destination, { replace: true, teamId: target.teamId, workspaceId: target.workspaceId });
       }
     },
     onFailure: setFailure,

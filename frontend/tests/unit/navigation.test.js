@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveRouteTarget, sameRouteTarget, normalizeRouteTarget, readRoute, pagePath, renderPath } from '../../src/routes/location.ts';
+import { resolveRouteTarget, sameRouteTarget, normalizeRouteTarget, readRoute, pagePath, renderPath, startupPrivatePath } from '../../src/routes/location.ts';
 
 const profile={page:'profile',teamId:null};
 const team={page:'team-profile',teamId:'17'};
@@ -47,4 +47,17 @@ test('personal detail is a resumable distinct route and never a team ID',()=>{
     assert.deepEqual(resolveRouteTarget('login',null,personal,true,true),personal);
     assert.deepEqual(resolveRouteTarget(personal.page,null,{page:'login',teamId:null},false,undefined,'17'),{page:'continue',teamId:null});
     assert.deepEqual(normalizeRouteTarget('profile',null,'17'),{page:'profile',teamId:null});
+});
+
+test('selected startup normalizes guest URL to admitted destination before router mount',()=>{
+    const account={page:'account',teamId:null};
+    const personal={page:'personal-workspace-detail',teamId:null,workspaceId:'17'};
+    assert.equal(startupPrivatePath('account',readRoute('/continue'),true,false),'/account');
+    assert.equal(startupPrivatePath('account',readRoute('/account/'),true,false),'/account');
+    assert.equal(startupPrivatePath('profile',profile,true,false),'/account/profile');
+    assert.equal(startupPrivatePath('team-profile',team,true,false),'/workspaces/17/settings/profile');
+    assert.equal(startupPrivatePath(personal.page,personal,true,false),'/workspaces/personal/17');
+    assert.equal(startupPrivatePath('account',account,false,false),null);
+    assert.equal(startupPrivatePath('account',account,true,true),null);
+    assert.equal(startupPrivatePath('continue',readRoute('/continue'),false,false),null);
 });

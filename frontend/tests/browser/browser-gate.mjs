@@ -147,6 +147,41 @@ try {
   await account(a,emailA);
   pass(stage);
 
+  stage='full document guest URL retains exact selected account and waits for profile';
+  await a.goto(origin+'/account/');
+  await account(a,emailA);
+  await a.waitForURL(origin+'/account');
+  for(const path of ['/continue','/sign-in','/sign-up']) {
+    await a.goto(origin+path);
+    await a.waitForURL(origin+'/account');
+    await account(a,emailA);
+  }
+  {
+    // Simulate a missing shared registry entry, not a missing credential.
+    // Restoration is allowed only by fresh profile confirmation.
+    await a.evaluate(id=>localStorage.removeItem('bdspro.local.session.v3.'+id),idA);
+    let release;
+    const gate=new Promise(resolve=>{release=resolve});
+    const url=origin+'/api/v1/me/profile';
+    const delay=async route=>{
+      if(route.request().method()==='GET')await gate;
+      return route.continue();
+    };
+    await a.route(url,delay);
+    try {
+      const request=a.waitForRequest(r=>r.url()===url&&r.method()==='GET');
+      await a.goto(origin+'/continue');
+      assert.equal((await request).headers()['x-bdspro-session'],idA);
+      await a.waitForURL(origin+'/account');
+      await a.getByRole('status').filter({hasText:"Checking account information…"}).waitFor();
+      assert.equal(await a.getByLabel('Email',{exact:true}).count(),0);
+      assert.equal(await heading(a,'Continue using BDSPro').count(),0);
+      release();
+      await account(a,emailA);
+    } finally {release();await a.unroute(url,delay);}
+  }
+  pass(stage);
+
   stage='initial notification loading renders a neutral structural skeleton';
   {
     const url=origin+'/api/v1/me/notification-preferences';
@@ -269,6 +304,23 @@ try {
   const cb=cookies.find(c=>c.name===prefix+idB);
   assert.ok(cb?.httpOnly && cb.secure && cb.sameSite==='Strict' && cb.expires===-1,'short cookie flags');
   assert.ok(cookies.some(c=>c.name===prefix+idA),'other session cookie lost');
+  pass(stage);
+
+  stage='independent tab address entry does not switch accounts';
+  for(const [page,email,id] of [[a,emailA,idA],[b,emailB,idB]]) {
+    const confirmed=page.waitForRequest(r=>r.url()===origin+'/api/v1/me/profile'&&r.method()==='GET');
+    await page.goto(origin+'/continue');
+    assert.equal((await confirmed).headers()['x-bdspro-session'],id);
+    await page.waitForURL(origin+'/account');
+    await account(page,email);
+  }
+  const fresh=await context.newPage();
+  await fresh.goto(origin+'/continue');
+  await heading(fresh,'Continue using BDSPro').waitFor();
+  await select(fresh,emailB);
+  await account(a,emailA);
+  await account(b,emailB);
+  await fresh.close();
   pass(stage);
 
   stage='switch and continue same session';

@@ -146,3 +146,20 @@ test('team preference is tab/session scoped and identical writes are skipped',()
   assert.equal(readTeamSelection(a.id),null);
   assert.equal(readTeamSelection(b.id),'18');
 });
+
+test('missing shared metadata preserves exact tab restoration hint, not another account',()=>{
+  reset(); saveRecord(a); saveRecord(b); selectRecord(a);
+  writeLastRoute(a,'/account/profile');
+  localStorage.removeItem('bdspro.local.session.v3.'+a.id);
+  assert.deepEqual(records(),[b]);
+  assert.deepEqual(selectedRecord(),a);
+  assert.equal(readLastRoute(a),'/account/profile');
+  const firstTab=sessionStorage;
+  globalThis.sessionStorage=new MemoryStorage();
+  assert.equal(selectedRecord(),null);
+  selectRecord(b);
+  globalThis.sessionStorage=firstTab;
+  assert.deepEqual(selectedRecord(),a);
+  saveRecord({...a,createdAt:'2026-12-01T09:00:00Z'});
+  assert.equal(selectedRecord(),null);
+});

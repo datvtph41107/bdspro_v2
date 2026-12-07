@@ -1,6 +1,6 @@
 import { matchRoutes, generatePath } from 'react-router-dom';
 import { isBoundedID } from '../core/http/contract.ts';
-import { pages, durableRoutes, aliases, routePath, routePrivate, routePublic } from '../config/routes.config.ts';
+import { pages, durableRoutes, aliases, routePath, routePrivate, routePublic, protectedPages } from '../config/routes.config.ts';
 import { teamIdParameter, workspaceIdParameter, RouteAccess } from '../config/route.constants.ts';
 const browserRoutes = [...durableRoutes, ...aliases];
 
@@ -73,4 +73,14 @@ export function sameRouteTarget(a: RouteTarget, b: RouteTarget): boolean {
 export function visiblePage(page: string, sessionConfirmed: boolean): string {
     return pages[page]?.access === RouteAccess.Session && !sessionConfirmed
         ? routePublic.loading.id : page;
+}
+
+// Only a selected, proof-free startup can normalize a private destination
+// before BrowserRouter subscribes to history. This is URL intent, not admission.
+export function startupPrivatePath(page: string, requested: MatchedRoute, selected: boolean, hasProof: boolean): string | null {
+    if (!selected || hasProof || !protectedPages.includes(page)) return null;
+    const target = normalizeRouteTarget(page,
+        requested.page === page ? requested.teamId : null,
+        requested.page === page ? requested.workspaceId : null);
+    return pagePath(target.page, target.teamId, target.workspaceId);
 }
