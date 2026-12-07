@@ -37,10 +37,6 @@ export const routePrivate = Object.freeze({
         id: 'workspaces',
         path: '/workspaces',
     }),
-    authorizedApps: privateRoute({
-        id: 'authorized-apps',
-        path: '/account/authorized-apps',
-    }),
     googleLink: privateRoute({
         id: 'google-link',
     }),
@@ -215,7 +211,8 @@ export const durableRoutes = Object.values(pages).flatMap(route => route.path
     : []);
 export const aliases = Object.freeze([
   { id: routePrivate.account.id, path: '/account/data', caseSensitive: true },
-  { id: routePrivate.authorizedApps.id, path: '/account/sign-in-methods', caseSensitive: true },
+  { id: routePrivate.account.id, path: '/account/sign-in-methods', caseSensitive: true },
+  { id: routePrivate.account.id, path: '/account/authorized-apps', caseSensitive: true },
 ]);
 export const routePath = (id: string): string => pages[id]?.renderPath ?? transientRoutePath(id);
 

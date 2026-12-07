@@ -26,7 +26,6 @@ const paths={
   shield:<><path d="M12 3 4 6v6c0 5 4 8 8 10 4-2 8-5 8-10V6z"/><path d="m9 12 2 2 4-4"/></>,
   bell:<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></>,
   key:<><circle cx="8" cy="8" r="5"/><path d="m12 12 9 9m-5-5 3-3m0 6 3-3"/></>,
-  apps:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
   down:<path d="m6 9 6 6 6-6"/>,
 };
 function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
@@ -105,7 +104,6 @@ function SelectedWorkspace() {
   [routePrivate.notifications.id,copy.notifications,'bell'],
   [routePrivate.activeSessions.id,copy.active_sessions,'clock'],
   [routePrivate.workspaces.id,copy.teams,'teams'],
-  [routePrivate.authorizedApps.id,copy.authorized_apps,'apps'],
   ['api-keys',copy.api_keys,'key'],
 ];
   const name=user.displayName||user.username||user.email;
@@ -114,9 +112,7 @@ function SelectedWorkspace() {
   const teamSettings = teamSections.some(([id]) => id === page);
   const fullTeamPage = page === routePrivate.createTeam.id || page === routePrivate.leaveTeam.id;
   const teamPage = teamSettings || fullTeamPage || page === routePrivate.workspaces.id || page === routePrivate.personalWorkspace.id;
-  const connectionPage = page === routePrivate.googleLink.id || page === routePrivate.googleUnlink.id;
   const selected = teamPage ? routePrivate.workspaces.id
-    : connectionPage ? routePrivate.authorizedApps.id
     : sections.some(([id]) => id === page) ? page : routePrivate.account.id;
   const chrome = teamSettings ? 'team' : fullTeamPage ? 'full' : 'account';
   return <div className={styles['workspace-shell']} inert={Boolean(expired)}>

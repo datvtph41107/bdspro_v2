@@ -49,7 +49,18 @@
       "setPasswordAction": "Set Password",
       "manageMFAAction": "Manage 2FA",
       "enableMFAAction": "Enable 2FA",
-      "viewMFAAction": "View 2FA Settings"
+      "viewMFAAction": "View 2FA Settings",
+      "googleTitle": "Google sign-in",
+      "googleLoading": "Checking sign-in methods…",
+      "googleReadError": "Could not load Google sign-in methods.",
+      "googleRetry": "Refresh",
+      "googleConnected": "Connected for BDSPro sign-in.",
+      "googleNotConnected": "Not connected.",
+      "googleConnect": "Connect",
+      "googleDisconnect": "Disconnect",
+      "googlePasswordRequired": "Set a BDSPro password before connecting or disconnecting this provider.",
+      "googleUnavailable": "Google sign-in is currently unavailable.",
+      "googleSessionNotice": "Connecting or disconnecting ends existing BDSPro sessions. BDSPro does not revoke consent in your Google Account."
     },
     "ChangeEmail": {
       "current_email": "Current email: ",
@@ -416,7 +427,6 @@
       "notifications": "Notifications",
       "active_sessions": "Active sessions",
       "teams": "Teams",
-      "authorized_apps": "Authorized apps",
       "api_keys": "API keys",
       "members": "Members",
       "team_profile": "Team profile",
@@ -632,10 +642,6 @@
       "title": "Active sessions",
       "subtitle": "The list of devices that have logged into your account. Revoke any sessions that you no longer use or recognize."
     },
-    "authorized-apps": {
-      "title": "Authorized apps",
-      "subtitle": "Manage your connected sign-in provider."
-    },
     "notifications": {
       "title": "Notification preferences",
       "subtitle": "Choose what you want to be notified about."
@@ -743,20 +749,6 @@
     "AuthenticatorQR": {
       "authenticator_setup_qr_code": "Authenticator setup QR code",
       "qr_unavailable_use_the_manual": "QR unavailable. Use the manual setup key."
-    },
-    "AuthorizedApps": {
-      "google": "Google",
-      "connected_provider_information_is_not": "Connected provider information is not loaded. ",
-      "refresh": "Refresh",
-      "disconnect": "Disconnect",
-      "connect": "Connect",
-      "set_a_bdspro_password_before": "Set a BDSPro password before connecting or disconnecting this provider. ",
-      "set_password": "Set password",
-      "google_sign_in_is_currently": "Google sign-in is currently unavailable.",
-      "google_is_a_sign_in": "Google is a sign-in provider, not a third-party BDSPro API grant. Connecting or disconnecting ends existing sessions. BDSPro does not revoke Google's own consent.",
-      "connected_for_bdspro_sign_in": "Connected for BDSPro sign-in.",
-      "not_connected": "Not connected.",
-      "manageGooglePermissions": "Manage permissions in your Google Account ↗"
     },
     "GoogleConnection": {
       "this_disconnects_google_from_this": "This disconnects Google from this BDSPro account, not from your Google Account. Reconnecting requires verified matching email and current BDSPro password.",

@@ -9,6 +9,8 @@ import { setEmail as setAuthenticationEmail, setNewEmail } from '~/redux/slices/
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
+import { useAccountRead } from '~/hooks/useAccountRead.ts';
+import { useGoogleAccount } from '~/app/authentication/context.js';
 
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
@@ -38,6 +40,41 @@ export default function AccountSettings() {
     <PageFeedback/>
     <AccountSettingsPanel key={JSON.stringify([selectionKey, user.email])}/>
   </>;
+}
+
+// The provider read belongs to Account Settings, not a separate application
+// authorization page. A failed read must not enable a credential mutation.
+function GoogleSignInSetting({ busy, changePassword }) {
+  const { navigate } = useNavigationActions();
+  const { perform } = useOperation();
+  const { startGoogle } = useGoogleAccount();
+  const copy = useResources($ => $.account.AccountSettings);
+  const read = useAccountRead({
+    reader: async () => (await import('~/services/accountService.ts')).accountService.signInMethods,
+  });
+  const methods = read.data;
+  if (read.loading || !methods || read.failure) {
+    return <SettingRow title={copy.googleTitle}
+      description={read.loading ? copy.googleLoading : copy.googleReadError}
+      action={!read.loading && <Button variant="secondary" disabled={busy} onClick={read.refresh}>{copy.googleRetry}</Button>}/>;
+  }
+  const ready = read.isReady();
+  const connected = methods.google.connected;
+  function connect() {
+    if (read.isReady()) return perform(() => startGoogle('link'), undefined, { isCurrent: read.isReady });
+  }
+  function disconnect() {
+    if (read.isReady()) navigate(routePrivate.googleUnlink.id);
+  }
+  return <SettingRow title={copy.googleTitle}
+    description={connected ? copy.googleConnected : copy.googleNotConnected}
+    action={connected
+      ? <Button variant="secondary" disabled={busy || !ready || !methods.canUnlinkGoogle} onClick={disconnect}>{copy.googleDisconnect}</Button>
+      : <Button variant="secondary" disabled={busy || !ready || !methods.google.available || !methods.password.configured} onClick={connect}>{copy.googleConnect}</Button>}>
+    {!methods.password.configured && <small>{copy.googlePasswordRequired} <Button variant="link" disabled={busy || !ready} onClick={changePassword}>{copy.setPasswordAction}</Button></small>}
+    {!methods.google.available && <small>{copy.googleUnavailable}</small>}
+    <small>{copy.googleSessionNotice}</small>
+  </SettingRow>;
 }
 
 function AccountSettingsPanel() {
@@ -101,6 +138,7 @@ function AccountSettingsPanel() {
       <RegionalSettings busy={busy}/>
       <SettingRow title={common.password} description={user.hasPassword?copy.passwordDescription:copy.passwordMissingDescription}
         action={<Button variant="secondary" disabled={busy} onClick={changePassword}>{user.hasPassword?copy.changePasswordAction:copy.setPasswordAction}</Button>}/>
+      <GoogleSignInSetting busy={busy} changePassword={changePassword}/>
       <SettingRow title={copy.mfaTitle} description={<span role="status">{securityDescription}{securityError&&<> <Button variant="link" disabled={busy} onClick={retrySecurity}>{common.retry}</Button></>}</span>}
         action={<Button variant="secondary" disabled={busy} onClick={() => navigate(routePrivate.mfaSettings.id)}>{security?.enabled?copy.manageMFAAction:canEnroll?copy.enableMFAAction:copy.viewMFAAction}</Button>}/>
       <SettingRow title={copy.exportTitle} description={copy.exportDescription}

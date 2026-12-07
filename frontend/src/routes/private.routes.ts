@@ -12,7 +12,6 @@ import LeaveTeam from '~/views/teams/LeaveTeam';
 import PersonalWorkspace from '~/views/workspaces/PersonalWorkspace';
 import DeleteAccount from '~/views/account/DeleteAccount';
 import ActiveSessions from '~/views/security/ActiveSessions';
-import AuthorizedApps from '~/views/security/AuthorizedApps';
 import Notifications from '~/views/account/Notifications';
 import MFASettings from '~/views/security/MFASettings';
 import ChangeEmail from '~/views/account/ChangeEmail';
@@ -92,11 +91,6 @@ export const privateRoutes: RouteBinding[] = [
     {
         path: routePrivate.activeSessions.renderPath,
         component: ActiveSessions,
-        layout: WorkspaceLayout,
-    },
-    {
-        path: routePrivate.authorizedApps.renderPath,
-        component: AuthorizedApps,
         layout: WorkspaceLayout,
     },
     {

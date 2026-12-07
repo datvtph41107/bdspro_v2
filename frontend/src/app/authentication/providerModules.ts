@@ -44,7 +44,7 @@ export function providerForPage(page: string) {
         case routePublic.emailChangeSentMailbox.id:
         case routePublic.emailChangeVerify.id:
             return emailChange;
-        case routePrivate.authorizedApps.id:
+        case routePrivate.account.id:
         case routePrivate.googleLink.id:
         case routePrivate.googleUnlink.id:
             return googleAccount;
