@@ -33,6 +33,10 @@ export function useScopedRead<T>({ scopeKey, read, isCurrent, onInvalidSession }
     }, [attempt]);
 
     useEffect(() => {
+        // Dropping a scope (including disabling a sensitive panel) must also
+        // release its snapshot, not merely hide it from the current render.
+        // The functional update preserves any result of the current attempt.
+        setResult(previous => previous && previous.attempt !== attempt ? null : previous);
         if (scopeKey === null) return;
         const controller = new AbortController();
         const { signal } = controller;

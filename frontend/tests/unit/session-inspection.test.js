@@ -160,3 +160,51 @@ test('aborted discovery never admits metadata from a late response',async()=>{
     assert.equal(calls,1);
   } finally {restore()}
 });
+
+
+test('monitor cleanup aborts its candidate discovery and detaches browser listeners',{timeout:2000},async()=>{
+  const restoreStorage=storageFixture();
+  const old=Object.fromEntries(['window','document','BroadcastChannel'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  const windowTarget=new EventTarget();
+  const documentTarget=Object.assign(new EventTarget(),{visibilityState:'visible'});
+  let stop;
+  try {
+    for(const [key,value] of Object.entries({window:windowTarget,document:documentTarget,BroadcastChannel:undefined})){
+      Object.defineProperty(globalThis,key,{configurable:true,value});
+    }
+    let started,release,signal,calls=0,registryEvents=0;
+    const entered=new Promise(resolve=>{started=resolve});
+    const gate=new Promise(resolve=>{release=resolve});
+    const runtime=createSessionRuntime({
+      discoverSessions:async options=>{signal=options.signal;started();await gate;return [record]},
+      readSession:async()=>({session:record}),readProfile:async()=>({}),sendActivity:async()=>{},
+    });
+    let check;
+    stop=runtime.monitor({
+      current:()=>null,checkSelected:()=>assert.fail('unexpected selected read'),
+      shouldCheckCandidates:()=>true,onRegistryChange:()=>{registryEvents++},
+      checkCandidates:(_fresh,active,abortSignal)=>{
+        calls++;check=runtime.recoverCandidates(active,abortSignal);return check;
+      },
+    });
+    windowTarget.dispatchEvent(new Event('focus'));
+    await entered;
+    assert.equal(signal.aborted,false);
+    stop();
+    assert.equal(signal.aborted,true);
+    release();
+    assert.deepEqual(await check,[]);
+    assert.deepEqual(records(),[]);
+    windowTarget.dispatchEvent(new Event('focus'));
+    documentTarget.dispatchEvent(new Event('visibilitychange'));
+    await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(calls,1);
+    assert.equal(registryEvents,1);
+  } finally {
+    stop?.();
+    for(const [key,descriptor] of Object.entries(old)){
+      if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];
+    }
+    restoreStorage();
+  }
+});

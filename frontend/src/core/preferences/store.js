@@ -4,7 +4,7 @@ const listeners = new Set();
 const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 export const themeModes = Object.freeze(['system','light','dark']);
 const read = key => { try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; } };
-function persist(key,value) { try { if (!globalThis.localStorage) return false; localStorage.setItem(key,value); return true; } catch { return false; } }
+function persist(key,value) { try { if (!globalThis.localStorage) return false; if(localStorage.getItem(key)!==value)localStorage.setItem(key,value); return true; } catch { return false; } }
 export function validTimeZone(zone) {
   if (typeof zone !== 'string' || zone.length > 100) return false;
   if (zone === 'system') return true;

@@ -8,12 +8,21 @@ export function useLocalClock(until = 0, activeClock = false, proofUntil = 0) {
   useEffect(() => {
     if (!running) return;
     let timer = null;
+    const deadline = Math.max(until, proofUntil);
+    function tick() {
+      const time = Date.now();
+      setNow(time);
+      if (!activeClock && time >= deadline && timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    }
     function sync() {
       if (timer !== null) clearInterval(timer);
       timer = null;
       if (document.visibilityState === 'hidden') return;
-      setNow(Date.now());
-      timer = setInterval(() => setNow(Date.now()), 1000);
+      tick();
+      if (activeClock || Date.now() < deadline) timer = setInterval(tick, 1000);
     }
     sync();
     document.addEventListener('visibilitychange', sync);
@@ -21,6 +30,6 @@ export function useLocalClock(until = 0, activeClock = false, proofUntil = 0) {
       if (timer !== null) clearInterval(timer);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [running, until, proofUntil]);
+  }, [running, activeClock, until, proofUntil]);
   return { now, seconds: Math.max(0, Math.ceil((until - now) / 1000)) };
 }

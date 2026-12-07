@@ -279,3 +279,13 @@ Baseline f51bd73. Scope: targeted frontend source changes, not full acceptance.
 | OT-15 | Initial fetch retains skeleton; same-argument refresh retains confirmed display and shows inline indicator. Refresh/write/revoke controls disabled while fetching; confirmation closes if snapshot changes. No optimistic mutation or automatic replay. |
 
 No changes to retention seconds, cache keys, API, DB, or dependencies. Refetch retention applies only to display, not authorization or fresh security evidence. Scope changes still reset/abort via existing Redux runtime. Regression cases written in browser-gate.mjs; not run. Existing gate may contain legacy fixture expectations; verify on the current source before acceptance. Next audit: actual endpoint invalidation callers, remaining form consumers, events/timers and memory ownership. See https://redux-toolkit.js.org/rtk-query/usage/queries for currentData/isFetching distinction; confirm against pinned version when running tests.
+
+## OT-16–OT-18 — resource lifecycle checkpoint (baseline 074588c)
+
+| Requirement | Evidence and owner | Status |
+|---|---|---|
+| OT-16 | sessionRuntime.monitor owns polling and cross-tab subscriptions; add monitor-lifetime AbortSignal for discovery. useLocalClock owns finite countdown and stops on deadline without waiting for React cleanup. | Source implemented; unit monitor case added, browser timer verification pending |
+| OT-17 | useScopedRead releases obsolete snapshot on attempt/scope disable while retaining existing command fences and request abort; team/preferences storage skips identical writes. | Source implemented; heap/CPU evidence pending |
+| OT-18 | reviewed ProductShowcase controller and existing native cleanup, no second animation clock or new dependency. Preferences singleton listeners intentionally live for document lifetime. | Targeted review, whole-source dependency audit remains open |
+
+PL-10/12/16 linked; PL-15 visual stability still requires actual layout-shift measurement. No build/lint/test/benchmark run. See FRONTEND_LOADING_PRELOAD.md for remaining validation. WS-02 onward remains independent. No claimed full frontend or backend completion.

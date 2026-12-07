@@ -21,7 +21,7 @@ type RuntimeOperations<S, P> = {
 type MonitorOptions = {
   current: CurrentRecord;
   checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean, fresh: boolean, active: () => boolean) => unknown;
-  checkCandidates: (fresh: boolean, active: () => boolean) => unknown;
+  checkCandidates: (fresh: boolean, active: () => boolean, signal: AbortSignal) => unknown;
   shouldCheckCandidates: () => boolean;
   onRegistryChange: (refreshSessions: boolean) => void;
 };
@@ -177,7 +177,9 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
   // are invalidation hints, never authentication evidence or session activity.
   function monitor({ current, checkSelected, checkCandidates, shouldCheckCandidates, onRegistryChange }: MonitorOptions) {
     let stopped = false, checking = false, pending = false;
-    const active = () => !stopped;
+    // Owned by this monitor, not by an individual shared status read.
+    const controller = new AbortController();
+    const active = () => !stopped && !controller.signal.aborted;
     async function check(force = false) {
       if (stopped) return;
       if (document.visibilityState === 'hidden' || checking) {
@@ -190,7 +192,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       try {
         const record = current();
         if (record) await checkSelected(record, false, force, active);
-        if (!stopped && document.visibilityState !== 'hidden' && shouldCheckCandidates()) await checkCandidates(force, active);
+        if (!stopped && document.visibilityState !== 'hidden' && shouldCheckCandidates()) await checkCandidates(force, active, controller.signal);
       } catch {
         // Unexpected local/runtime failures are not server revocation evidence.
         // Keep the monitor alive and let the next normal check retry.
@@ -245,6 +247,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     // restore/route effects; the monitor handles subsequent invalidation.
     return () => {
       stopped = true;
+      controller.abort();
       if (timer !== null) clearInterval(timer);
       if(scheduled!==null)clearTimeout(scheduled);
       window.removeEventListener('focus', onFocus);

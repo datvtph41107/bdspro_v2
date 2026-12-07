@@ -15,3 +15,22 @@ test('preferences preserve data and validate settings',()=>{
   assert.throws(()=>changeTimeZone('bad-zone'),/invalid_timezone/);
   assert.ok(events>=2);stop();changeTheme('system');changeTimeZone('system');
 });
+
+
+test('unchanged preference writes are skipped without duplicate notifications',()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  const values=new Map();let writes=0,events=0;
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key=>values.get(key)??null,setItem:(key,value)=>{writes++;values.set(key,value)},
+  }});
+  const stop=subscribePreferences(()=>events++);
+  try{
+    changeTheme('dark');changeTheme('dark');
+    changeTimeZone('UTC');changeTimeZone('UTC');
+    assert.equal(writes,2);
+    assert.equal(events,2);
+  }finally{
+    stop();changeTheme('system');changeTimeZone('system');
+    if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;
+  }
+});
