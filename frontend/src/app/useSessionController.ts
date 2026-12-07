@@ -18,6 +18,7 @@ import { records, recordByID, removeRecord, sameRecord, publishSessionChange } f
 
 import type { AppRuntime } from './bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
+import type { RememberedAccount } from '../core/session/rememberedAccounts.ts';
 import type { ConfirmedProfile } from '../schemas/account.schema.ts';
 import type { RootState } from '../redux/store.ts';
 import type { useRouteNavigation } from '../routes/useRouteNavigation.ts';
@@ -48,8 +49,8 @@ function preservesProofOnSessionChange(page: string) {
 function shouldLeaveChooser(state: RootState) {
   if (selectNavigation(state).page !== routePublic.continueAccount.id ||
       selectBusy(state) || selectExpired(state)) return false;
-  const { verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
-  return !verifiedCandidates.length && !candidatesPending && !candidateUnavailable;
+  const { verifiedCandidates, rememberedOnly, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
+  return !verifiedCandidates.length && !rememberedOnly.length && !candidatesPending && !candidateUnavailable;
 }
 
 // Session lifecycle and reconciliation after committed identity mutations.
@@ -265,6 +266,16 @@ export function useSessionController({
     }, undefined, { isCurrent });
   }
 
+  function signInRemembered(account: RememberedAccount) {
+    if (!currentChooser() || !canChangeAccount()) return;
+    // A remembered account is only an identifier hint, never session evidence.
+    const saved = rememberedAccounts().find(item => item.id === account.id && item.email === account.email);
+    if (!saved) { refreshRegistry(); return; }
+    choose(null, routePublic.signIn.id, null, { restart: true, resetDraft: true });
+    setEmail(saved.email);
+    setStaySignedIn(false);
+  }
+
   function openAccountChooser() {
     if (!canChangeAccount()) return;
     choose(null, routePublic.continueAccount.id);
@@ -284,7 +295,7 @@ export function useSessionController({
     // a new selection or another dialog, without making a logout request.
     if (selectExpired(state) !== expired || selectBusy(state) || selectSelectedSession(state)) return;
     const signIn = action === 'sign-in';
-    const target = !signIn && records().length ? routePublic.continueAccount.id : routePublic.signIn.id;
+    const target = !signIn && (records().length || rememberedAccounts().length) ? routePublic.continueAccount.id : routePublic.signIn.id;
     choose(null, target, null, { replace: true, restart: true, resetDraft: true });
     setEmail(signIn && expired.reason !== 'email_changed' && expired.reason !== 'account_deleted'
       ? expired.user.email : '');
@@ -463,7 +474,7 @@ export function useSessionController({
   const actions = {
     choose: chooseForVisit, checkSelected, verifyCandidates,
     retrySelection: () => { if (canChangeAccount()) retrySelection(); },
-    openAccountChooser, addAccount, resolveExpiredSession,
+    openAccountChooser, addAccount, signInRemembered, resolveExpiredSession,
     continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };

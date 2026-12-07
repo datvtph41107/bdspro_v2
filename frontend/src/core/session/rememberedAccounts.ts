@@ -1,8 +1,9 @@
 import { isObject } from '../http/contract.ts';
 
-const REMEMBERED = 'bdspro.local.remembered';
+export const rememberedAccountsKey = 'bdspro.local.remembered';
+const REMEMBERED = rememberedAccountsKey;
 type RememberedStatus = 'active' | 'signed_out' | 'expired';
-type RememberedAccount = {
+export type RememberedAccount = {
     id?: string;
     email: string;
     displayName: string;

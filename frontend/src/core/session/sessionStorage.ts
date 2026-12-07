@@ -1,4 +1,5 @@
 import { isID, isBoundedID, isObject } from '../http/contract.ts';
+import { rememberedAccountsKey } from './rememberedAccounts.ts';
 
 export type SessionRecord = {
     id: string;
@@ -237,7 +238,7 @@ export function subscribeSessionChanges(callback: (remote: boolean) => void) {
       if (event.storageArea !== localStorage) return;
     } catch { return; }
     if (event.key === EVENT) notify(event.newValue);
-    else if (event.key === null || event.key?.startsWith(PREFIX)) callback(true);
+    else if (event.key === null || event.key === rememberedAccountsKey || event.key?.startsWith(PREFIX)) callback(true);
   };
   window.addEventListener('storage', storageListener);
   return () => {

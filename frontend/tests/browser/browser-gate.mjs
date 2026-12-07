@@ -738,7 +738,17 @@ try {
     await verifyIdentity(first.session.id,editedName);
     await menuAction(page,'Sign out');
     await heading(page,'Continue using BDSPro').waitFor();
+    const signedOut=candidate(page,signupEmail);
+    await signedOut.getByRole('button',{name:/Signed out/}).waitFor();
+    assert.equal(await signedOut.getByRole('button',{name:/Active session/}).count(),0);
+    assert.equal((await status(page,first.session.id)).code,401);
     await button(page,'Sign in with a different account').click();
+    await button(page,'Back to your accounts').click();
+    await page.reload();
+    await candidate(page,signupEmail).getByRole('button',{name:/Signed out/}).click();
+    await heading(page,'Sign in to BDSPro').waitFor();
+    assert.equal(await page.locator('input[name=email]').inputValue(),signupEmail);
+    await button(page,'Back to your accounts').waitFor();
     const second=await signIn(username.toUpperCase());
     assert.equal(second.user.id,first.user.id);
     assert.equal(second.user.displayName,editedName);

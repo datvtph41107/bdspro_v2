@@ -2,10 +2,10 @@ import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
 import { useMountedRef } from './useMountedRef.ts';
-import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
+import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveRememberedAccounts, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
-import { rememberAccount } from '../core/session/rememberedAccounts.ts';
+import { rememberAccount, rememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
 import { isActivityPage, routePublic, routePrivate } from '../config/routes.config.ts';
 
@@ -44,7 +44,9 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const candidateRevision=useRef(0);
 
   function refreshRegistry() {
-    if (mounted.current) dispatch(receiveCandidates(records()));
+    if (!mounted.current) return;
+    dispatch(receiveCandidates(records()));
+    dispatch(receiveRememberedAccounts(rememberedAccounts()));
   }
 
   // Profile data is authoritative only after a server read for the selected

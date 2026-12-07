@@ -12,8 +12,8 @@ import styles from './ContinueAccount.module.css';
 
 export default function ContinueAccount() {
   const heading = usePageCopy();
-  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
-  const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
+  const { verifiedCandidates, rememberedOnly, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
+  const { retryCandidateCheck, addAccount, continueSession, signInRemembered } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const appText = useResources($ => $.app.App);
   const copy = useResources($ => $.auth.ContinueAccount);
@@ -48,6 +48,21 @@ export default function ContinueAccount() {
         </div>;
       })}
     </section>)}
+    {rememberedOnly.map(account => {
+      const name = account.displayName || account.email;
+      const status = account.status === 'signed_out' ? copy.signedOut : account.status === 'expired' ? copy.sessionExpired : copy.signInRequired;
+      return <section className={styles.group} role="group" aria-label={account.email} key={account.id || account.email}>
+        <p className={styles.email}>{account.email}</p>
+        <div className={styles.rememberedRow}>
+          <Button layout="multiline" variant="secondary" disabled={busy} onClick={() => signInRemembered(account)}>
+            <span className={styles.identity}>
+              <span className={styles.avatar} aria-hidden="true">{Array.from(name)[0]?.toUpperCase()}</span>
+              <span className={styles.details}>{name}<small>{account.email}</small><small>{status} · {copy.signInAgain}</small></span>
+            </span>
+          </Button>
+        </div>
+      </section>;
+    })}
     {candidatesPending && <LoadingIndicator variant="inline" label={appText.checkingSessions}/>}
     {candidateUnavailable && !candidatesPending && <div className="stack"><p role="alert">{appText.the_request_could_not_be}</p><Button variant="secondary" disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></div>}
     <div className={styles.addAccount}>

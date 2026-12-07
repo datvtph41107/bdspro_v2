@@ -2,6 +2,7 @@ import { createSelector, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { sessionMetadata, sameRecord, matchesProfile, sessionKey } from '../../core/session/sessionStorage.ts';
 import type { SessionRecord } from '../../core/session/sessionStorage.ts';
+import type { RememberedAccount } from '../../core/session/rememberedAccounts.ts';
 import type { ConfirmedProfile } from '../../schemas/account.schema.ts';
 import type { RootState } from '../store.ts';
 import { routePublic } from '../../config/routes.config.ts';
@@ -23,6 +24,7 @@ type SessionState = {
     restoreRevision: number;
     confirmedRevision: number | null;
     available: SessionRecord[];
+    remembered: RememberedAccount[];
     candidateCheck: CandidateCheck | null;
     connection: Connection;
     expired: Expired | null;
@@ -70,13 +72,14 @@ function candidateRecords(records: readonly unknown[]): SessionRecord[] {
     return records.map(sessionMetadata).filter((record): record is SessionRecord => record !== null);
 }
 
-export function initialSession(record: unknown = null, candidates: readonly unknown[] = []): SessionState {
+export function initialSession(record: unknown = null, candidates: readonly unknown[] = [], remembered: RememberedAccount[] = []): SessionState {
     return {
         selection: sessionMetadata(record),
         profile: null,
         restoreRevision: 0,
         confirmedRevision: null,
         available: candidateRecords(candidates),
+        remembered,
         candidateCheck: null,
         connection: 'online',
         expired: null,
@@ -117,6 +120,9 @@ const slice = createSlice({
                     }
                 }
             },
+        },
+        receiveRememberedAccounts(state, { payload }: PayloadAction<RememberedAccount[]>) {
+            if (JSON.stringify(state.remembered) !== JSON.stringify(payload)) state.remembered = payload;
         },
         receiveCandidateCheck: {
             prepare: (page: string, routeRevision: number, restoreRevision: number, results: readonly { record: unknown; kind: string }[], discoveryUnavailable = false) => {
@@ -177,7 +183,7 @@ const slice = createSlice({
 });
 
 export const {
-    selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, setExpired,
+    selectSession, retryProfile, receiveProfile, receiveCandidates, receiveRememberedAccounts, receiveCandidateCheck, setConnection, setExpired,
 } = slice.actions;
 export const selectSelectedSession = (state: RootState) => state.session.selection;
 export const selectProfile = (state: RootState) => state.session.profile;
@@ -189,17 +195,19 @@ export const selectSessionConfirmed = (state: RootState) => {
 export const selectConnection = (state: RootState) => state.session.connection;
 export const selectExpired = (state: RootState) => state.session.expired;
 export const selectHasSessionCandidates = (state: RootState) => state.session.available.length > 0;
+export const selectHasRememberedAccounts = (state: RootState) => state.session.remembered.length > 0;
 
 // Results belong to the exact chooser visit, not simply a matching URL.
 export const selectSessionCandidates = createSelector(
     [
         (state: RootState) => state.session.available,
+        (state: RootState) => state.session.remembered,
         (state: RootState) => state.session.candidateCheck,
         (state: RootState) => state.navigation.page,
         (state: RootState) => state.navigation.revision,
         selectRestoreRevision,
     ],
-    (available, candidateCheck, page, revision, restoreRevision) => {
+    (available, remembered, candidateCheck, page, revision, restoreRevision) => {
         const currentCheck = candidateCheck?.page === page && candidateCheck.routeRevision === revision &&
             candidateCheck.restoreRevision === restoreRevision ? candidateCheck : null;
         const inspected = currentCheck?.results ?? [];
@@ -213,12 +221,15 @@ export const selectSessionCandidates = createSelector(
             else if (kind === 'unavailable') candidateUnavailable = true;
             else if (kind === undefined) candidatesPending = true;
         }
+        const rememberedOnly = remembered.filter(account => !available.some(record =>
+            account.id ? record.user.id === account.id : record.user.email === account.email));
         return {
             available,
+            rememberedOnly,
             verifiedCandidates,
             candidateUnavailable,
             candidatesPending,
-            chooserWaiting: page === routePublic.continueAccount.id && !verifiedCandidates.length,
+            chooserWaiting: page === routePublic.continueAccount.id && !verifiedCandidates.length && !rememberedOnly.length,
         };
     },
 );
