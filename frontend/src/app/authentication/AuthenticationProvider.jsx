@@ -101,11 +101,15 @@ export default function AuthenticationProvider({ children, startup }) {
   const value = {
     signInWithPassword: primaryLogin.signIn,
     verifyFactor: primaryLogin.verifyFactor,
-    mfaLogin: primaryLogin.proof,
+    mfaLogin: primaryLogin.proof ? { deadline: primaryLogin.proof.deadline } : null,
     registration: {
       code: registration.code,
       setCode: registration.setCode,
-      challenge: registration.challenge,
+      challenge: registration.challenge ? {
+        email: registration.challenge.email,
+        expiresAt: registration.challenge.expiresAt,
+        until: registration.challenge.until,
+      } : null,
       submitCode: registration.submitCode,
       check: registration.check,
       verifyLink: registration.verifyLink,

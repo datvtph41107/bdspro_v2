@@ -34,8 +34,15 @@ export default function EmailChangeProvider({ children, startup }) {
 
   useVerificationCleanup(emailChange.clear);
   const value = {
-    emailChangeLink: emailChange.emailChangeLink,
-    emailChangeAuthorization: emailChange.emailChangeAuthorization,
+    emailChangeLink: emailChange.emailChangeLink ? {
+      id: emailChange.emailChangeLink.id,
+      email: emailChange.emailChangeLink.email,
+      available: Boolean(emailChange.emailChangeLink.token),
+    } : null,
+    emailChangeAuthorization: emailChange.emailChangeAuthorization ? {
+      id: emailChange.emailChangeAuthorization.id,
+      available: Boolean(emailChange.emailChangeAuthorization.token),
+    } : null,
     changeEmail: emailChange.changeEmail,
   };
 

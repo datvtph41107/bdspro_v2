@@ -29,8 +29,8 @@ export default function ChangeEmailForm({
 
 
   const disabled = stepUpDisabled ||
-    (page === routePublic.emailChangeVerify.id && (!emailChangeLink?.token || !available.some(item => item.id === emailChangeLink.id))) ||
-    (page === routePublic.emailChangeAuthorize.id && (!emailChangeAuthorization?.token || !available.some(item => item.id === emailChangeAuthorization.id)));
+    (page === routePublic.emailChangeVerify.id && (!emailChangeLink?.available || !available.some(item => item.id === emailChangeLink.id))) ||
+    (page === routePublic.emailChangeAuthorize.id && (!emailChangeAuthorization?.available || !available.some(item => item.id === emailChangeAuthorization.id)));
   async function submit(event){
     event.preventDefault();
     if(busy||disabled||!form.validate())return;

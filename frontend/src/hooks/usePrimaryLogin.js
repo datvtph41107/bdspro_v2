@@ -11,13 +11,13 @@ export function usePrimaryLogin({
   onSession, onMFARequired, onExpired, onInvalidProof,
 }) {
   const [proof, setProof] = useState(null);
-  const consumedProof = useRef(null);
+  const activeProof = useRef(null);
   const revision = useRef(0);
-  useLayoutEffect(() => () => { revision.current++; }, []);
+  useLayoutEffect(() => () => { revision.current++; activeProof.current = null; }, []);
 
   function clear() {
     revision.current++;
-    consumedProof.current = null;
+    activeProof.current = null;
     setProof(null);
   }
 
@@ -34,7 +34,7 @@ export function usePrimaryLogin({
     }
     if (!current()) return staleOperation;
     onMFARequired();
-    consumedProof.current = null;
+    activeProof.current = pending;
     setProof(pending);
   }
 
@@ -42,7 +42,7 @@ export function usePrimaryLogin({
     if (page !== routePublic.mfaLogin.id || busy || !proof || now < proof.deadline) return;
     // An effect scheduled for an older MFA screen cannot restart a newer route.
     if (pageRef.current !== page || revisionRef.current !== routeRevision ||
-        selectedRef.restoreRevision !== restoreRevision || consumedProof.current === proof) return;
+        selectedRef.restoreRevision !== restoreRevision || activeProof.current !== proof) return;
     onExpired();
   }, [page, routeRevision, restoreRevision, busy, proof, now]);
 
@@ -58,7 +58,7 @@ export function usePrimaryLogin({
 
   function verifyFactor(input) {
     const current = capture(routePublic.mfaLogin.id);
-    const ready = () => current() && proof && consumedProof.current !== proof;
+    const ready = () => current() && Boolean(proof) && activeProof.current === proof;
     return perform(async () => {
       let data;
       try {
@@ -73,9 +73,9 @@ export function usePrimaryLogin({
       if (!data) return staleOperation;
       // Backend has consumed this proof. Do not permit another submission
       // even if session confirmation subsequently fails.
-      if (current()) {
-        consumedProof.current = proof;
-        setProof(null);
+      if (activeProof.current === proof) {
+        activeProof.current = null;
+        if (current()) setProof(null);
       }
       return onSession(data, current);
     }, undefined, { isCurrent: ready });

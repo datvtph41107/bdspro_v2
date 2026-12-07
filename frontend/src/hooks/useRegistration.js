@@ -14,7 +14,8 @@ import { message } from '../core/i18n/index.js';
 export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, cooldown, perform, onBegin, onVerified, onNotice }) {
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
-  const [linkToken, setLinkToken] = useState(initialToken || '');
+  const activeChallenge = useRef(null);
+  const linkToken = useRef(initialToken || '');
   const revision = useRef(0);
   const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
@@ -27,8 +28,9 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   function clear() {
     revision.current++;
     setCode('');
+    activeChallenge.current = null;
     setChallenge(null);
-    setLinkToken('');
+    linkToken.current = '';
   }
 
   function applyTiming(data, pending) {
@@ -39,12 +41,13 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
       until: data.until,
     };
     savePendingRegistration(next);
+    activeChallenge.current = next;
     setChallenge(next);
     cooldown(data.retryAfter);
   }
 
   function proof() {
-    if (!challenge) throw new Error('invalid_challenge');
+    if (!challenge || activeChallenge.current !== challenge) throw new Error('invalid_challenge');
     return { email: challenge.email, browserToken: challenge.browserToken };
   }
 
@@ -58,17 +61,18 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
 
   function finish(address) {
     revision.current++;
+    activeChallenge.current = null;
     setChallenge(null);
     setCode('');
-    setLinkToken('');
+    linkToken.current = '';
     onVerified(address);
     onNotice(message('feedback.registration.verified'));
   }
 
   function submitCode() {
-    if (!challenge || !isValidFactorCode('totp', code)) return;
+    if (!challenge || activeChallenge.current !== challenge || !isValidFactorCode('totp', code)) return;
     const current = capture(routePublic.registrationCode.id);
-    const ready = () => current() && Date.now() < challenge.expiresAt;
+    const ready = () => current() && activeChallenge.current === challenge && Date.now() < challenge.expiresAt;
     const payload = { ...proof(), code };
     return perform(async () => {
       try {
@@ -86,11 +90,13 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
 
   function check() {
     const current = capture(routePublic.registrationCode.id);
+    const ready = () => current() && Boolean(challenge) && activeChallenge.current === challenge;
     return perform(async () => {
+      if (!ready()) return staleOperation;
       const payload = proof();
       try {
         const { authService } = await import('../services/authService.ts');
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         const result = await authService.registrationStatus(payload);
         if (!current()) return staleOperation;
         if (result.status === 'account_verified') finish(payload.email);
@@ -104,23 +110,25 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
         if (current()) throw error;
         return staleOperation;
       }
-    }, undefined, { isCurrent: current });
+    }, undefined, { isCurrent: ready });
   }
 
   function verifyLink(email) {
     const current = capture(routePublic.registrationLink.id);
+    const token = linkToken.current;
+    const ready = () => current() && linkToken.current === token;
     return perform(async () => {
       const pending = pendingRegistration(email);
-      if (!pending || !linkToken) throw new Error('invalid_or_expired_verification_link');
+      if (!pending || !token) throw new Error('invalid_or_expired_verification_link');
       const payload = { email: pending.email, browserToken: pending.browserToken };
       try {
         const { authService } = await import('../services/authService.ts');
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         // A completed attempt may show success; it never issues a session.
         const status = await authService.registrationStatus(payload);
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         if (status.status !== 'account_verified') {
-          await authService.verifyRegistrationLink({ ...payload, linkToken });
+          await authService.verifyRegistrationLink({ ...payload, linkToken: token });
         }
         if (!current()) return staleOperation;
         finish(pending.email);
@@ -128,15 +136,15 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
         if (current()) throw error;
         return staleOperation;
       }
-    }, undefined, { isCurrent: current });
+    }, undefined, { isCurrent: ready });
   }
 
   function resend() {
-    if (!challenge) return;
+    if (!challenge || activeChallenge.current !== challenge) return;
     const current = capture(routePublic.registrationCode.id);
     const ready = () => {
       const now = Date.now();
-      return current() && now < challenge.until && now >= selectCooldown(store.getState());
+      return current() && activeChallenge.current === challenge && now < challenge.until && now >= selectCooldown(store.getState());
     };
     const payload = proof();
     return perform(async () => {

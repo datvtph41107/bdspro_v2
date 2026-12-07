@@ -14,11 +14,15 @@ export function useEmailChange({
 }) {
   const [emailChangeLink, setEmailChangeLink] = useState(initialEmailChangeLink);
   const [emailChangeAuthorization, setEmailChangeAuthorization] = useState(initialEmailChangeAuthorization);
+  const activeLink = useRef(initialEmailChangeLink);
+  const activeAuthorization = useRef(initialEmailChangeAuthorization);
   const revision = useRef(0);
   useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
+    activeLink.current = null;
+    activeAuthorization.current = null;
     setEmailChangeLink(null);
     setEmailChangeAuthorization(null);
   }
@@ -28,15 +32,22 @@ export function useEmailChange({
     const record = scope.record;
     const current = () => revisionRef.current === routeRevision && scope.current();
     const publicProof = page === routePublic.emailChangeVerify.id || page === routePublic.emailChangeAuthorize.id;
+    const owner = page === routePublic.emailChangeVerify.id ? activeLink : activeAuthorization;
     const link = page === routePublic.emailChangeVerify.id ? emailChangeLink : emailChangeAuthorization;
+    const ready = () => current() && (!publicProof || owner.current === link);
     const issuingRecord = publicProof ? recordByID(link?.id) : null;
     // A registry replacement cannot silently retarget a one-time proof.
-    const requestCurrent = () => current() && (!publicProof ||
-      (issuingRecord && sameRecord(recordByID(issuingRecord.id), issuingRecord)));
+    const requestCurrent = () => {
+      if (!ready()) return false;
+      if (!publicProof) return true;
+      const registered = issuingRecord && recordByID(issuingRecord.id);
+      return Boolean(registered && sameRecord(registered, issuingRecord) &&
+        registered.user.email === issuingRecord.user.email);
+    };
     return perform(async () => {
       try {
         const actions = await import('../app/actions/accountActions.ts');
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         if (page === routePrivate.changeEmailMailbox.id) {
           await actions.submitMailboxProof(record);
           if (!current()) return staleOperation;
@@ -74,15 +85,14 @@ export function useEmailChange({
         if (error.message === 'email_already_exists') throw new Error('email_belongs_to_another_account');
         throw error;
       } finally {
-        if (page === routePublic.emailChangeAuthorize.id) {
-          setEmailChangeAuthorization(value => value === emailChangeAuthorization ? null : value);
-        }
-        if (page === routePublic.emailChangeVerify.id) {
-          setEmailChangeLink(value => value === emailChangeLink ? null : value);
+        if (publicProof && owner.current === link) {
+          owner.current = null;
+          if (page === routePublic.emailChangeAuthorize.id) setEmailChangeAuthorization(null);
+          else setEmailChangeLink(null);
         }
         if (current()) stepUp?.clearCode();
       }
-    }, 'change-email', { isCurrent: current });
+    }, 'change-email', { isCurrent: ready });
   }
 
   return {

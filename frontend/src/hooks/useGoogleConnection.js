@@ -83,6 +83,7 @@ export function useGoogleConnection({
         if (!current()) return staleOperation;
         if (page === routePrivate.googleLink.id) {
           if (proof?.intent !== 'link' || !record) throw new Error('invalid_google_link_session');
+          if (callback.current !== proof) return staleOperation;
           // An attempted completion is never replayed by a stale screen.
           const body = stepUp.body();
           callback.current = null;
