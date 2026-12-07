@@ -185,7 +185,8 @@
       "storageUpgraded": "Session storage was upgraded. Please sign in again.",
       "retryAfter": "Try again in {seconds}s.",
       "retrySessionCheck": "Retry session check",
-      "checkingSessions": "Checking available sessions…"
+      "checkingSessions": "Checking available sessions…",
+      "other_sessions_revoked": "Other sessions revoked. Your current session remains active."
     },
     "RuntimeBoundary": {
       "loading": "Loading page…",

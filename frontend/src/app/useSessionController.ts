@@ -321,7 +321,7 @@ export function useSessionController({
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.ts');
       if (!record || !admitted()) return staleOperation;
-      if (action === 'one' && !id) return staleOperation;
+      if (action === 'one' && (!id || id === record.id)) return staleOperation;
       try {
         if (action === 'all') await sessionService.revokeAll(record.id);
         else if (action === 'others') await sessionService.revokeOthers(record.id);
@@ -343,7 +343,7 @@ export function useSessionController({
         }
       }
       if (action !== 'all' && admitted()) {
-        setNotice(message('app.App.session_revoked'));
+        setNotice(message(action === 'others' ? 'app.App.other_sessions_revoked' : 'app.App.session_revoked'));
       }
       // Invalidate on the confirmed mutation, not after candidate inspection.
       dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));

@@ -185,7 +185,8 @@
       "linkingSessionMissing": "Thiếu phiên liên kết. Hãy đăng nhập và thử liên kết lại.",
       "storageUpgraded": "Bộ lưu trữ phiên đã được nâng cấp. Vui lòng đăng nhập lại.",
       "retrySessionCheck": "Kiểm tra phiên lại",
-      "checkingSessions": "Đang kiểm tra các phiên đăng nhập…"
+      "checkingSessions": "Đang kiểm tra các phiên đăng nhập…",
+      "other_sessions_revoked": "Đã thu hồi các phiên khác. Phiên hiện tại vẫn hoạt động."
     },
     "RuntimeBoundary": {
       "loading": "Đang tải trang…",

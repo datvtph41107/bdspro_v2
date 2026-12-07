@@ -42,19 +42,22 @@ export default function ActiveSessions() {
   const ordered = useMemo(() => sessions?.slice().sort((a, b) =>
     Number(b.current) - Number(a.current) || Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt)
   ) ?? [], [sessions]);
+  const hasOtherSessions = ordered.some(item => !item.current);
   const { locale, resources } = useLocale();
   const copy = resources.security.ActiveSessions;
   const common = resources.common;
   const formatDate = useDateFormatter(locale);
   const [confirmation, setConfirmation] = useState(null);
   const activeConfirmation = sessions && confirmation?.snapshot === sessions &&
-    confirmation.requestId === requestId ? confirmation : null;
+    confirmation.requestId === requestId &&
+    (confirmation.kind === 'others' ? hasOtherSessions :
+      sessions.some(item => item.id === confirmation.id && !item.current)) ? confirmation : null;
 
   function confirmRevocation() {
     if (!activeConfirmation || !isReady() || busy) return;
     const { kind, id } = activeConfirmation;
     if (kind === 'one' && !sessions.some(item => item.id === id && !item.current)) return;
-    if (kind === 'all' && !sessions.length) return;
+    if (kind === 'others' && !hasOtherSessions) return;
     setConfirmation(null);
     return revokeAction(kind, id ?? null, isReady);
   }
@@ -92,11 +95,11 @@ export default function ActiveSessions() {
                   />
                 ))}
             </SettingGroup>
-            {ordered.length > 0 && (
+            {hasOtherSessions && (
               <div className={styles.actions}>
                 <Button variant="neutral" size="sm" disabled={busy}
-                  onClick={() => setConfirmation({ kind: 'all', snapshot: sessions, requestId: requestId })}>
-                  {copy.sign_out_everywhere}
+                  onClick={() => setConfirmation({ kind: 'others', snapshot: sessions, requestId: requestId })}>
+                  {copy.revoke_all_other_sessions}
                 </Button>
               </div>
             )}
@@ -104,8 +107,8 @@ export default function ActiveSessions() {
         )}
         {activeConfirmation && (
           <ConfirmDialog
-            title={activeConfirmation.kind === 'all' ? copy.confirmSignOutAll : copy.confirmRevokeSession}
-            action={activeConfirmation.kind === 'all' ? copy.sign_out_everywhere : copy.revoke}
+            title={activeConfirmation.kind === 'others' ? copy.confirmRevokeOthers : copy.confirmRevokeSession}
+            action={activeConfirmation.kind === 'others' ? copy.revoke_all_other_sessions : copy.revoke}
             busy={busy}
             cancel={() => setConfirmation(null)}
             confirm={confirmRevocation}
