@@ -41,7 +41,9 @@ const sessionsSchema = z.object({
     sessions.filter(item => item.current).length <= 1,
 );
 
-export function decodeSessions(data: unknown, sessionId?: string) {
+export type SessionsResponse = z.infer<typeof sessionsSchema>;
+
+export function decodeSessions(data: unknown, sessionId?: string): SessionsResponse {
     const result = decodeSchema(data, sessionsSchema);
     if (sessionId !== undefined && (
         !result.sessions.some(item => item.current && item.id === sessionId) ||

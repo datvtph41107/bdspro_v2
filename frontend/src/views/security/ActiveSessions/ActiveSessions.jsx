@@ -1,4 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useAppStore } from '~/redux/hooks.ts';
+import { sessionApi, useGetSessionsQuery } from '~/redux/api/session.api.ts';
+import { isSessionInvalid } from '~/core/http/error.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import ReadFailure from '~/components/ui/ReadFailure';
@@ -6,9 +10,9 @@ import { Button } from '~/components/ui/Button';
 import { SettingGroup, SettingRow } from '~/components/ui/Settings';
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import { useAccountRead } from '~/hooks/useAccountRead.ts';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { formatCopy, useLocale, useDateFormatter } from '~/core/i18n/index.js';
+import { formatCopy, useLocale, useDateFormatter, requestErrorMessage } from '~/core/i18n/index.js';
 import styles from './ActiveSessions.module.css';
 
 function deviceName(agent = '',copy) {
@@ -25,28 +29,60 @@ export default function ActiveSessions() {
   const heading = usePageCopy();
   const { revokeAction } = useSessionActions();
   const { busy } = useOperation();
-  const read = useAccountRead({
-    reader: async () => (await import('~/services/sessionService.ts')).sessionService.sessions,
-  });
-  const sessions = read.data?.sessions ?? null;
+  const { record, key: scopeKey, current, onInvalidSession } = useAccountScope();
+  const store = useAppStore();
+  const args = record && scopeKey !== null ? { sessionId: record.id, scopeKey } : skipToken;
+  const query = useGetSessionsQuery(args, { refetchOnMountOrArgChange: true });
+  const loading = query.isFetching || query.isLoading;
+  const sessions = !loading && !query.isError ? query.currentData?.sessions ?? null : null;
+  const failure = query.isError ? requestErrorMessage(query.error) : null;
+  const handledInvalid = useRef(null);
+
+  useEffect(() => {
+    if (args === skipToken || !query.requestId || handledInvalid.current === query.requestId ||
+        !isSessionInvalid(query.error) || !current()) return;
+    const latest = sessionApi.endpoints.getSessions.select(args)(store.getState());
+    if (!latest.isError || latest.requestId !== query.requestId || !isSessionInvalid(latest.error)) return;
+    handledInvalid.current = query.requestId;
+    void Promise.resolve().then(() => {
+      if (current()) return onInvalidSession();
+    }).catch(() => {
+      if (current()) console.warn('BDSPro: session-list reconciliation failed.');
+    });
+  }, [args, query.requestId, query.error, current, onInvalidSession, store]);
+
+  // RTK may structurally share equal arrays across different reads. Command
+  // admission and confirmations belong to the exact originating request.
+  function isReady() {
+    if (args === skipToken || !sessions || !query.requestId || !current()) return false;
+    const latest = sessionApi.endpoints.getSessions.select(args)(store.getState());
+    return latest.isSuccess && latest.requestId === query.requestId &&
+        latest.data?.sessions === sessions;
+  }
+
+  function refresh() {
+    if (args === skipToken || !current() || query.isUninitialized) return;
+    const latest = sessionApi.endpoints.getSessions.select(args)(store.getState());
+    if (!latest.isUninitialized && latest.requestId === query.requestId) void query.refetch();
+  }
   const ordered = useMemo(() => sessions?.slice().sort((a, b) =>
     Number(b.current) - Number(a.current) || Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt)
   ) ?? [], [sessions]);
-  const { loading, failure, refresh } = read;
   const { locale, resources } = useLocale();
   const copy = resources.security.ActiveSessions;
   const common = resources.common;
   const formatDate = useDateFormatter(locale);
   const [confirmation, setConfirmation] = useState(null);
-  const activeConfirmation = confirmation?.snapshot === sessions ? confirmation : null;
+  const activeConfirmation = sessions && confirmation?.snapshot === sessions &&
+    confirmation.requestId === query.requestId ? confirmation : null;
 
   function confirmRevocation() {
-    if (!activeConfirmation || !read.isReady() || busy) return;
+    if (!activeConfirmation || !isReady() || busy) return;
     const { kind, id } = activeConfirmation;
     if (kind === 'one' && !sessions.some(item => item.id === id && !item.current)) return;
     if (kind === 'all' && !sessions.length) return;
     setConfirmation(null);
-    return revokeAction(kind, id ?? null, refresh, read.isReady);
+    return revokeAction(kind, id ?? null, refresh, isReady);
   }
 
   return (
@@ -75,7 +111,7 @@ export default function ActiveSessions() {
                     })}
                     action={!item.current && (
                       <Button variant="neutral" size="sm" disabled={busy}
-                        onClick={() => setConfirmation({ kind: 'one', id: item.id, snapshot: sessions })}>
+                        onClick={() => setConfirmation({ kind: 'one', id: item.id, snapshot: sessions, requestId: query.requestId })}>
                         {copy.revoke}
                       </Button>
                     )}
@@ -85,7 +121,7 @@ export default function ActiveSessions() {
             {ordered.length > 0 && (
               <div className={styles.actions}>
                 <Button variant="neutral" size="sm" disabled={busy}
-                  onClick={() => setConfirmation({ kind: 'all', snapshot: sessions })}>
+                  onClick={() => setConfirmation({ kind: 'all', snapshot: sessions, requestId: query.requestId })}>
                   {copy.sign_out_everywhere}
                 </Button>
               </div>

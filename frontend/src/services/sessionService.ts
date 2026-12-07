@@ -1,8 +1,6 @@
 import { api } from '../core/http/api.ts';
-import type { RequestOptions } from '../core/http/api.ts';
 import {
     decodeSession,
-    decodeSessions,
     decodeRevocation,
     decodeSessionAcknowledgement,
 } from '../schemas/session.schema.ts';
@@ -17,9 +15,6 @@ export const sessionService = {
     activity: (sessionId: string) =>
         api.session(sessionId).post('/auth/session/activity')
             .then(data => decodeSessionAcknowledgement(data, 'activity_recorded')),
-    sessions: (sessionId: string, options?: RequestOptions) =>
-        api.session(sessionId).get('/me/sessions', options)
-            .then(data => decodeSessions(data, sessionId)),
     revokeSession: (id: string, sessionId: string) =>
         api.session(sessionId).delete(`/me/sessions/${encodeURIComponent(id)}`)
             .then(data => decodeSessionAcknowledgement(data, 'session_revoked')),

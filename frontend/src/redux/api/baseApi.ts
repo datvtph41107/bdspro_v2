@@ -5,6 +5,9 @@ import type { ApiPath } from '~/core/http/api.ts';
 import { requestErrorCode, requestErrorStatus } from '~/core/http/error.ts';
 
 type QueryError = { code: string; status?: number };
+// Route revision + exact session identity are part of the query cache key.
+// scopeKey is local metadata; only sessionId and url reach the transport.
+export type SessionQuery = Readonly<{ sessionId: string; scopeKey: string }>;
 type SessionRead = Readonly<{ sessionId: string; url: ApiPath }>;
 
 export function queryError(error: unknown): QueryError {
