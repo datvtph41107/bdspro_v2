@@ -33,7 +33,7 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 	}
 	if !readAuthJSON(w,r,&req){return}
 	req.ConfirmEmail=normalizeEmail(req.ConfirmEmail)
-	if req.CurrentPassword==""||len(req.CurrentPassword)>256||!validEmail(req.ConfirmEmail){writeStatus(w,400,"invalid_request");return}
+	if !validCurrentPassword(req.CurrentPassword)||!validEmail(req.ConfirmEmail){writeStatus(w,400,"invalid_request");return}
 	hash,ok:=a.securityActor(w,r,"delete_account");if !ok{return};defer func(){<-a.work}()
 	generation,err:=a.reserveSessionMFA(r,hash,req.Factor,req.Code)
 	if err!=nil{if !writeMFALoginError(w,err){authFailure(w,"delete account MFA",err)};return}

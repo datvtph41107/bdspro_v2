@@ -188,7 +188,7 @@ func (a *authService) login(w http.ResponseWriter, r *http.Request) {
 		identifier=normalizeUsername(identifier)
 		if !validUsername(identifier) { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
 	}
-	if req.Password=="" || len(req.Password)>256 { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
+	if !validCurrentPassword(req.Password) { writeStatus(w,http.StatusBadRequest,"invalid_request"); return }
 	if !a.allow(w,r,"login",identifier,10) || !a.acquire(w) { return }
 	defer func(){ <-a.work }()
 	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)

@@ -21,7 +21,7 @@ func (a *authService) regenerateRecoveryCodes(w http.ResponseWriter, r *http.Req
 	if !readAuthJSON(w, r, &req) {
 		return
 	}
-	if req.CurrentPassword == "" || len(req.CurrentPassword) > 256 {
+	if !validCurrentPassword(req.CurrentPassword) {
 		writeStatus(w, http.StatusBadRequest, "invalid_request")
 		return
 	}

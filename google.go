@@ -192,7 +192,7 @@ func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
 	if !readAuthJSON(w,r,&req) { return }
 	state,ok := tokenHash(req.State)
 	browser,browserOK := tokenHash(req.BrowserToken)
-	if !ok || !browserOK || req.Code=="" || len(req.Code)>4096 || len(req.Password)>256 {
+	if !ok || !browserOK || req.Code=="" || len(req.Code)>4096 || (req.Password != "" && !validCurrentPassword(req.Password)) {
 		writeStatus(w,http.StatusBadRequest,"invalid_google_request"); return
 	}
 	if !a.allow(w,r,"google_complete",googleSource(r),20) { return }

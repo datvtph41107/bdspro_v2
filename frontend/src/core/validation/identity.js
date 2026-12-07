@@ -1,4 +1,4 @@
-import { newPasswordIssue, MAX_PASSWORD_BYTES } from '../security/password.ts';
+import { newPasswordIssue, currentPasswordIssue as existingPasswordIssue } from '../security/password.ts';
 import { utf8Length } from './text.ts';
 
 // Presentation checks mirror the current backend limits. Server-side
@@ -29,10 +29,7 @@ export function identifierIssue(value) {
 
 export function passwordIssue(value, isNew = false) {
   if (!value) return 'passwordRequired';
-  if (isNew) return newPasswordIssue(value);
-  if (typeof value !== 'string' || !value.isWellFormed()) return 'invalidUnicode';
-  if (utf8Length(value) > MAX_PASSWORD_BYTES) return 'tooLong';
-  return null;
+  return isNew ? newPasswordIssue(value) : existingPasswordIssue(value);
 }
 
 export const currentPasswordIssue = value => passwordIssue(value);

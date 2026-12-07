@@ -309,7 +309,8 @@
       "taglineInvalid": "Use a tagline of at most 140 characters.",
       "teamNameRequired": "Please enter the team name.",
       "teamNameMismatch": "Enter the exact team name to confirm.",
-      "newPasswordRequirements": "At least {min} characters, up to {max} UTF-8 bytes. Use a long, hard-to-guess passphrase."
+      "newPasswordRequirements": "At least {min} characters, up to {max} UTF-8 bytes. Use a long, hard-to-guess passphrase.",
+      "newPasswordProgress": "{count} chars · {bytes} bytes"
     }
   },
   "common": {

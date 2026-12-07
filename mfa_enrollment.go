@@ -19,7 +19,7 @@ func (a *authService) startTOTPEnrollment(w http.ResponseWriter, r *http.Request
 		CurrentPassword string `json:"currentPassword"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
-	if req.CurrentPassword=="" || len(req.CurrentPassword)>256 {
+	if !validCurrentPassword(req.CurrentPassword) {
 		writeStatus(w,http.StatusBadRequest,"invalid_request"); return
 	}
 	hash,ok:=a.securityActor(w,r,"mfa_enrollment_start")

@@ -309,7 +309,8 @@
       "taglineInvalid": "Khẩu hiệu không được vượt quá 140 ký tự.",
       "teamNameRequired": "Vui lòng nhập tên nhóm.",
       "teamNameMismatch": "Nhập đúng tên nhóm để xác nhận.",
-      "newPasswordRequirements": "Ít nhất {min} ký tự, tối đa {max} byte UTF-8. Nên dùng cụm mật khẩu dài, khó đoán."
+      "newPasswordRequirements": "Ít nhất {min} ký tự, tối đa {max} byte UTF-8. Nên dùng cụm mật khẩu dài, khó đoán.",
+      "newPasswordProgress": "{count} ký tự · {bytes} byte"
     }
   },
   "common": {

@@ -55,7 +55,7 @@ func (a *authService) reauthenticate(w http.ResponseWriter, r *http.Request) {
 		Code string `json:"code"`
 	}
 	if !readAuthJSON(w,r,&req) { return }
-	if (req.Purpose != changePasswordPurpose && req.Purpose != changeEmailPurpose && req.Purpose != unlinkGooglePurpose) || req.CurrentPassword == "" || len(req.CurrentPassword)>256 {
+	if (req.Purpose != changePasswordPurpose && req.Purpose != changeEmailPurpose && req.Purpose != unlinkGooglePurpose) || !validCurrentPassword(req.CurrentPassword) {
 		writeStatus(w,http.StatusBadRequest,"invalid_request")
 		return
 	}
