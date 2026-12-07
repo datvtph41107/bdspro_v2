@@ -1,5 +1,5 @@
 import { useAppSelector, useAppStore } from '../redux/hooks.ts';
-import { selectSelectedSession } from '~/redux/slices/session.slice.ts';
+import { selectSelectedSession, selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { selectNavigation } from '~/redux/slices/navigation.slice.ts';
 import { useSessionActions } from '~/app/context.js';
@@ -13,12 +13,16 @@ export function useAccountScope() {
     const { revisionRef } = useNavigationActions();
     const store = useAppStore();
     const selection = useAppSelector(selectSelectedSession);
+    const restoreRevision = useAppSelector(selectRestoreRevision);
     const { checkSelected } = useSessionActions();
     const mounted = useMountedRef();
 
-    const current = () => mounted.current &&
-        revisionRef.current === revision &&
-        sameRecord(selectSelectedSession(store.getState()), selection);
+    const current = () => {
+        const state = store.getState();
+        return mounted.current && revisionRef.current === revision &&
+            selectRestoreRevision(state) === restoreRevision &&
+            sameRecord(selectSelectedSession(state), selection);
+    };
 
     const onInvalidSession = () => {
         if (selection) return checkSelected(selection, true);
@@ -27,7 +31,7 @@ export function useAccountScope() {
     return {
         page,
         record: selection,
-        key: selection ? JSON.stringify([revision, sessionKey(selection)]) : null,
+        key: selection ? JSON.stringify([revision, restoreRevision, sessionKey(selection)]) : null,
         current,
         onInvalidSession,
     };

@@ -31,9 +31,14 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
   // Profile data is authoritative only after a server read for the selected
   // session. Update presentation metadata, never credential or session identity.
-  function applyProfile(record, data) {
-    if (!mounted.current || !sameRecord(selectedRef.current, record)) return false;
-    if (!matchesProfile(record, data)) {
+  function isSelectionCurrent(record, revision) {
+    return mounted.current && selectRestoreRevision(store.getState()) === revision &&
+      sameRecord(selectedRef.current, record);
+  }
+
+  function applyProfile(record, data, revision) {
+    if (!isSelectionCurrent(record, revision)) return false;
+    if (!matchesProfile(selectedRef.current, data)) {
       expire(record);
       return false;
     }
@@ -43,22 +48,25 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       saveRecord(current);
       selectRecord(current);
     }
-    dispatch(receiveProfile(current, data));
+    dispatch(receiveProfile(current, data, revision));
+    if (!isSelectionCurrent(record, revision) || !selectSessionConfirmed(store.getState())) return false;
     rememberAccount(data.user, 'active');
     refreshRegistry();
-    return true;
+    return isSelectionCurrent(record, revision);
   }
 
   function choose(record, nextPage = routePublic.loading.id, snapshot = null, routeOptions) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     if (!mounted.current) return;
     candidateRevision.current++;
+    const revision = selectRestoreRevision(store.getState()) + 1;
     selectRecord(record);
     dispatch(selectSession(record));
+    if (!mounted.current || selectRestoreRevision(store.getState()) !== revision) return;
     callbacks.current.onSelect(nextPage, routeOptions);
     if (record && snapshot) {
       // applyProfile owns the registry refresh for a successful snapshot.
-      if (applyProfile(record, snapshot)) callbacks.current.onRestore(snapshot);
+      if (applyProfile(record, snapshot, revision)) callbacks.current.onRestore(snapshot);
       return;
     }
     refreshRegistry();
@@ -77,15 +85,17 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
   async function checkSelected(record, confirmedUnauthorized = false, fresh = false) {
     const revision = selectRestoreRevision(store.getState());
-    const current = () => mounted.current && selectRestoreRevision(store.getState()) === revision &&
-      sameRecord(selectedRef.current, record);
+    const current = () => isSelectionCurrent(record, revision);
     const result = await sessionRuntime.inspect(record, { fresh: fresh || confirmedUnauthorized });
     if (result.kind === 'valid') {
       if (current()) dispatch(setConnection('online'));
       return result.result;
     }
-    if (result.kind === 'invalid') expire(record, result.reason);
-    else if (current()) dispatch(setConnection('unavailable'));
+    if (result.kind === 'invalid') {
+      if (current()) expire(record, result.reason);
+      else if (!sameRecord(selectedRef.current, record)) forgetInvalid(record, result.reason);
+      // A new restore of the same identity owns its own fresh confirmation.
+    } else if (current()) dispatch(setConnection('unavailable'));
     return null;
   }
 
@@ -126,8 +136,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     let active = true;
     // A same-record reselection or retry invalidates the older attempt
     // synchronously, even before React runs this effect's cleanup.
-    const current = () => mounted.current && active && selectRestoreRevision(store.getState()) === restoreRevision &&
-      sameRecord(selectedRef.current, record);
+    const current = () => active && isSelectionCurrent(record, restoreRevision);
     async function loadProfile() {
       const result = await sessionRuntime.inspectProfile(record, { signal: controller.signal });
       if (!current()) return;
@@ -143,9 +152,9 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
           : requestErrorMessage(err));
         return;
       }
-      if (!applyProfile(record, result.result)) return;
-      callbacks.current.onRestore(result.result);
+      if (!applyProfile(record, result.result, restoreRevision)) return;
       dispatch(setConnection('online'));
+      if (current()) callbacks.current.onRestore(result.result);
     }
     void loadProfile().catch(() => {
       if (!current()) return;
@@ -179,7 +188,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   }), []);
 
 
-  return { identity,
+  return { identity, restoreRevision,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
       if (mounted.current && selectedRef.current) {

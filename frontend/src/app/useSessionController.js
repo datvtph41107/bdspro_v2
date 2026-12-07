@@ -65,7 +65,7 @@ export function useSessionController({
     }
   }, [leaveChooser, revision, store, commitRoute]);
   const setExpired = useCallback(value => dispatch(updateExpired(value)), [dispatch]);
-  const { identity,
+  const { identity, restoreRevision,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
     onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
@@ -317,7 +317,7 @@ export function useSessionController({
   }
 
   function onProfileSaved(record, data, origin) {
-    if (!applyProfile(record, data)) return;
+    if (!applyProfile(record, data, restoreRevision)) return;
     commitRoute(origin === routePrivate.profile.id ? routePrivate.profile.id : routePrivate.account.id);
     setNotice(message('feedback.account-actions.profile_saved'));
     return data;

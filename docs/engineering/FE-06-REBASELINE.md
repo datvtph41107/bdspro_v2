@@ -256,3 +256,25 @@ Baseline 5e9334630d39bacc468c67c198232a5f6af4ef32. Recursive dev tree is non-tru
 - Fix LanguageSetting import to actual hooks/useMountedRef.ts instead of removed .js file. No compatibility shim.
 - Compare literal error statuses in 31 relevant Go source files (auth, account, MFA, session, workspace, profile, ingress and HTTP) with English/Vietnamese error resources. Add 19 confirmed missing server error keys and the existing local mfa_status_unavailable code, preserving generic fallback and exact status semantics. Do not add success acknowledgements as errors. Both error key sets match after the update. This is not a complete proof of dynamically constructed error codes.
 - R02 source checkpoint is complete for the audited scope: one native Fetch transport, four RTK read endpoints, explicit commands and fresh reads, response decoders and synchronized displaced callers. Runtime acceptance remains deferred; global source naming/TS migration, route ownership, state lifecycle and final dependency graph review remain in their assigned R03–R09 sessions. Do not claim production readiness or a clean build. Next R03 — Redux, Session & State Management Engineering, starting with state ownership and continuation boundaries. No new library or backend changes; no test changes or execution.
+
+
+## R03-A — state ownership and selected-profile admission
+
+Baseline 527795076fdd00275d54d8d66598c77887a42781. Inspect Redux store and four slices, RTK query ownership, App/bootstrap/ApplicationProvider, session controller/runtime/storage/remembered metadata, route navigation, account scope, scoped fresh read, profile save and workspace layout. Keep existing libraries and owner boundaries:
+
+| State | Canonical owner | Not an owner |
+| --- | --- | --- |
+| Selected session, confirmed profile, restore revision, candidates, connection, expiry | redux/session.slice.ts | Context or browser candidate registry as authentication evidence |
+| Ordinary account history, notifications, session list, workspace list | redux/api/* via baseApi | duplicate local response snapshots |
+| Internal page/team ID/route revision | redux/navigation.slice.ts | independent copied React state |
+| Browser history / URL | React Router | second browser history engine |
+| Shared non-proof auth draft and cooldown | authentication.slice.ts | password/OTP/proof cache |
+| Exclusive operation and feedback | operation.slice.ts | duplicate busy flags for same command |
+| Executable commands | app/navigation contexts | mirrored Redux state |
+| Session registry / remembered account metadata | core/session browser storage | server authorization |
+| Transient login/reset/registration/step-up/MFA enrollment material | active feature owner, existing scoped browser proof metadata where required | Redux or RTK cache |
+| Workspace chrome, feature drafts, dialogs and fresh sensitive read attempts | layout/feature owner | arbitrary global store migration |
+
+R03-A implementation: reuse existing restoreRevision for selected-profile admission. receiveProfile takes the originating revision and refuses a stale or mismatching identity in the reducer, including a mismatched canonical email. useSessionRuntime passes that revision from choose, restore effect and the controller's profile-save command; useAccountScope includes it in continuation and cache identity so an old callback cannot re-enter after same-record reselection/retry. Profile restoration applies only the current attempt. Selected-status inspection may still reconcile an unrelated revoked record's registry metadata, but must not expire a newer restore of the same selected identity from the old continuation. No new slice, runtime abstraction, dependency or backend change. Preserve explicit fresh status/profile reads, server-issued identity check and storage whitelist.
+
+Next R03-B: examine operation admission/feedback capture, auth proof revision and same-record replacement, and expiry/chooser transitions. R03-C: candidate registry and monitoring/activity races; R03-D: workspace chrome and remaining server-state/fresh-read decisions; R03-E: typed controller/context and caller cleanup. These are proposed sub-checkpoints within existing R03 requirements, not new project scope. No test/build/typecheck/lint/CI/manual Actions executed; runtime acceptance deferred.

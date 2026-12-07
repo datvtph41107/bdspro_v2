@@ -143,13 +143,19 @@ const slice = createSlice({
             state.connection = payload;
         },
         receiveProfile: {
-            prepare: (record: unknown, profile: ConfirmedProfile) => ({
-                payload: { selection: sessionMetadata(record), profile: profileData(profile) },
+            prepare: (record: unknown, profile: ConfirmedProfile, revision: number) => ({
+                payload: { selection: sessionMetadata(record), profile: profileData(profile), revision },
             }),
-            reducer(state, { payload }: PayloadAction<{ selection: SessionRecord | null; profile: ConfirmedProfile }>) {
+            reducer(state, { payload }: PayloadAction<{ selection: SessionRecord | null; profile: ConfirmedProfile; revision: number }>) {
+                // A response cannot select a different account or confirm a newer
+                // restore attempt, even if the original session ID is reused.
+                if (payload.revision !== state.restoreRevision ||
+                    !sameRecord(state.selection, payload.selection) ||
+                    !matchesProfile(state.selection, payload.profile) ||
+                    !matchesProfile(payload.selection, payload.profile)) return;
                 state.selection = payload.selection;
                 state.profile = payload.profile;
-                state.confirmedRevision = state.restoreRevision;
+                state.confirmedRevision = payload.revision;
             },
         },
     },
