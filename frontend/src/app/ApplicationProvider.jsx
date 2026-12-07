@@ -32,7 +32,7 @@ function ExpiredSessionNotice() {
 /** @param {{runtime: import('./bootstrap.ts').AppRuntime, children: import('react').ReactNode}} props */
 export default function ApplicationProvider({ runtime, children }) {
   const store = useAppStore();
-  const { page, revision, revisionRef, pageRef, teamIdRef, resolveTarget, commitRoute, onBack } = useRouteNavigation(next => {
+  const { page, revision, revisionRef, pageRef, teamIdRef, resolveTarget, commitRoute, onLocationChange } = useRouteNavigation(next => {
     // A restore may have committed its profile before React renders again.
     // Read the current confirmed selection/profile, not a previous render.
     const state = store.getState();
@@ -74,8 +74,9 @@ export default function ApplicationProvider({ runtime, children }) {
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = sessionConfirmed && pages[page]?.layout === RouteGroup.Workspace;
-  // Back/forward is an ordinary navigation. Never restore a transient proof.
-  onBack.current = (next,id) => {
+  // Browser history and native Router links share one admission path.
+  // Never restore a transient proof from browser history.
+  onLocationChange.current = (next,id) => {
     const state = store.getState();
     const ready = selectSessionConfirmed(state);
     if (selectBusy(state) || selectExpired(state)) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
@@ -93,7 +94,7 @@ export default function ApplicationProvider({ runtime, children }) {
       navigate(next, { teamId: id, replace: true });
       return;
     }
-    // Direct history visits are not explicit add/switch-account commands.
+    // Browser navigation is not an explicit add/switch-account command.
     // Forgot Password remains available through the signed-in Set Password action.
     if (!next || pages[next]?.access === RouteAccess.Guest || next === routePublic.forgotPassword.id) {
       if (selected) {

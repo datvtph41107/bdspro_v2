@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
+import { pagePath } from '~/routes/location.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';
@@ -29,6 +30,18 @@ const paths={
   down:<path d="m6 9 6 6 6-6"/>,
 };
 function Icon({name}){return <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>}
+// Only resumable sidebar destinations are links. Session changes and
+// transient security commands continue to use explicit actions.
+function WorkspaceNavLink({ id, teamId = null, active = false, disabled = false, children }) {
+  return <Link to={pagePath(id, teamId)} className={styles['workspace-nav']}
+    aria-current={active ? 'page' : undefined} aria-disabled={disabled || undefined}
+    tabIndex={disabled ? -1 : undefined}
+    onClick={event => { if (disabled) event.preventDefault(); }}
+    onAuxClick={event => { if (disabled) event.preventDefault(); }}>
+    {children}
+  </Link>;
+}
+
 // Search and account-menu updates belong to the header, not the route subtree.
 function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,switchAccount,addAccount,sections,copy,name,avatar}) {
   const [search,setSearch]=useState('');
@@ -113,13 +126,15 @@ function SelectedWorkspace() {
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={visibleRouteTeam?.name||'Team'} color={visibleRouteTeam?.logoColor} size="xs"/><strong>{visibleRouteTeam?.name||copy.team_settings}</strong></div>
         <nav aria-label={copy.team_management}>
           <div className={styles['team-nav-heading']}>{copy.team_management_2}</div>
-          {teamSections.map(([id,label,icon])=><Button variant="ghost" key={id} className={styles['workspace-nav']} aria-current={page===id?'page':undefined} disabled={busy} onClick={()=>navigate(id, { teamId })}><Icon name={icon}/><span>{label}</span></Button>)}
-          <Button variant="ghost" className={styles['workspace-nav']} disabled={busy} onClick={()=>navigate(routePrivate.workspaces.id)}><Icon name="home"/><span>{copy.back_to_teams}</span></Button>
+          {teamSections.map(([id,label,icon])=><WorkspaceNavLink key={id} id={id} teamId={teamId} active={page===id} disabled={busy}><Icon name={icon}/><span>{label}</span></WorkspaceNavLink>)}
+          <WorkspaceNavLink id={routePrivate.workspaces.id} disabled={busy}><Icon name="home"/><span>{copy.back_to_teams}</span></WorkspaceNavLink>
         </nav>
       </aside>:!fullTeamPage&&(<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><span className={styles['workspace-avatar']}>{avatar}</span><strong>{user.username||name}</strong></div>
         <nav aria-label={copy.account_settings}>
-          {sections.map(([id,label,icon])=><Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} aria-current={selected===id?'page':undefined} disabled={busy||id==='api-keys'} title={id==='api-keys'?copy.api_keys_are_not_available:undefined} onClick={()=>navigate(id)}><Icon name={icon}/><span>{label}</span></Button>)}
+          {sections.map(([id,label,icon])=>id==='api-keys'
+            ? <Button variant="ghost" key={id} type="button" className={styles['workspace-nav']} disabled title={copy.api_keys_are_not_available}><Icon name={icon}/><span>{label}</span></Button>
+            : <WorkspaceNavLink key={id} id={id} active={selected===id} disabled={busy}><Icon name={icon}/><span>{label}</span></WorkspaceNavLink>)}
         </nav>
       </aside>)}
       <section className={styles['workspace-content']} aria-label={copy.account_settings_content}>{content}</section>

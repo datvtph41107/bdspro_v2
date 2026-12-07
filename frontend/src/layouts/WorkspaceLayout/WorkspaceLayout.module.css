@@ -64,6 +64,10 @@
   padding:6px 9px;border-width:0;border-radius:7px;
   text-align:left;font-size:var(--font-label);font-weight:400;min-height:34px
 }
+a.workspace-nav{color:var(--ui-ghost-text,var(--link-action));text-decoration:none;line-height:1.4;transition:background .15s}
+a.workspace-nav:hover:not([aria-disabled=true]){background:var(--ui-ghost-hover,var(--ui-soft));text-decoration:none}
+a.workspace-nav[aria-disabled=true]{opacity:.46;cursor:not-allowed}
+a.workspace-nav:focus-visible{outline:2px solid var(--link-action);outline-offset:2px}
 .workspace-nav svg{flex:none;width:17px;height:17px;color:var(--muted)}
 .workspace-sidebar .workspace-nav[aria-current=page]{background:var(--workspace-selected);font-weight:500}
 .workspace-sidebar .workspace-nav[aria-current=page]:hover:not(:disabled){background:var(--workspace-selected)}

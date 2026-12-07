@@ -28,7 +28,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         teamIdRef: { get current() { return selectNavigation(store.getState()).teamId; } },
         revisionRef: { get current() { return selectNavigation(store.getState()).revision; } },
     }), [store]);
-    const onBack = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
+    const onLocationChange = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
     const seenLocation = useRef(browserLocation.key);
     const latest = useRef({ prepare, navigate });
     useLayoutEffect(() => {
@@ -72,10 +72,16 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     useLayoutEffect(() => {
         if (seenLocation.current === browserLocation.key) return;
         seenLocation.current = browserLocation.key;
-        if (navigationType !== 'POP') return;
+        // Internal commands commit the screen before updating browser history.
+        // Native Link/navigate PUSH or REPLACE with a different destination
+        // must also be admitted through the same proof/session checks as POP.
+        const current = selectNavigation(store.getState());
+        if (navigationType !== 'POP' &&
+            browserLocation.pathname === pagePath(current.page, current.teamId) &&
+            !browserLocation.search && !browserLocation.hash) return;
         const next = readRoute(browserLocation.pathname);
-        onBack.current?.(next.page ?? null, next.teamId);
-    }, [browserLocation.key, browserLocation.pathname, navigationType]);
+        onLocationChange.current?.(next.page ?? null, next.teamId);
+    }, [store, browserLocation.key, browserLocation.pathname, browserLocation.search, browserLocation.hash, navigationType]);
 
-    return { ...route, pageRef, teamIdRef, revisionRef, resolveTarget, commitRoute, onBack };
+    return { ...route, pageRef, teamIdRef, revisionRef, resolveTarget, commitRoute, onLocationChange };
 }
