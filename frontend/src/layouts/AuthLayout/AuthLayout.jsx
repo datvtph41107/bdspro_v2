@@ -1,6 +1,6 @@
 import { routePublic } from '~/config/routes.config.ts';
 import React, { lazy, useEffect, useRef, useState } from 'react';
-import RouteOutlet from '~/routes/RouteOutlet.jsx';
+import RouteOutlet from '~/routes/RouteOutlet.tsx';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';

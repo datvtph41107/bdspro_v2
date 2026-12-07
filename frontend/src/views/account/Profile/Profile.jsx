@@ -6,7 +6,7 @@ import { useRouteAction } from '~/hooks/useRouteAction.ts';
 import { useSession, useFieldErrors } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { publicProfileHref } from '~/routes/public-entry.js';
+import { publicProfileHref } from '~/routes/publicEntry.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../../../components/ui/Button/index.js';

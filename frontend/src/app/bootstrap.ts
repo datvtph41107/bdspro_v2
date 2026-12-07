@@ -5,7 +5,7 @@ import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
 import { protectedPages, routePublic } from '../config/routes.config.ts';
 
-// main.jsx consumes callback credentials before loading application modules.
+// main.tsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
 export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink,

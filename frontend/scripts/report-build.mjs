@@ -8,9 +8,9 @@ import { parseArgs } from 'node:util';
 import { RouteAccess } from '../src/config/route.constants.ts';
 import { pages, routePublic } from '../src/config/routes.config.ts';
 import { build } from 'vite';
-import { routeModulesForPage } from '../src/routes/load.js';
+import { routeModulesForPage } from '../src/routes/routeModules.ts';
 import { hasSignupIntro } from '../src/layouts/AuthLayout/presentation.js';
-import { publicEntries } from '../src/routes/public-entry.js';
+import { publicEntries } from '../src/routes/publicEntry.ts';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const { values, positionals: selected } = parseArgs({
@@ -74,9 +74,9 @@ try {
   const localeRoots=locale==='vi'?Object.keys(manifest).filter(key=>key.endsWith('/lang/vi.json')):[];
   if(locale==='vi'&&localeRoots.length!==1)throw new Error('Cannot resolve Vietnamese overlay');
   const groups=[
-    ['bootstrap',['index.html','src/app/bootstrap.ts','src/routes/load.js']],
+    ['bootstrap',['index.html','src/app/bootstrap.ts','src/routes/routeModules.ts']],
     ...publicEntries.map(route => [route.id, ['index.html', route.entry]]),
-    ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.ts','src/routes/load.js','src/App.tsx',
+    ...Object.keys(pages).map(page=>[page,['index.html','src/app/bootstrap.ts','src/routes/routeModules.ts','src/App.tsx',
       ...(startup === 'restore' && pages[page].access === RouteAccess.Session
         ? routeModulesForPage(routePublic.loading.id).map(module => module.entry) : []),
       ...routeModulesForPage(page).map(module => module.entry),

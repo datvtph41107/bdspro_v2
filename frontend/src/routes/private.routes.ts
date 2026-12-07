@@ -20,7 +20,7 @@ import EmailMailboxSent from '~/views/account/EmailMailboxSent';
 import EmailSent from '~/views/account/EmailSent';
 import ChangePassword from '~/views/account/ChangePassword';
 import { routePrivate } from '~/config/routes.config.ts';
-import { mfaEnrollmentModule, mfaManagementModule } from './deferredViews.js';
+import { mfaEnrollmentModule, mfaManagementModule } from './deferredViews.ts';
 import type { RouteBinding } from './route.types.ts';
 
 const MFAEnrollment = mfaEnrollmentModule.Component;

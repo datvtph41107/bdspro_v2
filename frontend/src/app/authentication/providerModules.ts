@@ -1,5 +1,5 @@
 import { routePublic, routePrivate } from '../../config/routes.config.ts';
-import { lazyFeature } from '../lazy-feature.js';
+import { lazyFeature } from '../lazyFeature.ts';
 
 // Each provider shares its import promise between rendering and preloading.
 // The build report uses the same entry and page membership.
@@ -23,7 +23,7 @@ const googleAccount = {
     ...lazyFeature(() => import('./GoogleAccountProvider.jsx')),
 };
 
-export function providerForPage(page) {
+export function providerForPage(page: string) {
     switch (page) {
         case routePublic.signIn.id:
         case routePublic.mfaLogin.id:

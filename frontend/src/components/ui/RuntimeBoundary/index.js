@@ -1,1 +1,1 @@
-export { default } from './RuntimeBoundary.jsx';
+export { default } from './RuntimeBoundary.tsx';

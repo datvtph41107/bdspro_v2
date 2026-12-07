@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import RouteOutlet from '~/routes/RouteOutlet.jsx';
+import RouteOutlet from '~/routes/RouteOutlet.tsx';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';

@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { useAppDispatch, useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
-import { prepareRoute } from '../routes/load.js';
+import { prepareRoute } from '../routes/routeModules.ts';
 import { SessionActionsContext, OperationContext } from './context.js';
 import { NavigationContext } from '../routes/navigation.context.ts';
 import { createVerification, VerificationContext } from './authentication/verification.js';

@@ -101,12 +101,12 @@ test('transport internals and application bootstrap have a single caller boundar
       const target=relative(root,resolveImport(file,spec)).split(sep).join('/');
       if(target==='core/http/request.ts')assert.equal(path,'core/http/api.ts',path);
       if(target==='core/http/transport.ts')assert.ok(['core/http/api.ts','core/http/request.ts'].includes(path),path);
-      if(target==='app/bootstrap.ts' && path!=='main.jsx') {
+      if(target==='app/bootstrap.ts' && path!=='main.tsx') {
         // App consumes the inferred runtime type, never the bootstrap command.
         assert.equal(path,'App.tsx',path);
         assert.ok(!imports(source.replace(/^import type \{ AppRuntime \} from '\.\/app\/bootstrap\.ts';$/m,'')).includes(spec),path);
       }
-      if(target==='styles/index.css')assert.equal(path,'main.jsx',path);
+      if(target==='styles/index.css')assert.equal(path,'main.tsx',path);
     }
   }
 });
@@ -128,7 +128,7 @@ test('every production source module is reachable from the application entry',()
     const {source}=graph.get(file);
     for(const spec of imports(source))visit(resolveImport(file,spec));
   }
-  visit(join(root,'main.jsx'));
+  visit(join(root,'main.tsx'));
   assert.deepEqual(entries.filter(entry=>!visited.has(entry.file)).map(entry=>entry.path),[]);
 });
 

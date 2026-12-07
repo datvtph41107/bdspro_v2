@@ -6,7 +6,7 @@ import { flattenResource } from '../src/core/i18n/resource.js';
 import { pages, routePath, routeCollection, routePublic, routePrivate } from '../src/config/routes.config.ts';
 import { RouteCollection } from '../src/config/route.constants.ts';
 import { pageCopyKey } from '../src/layouts/PageFrame/copy.js';
-import { routeModuleForPage } from '../src/routes/load.js';
+import { routeModuleForPage } from '../src/routes/routeModules.ts';
 
 // Developer-only catalog lookup. Source candidates are lexical references,
 // not an AST call graph or proof that a key is used at runtime.

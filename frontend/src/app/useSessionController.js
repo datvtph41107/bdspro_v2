@@ -11,7 +11,7 @@ import { useSessionRuntime } from '../hooks/useSessionRuntime.js';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
-import { prepareRoute } from '../routes/load.js';
+import { prepareRoute } from '../routes/routeModules.ts';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
 

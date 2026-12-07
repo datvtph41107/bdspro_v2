@@ -1,5 +1,5 @@
 import { routePrivate } from '../config/routes.config.ts';
-import { lazyFeature } from '../app/lazy-feature.js';
+import { lazyFeature } from '../app/lazyFeature.ts';
 
 // Independent view chunks used by both bindings and early route preloading.
 // Keep these separate from the public/private collection loader.
@@ -12,7 +12,7 @@ export const mfaManagementModule = Object.freeze({
     ...lazyFeature(() => import('../views/security/MFAManagement/index.js')),
 });
 
-export function deferredModuleForPage(page) {
+export function deferredModuleForPage(page: string) {
     switch (page) {
         case routePrivate.mfaEnrollment.id:
             return mfaEnrollmentModule;
