@@ -192,6 +192,7 @@
   },
   "auth": {
     "RecoverySent": {
+      "title": "Đã gửi email",
       "resetIfAccountExists": " nếu có tài khoản BDSPro sử dụng email này.",
       "resendEmail": "Gửi lại email",
       "resendEmailCountdown": "Gửi lại sau {seconds} giây",
@@ -433,10 +434,6 @@
     },
     "onboarding": {
       "title": "Chào mừng đến BDSPro! Hãy giới thiệu đôi nét về bạn.",
-      "subtitle": ""
-    },
-    "email-sent": {
-      "title": "Đã gửi email",
       "subtitle": ""
     },
     "reset-link": {

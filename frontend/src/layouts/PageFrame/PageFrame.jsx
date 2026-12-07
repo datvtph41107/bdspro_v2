@@ -8,7 +8,7 @@ import { useAppSelector } from '~/redux/hooks.ts';
 import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.ts';
 import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.ts';
 import { selectViewPage } from '~/redux/slices/navigation.slice.ts';
-import { routePrivate } from '~/config/routes.config.ts';
+import { routePrivate, routePublic } from '~/config/routes.config.ts';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {
   const viewPage = useAppSelector(selectViewPage);
@@ -40,7 +40,10 @@ export default function PageFrame({page,signedInWorkspace,children,after}) {
   useEffect(()=>{
     if(previousPage.current!==page){previousPage.current=page;frame.current?.focus({preventScroll:true})}
   },[page]);
-  useEffect(() => { document.title = title ? title + ' | BDSPro' : 'BDSPro'; }, [title]);
+  // Recovery owns its local confirmation title; other pages use route copy.
+  useEffect(() => {
+    if (page !== routePublic.forgotPassword.id) document.title = title ? title + ' | BDSPro' : 'BDSPro';
+  }, [page, title]);
   const compactAuth=!signedInWorkspace && isCompactFrame(page);
   const card=(
         <div ref={frame} tabIndex={-1} data-page={import.meta.env.DEV ? page : undefined} className={signedInWorkspace ? styles.workspacePage : [styles.authCard,compactAuth?styles.compactAuth:'',page===routePrivate.onboarding.id?styles.onboardingCard:''].filter(Boolean).join(' ')}>

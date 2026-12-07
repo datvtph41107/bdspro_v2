@@ -1,4 +1,3 @@
-import { routePublic } from '../../config/routes.config.ts';
 import React from 'react';
 import { useAppSelector, useAuth, useFeedbackActions, useSession, useClock } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
@@ -10,7 +9,7 @@ import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
 export default function PasswordResetProvider({ children, startup }) {
   const auth = useAuth();
-  const { page, pageRef, revision, revisionRef, commitRoute } = useNavigation();
+  const { page, pageRef, revision, revisionRef } = useNavigation();
   const { onPasswordReset } = useSessionActions();
   const { selectedRef } = useSession();
   const restoreRevision = useAppSelector(selectRestoreRevision);
@@ -21,7 +20,7 @@ export default function PasswordResetProvider({ children, startup }) {
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
     initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, perform, cooldown,
-    onSent: address => { setEmail(address); commitRoute(routePublic.recoverySent.id); },
+    onSent: setEmail,
     onNotice: setNotice,
     onFailure: setFailure,
     onReset: onPasswordReset,
@@ -29,6 +28,7 @@ export default function PasswordResetProvider({ children, startup }) {
 
   useVerificationCleanup(recovery.clear);
   const value = {
+    sentAddress: recovery.sentAddress,
     validation: recovery.validation,
     retry: recovery.retry,
     request: recovery.request,

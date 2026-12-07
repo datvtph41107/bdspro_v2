@@ -34,7 +34,6 @@ type RevocationAction = 'all' | 'others' | 'one';
 
 // These verification screens intentionally survive a change of selected session.
 const verificationPages = new Set([
-  routePublic.recoverySent.id,
   routePublic.resetPassword.id,
   routePublic.resetSuccess.id,
   routePublic.forgotPassword.id,

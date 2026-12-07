@@ -13,6 +13,10 @@ export function usePasswordRecovery({
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
+  // The acknowledgement is a local feature stage, not a new route or proof.
+  const [sent, setSent] = useState(null);
+  const sentRef = useRef(null);
+  const sentAddress = page === routePublic.forgotPassword.id && sent?.routeRevision === routeRevision ? sent.address : null;
   // Validation is a receipt for this proof and route visit, not a reusable
   // boolean. A new attempt must not inherit an earlier successful receipt.
   const [receipt, setReceipt] = useState(null);
@@ -28,6 +32,8 @@ export function usePasswordRecovery({
 
   function clear() {
     revision.current++;
+    sentRef.current = null;
+    setSent(null);
     setProof(null);
     setReceipt(null);
   }
@@ -70,11 +76,12 @@ export function usePasswordRecovery({
     return () => controller.abort();
   }, [page, proof, hasProof, attempt, routeRevision, restoreRevision]);
 
-  function send(origin, address) {
-    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin, routeRevision, restoreRevision });
-    const current = () => revisionRef.current === routeRevision && scope.current();
-    const ready = () => current() && (origin !== routePublic.recoverySent.id ||
-      Date.now() >= selectCooldown(store.getState()));
+  function send(address, expected) {
+    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef,
+      page: routePublic.forgotPassword.id, routeRevision, restoreRevision });
+    const current = () => scope.current() &&
+      (sentRef.current?.routeRevision === routeRevision ? sentRef.current : null) === expected;
+    const ready = () => current() && (!expected || Date.now() >= selectCooldown(store.getState()));
     return perform(async () => {
       try {
         const { authService } = await import('../services/authService.ts');
@@ -82,8 +89,13 @@ export function usePasswordRecovery({
         const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
         cooldown(result.retryAfter);
-        if (origin === routePublic.forgotPassword.id) onSent(address);
-        else onNotice(message('auth.RecoverySent.if_the_account_exists_a'));
+        if (!expected) {
+          const next = { address, routeRevision };
+          // Synchronous stage change retires the submitting form's callbacks.
+          sentRef.current = next;
+          setSent(next);
+          onSent(address);
+        } else onNotice(message('auth.RecoverySent.if_the_account_exists_a'));
       } catch (error) {
         if (current()) throw error;
         return staleOperation;
@@ -93,11 +105,13 @@ export function usePasswordRecovery({
 
   function request(event) {
     event.preventDefault();
-    return send(routePublic.forgotPassword.id, email.trim().toLowerCase());
+    if (sentAddress !== null) return;
+    return send(email.trim().toLowerCase(), null);
   }
 
   function resend() {
-    return send(routePublic.recoverySent.id, email);
+    if (!sentAddress || sentRef.current !== sent) return;
+    return send(sentAddress, sent);
   }
 
   function reset(password) {
@@ -124,5 +138,5 @@ export function usePasswordRecovery({
     }, 'reset-password', { isCurrent: ready });
   }
 
-  return { validation, retry, clear, request, resend, reset };
+  return { sentAddress, validation, retry, clear, request, resend, reset };
 }

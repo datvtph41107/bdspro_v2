@@ -192,6 +192,7 @@
   },
   "auth": {
     "RecoverySent": {
+      "title": "Email sent",
       "resetIfAccountExists": " if a BDSPro account exists with this email.",
       "resendEmail": "Resend email",
       "resendEmailCountdown": "Send again in {seconds}s",
@@ -560,10 +561,6 @@
     },
     "onboarding": {
       "title": "Welcome to BDSPro! Tell us a bit about yourself.",
-      "subtitle": ""
-    },
-    "email-sent": {
-      "title": "Email sent",
       "subtitle": ""
     },
     "reset-link": {

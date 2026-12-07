@@ -135,9 +135,6 @@ export const routePublic = Object.freeze({
         id: 'continue',
         path: '/continue',
     }, RouteAccess.Guest),
-    recoverySent: publicRoute({
-        id: 'email-sent',
-    }),
     resetPassword: publicRoute({
         id: 'reset-link',
     }),

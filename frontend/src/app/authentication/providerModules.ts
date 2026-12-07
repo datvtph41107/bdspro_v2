@@ -32,7 +32,6 @@ export function providerForPage(page: string) {
         case routePublic.registrationLink.id:
         case routePublic.registrationVerified.id:
             return authentication;
-        case routePublic.recoverySent.id:
         case routePublic.resetPassword.id:
         case routePublic.forgotPassword.id:
             return passwordReset;

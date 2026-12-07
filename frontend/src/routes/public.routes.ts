@@ -3,7 +3,6 @@ import SignInTimeout from '~/views/auth/SignInTimeout';
 import SignIn from '~/views/auth/SignIn';
 import MFALogin from '~/views/auth/MFALogin';
 import ContinueAccount from '~/views/auth/ContinueAccount';
-import RecoverySent from '~/views/auth/RecoverySent';
 import ResetPassword from '~/views/auth/ResetPassword';
 import ReturnToSignIn from '~/views/auth/ReturnToSignIn';
 import SignUp from '~/views/auth/SignUp';
@@ -66,11 +65,6 @@ export const publicRoutes: RouteBinding[] = [
     {
         path: routePublic.forgotPassword.renderPath,
         component: ForgotPassword,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.recoverySent.renderPath,
-        component: RecoverySent,
         layout: AuthLayout,
     },
     {
