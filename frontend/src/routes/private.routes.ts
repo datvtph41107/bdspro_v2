@@ -1,4 +1,5 @@
 import AuthLayout from '~/layouts/AuthLayout';
+import SignIn from '~/views/auth/SignIn';
 import WorkspaceLayout from '~/layouts/WorkspaceLayout';
 import GoogleConnection from '~/views/security/GoogleConnection';
 import AccountSettings from '~/views/account/AccountSettings';
@@ -24,6 +25,7 @@ const MFAEnrollment = mfaEnrollmentModule.Component;
 const MFAManagement = mfaManagementModule.Component;
 
 export const privateRoutes: RouteBinding[] = [
+    { path: routePrivate.switchAccount.renderPath, component: SignIn, layout: AuthLayout },
     // Session-bound onboarding
     {
         path: routePrivate.onboarding.renderPath,

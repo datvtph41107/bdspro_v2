@@ -74,3 +74,6 @@ Browser gate adds delayed Notifications initial read: structural table placehold
 ## PL-R03/05/11 — direct URL and restoration visibility
 
 Fast requests may complete before the next visible paint; that is desirable, not a skeleton defect. Never impose artificial minimum loading time in production. Use browser DevTools Network throttling or test-only Playwright response hold to inspect actual pending UI. The new browser regression holds GET /me/profile while a selected tab navigates directly to /continue with missing shared catalog metadata; expects canonical /account and neutral verification status, no private account field, then confirmed content when released. Cross-tab selection remains independent. No benchmark or visual acceptance run; broader skeleton coverage and CLS/CPU measurement still pending.
+
+## BI context chooser loading
+The authenticated /continue view loads membership only after profile confirmation, reusing useWorkspaceList and the canonical list skeleton. No prefetch for other identities, no artificial delay, retry scoped to current query. The switch form uses existing pending states and the backend issues a new credential only after successful authentication. New tab automatic restoration and explicit context chooser are separate UX purposes. No runtime visual or performance acceptance executed.

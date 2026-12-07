@@ -12,3 +12,6 @@
 .workspaceChoices .accountRow:last-child{border-bottom:0}
 .addAccount{padding-top:6px}
 .addAccount > :global(.ui-button){width:100%}
+
+.groupTitle{font-size:var(--font-small);font-weight:600;color:var(--muted);margin:12px 0 4px}
+.chevron{margin-inline-start:auto;font-size:20px;color:var(--muted)}

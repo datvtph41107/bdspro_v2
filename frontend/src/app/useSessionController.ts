@@ -13,7 +13,8 @@ import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
-import { records, recordByID, removeRecord, sameRecord, sameCandidate, publishSessionChange } from '../core/session/sessionStorage.ts';
+import { readRoute } from '../routes/location.ts';
+import { records, recordByID, removeRecord, sameRecord, sameCandidate, publishSessionChange, readLastRoute } from '../core/session/sessionStorage.ts';
 
 import type { AppRuntime } from './bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
@@ -46,7 +47,7 @@ function preservesProofOnSessionChange(page: string) {
 // unavailable. Subscribe to the decision, not the entire candidate list.
 function shouldLeaveChooser(state: RootState) {
   if (selectNavigation(state).page !== routePublic.continueAccount.id ||
-      selectBusy(state) || selectExpired(state)) return false;
+      selectBusy(state) || selectExpired(state) || selectSelectedSession(state)) return false;
   return selectSessionCandidates(state).chooserEmpty;
 }
 
@@ -105,10 +106,10 @@ export function useSessionController({
     },
     onRestore: data => {
       const destination = pageRef.current;
-      if (protectedPages.includes(destination) && !data.onboardingCompleted) {
+      if ((protectedPages.includes(destination) || destination === routePublic.continueAccount.id || destination === routePrivate.switchAccount.id) && !data.onboardingCompleted) {
         setFailure('');
         commitRoute(routePrivate.onboarding.id, { replace: true });
-      } else if (pages[destination]?.layout === RouteGroup.Workspace) {
+      } else if (pages[destination]?.layout === RouteGroup.Workspace || destination === routePublic.continueAccount.id || destination === routePrivate.switchAccount.id) {
         // Confirmation makes the already-selected destination visible.
         // No navigation revision or second history entry is necessary.
         // Reconcile the actual URL as well: a successful profile must not
@@ -173,7 +174,9 @@ export function useSessionController({
     } catch (err) {
       // The cookie may have been issued even though confirmation timed out.
       // Keep the candidate and let the active login route show its timeout.
-      if (current() && isRequestTimeout(err)) { refreshRegistry(); throw err; }
+      if (current() && isRequestTimeout(err) && !selection) { refreshRegistry(); throw err; }
+      // The server may already have replaced A's credential with B's.
+      // Do not keep rendering A as confirmed after an uncertain acceptance.
       if (current()) {
         choose(null, routePublic.continueAccount.id);
         setFailure(requestErrorMessage(err));
@@ -202,7 +205,21 @@ export function useSessionController({
 
   function switchAccount() {
     if (!canChangeAccount() || !selection) return;
-    return logout(true);
+    navigate(routePublic.continueAccount.id);
+  }
+
+  function startAccountSwitch(email = '') {
+    if (!canChangeAccount() || !selection) return;
+    setEmail(email);
+    navigate(routePrivate.switchAccount.id);
+  }
+
+  function resumeWorkspace() {
+    if (!canChangeAccount() || !selection) return;
+    const path = readLastRoute(selection);
+    const route = path ? readRoute(path) : null;
+    if (route?.page && protectedPages.includes(route.page)) navigate(route.page, {teamId:route.teamId,workspaceId:route.workspaceId});
+    else navigate(routePrivate.account.id);
   }
 
   function resolveExpiredSession(expired: NonNullable<ReturnType<typeof selectExpired>>, action: 'sign-in' | 'another-account') {
@@ -302,7 +319,7 @@ export function useSessionController({
     }, undefined, { isCurrent: admitted });
   }
 
-  async function logout(switching = false) {
+  async function logout() {
     const record = selection;
     const current = () => currentVisit() && Boolean(record);
     return perform(async () => {
@@ -314,7 +331,7 @@ export function useSessionController({
         choose(null, routePublic.signIn.id, null, { replace: true, resetDraft: true });
         setEmail('');
         setStaySignedIn(false);
-        if (!switching) setNotice(message('app.App.a_ang_xuat'));
+        setNotice(message('app.App.a_ang_xuat'));
       } else if (sameRecord(selectedRef.current, record)) {
         await checkSelected(record, true);
       }
@@ -389,7 +406,7 @@ export function useSessionController({
   const actions = {
     choose: chooseForVisit, checkSelected, verifyCandidates,
     retrySelection: () => { if (canChangeAccount()) retrySelection(); },
-    switchAccount, resolveExpiredSession,
+    switchAccount, startAccountSwitch, resumeWorkspace, resolveExpiredSession,
     retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };

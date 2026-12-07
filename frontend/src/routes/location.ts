@@ -50,9 +50,11 @@ export function resolveRouteTarget(next: string, teamId: string | null, current:
     hasSelection: boolean, onboardingCompleted: boolean | undefined, workspaceId: string | null = null): RouteTarget {
     const target = normalizeRouteTarget(next, teamId, workspaceId);
     const access = pages[target.page]?.access;
+    if (hasSelection && onboardingCompleted === false && (target.page === routePublic.continueAccount.id || target.page === routePrivate.switchAccount.id)) return normalizeRouteTarget(routePrivate.onboarding.id);
     if (access === RouteAccess.Guest && hasSelection) {
         // Reject the guest destination, not the current authenticated visit.
         // This includes in-memory security screens; their proofs stay scoped.
+        if (current.page === routePublic.continueAccount.id && onboardingCompleted !== false) return normalizeRouteTarget(current.page);
         if (pages[current.page]?.access === RouteAccess.Session) {
             return normalizeRouteTarget(current.page, current.teamId, current.workspaceId);
         }
@@ -78,7 +80,7 @@ export function visiblePage(page: string, sessionConfirmed: boolean): string {
 // Only a selected, proof-free startup can normalize a private destination
 // before BrowserRouter subscribes to history. This is URL intent, not admission.
 export function startupPrivatePath(page: string, requested: MatchedRoute, selected: boolean, hasProof: boolean): string | null {
-    if (!selected || hasProof || !protectedPages.includes(page)) return null;
+    if (!selected || hasProof || (!protectedPages.includes(page) && page !== routePublic.continueAccount.id && page !== routePrivate.switchAccount.id)) return null;
     const target = normalizeRouteTarget(page,
         requested.page === page ? requested.teamId : null,
         requested.page === page ? requested.workspaceId : null);

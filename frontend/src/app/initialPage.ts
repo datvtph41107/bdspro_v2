@@ -17,12 +17,14 @@ export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boo
   if (initialRegistrationLink) return routePublic.registrationLink.id;
   if (initialResetLink) return routePublic.resetPassword.id;
   if (initialCallback?.intent === 'link' && initialRecord) return routePrivate.googleLink.id;
+  if (initialCallback?.from === routePrivate.switchAccount.id && initialRecord) return routePrivate.switchAccount.id;
   if (initialCallback?.from === 'register') return routePublic.signUp.id;
   if (initialCallback?.intent === 'login') return routePublic.signIn.id;
   // A selected record is only a restoration candidate. Retain the real
   // destination; rendering remains blocked until its profile is confirmed.
-  if (initialRecord) return requestedPage && protectedPages.includes(requestedPage)
+  if (initialRecord) return requestedPage && (protectedPages.includes(requestedPage) || requestedPage === routePublic.continueAccount.id || requestedPage === routePrivate.switchAccount.id)
     ? requestedPage : routePrivate.account.id;
+  if (requestedPage === routePrivate.switchAccount.id) return routePublic.signIn.id;
   // Explicit guest forms remain available without a current browser identity.
   if (requestedPage === routePublic.signIn.id || requestedPage === routePublic.signUp.id) return requestedPage;
   // A direct chooser URL is checked even when local metadata is missing.

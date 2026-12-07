@@ -38,10 +38,14 @@ export function useGoogleConnection({
     // Consume before awaiting a module or HTTP response.
     callback.current = null;
     const scope = capture();
+    if (proof.from === routePrivate.switchAccount.id && (scope.page !== routePrivate.switchAccount.id || scope.record?.id !== proof.expectedSessionId)) {
+      onFailure(requestErrorMessage(new Error('invalid_or_expired_google_state')));
+      return;
+    }
     void perform(async () => {
       try {
         const { authService } = await import('../services/authService.ts');
-        if (!scope.current() || scope.record) return staleOperation;
+        if (!scope.current() || (scope.record && scope.page !== routePrivate.switchAccount.id)) return staleOperation;
         const result = await authService.googleComplete(callbackBody(proof));
         return onPrimaryLogin(result, proof.browserToken, scope.current);
       } catch (error) {
@@ -54,6 +58,7 @@ export function useGoogleConnection({
   async function start(intent) {
     const scope = capture();
     if (intent === 'link' && !scope.record) throw new Error('invalid_session');
+    if (intent === 'login' && scope.record && scope.page !== routePrivate.switchAccount.id) return staleOperation;
     const remembered = intent === 'login' && staySignedIn;
     try {
       const { authService } = await import('../services/authService.ts');
@@ -66,6 +71,7 @@ export function useGoogleConnection({
       saveOAuthAttempt({
         intent, browserToken: result.browserToken, state: url.searchParams.get('state'),
         startedAt: Date.now(), staySignedIn: remembered, from: scope.page,
+        ...(scope.page===routePrivate.switchAccount.id ? {expectedSessionId:scope.record.id} : {}),
       });
       location.assign(url.href);
     } catch (error) {

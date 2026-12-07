@@ -12,8 +12,9 @@ export async function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink,
     initialEmailChangeAuthorization, initialCallback } = proofs;
   const legacyDiscarded = discardLegacy();
+  const switching = initialCallback?.from === 'switch-account';
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
-      initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
+      initialEmailChangeAuthorization || (initialCallback?.intent === 'login' && !switching)) selectRecord(null);
   let requestedRoute = readRoute();
   // A new tab always resolves the same server-owned browser context.
   // Tab metadata is a restoration hint only, never a selectable credential.
@@ -21,7 +22,7 @@ export async function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
     initialEmailChangeAuthorization || initialCallback);
   let initialRecord = selectedRecord();
   let discoveryUnavailable = false;
-  if (!hasProof || initialCallback?.intent === 'link' || initialEmailChangeLink || initialEmailChangeAuthorization) {
+  if (!hasProof || switching || initialCallback?.intent === 'link' || initialEmailChangeLink || initialEmailChangeAuthorization) {
     try {
       const { sessionService } = await import('../services/sessionService.ts');
       const [record = null] = await sessionService.browserSessions();
@@ -68,7 +69,7 @@ export async function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
     startupProofs,
     hasStartupProof: hasProof,
     initialEmail: initialRegistrationLink?.email || initialResetLink?.email || '',
-    initialStaySignedIn: initialCallback?.from === 'register',
+    initialStaySignedIn: initialCallback?.from === 'register' || Boolean(initialCallback && 'staySignedIn' in initialCallback && initialCallback.staySignedIn),
     initialCallbackError: initialCallback?.error,
     initialCallbackIntent: initialCallback?.intent,
     legacyDiscarded, initialRecord, initialPage,

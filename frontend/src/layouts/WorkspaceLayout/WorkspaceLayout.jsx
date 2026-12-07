@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { shallowEqual } from 'react-redux';
 import { pagePath } from '~/routes/location.ts';
@@ -7,7 +7,6 @@ import { useResources } from '~/core/i18n/index.js';
 import { TeamAvatar } from '~/components/team/TeamAvatar/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { Input } from '~/components/ui/Input/index.js';
-import { Dialog } from '~/components/ui/Dialog/index.js';
 import styles from './WorkspaceLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector } from '~/redux/hooks.ts';
@@ -46,9 +45,6 @@ function WorkspaceNavLink({ id, teamId = null, active = false, disabled = false,
 // Search and account-menu updates belong to the header, not the route subtree.
 function WorkspaceHeader({page,teamId,workspaceId,user,busy,currentTeam,navigate,logout,switchAccount,sections,copy,name,avatar}) {
   const [search,setSearch]=useState('');
-  const [switchConfirm,setSwitchConfirm]=useState(false);
-  const confirmTitle=useId();
-  const common=useResources($=>$.common);
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
   useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,workspaceId,user.id]);
   useEffect(()=>{
@@ -81,20 +77,12 @@ function WorkspaceHeader({page,teamId,workspaceId,user,busy,currentTeam,navigate
               ['account',copy.account_settings,()=>navigate(routePrivate.account.id)],
               ...(currentTeam?[['team-settings',copy.team_settings,()=>navigate(routePrivate.teamProfile.id, { teamId: currentTeam.id })]]:[]),
               ['teams',copy.teams,()=>navigate(routePrivate.workspaces.id)],
-              ['switch',copy.switch_account,()=>setSwitchConfirm(true)],
+              ['switch',copy.switch_team_or_account,switchAccount],
               ['logout',copy.sign_out,()=>logout()],
             ].map(([id,label,action])=><Button variant="ghost" key={id} type="button" disabled={busy} onClick={e=>{e.currentTarget.closest('details').open=false;action()}}>{label}</Button>)}
           </div>
         </details>
       </div>
-      {switchConfirm&&<Dialog aria-labelledby={confirmTitle} onCancel={()=>{if(!busy)setSwitchConfirm(false)}}>
-        <h3 id={confirmTitle}>{copy.switch_account}</h3>
-        <p>{copy.switch_account_browser_notice}</p>
-        <div className="stack">
-          <Button variant="secondary" disabled={busy} data-dialog-initial-focus="" onClick={()=>setSwitchConfirm(false)}>{common.cancel}</Button>
-          <Button disabled={busy} onClick={()=>{setSwitchConfirm(false);switchAccount()}}>{copy.switch_account}</Button>
-        </div>
-      </Dialog>}
     </header>;
 }
 

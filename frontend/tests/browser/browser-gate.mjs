@@ -47,8 +47,8 @@ async function focus(p) {
   await p.waitForFunction(()=>document.visibilityState==='visible');
   await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
 }
-async function login(p,email,remembered) {
-  await heading(p,'Sign in to BDSPro').waitFor();
+async function login(p,email,remembered,switching=false) {
+  await heading(p,switching?'Sign in to another account':'Sign in to BDSPro').waitFor();
   await p.locator('input[name=email]').fill(email);
   await p.locator('input[type=password]').fill(password);
   await p.getByLabel('Stay signed in').setChecked(remembered);
@@ -106,7 +106,7 @@ try {
   const countDocs=req=>{if(req.isNavigationRequest()&&req.resourceType()==='document')documentRequests++};
   a.on('request',countDocs);
   await nav.getByRole('link',{name:'Profile',exact:true}).click();
-  for(const path of ['/sign-in','/sign-up','/continue','/forgot-password']) {
+  for(const path of ['/sign-in','/sign-up','/forgot-password']) {
     // Inject a history destination without loading a document, then exercise
     // the BrowserRouter POP admission path used by Back and Forward.
     await a.evaluate(path=>{
@@ -145,7 +145,7 @@ try {
   await a.goto(origin+'/account/');
   await account(a,emailA);
   await a.waitForURL(origin+'/account');
-  for(const path of ['/continue','/sign-in','/sign-up']) {
+  for(const path of ['/sign-in','/sign-up']) {
     await a.goto(origin+path);
     await a.waitForURL(origin+'/account');
     await account(a,emailA);
@@ -164,7 +164,7 @@ try {
     await a.route(url,delay);
     try {
       const request=a.waitForRequest(r=>r.url()===url&&r.method()==='GET');
-      await a.goto(origin+'/continue');
+      await a.goto(origin+'/sign-in');
       assert.equal((await request).headers()['x-bdspro-session'],idA);
       await a.waitForURL(origin+'/account');
       await a.getByRole('status').filter({hasText:"Checking account information…"}).waitFor();
@@ -250,23 +250,68 @@ try {
   stage='browser-wide identity restores in new tabs';
   await a.reload();await account(a,emailA);
   const b=await context.newPage();
-  await b.goto(origin+'/continue');await account(b,emailA);
-  await b.waitForURL(origin+'/account');
+  await b.goto(origin+'/account');await account(b,emailA);
   assert.equal((await status(b,idA)).code,200);
-  await a.goto(origin+'/continue');await account(a,emailA);
-  await a.waitForURL(origin+'/account');
+  await a.goto(origin+'/continue');
+  await heading(a,'Continue using BDSPro with').waitFor();
+  await a.getByText(emailA,{exact:true}).waitFor();
+  assert.equal((await status(a,idA)).code,200);
+  await button(a,'Back to your workspace').click();
+  await account(a,emailA);
   assert.equal((await context.cookies(origin)).filter(c=>c.name===prefix).length,1);
   pass(stage);
 
-  stage='switch account revokes old session in all tabs';
-  await menuAction(b,'Switch account');
-  const confirm=b.getByRole('dialog');
-  await confirm.getByRole('button',{name:'Switch account',exact:true}).click();
-  await heading(b,'Sign in to BDSPro').waitFor();
-  await focus(a);
-  await a.getByRole('alertdialog').waitFor();
-  assert.equal((await status(a,idA)).code,401);
-  const idB=await login(b,emailB,false);
+  stage='continue loads only current account workspace membership';
+  {
+    let release;
+    const pending=new Promise(resolve=>{release=resolve});
+    const endpoint=origin+'/api/v1/me/workspaces';
+    const hold=async route=>{
+      if(route.request().method()==='GET')await pending;
+      await route.continue();
+    };
+    await b.route(endpoint,hold);
+    try {
+      const request=b.waitForRequest(r=>r.url()===endpoint&&r.method()==='GET',{timeout:15000});
+      await b.goto(origin+'/continue');
+      assert.equal((await request).headers()['x-bdspro-session'],idA);
+      await heading(b,'Continue using BDSPro with').waitFor();
+      await b.locator('[data-shape="list"]').waitFor();
+      assert.equal(await b.getByText(emailA,{exact:true}).count(),1);
+      assert.equal((await status(b,idA)).code,200);
+      release();
+      await b.locator('[data-shape="list"]').waitFor({state:'hidden'});
+      await button(b,'Back to your workspace').click();
+      await account(b,emailA);
+    } finally {release();await b.unroute(endpoint,hold);}
+  }
+  pass(stage);
+
+  stage='continue and cancelled account switch preserve current session';
+  await menuAction(b,'Switch team or account');
+  await b.waitForURL(origin+'/continue');
+  await heading(b,'Continue using BDSPro with').waitFor();
+  await b.getByText(emailA,{exact:true}).waitFor();
+  await button(b,'Sign in with a different account').click();
+  await heading(b,'Sign in to another account').waitFor();
+  await b.locator('input[name=email]').fill(emailB);
+  await b.locator('input[type=password]').fill('Invalid fixture password');
+  const rejected=b.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login'&&r.request().method()==='POST');
+  await button(b,'Sign In').click();
+  assert.equal((await rejected).status(),401);
+  await b.getByRole('alert').waitFor();
+  assert.equal((await status(a,idA)).code,200);
+  assert.equal((await status(b,idA)).code,200);
+  await button(b,'Back to your accounts').click();
+  await heading(b,'Continue using BDSPro with').waitFor();
+  await button(b,'Back to your workspace').click();
+  await account(b,emailA);
+  pass(stage);
+
+  stage='successful account switch replaces session across tabs';
+  await menuAction(b,'Switch team or account');
+  await button(b,'Sign in with a different account').click();
+  const idB=await login(b,emailB,false,true);
   assert.notEqual(idA,idB);
   await focus(a);
   await account(a,emailB);
@@ -277,7 +322,6 @@ try {
   assert.equal(cookies.filter(c=>c.name===prefix).length,1);
   assert.equal((await status(a,idA)).code,401);
   assert.equal((await status(a,idB)).code,200);
-  // An old tab command must not silently execute under the new cookie.
   const stale=await a.evaluate(async id=>(await fetch('/api/v1/auth/logout',{method:'POST',headers:{'X-BDSPro-Session':id}})).status,idA);
   assert.equal(stale,401);
   assert.equal((await status(b,idB)).code,200);
@@ -845,7 +889,7 @@ try {
     await account(page,signupEmail);
     await verifyIdentity(first.session.id,editedName);
     const another=await signupContext.newPage();
-    await another.goto(origin+'/continue');
+    await another.goto(origin+'/account');
     await account(another,signupEmail);
     await verifyIdentity(first.session.id,editedName);
     await another.close();
@@ -869,8 +913,7 @@ try {
     pass(stage);
 
     stage='duplicate verified email and username rejected without new identity';
-    await menuAction(page,'Switch account');
-    await page.getByRole('dialog').getByRole('button',{name:'Switch account',exact:true}).click();
+    await menuAction(page,'Sign out');
     await button(page,'Create free account').click();
     await heading(page,'Create BDSPro account').waitFor();
     await fillSignup(signupEmail,'unused_signup_name');

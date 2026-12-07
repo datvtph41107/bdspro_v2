@@ -6,7 +6,7 @@ const profile={page:'profile',teamId:null};
 const team={page:'team-profile',teamId:'17'};
 test('guest routes preserve the exact authenticated page and team',()=>{
   for(const current of [profile,team,{page:'mfa-enrollment',teamId:null},{page:'onboarding',teamId:null}]) {
-    for(const target of ['login','register','continue','sign-in-timeout']) {
+    for(const target of ['login','register','sign-in-timeout']) {
       assert.deepEqual(resolveRouteTarget(target,null,current,true,true),current);
     }
   }
@@ -60,4 +60,12 @@ test('selected startup normalizes guest URL to admitted destination before route
     assert.equal(startupPrivatePath('account',account,false,false),null);
     assert.equal(startupPrivatePath('account',account,true,true),null);
     assert.equal(startupPrivatePath('continue',readRoute('/continue'),false,false),null);
+    assert.equal(startupPrivatePath('continue',readRoute('/continue'),true,false),'/continue');
+});
+
+test('continue is explicitly accessible without changing the session; switch form is session-bound',()=>{
+    assert.deepEqual(resolveRouteTarget('continue',null,team,true,true),{page:'continue',teamId:null});
+    assert.deepEqual(resolveRouteTarget('switch-account',null,{page:'continue',teamId:null},true,true),{page:'switch-account',teamId:null});
+    assert.deepEqual(resolveRouteTarget('switch-account',null,profile,false,undefined),{page:'continue',teamId:null});
+    assert.deepEqual(resolveRouteTarget('continue',null,profile,true,false),{page:'onboarding',teamId:null});
 });

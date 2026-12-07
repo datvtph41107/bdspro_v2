@@ -33,6 +33,7 @@ function publicRoute<T extends RouteInput>(route: T, access: RouteAccessValue = 
 
 // Verified session routes.
 export const routePrivate = Object.freeze({
+    switchAccount: privateRoute({ id: 'switch-account', path: '/switch-account' }, RouteGroup.Auth),
     workspaces: privateRoute({
         id: 'workspaces',
         path: '/workspaces',
@@ -129,7 +130,7 @@ export const routePublic = Object.freeze({
     continueAccount: publicRoute({
         id: 'continue',
         path: '/continue',
-    }, RouteAccess.Guest),
+    }),
     resetPassword: publicRoute({
         id: 'reset-link',
     }),

@@ -1,4 +1,4 @@
-import { routePublic } from '~/config/routes.config.ts';
+import { routePublic, routePrivate } from '~/config/routes.config.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfaLogin.ts';
 import { staleOperation } from './useAction.ts';
@@ -14,7 +14,8 @@ export function usePrimaryLogin({
   const [proof, setProof] = useState(null);
   const activeProof = useRef(null);
   const { now } = useLocalClock(0, Boolean(proof));
-  const primaryPage = page === routePublic.signIn.id || page === routePublic.signUp.id;
+  const switching = page === routePrivate.switchAccount.id;
+  const primaryPage = page === routePublic.signIn.id || page === routePublic.signUp.id || switching;
   const revision = useRef(0);
   useLayoutEffect(() => () => { revision.current++; activeProof.current = null; }, []);
 
@@ -37,7 +38,7 @@ export function usePrimaryLogin({
       // the originating screen is obsolete, but cannot select them then.
       return onSession(data, current);
     }
-    if (!current() || !primaryPage || selectedRef.current || !canStart()) return staleOperation;
+    if (!current() || !primaryPage || (selectedRef.current && !switching) || !canStart()) return staleOperation;
     // Retire other authentication proofs without changing the selected session or URL.
     onMFARequired();
     activeProof.current = pending;
@@ -53,7 +54,7 @@ export function usePrimaryLogin({
   }, [page, routeRevision, restoreRevision, busy, proof, now]);
 
   function signIn(password) {
-    const visitCurrent = capture(routePublic.signIn.id);
+    const visitCurrent = capture(switching ? routePrivate.switchAccount.id : routePublic.signIn.id);
     const current = () => visitCurrent() && canStart();
     return perform(async () => {
       const { submitLogin } = await import('../app/actions/authActions.ts');

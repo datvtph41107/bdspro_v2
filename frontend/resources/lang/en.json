@@ -217,6 +217,11 @@
       "continue_to_sign_in": "Continue to Sign In"
     },
     "ContinueAccount": {
+      "personalGroup": "Personal workspaces",
+      "teamGroup": "Teams",
+      "backToWorkspace": "Back to your workspace",
+      "loadingWorkspaces": "Loading workspaces…",
+      "manageWorkspaces": "Manage workspaces",
       "chooseWorkspace": "Choose workspace",
       "hideWorkspaces": "Hide workspaces",
       "noWorkspaces": "No workspaces available for this account.",
@@ -266,6 +271,7 @@
       "it_nhat_15_ky_tu": "At least 15 characters, maximum 256 bytes."
     },
     "SignIn": {
+      "switch_notice": "Signing in successfully will replace the current session in all BDSPro tabs. Save your work before switching.",
       "username_or_email": "Email or username",
       "sign_in_with_google": "Sign In with Google",
       "forgot_password": "Forgot password?",
@@ -436,6 +442,7 @@
       "chi_dung_moi_truong_local": "Local development only. Do not enter production passwords or share session tokens."
     },
     "WorkspaceLayout": {
+      "switch_team_or_account": "Switch team or account",
       "switch_account_browser_notice": "Switching accounts signs out the current account in all BDSPro tabs in this browser. Save your work before continuing.",
       "accountMenu": "Account menu",
       "account_home": "Account home",
@@ -578,10 +585,8 @@
       "title": "Sign in to BDSPro",
       "subtitle": ""
     },
-    "continue": {
-      "title": "Choose an account",
-      "subtitle": ""
-    },
+    "continue": {"title":"Continue using BDSPro with","subtitle":"Choose a workspace for your current account."},
+    "switch-account": {"title":"Sign in to another account","subtitle":"Your current session stays active until sign-in succeeds."},
     "onboarding": {
       "title": "Welcome to BDSPro! Tell us a bit about yourself.",
       "subtitle": ""

@@ -1,4 +1,4 @@
-import { isObject } from '../http/contract.ts';
+import { isObject, isBoundedID } from '../http/contract.ts';
 
 const OAUTH = 'bdspro.local.google';
 type OAuthIntent = 'login' | 'link';
@@ -9,6 +9,7 @@ type OAuthAttempt = {
     startedAt: number;
     staySignedIn?: boolean;
     from?: string;
+    expectedSessionId?: string;
 };
 
 // Keep mail-link paths independent of internal screen IDs. Consume the
@@ -50,7 +51,7 @@ export function readEmailChangeAuthorization() {
 type OAuthCallback =
     | { error: string; from?: string; intent?: never }
     | { intent: OAuthIntent; code: string; state: string; browserToken: string;
-        staySignedIn: boolean; from?: string; error?: never };
+        staySignedIn: boolean; from?: string; expectedSessionId?: string; error?: never };
 
 export function readCallback(): OAuthCallback | null {
     if (location.pathname !== '/auth/google/callback') return null;
@@ -77,6 +78,9 @@ export function readCallback(): OAuthCallback | null {
         typeof stored.startedAt !== 'number' || !Number.isFinite(stored.startedAt)) {
         return { error: 'invalid_or_expired_google_state', from };
     }
+    if (from === 'switch-account' && (!isBoundedID(stored.expectedSessionId) || stored.intent !== 'login')) {
+        return { error: 'invalid_or_expired_google_state', from };
+    }
     const age = Date.now() - stored.startedAt;
     if (age < 0 || age >= 600_000) return { error: 'invalid_or_expired_google_state', from };
     return {
@@ -86,11 +90,12 @@ export function readCallback(): OAuthCallback | null {
         browserToken: stored.browserToken,
         staySignedIn: stored.staySignedIn === true,
         from,
+        ...(from === 'switch-account' ? {expectedSessionId: stored.expectedSessionId as string} : {}),
     };
 }
 
-export function saveOAuthAttempt({ intent, browserToken, state, startedAt, staySignedIn, from }: OAuthAttempt) {
-    sessionStorage.setItem(OAUTH, JSON.stringify({ intent, browserToken, state, startedAt, staySignedIn, from }));
+export function saveOAuthAttempt({ intent, browserToken, state, startedAt, staySignedIn, from, expectedSessionId }: OAuthAttempt) {
+    sessionStorage.setItem(OAUTH, JSON.stringify({ intent, browserToken, state, startedAt, staySignedIn, from, expectedSessionId }));
 }
 
 // Scrub callback URLs synchronously, before loading application chunks.

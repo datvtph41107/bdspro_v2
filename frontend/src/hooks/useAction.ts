@@ -5,7 +5,7 @@ import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { startCooldown } from '../redux/slices/authentication.slice.ts';
 import { routePublic, routePrivate } from '../config/routes.config.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
-import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.ts';
+import { isSessionInvalid, isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { isObject } from '../core/http/contract.ts';
 import { sameRecord } from '../core/session/sessionStorage.ts';
 import { serverFieldIssue } from '../core/validation/server-errors.js';
@@ -63,6 +63,11 @@ async function operationError(error: unknown, scope: OperationScope, dispatch: A
         const status = await checkSelected(scope.record, scope.page !== routePrivate.googleLink.id);
         if (status && current()) dispatch(setFailure(message('app.App.the_request_could_not_be')));
         return;
+    }
+    if (scope.record && scope.page === routePrivate.switchAccount.id && isMutationOutcomeUnknown(error)) {
+        // A lost response may follow a committed replacement. Reconcile the
+        // old expected session; never replay authentication automatically.
+        await checkSelected(scope.record, true);
     }
     if (!current()) return;
     if (isObject(error) && typeof error.retryAfter === 'number' && error.retryAfter > 0) {

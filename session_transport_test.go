@@ -83,6 +83,12 @@ func testBrowserSessionTransport(t *testing.T,router http.Handler,emailA,passwor
 	identity(other.id,ctxOther,other.cookie,200,userA)
 	identity(a.id,ctxOther,a.cookie,401,"")
 	discover(ctxA,a.cookie,1,a.id)
+	// Beginning or rejecting another sign-in must not revoke the current session.
+	_, rejected:=loginRequest(emailB,"invalid fixture password",false,ctxA)
+	gateExpect(t,rejected,401,"invalid_credentials")
+	identity(a.id,ctxA,a.cookie,200,userA)
+	discover(ctxA,a.cookie,1,a.id)
+
 
 	// Reauthentication replaces the previous row in this context only.
 	a2:=login(emailA,passwordA,false,ctxA)

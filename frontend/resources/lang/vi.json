@@ -217,6 +217,11 @@
       "continue_to_sign_in": "Tiếp tục đăng nhập"
     },
     "ContinueAccount": {
+      "personalGroup": "Không gian cá nhân",
+      "teamGroup": "Nhóm làm việc",
+      "backToWorkspace": "Quay lại không gian làm việc",
+      "loadingWorkspaces": "Đang tải không gian làm việc…",
+      "manageWorkspaces": "Quản lý không gian làm việc",
       "chooseWorkspace": "Chọn không gian làm việc",
       "hideWorkspaces": "Ẩn không gian làm việc",
       "noWorkspaces": "Tài khoản này chưa có không gian làm việc.",
@@ -266,6 +271,7 @@
       "it_nhat_15_ky_tu": "Ít nhất 15 ký tự, tối đa 256 byte."
     },
     "SignIn": {
+      "switch_notice": "Đăng nhập thành công sẽ thay thế phiên hiện tại trên mọi tab BDSPro. Hãy lưu công việc trước khi chuyển.",
       "username_or_email": "Email hoặc tên người dùng",
       "sign_in_with_google": "Đăng nhập bằng Google",
       "forgot_password": "Quên mật khẩu?",
@@ -411,6 +417,7 @@
       "chi_dung_moi_truong_local": "Chỉ dùng môi trường local. Không nhập mật khẩu production hoặc chia sẻ token phiên."
     },
     "WorkspaceLayout": {
+      "switch_team_or_account": "Chuyển team hoặc tài khoản",
       "switch_account_browser_notice": "Chuyển tài khoản sẽ đăng xuất tài khoản hiện tại trên mọi tab BDSPro trong trình duyệt này. Hãy lưu công việc trước khi tiếp tục.",
       "accountMenu": "Menu tài khoản",
       "account_home": "Trang tài khoản",
@@ -445,10 +452,8 @@
       "title": "Đăng nhập vào BDSPro",
       "subtitle": ""
     },
-    "continue": {
-      "title": "Chọn tài khoản",
-      "subtitle": ""
-    },
+    "continue": {"title":"Tiếp tục sử dụng BDSPro với","subtitle":"Chọn không gian làm việc của tài khoản hiện tại."},
+    "switch-account": {"title":"Đăng nhập tài khoản khác","subtitle":"Phiên hiện tại được giữ cho đến khi đăng nhập thành công."},
     "onboarding": {
       "title": "Chào mừng đến BDSPro! Hãy giới thiệu đôi nét về bạn.",
       "subtitle": ""

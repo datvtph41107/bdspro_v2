@@ -3,7 +3,6 @@ import { routePrivate } from '~/config/routes.config.ts';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
 import { useAppDispatch, useAppSelector } from '~/redux/hooks.ts';
-import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { selectCurrentTeam, setCurrentTeam as updateCurrentTeam, setRouteTeam as updateRouteTeam } from '~/redux/slices/workspace.slice.ts';
@@ -54,7 +53,7 @@ export default function TeamPage({children}){
   const {page,teamId,navigate}=useNavigation();
   const scope=useAccountScope();
   const selection=scope.record,sessionId=selection.id;
-  const {addAccount}=useSessionActions();
+  const {startAccountSwitch}=useSessionActions();
   const {busy,perform}=useOperation();
   const dispatch=useAppDispatch();
   const currentTeam=useAppSelector(selectCurrentTeam);
@@ -66,7 +65,7 @@ export default function TeamPage({children}){
     }
   }
   function setRouteTeam(team){if(current())dispatch(updateRouteTeam(team))}
-  function signInAgain(){if(!current()||busy)return;const address=selection.user.email;addAccount();dispatch(setEmail(address))}
+  function signInAgain(){if(!current()||busy)return;startAccountSwitch(selection.user.email)}
 
   const snapshot=useLocale();
   const copy=snapshot.resources.teams.TeamPage;

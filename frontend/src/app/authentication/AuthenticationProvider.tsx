@@ -53,10 +53,10 @@ export default function AuthenticationProvider({ children, startup }: Authentica
     onSession: acceptSession,
     onMFARequired: clearProof,
     onExpired: () => {
-      navigate(routePublic.signIn.id);
+      navigate(page === routePrivate.switchAccount.id ? routePrivate.switchAccount.id : routePublic.signIn.id, {restart:true});
       setFailure(errorMessage('invalid_or_expired_mfa_proof'));
     },
-    onInvalidProof: () => { navigate(routePublic.signIn.id); setFailure(errorMessage('invalid_or_expired_mfa_proof')); },
+    onInvalidProof: () => { navigate(page === routePrivate.switchAccount.id ? routePrivate.switchAccount.id : routePublic.signIn.id, {restart:true}); setFailure(errorMessage('invalid_or_expired_mfa_proof')); },
   });
 
   const google = useGoogleConnection({
