@@ -1,16 +1,14 @@
 import { routePublic } from '~/config/routes.config.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useStore } from 'react-redux';
-import { selectCooldown } from '../redux/slices/authentication.slice.ts';
 import { captureVerificationRequest } from './verification-request.js';
 import { staleOperation } from './useAction.ts';
-import { message,requestErrorMessage } from '../core/i18n/index.js';
+import { requestErrorMessage } from '../core/i18n/index.js';
 
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
 export function usePasswordRecovery({
-  initialLink, page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, perform, cooldown,
-  onSent, onNotice, onFailure, onReset,
+  initialLink, page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, perform,
+  onSent, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
   // The acknowledgement is a local feature stage, not a new route or proof.
@@ -23,7 +21,6 @@ export function usePasswordRecovery({
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
   const consumed = useRef(false);
-  const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
   const hasProof = Boolean(proof?.email && proof?.token);
   const matchingReceipt = receipt?.proof === proof && receipt.attempt === attempt &&
@@ -76,42 +73,30 @@ export function usePasswordRecovery({
     return () => controller.abort();
   }, [page, proof, hasProof, attempt, routeRevision, restoreRevision]);
 
-  function send(address, expected) {
+  function request(event) {
+    event.preventDefault();
+    if (sentAddress !== null) return;
+    const address = email.trim().toLowerCase();
     const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef,
       page: routePublic.forgotPassword.id, routeRevision, restoreRevision });
     const current = () => scope.current() &&
-      (sentRef.current?.routeRevision === routeRevision ? sentRef.current : null) === expected;
-    const ready = () => current() && (!expected || Date.now() >= selectCooldown(store.getState()));
+      sentRef.current?.routeRevision !== routeRevision;
     return perform(async () => {
       try {
         const { authService } = await import('../services/authService.ts');
-        if (!ready()) return staleOperation;
-        const result = await authService.forgotLink({ email: address });
         if (!current()) return staleOperation;
-        cooldown(result.retryAfter);
-        if (!expected) {
-          const next = { address, routeRevision };
-          // Synchronous stage change retires the submitting form's callbacks.
-          sentRef.current = next;
-          setSent(next);
-          onSent(address);
-        } else onNotice(message('auth.RecoverySent.if_the_account_exists_a'));
+        // The server's resend interval and rate limit remain authoritative.
+        await authService.forgotLink({ email: address });
+        if (!current()) return staleOperation;
+        const next = { address, routeRevision };
+        sentRef.current = next;
+        setSent(next);
+        onSent(address);
       } catch (error) {
         if (current()) throw error;
         return staleOperation;
       }
-    }, undefined, { isCurrent: ready });
-  }
-
-  function request(event) {
-    event.preventDefault();
-    if (sentAddress !== null) return;
-    return send(email.trim().toLowerCase(), null);
-  }
-
-  function resend() {
-    if (!sentAddress || sentRef.current !== sent) return;
-    return send(sentAddress, sent);
+    }, undefined, { isCurrent: current });
   }
 
   function reset(password) {
@@ -138,5 +123,5 @@ export function usePasswordRecovery({
     }, 'reset-password', { isCurrent: ready });
   }
 
-  return { sentAddress, validation, retry, clear, request, resend, reset };
+  return { sentAddress, validation, retry, clear, request, reset };
 }

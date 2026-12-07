@@ -21,3 +21,7 @@
 .authCard[data-signup=true]:not(:has(:is([data-registration-stage],[data-mfa-stage]))) > .localNote{display:none}
 
 .authFrame:has([data-mfa-stage]) > .authLinks{display:none}
+
+/* Recovery acknowledgement is a feature stage, not another route. */
+.authCard:has([data-recovery-stage="sent"]){width:min(100%,360px)}
+.authCard:has([data-recovery-stage="sent"]) > .localNote{display:none}

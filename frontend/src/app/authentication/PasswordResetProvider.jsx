@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAppSelector, useAuth, useFeedbackActions, useSession, useClock } from '~/redux/hooks.ts';
+import { useAppSelector, useAuth, useFeedbackActions, useSession } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
@@ -15,13 +15,11 @@ export default function PasswordResetProvider({ children, startup }) {
   const restoreRevision = useAppSelector(selectRestoreRevision);
   const { email, setEmail } = auth;
   const { perform } = useOperation();
-  const { setNotice, setFailure } = useFeedbackActions();
-  const { cooldown } = useClock();
+  const { setFailure } = useFeedbackActions();
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
-    initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, perform, cooldown,
+    initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, perform,
     onSent: setEmail,
-    onNotice: setNotice,
     onFailure: setFailure,
     onReset: onPasswordReset,
   });
@@ -32,7 +30,6 @@ export default function PasswordResetProvider({ children, startup }) {
     validation: recovery.validation,
     retry: recovery.retry,
     request: recovery.request,
-    resend: recovery.resend,
     reset: recovery.reset,
   };
 

@@ -63,7 +63,7 @@ function ShowcaseSlot({ blocked }) {
 }
 
 // Readiness is a local-development footer concern, not an auth state.
-function AuthFooter({blocked,compactBrand}) {
+function AuthFooter({blocked}) {
   const { health, check } = useHealth(localMailbox);
   const copy=useResources($ => $.layout.AuthLayout);
   const pageFrameText=useResources($ => $.layout.PageFrame);
@@ -75,7 +75,7 @@ function AuthFooter({blocked,compactBrand}) {
           <Button variant="link" type="button" disabled={blocked || health === 'checking'} onClick={check}>{copy.check_backend}</Button>
           {health && <span className={styles.system} role="status"><span aria-hidden="true" className={[styles.dot,styles[health]].filter(Boolean).join(' ')}></span>{health === 'ready' ? copy.ready : health === 'checking' ? copy.checking : copy.unavailable}</span>}
         </div>
-        <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor>{compactBrand&&<small className={styles.footerNote}>{pageFrameText.chi_dung_moi_truong_local}</small>}</>}
+        <Anchor href={localMailboxURL} target="_blank" rel="noreferrer">{copy.open_mailpit}</Anchor><small className={styles.footerNote}>{pageFrameText.chi_dung_moi_truong_local}</small></>}
     </footer>;
 }
 
@@ -110,6 +110,6 @@ export default function AuthLayout() {
       </aside>}
       {content}
     </section>
-    <AuthFooter blocked={blocked} compactBrand={compactBrand}/>
+    <AuthFooter blocked={blocked}/>
   </div>;
 }

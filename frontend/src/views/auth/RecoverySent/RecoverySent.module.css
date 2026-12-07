@@ -1,0 +1,4 @@
+.content{display:grid;gap:var(--space-5);text-align:center;min-width:0;outline:none}
+.content{--page-heading-default-margin:0;--page-heading-margin:0}
+.description{margin:0;color:var(--muted);font-size:var(--font-label);line-height:1.65;overflow-wrap:anywhere}
+.content :global(.ui-button){font-weight:600}

@@ -36,3 +36,10 @@
 .registration:has(:is([data-registration-stage],[data-mfa-stage])){display:flex;align-items:flex-start;justify-content:center;gap:0;padding:clamp(24px,4vh,44px) 16px 32px}
 .registration:has(:is([data-registration-stage],[data-mfa-stage])) .intro{display:none}
 @media(max-width:480px){.registration:has(:is([data-registration-stage],[data-mfa-stage])){padding:20px 12px 24px}}
+
+/* Keep development diagnostics outside the recovery confirmation card. */
+.shell:not([data-auth-frame=compact]):not(:has([data-recovery-stage="sent"])) .footerNote{display:none}
+.shell:has([data-recovery-stage="sent"]) .brand{font-size:0;gap:0}
+.shell:has([data-recovery-stage="sent"]) .brandMark{width:64px;height:64px;font-size:30px}
+.shell:has([data-recovery-stage="sent"]) .panel{padding-top:48px}
+@media(max-width:480px){.shell:has([data-recovery-stage="sent"]) .panel{padding-top:24px}}
