@@ -1,18 +1,11 @@
 import { httpConfig } from '../../config/http.config.ts';
 import { request } from './request.ts';
 import type { HttpMethod, RequestOptions } from './request.ts';
-export type { RequestOptions } from './request.ts';
 import { decode, isObject } from './contract.ts';
 import { publicTransport, issuanceTransport, sessionTransport } from './transport.ts';
 import type { RequestTransport } from './transport.ts';
 
-export type HttpClient = Readonly<{
-    get(path: string, options?: RequestOptions): Promise<unknown>;
-    post(path: string, body?: unknown, options?: RequestOptions): Promise<unknown>;
-    put(path: string, body: unknown, options?: RequestOptions): Promise<unknown>;
-    patch(path: string, body: unknown, options?: RequestOptions): Promise<unknown>;
-    delete(path: string, options?: RequestOptions): Promise<unknown>;
-}>;
+export type { RequestOptions } from './request.ts';
 
 function apiPath(path: string): string {
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
@@ -21,25 +14,41 @@ function apiPath(path: string): string {
     return httpConfig.prefix + path;
 }
 
-function createClient(transport: RequestTransport): HttpClient {
-    const send = (method: HttpMethod, path: string, body: unknown, options?: RequestOptions) =>
-        request(apiPath(path), { method, body, transport, signal: options?.signal });
-    const client: HttpClient = {
-        get: (path, options) => send('GET', path, undefined, options),
-        post: (path, body, options) => send('POST', path, body, options),
-        put: (path, body, options) => send('PUT', path, body, options),
-        patch: (path, body, options) => send('PATCH', path, body, options),
-        delete: (path, options) => send('DELETE', path, undefined, options),
-    };
-    return Object.freeze(client);
+// All clients use this one transport entry. The caller cannot supply
+// arbitrary request headers, credentials, redirect behavior or session flags.
+function send(transport: RequestTransport, method: HttpMethod, path: string, body: unknown, options?: RequestOptions) {
+    return request(apiPath(path), { method, body, transport, signal: options?.signal });
 }
 
-const issuance = createClient(issuanceTransport);
+// Public and selected-session clients share the methods they actually use.
+function createReadPostClient(transport: RequestTransport) {
+    return {
+        get: (path: string, options?: RequestOptions) =>
+            send(transport, 'GET', path, undefined, options),
+        post: (path: string, body?: unknown, options?: RequestOptions) =>
+            send(transport, 'POST', path, body, options),
+    };
+}
+
+function createSessionClient(sessionId: string) {
+    // Validate and capture the explicit ID before creating commands.
+    const transport = sessionTransport(sessionId);
+    return Object.freeze({
+        ...createReadPostClient(transport),
+        put: (path: string, body: unknown, options?: RequestOptions) =>
+            send(transport, 'PUT', path, body, options),
+        delete: (path: string, options?: RequestOptions) =>
+            send(transport, 'DELETE', path, undefined, options),
+    });
+}
+
 export const api = Object.freeze({
-    public: createClient(publicTransport),
-    issuance: Object.freeze({ post: issuance.post }),
-    // Capture the explicit session ID; never resolve a mutable global session during a write.
-    session: (sessionId: string) => createClient(sessionTransport(sessionId)),
+    public: Object.freeze(createReadPostClient(publicTransport)),
+    issuance: Object.freeze({
+        post: (path: string, body?: unknown, options?: RequestOptions) =>
+            send(issuanceTransport, 'POST', path, body, options),
+    }),
+    session: createSessionClient,
     ready: (options?: RequestOptions) => request('/ready', { signal: options?.signal })
         .then(data => decode(data, value => isObject(value) && value.status === 'ready')),
 });

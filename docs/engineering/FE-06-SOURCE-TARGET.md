@@ -199,3 +199,5 @@ File trees describe owners and destination conventions, not a mandate for empty 
 R01-H implements the typed configuration/location/navigation-context destinations listed above. See the execution tracker for remaining routing boundaries; this does not close both targets.
 
 R01-I: the routing directory is TypeScript-only at source level; routeModules.ts, deferredViews.ts, publicEntry.ts, RouteOutlet.tsx and main.tsx are the delivered destinations. The separate lazy entry files remain documented exceptions to the minimal declaration/render tree; no eager barrel export of both route collections. Application lifecycle complexity remains subject to R03/R09 review. See the tracker for source versus runtime acceptance.
+
+R02-A: retain the five-file HTTP owner structure for research; api.ts now exposes only public GET/POST, issuance POST and selected-session GET/POST/PUT/DELETE, with one internal dispatch to request.ts. No generic all-method public client or unused PATCH contract. See the R02-A inventory in FE-06-REBASELINE.md before selecting replacements; source-only checkpoint, no runtime acceptance.

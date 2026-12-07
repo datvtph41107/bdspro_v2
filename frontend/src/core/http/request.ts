@@ -6,7 +6,7 @@ import type { RequestTransport } from './transport.ts';
 import { isObject } from './contract.ts';
 
 export type RequestOptions = { signal?: AbortSignal };
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type TransportOptions = RequestOptions & {
   method?: HttpMethod;
   body?: unknown;
