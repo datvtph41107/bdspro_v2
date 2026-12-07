@@ -13,7 +13,7 @@ type Entry<T> = { promise: Promise<Inspection<T>>; pending: boolean };
 type InspectionGroup<T> = { latest: Entry<T>; active: number };
 type CurrentRecord = () => SessionRecord | null | undefined;
 type RuntimeOperations<S, P> = {
-  discoverSessions: () => Promise<SessionRecord[]>;
+  discoverSessions: (options?: { signal?: AbortSignal }) => Promise<SessionRecord[]>;
   readSession: (id: string) => Promise<S>;
   readProfile: (id: string, options: { signal?: AbortSignal }) => Promise<P>;
   sendActivity: (id: string, current: () => boolean) => Promise<unknown>;
@@ -119,9 +119,10 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
   // A successful discovery response is server evidence for chooser rows,
   // not for admission to private pages. A fresh selected-profile read is
   // still mandatory. Ignore responses from superseded visits.
-  async function recoverCandidates(active: () => boolean) {
-    const discovered = await discoverSessions();
-    if (!active()) return [];
+  async function recoverCandidates(active: () => boolean, signal?: AbortSignal) {
+    if (!active() || signal?.aborted) return [];
+    const discovered = await discoverSessions({ signal });
+    if (!active() || signal?.aborted) return [];
     const verified: SessionRecord[] = [];
     for (const record of discovered) {
       const metadata = sessionMetadata(record);

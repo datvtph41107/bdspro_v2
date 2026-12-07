@@ -1,4 +1,5 @@
 import { api } from '../core/http/api.ts';
+import type { RequestOptions } from '../core/http/api.ts';
 import {
     decodeSession,
     decodeBrowserSessions,
@@ -8,7 +9,7 @@ import {
 
 // Authentication evidence and revocation remain explicit server operations.
 export const sessionService = {
-    browserSessions: () => api.browserSessions().then(decodeBrowserSessions),
+    browserSessions: (options?: RequestOptions) => api.browserSessions(options).then(decodeBrowserSessions),
     logout: (sessionId: string) =>
         api.session(sessionId).post('/auth/logout')
             .then(data => decodeSessionAcknowledgement(data, 'logged_out')),

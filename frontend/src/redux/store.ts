@@ -34,6 +34,10 @@ export function createStore({ record, email = '', staySignedIn = false, notice =
         matcher: action => selectSession.match(action) || retryProfile.match(action),
         effect: (_action, { dispatch, getState, getOriginalState }) => {
             if (getState().session.restoreRevision !== getOriginalState().session.restoreRevision) {
+                // Drop only the previous identity's display reads. Cache reset
+                // is not a substitute for aborting the underlying fetch.
+                // Commands/mutations keep their own reconciliation contract.
+                for (const query of dispatch(baseApi.util.getRunningQueriesThunk())) query.abort();
                 dispatch(baseApi.util.resetApiState());
             }
         },

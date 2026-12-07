@@ -140,11 +140,16 @@ export function useSessionController({
     };
   }, [startupGuest]);
 
-  const candidates = useAppSelector(selectSessionCandidates);
-  const busy = useAppSelector(selectBusy);
+  // Only the untouched startup visit consumes candidate readiness here.
+  // Candidate rows are owned by the chooser; do not subscribe App to them.
+  const startupChooserReady = useAppSelector(state => {
+    if (!startupGuest || selectNavigation(state).revision !== 0 || selectRestoreRevision(state) !== 0 || selectBusy(state)) return false;
+    const candidates = selectSessionCandidates(state);
+    return candidates.hasVerifiedCandidates && !candidates.candidatesPending;
+  });
   useEffect(() => {
-    if (!startupGuest || guestInteracted.current || busy || revision !== 0 || restoreRevision !== 0 ||
-        page !== runtime.initialPage || !candidates.verifiedCandidates.length || candidates.candidatesPending) return;
+    if (!startupChooserReady || guestInteracted.current || revision !== 0 || restoreRevision !== 0 ||
+        page !== runtime.initialPage) return;
     const state = store.getState();
     const current = selectNavigation(state);
     if (current.page !== runtime.initialPage || current.revision !== 0 ||
@@ -165,7 +170,7 @@ export function useSessionController({
     // Newly discovered sessions require an explicit identity choice, even
     // when exactly one exists. Do not interrupt an explicit login form.
     choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
-  }, [startupGuest, busy, page, revision, restoreRevision, candidates, runtime.initialPage, store, choose]);
+  }, [startupChooserReady, page, revision, restoreRevision, runtime.initialPage, store, choose]);
 
   const perform = useAction({ checkSelected, navigate });
 
@@ -225,7 +230,7 @@ export function useSessionController({
     // A registry refresh may complete before the account button re-renders.
     const isCurrent = () => current() &&
       selectSessionCandidates(store.getState())
-        .verifiedCandidates.some(candidate => sameRecord(candidate, record) && candidate.user.email === record.user.email);
+        .verifiedCandidates.some(candidate => sameCandidate(candidate, record));
     return perform(async () => {
       const result = await sessionRuntime.inspectProfile(record);
       if (result.kind === 'unavailable') {
@@ -246,7 +251,7 @@ export function useSessionController({
       }
       if (!current()) return staleOperation;
       const registered = recordByID(record.id);
-      if (!registered || !sameRecord(registered, record) || registered.user.email !== record.user.email) {
+      if (!registered || !sameCandidate(registered, record)) {
         refreshRegistry();
         return staleOperation;
       }
@@ -261,8 +266,7 @@ export function useSessionController({
 
   function openAccountChooser() {
     if (!canChangeAccount()) return;
-    if (!selection && (page !== routePublic.signIn.id ||
-        !selectSessionCandidates(store.getState()).canReturnToAccounts)) return;
+    if (!selection && !selectSessionCandidates(store.getState()).canReturnToAccounts) return;
     choose(null, routePublic.continueAccount.id, null, { resetDraft: true });
   }
 

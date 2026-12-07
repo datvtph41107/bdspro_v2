@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import reducer, { initialSession, receiveCandidates, receiveCandidateCheck, selectSession, selectSessionCandidates } from '../../src/redux/slices/session.slice.ts';
+import reducer, { initialSession, receiveCandidates, receiveCandidateCheck, receiveProfile, selectSession, selectSessionCandidates } from '../../src/redux/slices/session.slice.ts';
 
 const a = { id: '41', createdAt: '2026-01-01T00:00:00Z', mode: 'short', user: { id: '7', email: 'a@example.invalid', displayName: 'A' } };
 const b = { ...a, id: '42', user: { id: '8', email: 'b@example.invalid', displayName: 'B' } };
@@ -64,4 +64,26 @@ test('changed email invalidates evidence while a display name update does not',(
   assert.equal(selectSessionCandidates(state(session)).verifiedCandidates.length,0);
   assert.equal(selectSessionCandidates(state(session)).candidatesPending,true);
   assert.equal(selectSessionCandidates(state(session)).chooserEmpty,false);
+});
+
+
+test('profile changes retain the same selection reference when metadata is unchanged',()=>{
+  let session=initialSession(a);
+  const selection=session.selection;
+  const profile={
+    user:{...a.user,emailVerified:true,hasPassword:true},
+    occupation:'broker',onboardingCompleted:true,
+    details:{isPublic:false,bio:'First',website:'',twitterUsername:'',githubUsername:''},
+    session:{...a,current:true},
+  };
+  session=reducer(session,receiveProfile(a,profile,0));
+  assert.equal(session.selection,selection);
+  const edited={...profile,details:{...profile.details,bio:'Second'}};
+  session=reducer(session,receiveProfile(a,edited,0));
+  assert.equal(session.selection,selection);
+  assert.equal(session.profile.details.bio,'Second');
+  const renamed={...a,user:{...a.user,displayName:'Renamed'}};
+  session=reducer(session,receiveProfile(renamed,{...edited,user:{...edited.user,displayName:'Renamed'}},0));
+  assert.notEqual(session.selection,selection);
+  assert.equal(session.selection.user.displayName,'Renamed');
 });

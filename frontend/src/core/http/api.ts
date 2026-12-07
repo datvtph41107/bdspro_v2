@@ -54,7 +54,7 @@ export const api = Object.freeze({
         post: (path: IssuancePath, body?: unknown, options?: RequestOptions) =>
             send(issuanceTransport, 'POST', path, body, options),
     }),
-    browserSessions: () => send(discoveryTransport, 'GET', httpConfig.discoveryPath, undefined),
+    browserSessions: (options?: RequestOptions) => send(discoveryTransport, 'GET', httpConfig.discoveryPath, undefined, options),
     session: createSessionClient,
     ready: (options?: RequestOptions) => request('/ready', { signal: options?.signal })
         .then(data => decode(data, value => isObject(value) && value.status === 'ready')),

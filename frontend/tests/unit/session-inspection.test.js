@@ -139,3 +139,24 @@ test('cookie acceptance removes only proven invalid candidates',async()=>{
     assert.deepEqual(records(),[]);
   }finally{restore()}
 });
+
+
+test('aborted discovery never admits metadata from a late response',async()=>{
+  const restore=storageFixture();
+  try {
+    let resolve, receivedSignal, calls=0;
+    const runtime=createSessionRuntime({
+      discoverSessions:options=>{calls++; receivedSignal=options?.signal; return new Promise(done=>{resolve=done})},
+      readSession:async()=>({session:record}), sendActivity:async()=>{},
+    });
+    const controller=new AbortController();
+    const pending=runtime.recoverCandidates(()=>true,controller.signal);
+    assert.equal(receivedSignal,controller.signal);
+    controller.abort();
+    resolve([record]);
+    assert.deepEqual(await pending,[]);
+    assert.deepEqual(records(),[]);
+    assert.deepEqual(await runtime.recoverCandidates(()=>true,controller.signal),[]);
+    assert.equal(calls,1);
+  } finally {restore()}
+});

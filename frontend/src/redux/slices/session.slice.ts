@@ -162,7 +162,7 @@ const slice = createSlice({
                     !sameRecord(state.selection, payload.selection) ||
                     !matchesProfile(state.selection, payload.profile) ||
                     !matchesProfile(payload.selection, payload.profile)) return;
-                state.selection = payload.selection;
+                if (!sameSessionMetadata(state.selection, payload.selection)) state.selection = payload.selection;
                 state.profile = payload.profile;
                 state.confirmedRevision = payload.revision;
             },
@@ -175,6 +175,7 @@ export const {
 } = slice.actions;
 export const selectSelectedSession = (state: RootState) => state.session.selection;
 export const selectProfile = (state: RootState) => state.session.profile;
+export const selectUser = (state: RootState) => selectProfile(state)?.user ?? null;
 export const selectRestoreRevision = (state: RootState) => state.session.restoreRevision;
 export const selectSessionConfirmed = (state: RootState) => {
     const { selection, profile, restoreRevision, confirmedRevision } = state.session;

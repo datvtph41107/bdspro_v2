@@ -1,6 +1,6 @@
 import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
+import { useAppDispatch, useAppSelector, useAppStore, useSessionSelection } from '../redux/hooks.ts';
 import { useMountedRef } from './useMountedRef.ts';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
@@ -36,7 +36,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   useLayoutEffect(() => { callbacks.current = handlers; });
   const dispatch = useAppDispatch();
   const store = useAppStore();
-  const identity = useSession();
+  const identity = useSessionSelection();
   const { selection, selectedRef, selectionKey: selectionIdentity } = identity;
   const restoreRevision = useAppSelector(selectRestoreRevision);
   const candidateRevision=useRef(0);
@@ -118,13 +118,13 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return null;
   }
 
-  async function verifyCandidates(fresh = true, active = () => true) {
-    if (!mounted.current || !active()) return;
+  async function verifyCandidates(fresh = true, active = () => true, signal?: AbortSignal) {
+    if (!mounted.current || !active() || signal?.aborted) return;
     const revision=++candidateRevision.current;
     const origin = pageRef.current;
     const routeRevision = revisionRef.current;
     const restore = selectedRef.restoreRevision;
-    const current = () => active() && mounted.current && revision === candidateRevision.current &&
+    const current = () => active() && !signal?.aborted && mounted.current && revision === candidateRevision.current &&
       revisionRef.current === routeRevision && pageRef.current === origin &&
       selectedRef.restoreRevision === restore;
     let results: Awaited<ReturnType<AppRuntime['sessionRuntime']['verifyCandidates']>>;
@@ -140,7 +140,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       // partially populated registry. Discovery never authorizes a selection.
       let discovered: SessionRecord[] = [];
       if (inspectsCandidates(origin) && !selectedRef.current) {
-        try { discovered = await sessionRuntime.recoverCandidates(current); }
+        try { discovered = await sessionRuntime.recoverCandidates(current, signal); }
         catch { discoveryUnavailable = true; }
       }
       if (!current()) return;
@@ -222,9 +222,11 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   }), []);
 
   useEffect(() => {
-    let active = true;
-    if (inspectsCandidates(page) && !selectedRef.current) void verifyCandidates(false, () => active);
-    return () => { active = false; };
+    const controller = new AbortController();
+    if (inspectsCandidates(page) && !selectedRef.current) {
+      void verifyCandidates(false, () => !controller.signal.aborted, controller.signal);
+    }
+    return () => controller.abort();
   }, [page, restoreRevision, routeRevision]);
 
   useEffect(() => sessionRuntime.trackActivity({

@@ -14,10 +14,10 @@ export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();
 export const useAppStore = useStore.withTypes<AppStore>();
 
-export function useSession() {
+// Selection-only consumers do not subscribe to profile edits.
+export function useSessionSelection() {
     const store = useAppStore();
     const selection = useAppSelector(selectSelectedSession);
-    const profile = useAppSelector(selectProfile);
     // Async callbacks need immediate reads, not a second mutable identity.
     const selectedRef = useMemo(() => ({
         get current() { return selectSelectedSession(store.getState()); },
@@ -27,10 +27,14 @@ export function useSession() {
         selection,
         selectionKey: sessionKey(selection),
         selectedRef,
-        profile,
-        user: profile?.user ?? null,
         session: selection?.id || '',
-    }), [selection, selectedRef, profile]);
+    }), [selection, selectedRef]);
+}
+
+export function useSession() {
+    const identity = useSessionSelection();
+    const profile = useAppSelector(selectProfile);
+    return useMemo(() => ({ ...identity, profile, user: profile?.user ?? null }), [identity, profile]);
 }
 
 export function useSessionCandidates() {

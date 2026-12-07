@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
+import { shallowEqual } from 'react-redux';
 import { pagePath } from '~/routes/location.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
@@ -8,8 +9,8 @@ import { Button } from '~/components/ui/Button/index.js';
 import { Input } from '~/components/ui/Input/index.js';
 import styles from './WorkspaceLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
-import { useAppSelector, useSession } from '~/redux/hooks.ts';
-import { selectSelectedSession, selectExpired, selectRestoreRevision } from '~/redux/slices/session.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
+import { selectSelectedSession, selectExpired, selectRestoreRevision, selectUser } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
@@ -88,7 +89,7 @@ function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,swit
 
 function SelectedWorkspace() {
   const { page, teamId, navigate } = useNavigation();
-  const { user } = useSession();
+  const user = useAppSelector(selectUser, shallowEqual);
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);

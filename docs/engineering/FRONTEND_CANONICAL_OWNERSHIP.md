@@ -250,3 +250,18 @@ Scope: frontend runtime; no API/schema/dependency changes. Source-first checkpoi
 | OT-05 Preserve existing security | Backend is authority; discovery evidence scoped to check, selection requires fresh profile, no new credential transport | Regression gate for logout/revoke, tab isolation, expired/missing cookie, network errors |
 
 Next audit targets, not completed: endpoint read lifetime and cancellation, RTK Query cache keys and invalidation, redundant subscriptions, component/form primitives, backend query counts and transaction boundaries. Use existing route/request trace and build report; measure before adding a library or generic abstraction. Browser and unit tests updated but not executed. No claim of measured latency reduction.
+
+## OT-06 through OT-11 — subscription and read lifecycle checkpoint (2026-12-07)
+
+Baseline: c83c848. Scope: frontend session/navigation runtime and existing RTK Query. No dependency, endpoint, migration or production configuration changes.
+
+| Requirement | Evidence and decision | Acceptance |
+|---|---|---|
+| OT-06 Subscription | Session controller subscribes to startup readiness boolean, not candidate arrays or general busy state. useSessionSelection is the selection-only contract; full profile remains opt-in through useSession. Workspace reads only the user and uses shallow equality. Unchanged selection reference is retained on profile update. | Profile-only edits and candidate refreshes do not cause selection-only subscriptions to change. React Profiler needed to quantify commits. |
+| OT-07 Context | Keep existing scoped command captures; do not memoize old callbacks across visits, or copy Redux state to Context. | No stale command admitted after session/route revision changes. Broader provider consumer audit remains open. |
+| OT-08 Mount | Preserve existing keyed PageVisitBoundary and workspace shell; no new render keys or blanket React.memo. | Same-target navigation retains DOM; full render/remount profiling remains open. |
+| OT-09 HTTP lifecycle | Discovery accepts existing RequestOptions.signal through API/service/bootstrap/runtime. No new transport. | Native fetch receives the originating abort signal, combined with timeout by request.ts. |
+| OT-10 Cancellation | On route-effect cleanup abort discovery, reject late response even if transport ignores abort. On session/restore revision change abort running RTK Query reads before resetApiState. Do not abort/replay writes or shared independent status reads indiscriminately. | Unit covers late discovery result; browser scenario must delay discovery, change route, inspect canceled request. Verify running RTK reads abort on selection change and cache is isolated. |
+| OT-11 Cache | Keep RTK Query retention and freshness contracts; keep fresh proof/security reads distinct from display cache. Reset on selection/restore, preserve same-session route cache. | Compare network counts across same-session visits; cross-session late results must not populate replacement UI. Endpoint-by-endpoint invalidation audit remains open. |
+
+References: https://react-redux.js.org/api/hooks ; https://redux-toolkit.js.org/rtk-query/api/created-api/api-slice-utils ; https://redux-toolkit.js.org/rtk-query/usage/cache-behavior . Verify behavior with the pinned package version, not assumptions from latest docs. Abort is client cancellation, not server transaction rollback. No performance percentage claimed. Unit cases added; build, lint, runtime and regression gates not run in this checkpoint. Next: endpoint cache/invalidation consumer inventory, form/validation ownership, error/loading boundaries, event/timer lifecycle; backend separately.
