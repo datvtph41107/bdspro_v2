@@ -143,12 +143,6 @@ export const routePublic = Object.freeze({
     registrationLink: publicRoute({
         id: 'register-link',
     }),
-    googleLinked: publicRoute({
-        id: 'google-linked',
-    }),
-    googleUnlinked: publicRoute({
-        id: 'google-unlinked',
-    }),
     emailChangeAuthorize: publicRoute({
         id: 'change-email-authorize',
     }),

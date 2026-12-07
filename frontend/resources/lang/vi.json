@@ -535,14 +535,6 @@
       "title": "Ngắt kết nối Google",
       "subtitle": "Xác minh mật khẩu BDSPro hiện tại. Tất cả phiên hiện có sẽ kết thúc."
     },
-    "google-linked": {
-      "title": "Đã kết nối Google!",
-      "subtitle": "Đăng nhập lại bằng mật khẩu hoặc tài khoản Google đã kết nối."
-    },
-    "google-unlinked": {
-      "title": "Đã ngắt kết nối Google",
-      "subtitle": "Đăng nhập bằng email và mật khẩu BDSPro."
-    },
     "change-email-mailbox": {
       "title": "Xác minh email hiện tại",
       "subtitle": "Chúng tôi sẽ gửi liên kết bảo mật đến hộp thư hiện tại đã xác minh."
@@ -943,6 +935,8 @@
   },
   "feedback": {
     "account-actions": {
+      "googleLinked": "Đã kết nối Google! Đăng nhập lại bằng mật khẩu hoặc tài khoản Google đã kết nối.",
+      "googleUnlinked": "Đã ngắt kết nối Google. Đăng nhập bằng email và mật khẩu BDSPro.",
       "verification_link_sent_to_your": "Đã gửi liên kết xác minh đến email mới.",
       "profile_saved": "Đã lưu hồ sơ.",
       "your_account_was_permanently_deleted": "Tài khoản của bạn đã bị xóa vĩnh viễn."

@@ -73,16 +73,6 @@ export const publicRoutes: RouteBinding[] = [
 
     // Identity change confirmations
     {
-        path: routePublic.googleLinked.renderPath,
-        component: ReturnToSignIn,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.googleUnlinked.renderPath,
-        component: ReturnToSignIn,
-        layout: AuthLayout,
-    },
-    {
         path: routePublic.emailChanged.renderPath,
         component: ReturnToSignIn,
         layout: AuthLayout,

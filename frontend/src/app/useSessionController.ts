@@ -298,8 +298,17 @@ export function useSessionController({
     forgetInvalid(record, reason);
     if (current()) {
       setExpired(null);
-      choose(null, reason === 'google_linked' ? routePublic.googleLinked.id : routePublic.googleUnlinked.id);
+      // A committed identity change ends the issuing session. The next
+      // destination is Sign In; its success notice is not a separate route.
+      choose(null, routePublic.signIn.id, null, { replace: true, restart: true, resetDraft: true });
       setEmail(record.user.email);
+      setNotice(message(reason === 'google_linked'
+        ? 'feedback.account-actions.googleLinked'
+        : 'feedback.account-actions.googleUnlinked'));
+    } else if (sameRecord(selectedRef.current, record)) {
+      // A superseded view cannot navigate, but a selected revoked session
+      // still needs authoritative reconciliation.
+      await checkSelected(record, true);
     }
     publishSessionChange();
     await verifyCandidates();

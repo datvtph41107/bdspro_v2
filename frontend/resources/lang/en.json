@@ -345,6 +345,8 @@
   },
   "feedback": {
     "account-actions": {
+      "googleLinked": "Google is connected! Sign in again with your password or connected Google account.",
+      "googleUnlinked": "Google is disconnected. Sign in with your BDSPro email and password.",
       "verification_link_sent_to_your": "Verification link sent to your new email.",
       "profile_saved": "Profile saved.",
       "your_account_was_permanently_deleted": "Your account was permanently deleted."
@@ -661,14 +663,6 @@
     "unlink-google": {
       "title": "Disconnect Google",
       "subtitle": "Verify your current BDSPro password. All existing sessions will end."
-    },
-    "google-linked": {
-      "title": "Google is connected!",
-      "subtitle": "Sign in again with your password or connected Google account."
-    },
-    "google-unlinked": {
-      "title": "Google is disconnected",
-      "subtitle": "Sign in with your BDSPro email and password."
     },
     "change-email-mailbox": {
       "title": "Confirm your current email",
