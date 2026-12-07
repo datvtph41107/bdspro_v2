@@ -22,8 +22,19 @@ export function useFormValidation(values, rules, serverErrors = emptyServerError
     setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
   }
 
-  function validate() {
+  function validate(formElement = null) {
     setSubmitted(true);
+    if (!valid && formElement?.elements) {
+      // Focus the first editable invalid control in DOM order. Native names
+      // already match rule keys; no selector escaping or per-view refs.
+      for (const control of Array.from(formElement.elements)) {
+        if (control.name && issues[control.name] && !control.disabled && !control.readOnly &&
+            control.type !== 'hidden' && typeof control.focus === 'function') {
+          control.focus();
+          break;
+        }
+      }
+    }
     return valid;
   }
 

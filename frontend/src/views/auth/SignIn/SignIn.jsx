@@ -7,7 +7,7 @@ import { clearFailure } from '~/redux/slices/operation.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.ts';
-import { Form } from '../../../components/ui/Form/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useState } from 'react';
@@ -46,7 +46,7 @@ function SignInForm() {
     event.preventDefault();
     if (busy) return;
     clearCredentialError();
-    if (!form.validate()) return;
+    if (!form.validate(event.currentTarget)) return;
     const result = await signInWithPassword(password);
     if (result?.status === 'completed') setPassword('');
   }
@@ -63,7 +63,7 @@ function SignInForm() {
       <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.forgotPassword.id)}>{copy.forgot_password}</Button>
     </div>
     {busy && <div className={styles.verifying} role="status">{copy.verifying}</div>}
-    <Button loading={busy} type="submit">{busy ? common.busy : copy.sign_in}</Button>
+    <FormActions busy={busy} submitLabel={copy.sign_in}/>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_in_with_google}</GoogleSignInButton>
   </Form>
     </>

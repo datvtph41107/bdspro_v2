@@ -26,11 +26,12 @@ type QueryReadOptions<T> = {
     select: (state: RootState) => QueryAttempt<T>;
     current: () => boolean;
     onInvalidSession: () => unknown;
+    retainWhileFetching?: boolean;
 };
 
 // RTK Query owns data, cache, subscriptions and network lifecycle.
 // This hook only adapts display reads to BDSPro's exact-visit command admission.
-export function useQueryRead<T>({ args, query, select, current: inScope, onInvalidSession }: QueryReadOptions<T>) {
+export function useQueryRead<T>({ args, query, select, current: inScope, onInvalidSession, retainWhileFetching = false }: QueryReadOptions<T>) {
     const store = useAppStore();
     const key = args === skipToken ? null : JSON.stringify([args.sessionId, args.scopeKey]);
     const attempt = useMemo(() => ({ key }), [key]);
@@ -45,11 +46,14 @@ export function useQueryRead<T>({ args, query, select, current: inScope, onInval
     const latest = () => select(store.getState());
     const requestId = query.requestId;
     const fetching = query.isFetching || query.isLoading;
-    const data = key !== null && !fetching && query.isSuccess && !query.isError
-        ? query.currentData ?? null : null;
+    // currentData is scoped to the current arguments, unlike query.data.
+    // Opt-in display retention only; it must never admit a command.
+    const data = key !== null && !query.isError && (query.isSuccess || fetching) &&
+        (!fetching || retainWhileFetching) ? query.currentData ?? null : null;
     const failure = key !== null && !fetching && query.isError
         ? requestErrorMessage(query.error) : null;
     const loading = key !== null && data === null && failure === null;
+    const refreshing = data !== null && fetching;
 
     useEffect(() => {
         if (!requestId || handled.current === requestId ||
@@ -69,7 +73,7 @@ export function useQueryRead<T>({ args, query, select, current: inScope, onInval
     }, [requestId, query.error, current, latest, onInvalidSession]);
 
     function isReady() {
-        if (data === null || !requestId || !current()) return false;
+        if (data === null || fetching || !requestId || !current()) return false;
         const value = latest();
         return value.isSuccess && value.requestId === requestId && value.data === data;
     }
@@ -82,5 +86,5 @@ export function useQueryRead<T>({ args, query, select, current: inScope, onInval
         return true;
     }
 
-    return { data, failure, loading, requestId, isReady, refresh };
+    return { data, failure, loading, refreshing, requestId, isReady, refresh };
 }

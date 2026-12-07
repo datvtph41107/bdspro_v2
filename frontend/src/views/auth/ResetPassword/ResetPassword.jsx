@@ -28,7 +28,7 @@ export default function ResetPassword() {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || !linkValid || !form.validate()) return;
+    if (busy || !linkValid || !form.validate(event.currentTarget)) return;
     const result = await reset(password);
     if (result?.status === 'completed') setPassword('');
   }

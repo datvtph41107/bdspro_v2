@@ -46,7 +46,7 @@ export default function Profile() {
 
   async function submit(event){
     event.preventDefault();
-    if(busy||!form.validate())return;
+    if(busy||!form.validate(event.currentTarget))return;
     const result=await saveProfile({displayName,occupation,...(!onboarding ? {username,details} : {})});
     if(result.status==='completed'&&result.value){
       const canonical=result.value;

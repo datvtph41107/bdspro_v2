@@ -33,7 +33,7 @@ function RecoveryForm() {
 
   function submit(event) {
     event.preventDefault();
-    if (!busy && form.validate()) return recovery.request(event);
+    if (!busy && form.validate(event.currentTarget)) return recovery.request(event);
   }
 
   return (

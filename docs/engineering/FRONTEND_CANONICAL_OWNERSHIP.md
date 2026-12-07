@@ -265,3 +265,17 @@ Baseline: c83c848. Scope: frontend session/navigation runtime and existing RTK Q
 | OT-11 Cache | Keep RTK Query retention and freshness contracts; keep fresh proof/security reads distinct from display cache. Reset on selection/restore, preserve same-session route cache. | Compare network counts across same-session visits; cross-session late results must not populate replacement UI. Endpoint-by-endpoint invalidation audit remains open. |
 
 References: https://react-redux.js.org/api/hooks ; https://redux-toolkit.js.org/rtk-query/api/created-api/api-slice-utils ; https://redux-toolkit.js.org/rtk-query/usage/cache-behavior . Verify behavior with the pinned package version, not assumptions from latest docs. Abort is client cancellation, not server transaction rollback. No performance percentage claimed. Unit cases added; build, lint, runtime and regression gates not run in this checkpoint. Next: endpoint cache/invalidation consumer inventory, form/validation ownership, error/loading boundaries, event/timer lifecycle; backend separately.
+
+## OT-11 through OT-15 — refresh continuity and controlled form contract (2026-12-07)
+
+Baseline f51bd73. Scope: targeted frontend source changes, not full acceptance.
+
+| Requirement | Source change and measurable acceptance |
+|---|---|
+| OT-11 | useQueryRead accepts explicit retainWhileFetching for read-only display continuity. Uses currentData (same query args), never previous-argument data. isReady still requires settled live request and current scope; errors hide the snapshot. Notifications and Active Sessions opt in; security/proof consumers keep strict default. Browser: one GET per refresh, same table DOM, disabled actions during refresh. |
+| OT-12 | Controlled form validate(formElement) focuses first editable invalid named control in DOM order; nine submit consumers pass native event.currentTarget. No new form state or validation library. Team forms using React Hook Form + Zod are left intact. Browser: invalid submit focuses field, no HTTP request, field aria-invalid. |
+| OT-13 | SignIn and SignUp reuse existing FormActions for submit label/loading instead of repeating Button busy-label expression. Native InputField keeps existing label/error associations. |
+| OT-14 | Keep existing server field error scoping, requestErrorMessage and PageFeedback. No new generic error pipeline. Remaining audit: mapping and localization coverage, server request ID presentation. |
+| OT-15 | Initial fetch retains skeleton; same-argument refresh retains confirmed display and shows inline indicator. Refresh/write/revoke controls disabled while fetching; confirmation closes if snapshot changes. No optimistic mutation or automatic replay. |
+
+No changes to retention seconds, cache keys, API, DB, or dependencies. Refetch retention applies only to display, not authorization or fresh security evidence. Scope changes still reset/abort via existing Redux runtime. Regression cases written in browser-gate.mjs; not run. Existing gate may contain legacy fixture expectations; verify on the current source before acceptance. Next audit: actual endpoint invalidation callers, remaining form consumers, events/timers and memory ownership. See https://redux-toolkit.js.org/rtk-query/usage/queries for currentData/isFetching distinction; confirm against pinned version when running tests.

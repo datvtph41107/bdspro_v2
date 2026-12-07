@@ -32,10 +32,10 @@ export default function Notifications() {
   // This page has no editable copy, optimistic state or bulk-save command.
   const args = scopeKey !== null && sessionId ? { sessionId, scopeKey } : skipToken;
   const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: 60 });
-  const { data, loading, failure: readError, isReady, refresh: refreshRead } = useQueryRead({
+  const { data, loading, refreshing, failure: readError, isReady, refresh: refreshRead } = useQueryRead({
     args, query,
     select: notificationApi.endpoints.getNotificationPreferences.select(args),
-    current, onInvalidSession,
+    current, onInvalidSession, retainWhileFetching: true,
   });
 
   const groups = useMemo(() => {
@@ -99,7 +99,7 @@ export default function Notifications() {
           <h3 id="notification-preferences-heading">{copy.settings}</h3>
           <p className={styles.description}>{copy.settingsDescription}</p>
         </div>
-        <Button variant="secondary" size="sm" disabled={busy || loading || args === skipToken}
+        <Button variant="secondary" size="sm" disabled={busy || loading || refreshing || args === skipToken}
           onClick={refresh}>{common.refresh}</Button>
       </div>
 
@@ -108,7 +108,8 @@ export default function Notifications() {
         <p>{data.deliveryAvailable ? copy.deliveryAvailableDescription : copy.deliveryUnavailableDescription}</p>
       </div>}
 
-      <div aria-busy={loading || saveState === 'saving'}>
+      <div aria-busy={loading || refreshing || saveState === 'saving'}>
+        {refreshing && <LoadingIndicator variant="inline" label={copy.loading_preferences}/>}
         {loading ? <LoadingIndicator variant="skeleton" label={copy.loading_preferences}/>
           : readError ? <div className={styles.empty}>
               <p role="alert">{renderMessage(readError, snapshot)}</p>
@@ -135,7 +136,7 @@ export default function Notifications() {
                       {channels.map(channel => <td key={channel}>
                         <label className={styles.choice}>
                           <Checkbox aria-label={label + ' — ' + (channel === 'email' ? copy.email : copy.in_app)}
-                            checked={item[channel]} disabled={busy || loading}
+                            checked={item[channel]} disabled={busy || loading || refreshing}
                             onChange={event => void update(item.topic, channel, event.target.checked)}/>
                         </label>
                       </td>)}

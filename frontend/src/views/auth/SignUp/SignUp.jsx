@@ -5,7 +5,7 @@ import { useFieldErrors, useAuth } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.ts';
-import { Form } from '../../../components/ui/Form/index.js';
+import { Form, FormActions } from '../../../components/ui/Form/index.js';
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useEffect, useState } from 'react';
@@ -47,7 +47,7 @@ function RegistrationForm() {
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
-    if (!form.validate()) return;
+    if (!form.validate(event.currentTarget)) return;
     const result = await register({ username, password });
     if (result?.status === 'completed') setPassword('');
   }
@@ -65,7 +65,7 @@ function RegistrationForm() {
       {...form.field('password', event => setPassword(event.target.value))}/>
     <label className="choice-label"><Checkbox name="staySignedIn" checked={staySignedIn} disabled={busy} onChange={event => setStaySignedIn(event.target.checked)}/>{common.staySignedIn}</label>
     <small>{copy.stay_signed_in_applies_to}</small>
-    <Button loading={busy} type="submit">{busy ? common.busy : copy.create_free_account}</Button>
+    <FormActions busy={busy} submitLabel={copy.create_free_account}/>
     <GoogleSignInButton busy={busy} onClick={() => perform(() => startGoogle('login'))}>{copy.sign_up_with_google}</GoogleSignInButton>
     <p className={styles.switch}>{copy.already_have_an_account}<Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signIn.id)}>{common.signIn}</Button></p>
   </Form>

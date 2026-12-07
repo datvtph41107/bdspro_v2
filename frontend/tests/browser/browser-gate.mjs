@@ -146,6 +146,44 @@ try {
   await account(a,emailA);
   pass(stage);
 
+  stage='notifications refresh preserves confirmed display only';
+  await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Notifications',exact:true}).click();
+  await heading(a,'Notifications').waitFor();
+  const table=a.getByRole('table');
+  await table.waitFor();
+  const checkbox=table.getByRole('checkbox').first();
+  await checkbox.waitFor();
+  const checked=await checkbox.isChecked();
+  await a.evaluate(()=>{window.__notificationTable=document.querySelector('table')});
+  const notificationURL=origin+'/api/v1/me/notification-preferences';
+  let release,started;
+  const gate=new Promise(resolve=>{release=resolve});
+  const intercepted=new Promise(resolve=>{started=resolve});
+  let reads=0;
+  const delayRead=async route=>{
+    if(route.request().method()!=='GET')return route.continue();
+    reads++;started();await gate;return route.continue();
+  };
+  await a.route(notificationURL,delayRead);
+  try {
+    await button(a,'Refresh').click();
+    await intercepted;
+    await a.waitForFunction(()=>document.querySelector('table input[type=checkbox]')?.disabled===true);
+    assert.equal(await table.count(),1);
+    assert.equal(await checkbox.isChecked(),checked);
+    assert.equal(await a.evaluate(()=>window.__notificationTable===document.querySelector('table')),true);
+    assert.equal(await button(a,'Refresh').isDisabled(),true);
+    const response=a.waitForResponse(r=>r.url()===notificationURL&&r.request().method()==='GET');
+    release();
+    assert.equal((await response).status(),200);
+    await a.waitForFunction(()=>document.querySelector('table input[type=checkbox]')?.disabled===false);
+    assert.equal(reads,1);
+    assert.equal(await a.evaluate(()=>window.__notificationTable===document.querySelector('table')),true);
+  } finally {release();await a.unroute(notificationURL,delayRead);}
+  await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Account',exact:true}).click();
+  await account(a,emailA);
+  pass(stage);
+
   stage='reload and independent tabs';
   await a.reload();await account(a,emailA);
   assert.equal((await status(a,idA)).code,200);
@@ -734,6 +772,7 @@ try {
     await page.getByText('Use at least 15 characters.',{exact:true}).waitFor();
     assert.equal(registerRequests,0,'invalid form reached API');
     assert.equal(await page.locator('input[name=password]').getAttribute('aria-invalid'),'true');
+    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('name')),'password','invalid submit must focus the first invalid editable field');
     await page.locator('input[name=password]').fill(password);
     await page.setViewportSize({width:1280,height:800});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'horizontal overflow at desktop width');

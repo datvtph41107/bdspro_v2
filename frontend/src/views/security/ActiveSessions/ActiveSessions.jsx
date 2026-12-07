@@ -33,10 +33,10 @@ export default function ActiveSessions() {
   const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const args = record && scopeKey !== null ? { sessionId: record.id, scopeKey } : skipToken;
   const query = useGetSessionsQuery(args, { refetchOnMountOrArgChange: 15 });
-  const {data,loading,failure,isReady,refresh,requestId}=useQueryRead({
+  const {data,loading,refreshing,failure,isReady,refresh,requestId}=useQueryRead({
     args,query,
     select:sessionApi.endpoints.getSessions.select(args),
-    current,onInvalidSession,
+    current,onInvalidSession,retainWhileFetching:true,
   });
   const sessions=data?.sessions??null;
   const ordered = useMemo(() => sessions?.slice().sort((a, b) =>
@@ -48,7 +48,7 @@ export default function ActiveSessions() {
   const common = resources.common;
   const formatDate = useDateFormatter(locale);
   const [confirmation, setConfirmation] = useState(null);
-  const activeConfirmation = sessions && confirmation?.snapshot === sessions &&
+  const activeConfirmation = !refreshing && sessions && confirmation?.snapshot === sessions &&
     confirmation.requestId === requestId &&
     (confirmation.kind === 'others' ? hasOtherSessions :
       sessions.some(item => item.id === confirmation.id && !item.current)) ? confirmation : null;
@@ -66,7 +66,8 @@ export default function ActiveSessions() {
     <section className={styles.page}>
       <PageHeading {...heading}/>
       <PageFeedback/>
-      <div className={styles.sessions} aria-busy={loading}>
+      <div className={styles.sessions} aria-busy={loading || refreshing}>
+        {refreshing && <LoadingIndicator variant="inline" label={common.loading}/>}
         <ReadFailure failure={failure}/>
         {loading ? (
           <LoadingIndicator variant="skeleton" label={common.loading}/>
@@ -87,7 +88,7 @@ export default function ActiveSessions() {
                       date: formatDate(item.lastSeenAt, 'date') || common.unknown,
                     })}
                     action={!item.current && (
-                      <Button variant="neutral" size="sm" disabled={busy}
+                      <Button variant="neutral" size="sm" disabled={busy || refreshing}
                         onClick={() => setConfirmation({ kind: 'one', id: item.id, snapshot: sessions, requestId: requestId })}>
                         {copy.revoke}
                       </Button>
@@ -97,7 +98,7 @@ export default function ActiveSessions() {
             </SettingGroup>
             {hasOtherSessions && (
               <div className={styles.actions}>
-                <Button variant="neutral" size="sm" disabled={busy}
+                <Button variant="neutral" size="sm" disabled={busy || refreshing}
                   onClick={() => setConfirmation({ kind: 'others', snapshot: sessions, requestId: requestId })}>
                   {copy.revoke_all_other_sessions}
                 </Button>

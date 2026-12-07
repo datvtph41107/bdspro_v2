@@ -54,7 +54,7 @@ export default function DeleteAccount() {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || !allowed || !form.validate()) return;
+    if (busy || !allowed || !form.validate(event.currentTarget)) return;
     try {
       await deleteAccount({ currentPassword, email, confirmed });
     } finally {

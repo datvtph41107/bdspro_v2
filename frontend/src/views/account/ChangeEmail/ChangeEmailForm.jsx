@@ -33,7 +33,7 @@ export default function ChangeEmailForm({
     (page === routePublic.emailChangeAuthorize.id && (!emailChangeAuthorization?.available || !available.some(item => item.id === emailChangeAuthorization.id)));
   async function submit(event){
     event.preventDefault();
-    if(busy||disabled||!form.validate())return;
+    if(busy||disabled||!form.validate(event.currentTarget))return;
     try{await changeEmail({newEmail,currentPassword})}
     finally{setCurrentPassword('');form.reset()}
   }

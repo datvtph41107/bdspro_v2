@@ -57,7 +57,7 @@ export default function ChangePassword() {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || stepUp.disabled || !user?.hasPassword || !form.validate()) return;
+    if (busy || stepUp.disabled || !user?.hasPassword || !form.validate(event.currentTarget)) return;
     const result = await changePassword({ currentPassword, password, confirmPassword, signOutOthers });
     if (result?.status === 'completed') {
       setCurrentPassword('');
