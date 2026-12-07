@@ -18,9 +18,21 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   // Preserve callback/proof precedence and the remembered session registry.
   if (!initialCallback && (requestedRoute.page === routePublic.signIn.id ||
       requestedRoute.page === routePublic.continueAccount.id)) selectRecord(null);
+  // An independent tab has no selection, but shares the candidate registry
+  // and credential cookies. Only resume an unambiguous private deep link.
+  // A candidate is not authenticated until the existing profile restore succeeds.
+  const candidates = records();
+  const hasProof = Boolean(initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
+    initialEmailChangeAuthorization || initialCallback);
+  let initialRecord = selectedRecord();
+  if (!initialRecord && !hasProof && requestedRoute.page !== null &&
+      protectedPages.includes(requestedRoute.page) && candidates.length === 1) {
+    initialRecord = candidates[0];
+    selectRecord(initialRecord);
+  }
   const runtime = {
     initialResetLink, initialRegistrationLink, initialEmailChangeLink, initialEmailChangeAuthorization,
-    legacyDiscarded, initialCallback, initialRecord: selectedRecord(),
+    legacyDiscarded, initialCallback, initialRecord,
     requestedPage: requestedRoute.page ?? null, requestedTeamId: requestedRoute.teamId ?? null,
     sessionRuntime: createSessionRuntime({
       readSession: async id => (await import('../services/sessionService.ts')).sessionService.session(id),
@@ -31,7 +43,7 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
       },
     }),
   };
-  const hasCandidates = !runtime.initialRecord && records().length > 0;
+  const hasCandidates = !runtime.initialRecord && candidates.length > 0;
   return Object.freeze({ ...runtime, initialPage: resolveInitialPage(runtime, hasCandidates, protectedPages) });
 }
 

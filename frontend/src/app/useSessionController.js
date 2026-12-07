@@ -46,11 +46,13 @@ export function useSessionController({
   clearProof,
 }) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
-  // A deep link is a one-time startup target for the initial session only.
-  // Keep the page and its route parameter together.
-  const restoreTarget = useRef(initialRecord && protectedPages.includes(requestedPage)
-    ? { page: requestedPage, teamId: requestedTeamId }
-    : null);
+  // A private deep link belongs to the initial restore or initial chooser visit.
+  // Keep the page and its route parameter together; never carry it into later visits.
+  const restoreTarget = useRef(
+    (initialRecord || runtime.initialPage === routePublic.continueAccount.id) && protectedPages.includes(requestedPage)
+      ? { page: requestedPage, teamId: requestedTeamId }
+      : null,
+  );
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const { setEmail, setStaySignedIn } = useMemo(() => bindActionCreators({
@@ -69,8 +71,8 @@ export function useSessionController({
   const { identity, restoreRevision,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
-    onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
-      restoreTarget.current = null;
+    onSelect: (nextPage, { resetDraft = false, preserveStartupTarget = false, ...routeOptions } = {}) => {
+      if (!preserveStartupTarget) restoreTarget.current = null;
       const target = nextPage === routePublic.continueAccount.id && !records().length
         ? routePublic.signIn.id : nextPage;
       if (resetDraft || !preservesProofOnSessionChange(target)) clearProof();
@@ -200,7 +202,12 @@ export function useSessionController({
         refreshRegistry();
         return staleOperation;
       }
-      choose(registered, routePublic.loading.id, result.result);
+      // Only the original chooser visit may resume the startup deep link.
+      // A later account switch must not inherit a previous account's destination.
+      const preserveStartupTarget = runtime.initialPage === routePublic.continueAccount.id &&
+        revision === 0 && restoreRevision === 0 && Boolean(restoreTarget.current);
+      choose(registered, routePublic.loading.id, result.result,
+        preserveStartupTarget ? { preserveStartupTarget: true, replace: true } : undefined);
     }, undefined, { isCurrent });
   }
 
