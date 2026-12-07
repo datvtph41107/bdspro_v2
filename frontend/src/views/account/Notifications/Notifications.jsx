@@ -2,7 +2,8 @@ import { useAppDispatch, useAppStore } from '~/redux/hooks.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useQuerySessionReconciliation } from '~/hooks/useQuerySessionReconciliation.ts';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
 import { useOperation } from '~/app/context.js';
@@ -44,26 +45,26 @@ export default function Notifications() {
   const loading = query.isFetching || query.isLoading;
   const data = !loading && !query.isError ? query.currentData : undefined;
   const readError = query.isError ? requestErrorMessage(query.error) : null;
-  const handledInvalid = useRef(null);
-  useEffect(() => {
-    if (!query.requestId || handledInvalid.current === query.requestId ||
-        !isSessionInvalid(query.error) || !current()) return;
-    handledInvalid.current = query.requestId;
-    void Promise.resolve().then(onInvalidSession).catch(() => {
-      console.warn('BDSPro: notification session reconciliation failed.');
-    });
-  }, [query.requestId, query.error, current, onInvalidSession]);
+  useQuerySessionReconciliation({
+    requestId: query.requestId,
+    error: query.error,
+    current: () => args !== skipToken && current(),
+    latest: () => notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState()),
+    onInvalidSession,
+  });
 
   function isReady() {
     if (args === skipToken || !data || !current()) return false;
     const latest = notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState());
-    return latest.isSuccess && latest.requestId === query.requestId;
+    return latest.isSuccess && latest.requestId === query.requestId && latest.data === data;
   }
 
   function refresh(){
-    if(!current())return;
+    if(args===skipToken||!current()||query.isUninitialized)return;
+    const latest=notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState());
+    if(latest.isUninitialized||latest.requestId!==query.requestId)return;
     setSaved(false);
-    if (args !== skipToken && !query.isUninitialized) void query.refetch();
+    void query.refetch();
   }
   function update(topic,channel,enabled){
     if (busy || !data || !isReady()) return;

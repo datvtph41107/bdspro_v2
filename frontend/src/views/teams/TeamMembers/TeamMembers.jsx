@@ -31,7 +31,7 @@ function TeamMembersPanel({detail,busy,change}){
   const [removal,setRemoval]=useState(null);
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
   const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
-  const {security,securityError,retry,isReady:securityReady}=useMFAStatus({enabled:Boolean(target&&owner),scopeKey:target?.userID});
+  const {data:security,failure:securityError,refresh:retry,isReady:securityReady}=useMFAStatus({enabled:Boolean(target&&owner),scopeKey:target?.userID});
   function retrySecurity(){setPassword('');setCode('');setFactor('totp');retry()}
   const inviteForm=useFormValidation({identifier},invitationRules);
   function close(){setTarget(null);setPassword('');setCode('');setFactor('totp')}

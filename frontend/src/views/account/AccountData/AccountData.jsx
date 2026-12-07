@@ -1,6 +1,7 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
+import { useQuerySessionReconciliation } from '~/hooks/useQuerySessionReconciliation.ts';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useAppStore } from '~/redux/hooks.ts';
 import { accountApi, useGetSecurityHistoryQuery } from '~/redux/api/account.api.ts';
@@ -24,22 +25,13 @@ export default function AccountData({sessionId,userId,scopeKey,busy,perform,back
   const loading=history.isFetching||history.isLoading;
   const events=!loading&&!history.isError ? history.currentData?.events??null : null;
   const readError=history.isError ? requestErrorMessage(history.error) : null;
-  const handledInvalid=useRef(null);
-
-  useEffect(()=>{
-    if(args===skipToken||!history.requestId||handledInvalid.current===history.requestId||
-        !isSessionInvalid(history.error)||!current())return;
-    const requestId=history.requestId;
-    void Promise.resolve().then(()=>{
-      if(!current()||handledInvalid.current===requestId)return;
-      const latest=accountApi.endpoints.getSecurityHistory.select(args)(store.getState());
-      if(!latest.isError||latest.requestId!==requestId||!isSessionInvalid(latest.error))return;
-      handledInvalid.current=requestId;
-      return onInvalidSession();
-    }).catch(()=>{
-      if(current())console.warn('BDSPro: security-history reconciliation failed.');
-    });
-  },[args,history.requestId,history.error,store,current,onInvalidSession]);
+  useQuerySessionReconciliation({
+    requestId:history.requestId,
+    error:history.error,
+    current:()=>args!==skipToken&&current(),
+    latest:()=>accountApi.endpoints.getSecurityHistory.select(args)(store.getState()),
+    onInvalidSession,
+  });
 
   function refresh(){
     if(args===skipToken||!current()||history.isUninitialized)return;

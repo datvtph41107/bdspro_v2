@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useAppStore } from '~/redux/hooks.ts';
 import { sessionApi, useGetSessionsQuery } from '~/redux/api/session.api.ts';
-import { isSessionInvalid } from '~/core/http/error.ts';
+import { useQuerySessionReconciliation } from '~/hooks/useQuerySessionReconciliation.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import ReadFailure from '~/components/ui/ReadFailure';
@@ -36,20 +36,13 @@ export default function ActiveSessions() {
   const loading = query.isFetching || query.isLoading;
   const sessions = !loading && !query.isError ? query.currentData?.sessions ?? null : null;
   const failure = query.isError ? requestErrorMessage(query.error) : null;
-  const handledInvalid = useRef(null);
-
-  useEffect(() => {
-    if (args === skipToken || !query.requestId || handledInvalid.current === query.requestId ||
-        !isSessionInvalid(query.error) || !current()) return;
-    const latest = sessionApi.endpoints.getSessions.select(args)(store.getState());
-    if (!latest.isError || latest.requestId !== query.requestId || !isSessionInvalid(latest.error)) return;
-    handledInvalid.current = query.requestId;
-    void Promise.resolve().then(() => {
-      if (current()) return onInvalidSession();
-    }).catch(() => {
-      if (current()) console.warn('BDSPro: session-list reconciliation failed.');
-    });
-  }, [args, query.requestId, query.error, current, onInvalidSession, store]);
+  useQuerySessionReconciliation({
+    requestId: query.requestId,
+    error: query.error,
+    current: () => args !== skipToken && current(),
+    latest: () => sessionApi.endpoints.getSessions.select(args)(store.getState()),
+    onInvalidSession,
+  });
 
   // RTK may structurally share equal arrays across different reads. Command
   // admission and confirmations belong to the exact originating request.

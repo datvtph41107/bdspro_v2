@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { workspaceApi, useGetWorkspacesQuery } from '~/redux/api/workspace.api.ts';
 import type { SessionQuery } from '~/redux/api/baseApi.ts';
 import { useAppStore } from '~/redux/hooks.ts';
-import { isSessionInvalid } from '~/core/http/error.ts';
+import { useQuerySessionReconciliation } from './useQuerySessionReconciliation.ts';
 import { requestErrorMessage } from '~/core/i18n/index.js';
 import type { useAccountScope } from './useAccountScope.ts';
 
@@ -33,22 +33,13 @@ export function useWorkspaceList(scope: WorkspaceScope, enabled = true, visit = 
     const failure = args !== skipToken && !fetching && query.isError
         ? requestErrorMessage(query.error) : null;
     const loading = args !== skipToken && !data && !failure;
-    const handledInvalid = useRef<string | null>(null);
-
-    useEffect(() => {
-        const requestId = query.requestId;
-        if (args === skipToken || !requestId || handledInvalid.current === requestId ||
-            !isSessionInvalid(query.error) || !current()) return;
-        void Promise.resolve().then(() => {
-            if (!current() || handledInvalid.current === requestId) return;
-            const latest = workspaceApi.endpoints.getWorkspaces.select(args)(store.getState());
-            if (!latest.isError || latest.requestId !== requestId || !isSessionInvalid(latest.error)) return;
-            handledInvalid.current = requestId;
-            return scope.onInvalidSession();
-        }).catch(() => {
-            if (current()) console.warn('BDSPro: workspace-list session reconciliation failed.');
-        });
-    }, [args, query.requestId, query.error, store, scope.current, scope.onInvalidSession]);
+    useQuerySessionReconciliation({
+        requestId: query.requestId,
+        error: query.error,
+        current,
+        latest: () => workspaceApi.endpoints.getWorkspaces.select(args)(store.getState()),
+        onInvalidSession: scope.onInvalidSession,
+    });
 
     function isReady() {
         if (args === skipToken || !data || !query.requestId || !current()) return false;

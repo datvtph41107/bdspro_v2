@@ -31,7 +31,7 @@ function LeaveTeamForm({team,detail,busy,leave,back,manageMembers}){
   const owner=team.role==='owner',soleOwner=owner&&detail?.members?.length===1;
   const [confirmation,setConfirmation]=useState(''),[choice,setChoice]=useState('');
   const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
-  const {security,securityError,retry,isReady:securityReady}=useMFAStatus({enabled:soleOwner,scopeKey:team.id});
+  const {data:security,failure:securityError,refresh:retry,isReady:securityReady}=useMFAStatus({enabled:soleOwner,scopeKey:team.id});
   function retrySecurity(){setPassword('');setCode('');setFactor('totp');retry()}
   const form=useFormValidation({confirmation,teamName:team.name},teamConfirmationRules);
   const allowed=owner?soleOwner&&choice==='delete'&&form.valid&&canReauthenticate(security,password,factor,code):form.valid;
