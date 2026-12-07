@@ -8,18 +8,18 @@ import { requestErrorMessage } from '~/core/i18n/index.js';
 import type { useAccountScope } from './useAccountScope.ts';
 
 type WorkspaceScope = Pick<ReturnType<typeof useAccountScope>,
-    'record' | 'key' | 'current' | 'onInvalidSession'>;
+    'record' | 'cacheKey' | 'current' | 'onInvalidSession'>;
 
 // Three consumers share the membership read and the exact-request guard.
 // RTK Query is the only data/loading owner; this hook retains no server snapshot.
 export function useWorkspaceList(scope: WorkspaceScope, enabled = true, visit = 0) {
     const sessionId = scope.record?.id;
-    const key = scope.key;
+    const key = scope.cacheKey;
     const args = useMemo<SessionQuery | typeof skipToken>(() => enabled && sessionId && key !== null
-        ? { sessionId, scopeKey: JSON.stringify([key, visit]) }
+        ? { sessionId, scopeKey: key }
         : skipToken, [enabled, sessionId, key, visit]);
     const store = useAppStore();
-    const query = useGetWorkspacesQuery(args, { refetchOnMountOrArgChange: true });
+    const query = useGetWorkspacesQuery(args, { refetchOnMountOrArgChange: 30 });
     const committed = useRef<typeof args | null>(null);
     useLayoutEffect(() => {
         committed.current = args;

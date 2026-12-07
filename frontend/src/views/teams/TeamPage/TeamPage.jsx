@@ -9,6 +9,7 @@ import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
+import { workspaceApi } from '~/redux/api/workspace.api.ts';
 import { readTeamSelection, writeTeamSelection } from '~/core/session/teamSelection.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '~/components/ui/Button/index.js';
@@ -52,8 +53,10 @@ export default function TeamPage({children}){
   const revisionRef=useRef(0);
   const [exitTeam,setExitTeam]=useState(null);
   const back=()=>{if(current())navigate(routePrivate.workspaces.id)};
-  const refresh=()=>{
+  const invalidateList=()=>dispatch(workspaceApi.util.invalidateTags([{type:'Workspaces',id:sessionId}]));
+  const refresh=(readList=true)=>{
     if(!current()||revisionRef.current!==revision)return;
+    if(needsList&&readList)listRead.refresh();
     const next=++revisionRef.current;
     setRevision(next);
   };
@@ -165,27 +168,33 @@ export default function TeamPage({children}){
   }
   function create(body){
     return run(async()=>{
-      const result=await workspaceService.createWorkspace(body,sessionId);
-      if(!current())return;
-      // Creation is committed even if team access cannot be issued.
       try{
-        const value=await openTeam(result.id,sessionId,{current});
-        if(current())setCurrentTeam({...value.workspace,role:value.role});
-      }finally{back()}
+        const result=await workspaceService.createWorkspace(body,sessionId);
+        if(!current())return;
+        // Creation is committed even if team access cannot be issued.
+        try{
+          const value=await openTeam(result.id,sessionId,{current});
+          if(current())setCurrentTeam({...value.workspace,role:value.role});
+        }finally{back()}
+      }finally{invalidateList()}
     });
   }
   function change(body,actionReady){
     return run(async()=>{
-      await workspaceService.changeWorkspace(teamId,body,sessionId);
-      if(isReady())refresh();
+      try{
+        await workspaceService.changeWorkspace(teamId,body,sessionId);
+        if(isReady())refresh(false);
+      }finally{invalidateList()}
     },actionReady);
   }
   function leave(body,actionReady){
     return run(async()=>{
-      await workspaceService.changeWorkspace(teamId,body,sessionId);
-      if(!current())return;
-      if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
-      back();
+      try{
+        await workspaceService.changeWorkspace(teamId,body,sessionId);
+        if(!current())return;
+        if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
+        back();
+      }finally{invalidateList()}
     },actionReady);
   }
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
@@ -194,12 +203,16 @@ export default function TeamPage({children}){
     navigate, create, switchTeam, change, leave, back, refresh, onInvalidSession, signInAgain,
     respond: (id,action) => run(async()=>{
       if(!list?.invitations.some(item=>item.id===id))return staleOperation;
-      await workspaceService.respondInvitation(id,{action},sessionId);
-      if(isReady())refresh();
+      try{
+        await workspaceService.respondInvitation(id,{action},sessionId);
+        if(isReady())refresh(false);
+      }finally{invalidateList()}
     }),
     revoke: () => run(async()=>{
-      await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);
-      if(current()){setCurrentTeam(null);back()}
+      try{
+        await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);
+        if(current()){setCurrentTeam(null);back()}
+      }finally{invalidateList()}
     }),
   };
   // This boundary owns data readiness and operation scope, not page selection.

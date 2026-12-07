@@ -29,10 +29,10 @@ export default function ActiveSessions() {
   const heading = usePageCopy();
   const { revokeAction } = useSessionActions();
   const { busy } = useOperation();
-  const { record, key: scopeKey, current, onInvalidSession } = useAccountScope();
+  const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const store = useAppStore();
   const args = record && scopeKey !== null ? { sessionId: record.id, scopeKey } : skipToken;
-  const query = useGetSessionsQuery(args, { refetchOnMountOrArgChange: true });
+  const query = useGetSessionsQuery(args, { refetchOnMountOrArgChange: 15 });
   const loading = query.isFetching || query.isLoading;
   const sessions = !loading && !query.isError ? query.currentData?.sessions ?? null : null;
   const failure = query.isError ? requestErrorMessage(query.error) : null;
@@ -75,7 +75,7 @@ export default function ActiveSessions() {
     if (kind === 'one' && !sessions.some(item => item.id === id && !item.current)) return;
     if (kind === 'all' && !sessions.length) return;
     setConfirmation(null);
-    return revokeAction(kind, id ?? null, refresh, isReady);
+    return revokeAction(kind, id ?? null, isReady);
   }
 
   return (

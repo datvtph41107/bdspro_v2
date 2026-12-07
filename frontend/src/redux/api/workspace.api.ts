@@ -8,6 +8,8 @@ import type { WorkspaceList } from '~/schemas/workspace.schema.ts';
 export const workspaceApi = baseApi.injectEndpoints({
     endpoints: builder => ({
         getWorkspaces: builder.query<WorkspaceList, SessionQuery>({
+            keepUnusedDataFor: 60,
+            providesTags: (_result, _error, { sessionId }) => [{ type: 'Workspaces', id: sessionId }],
             async queryFn({ sessionId }, _api, _options, baseQuery) {
                 const result = await baseQuery({ sessionId, url: '/me/workspaces' });
                 if (result.error !== undefined) return { error: result.error };

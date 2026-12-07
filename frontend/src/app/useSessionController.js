@@ -1,5 +1,6 @@
 import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
 import { RouteAccess, RouteGroup } from '../config/route.constants.ts';
+import { baseApi } from '../redux/api/baseApi.ts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { bindActionCreators } from '@reduxjs/toolkit';
 import { setExpired as updateExpired, selectSessionCandidates, selectExpired, selectSelectedSession, selectRestoreRevision } from '../redux/slices/session.slice.ts';
@@ -242,16 +243,21 @@ export function useSessionController({
     await verifyCandidates();
   }
 
-  async function revokeAction(action, id, refresh, isReady) {
+  async function revokeAction(action, id, isReady) {
     const record = selection;
     const current = () => currentVisit() && page === routePrivate.activeSessions.id && Boolean(record);
     const admitted = () => current() && (isReady?.() ?? true);
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.ts');
       if (!admitted()) return staleOperation;
-      if (action === 'all') await sessionService.revokeAll(record.id);
-      else if (action === 'others') await sessionService.revokeOthers(record.id);
-      else await sessionService.revokeSession(id, record.id);
+      try {
+        if (action === 'all') await sessionService.revokeAll(record.id);
+        else if (action === 'others') await sessionService.revokeOthers(record.id);
+        else await sessionService.revokeSession(id, record.id);
+      } catch (error) {
+        dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+        throw error;
+      }
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
         if (current()) {
@@ -264,9 +270,9 @@ export function useSessionController({
       publishSessionChange();
       await verifyCandidates();
       if (action !== 'all' && admitted()) {
-        refresh?.();
         setNotice(message('app.App.session_revoked'));
       }
+      dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
     }, undefined, { isCurrent: admitted });
   }
 

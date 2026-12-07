@@ -7,6 +7,8 @@ import type { SessionQuery } from './baseApi.ts';
 export const notificationApi = baseApi.injectEndpoints({
     endpoints: builder => ({
         getNotificationPreferences: builder.query<NotificationPreferences, SessionQuery>({
+            keepUnusedDataFor: 60,
+            providesTags: (_result, _error, { sessionId }) => [{ type: 'NotificationPreferences', id: sessionId }],
             query: ({ sessionId }) => ({
                 url: '/me/notification-preferences',
                 sessionId,

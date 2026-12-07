@@ -45,7 +45,7 @@ function AccountSettingsPanel() {
   const { user } = useSession();
   const { addAccount } = useSessionActions();
   const { busy, perform } = useOperation();
-  const { record, key: scopeKey, current: isRouteCurrent, onInvalidSession } = useAccountScope();
+  const { record, key: scopeKey, cacheKey, current: isRouteCurrent, onInvalidSession } = useAccountScope();
   const sessionId = record.id;
   const dispatch = useDispatch();
 
@@ -73,7 +73,7 @@ function AccountSettingsPanel() {
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const {data:security,failure:securityError,refresh:retrySecurity}=useMFAStatus();
-  const membership=useWorkspaceList({record,key:scopeKey,current:isRouteCurrent,onInvalidSession});
+  const membership=useWorkspaceList({record,cacheKey,current:isRouteCurrent,onInvalidSession});
   const teams=membership.data?.workspaces.filter(workspace=>workspace.kind==='team') ?? null;
   const loadError=Boolean(membership.failure);
   const nextEmail=email.trim().toLowerCase();

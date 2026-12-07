@@ -8,6 +8,8 @@ import type { SessionsResponse } from '~/schemas/session.schema.ts';
 export const sessionApi = baseApi.injectEndpoints({
     endpoints: builder => ({
         getSessions: builder.query<SessionsResponse, SessionQuery>({
+            keepUnusedDataFor: 60,
+            providesTags: (_result, _error, { sessionId }) => [{ type: 'Sessions', id: sessionId }],
             async queryFn({ sessionId }, _api, _options, baseQuery) {
                 const result = await baseQuery({ sessionId, url: '/me/sessions' });
                 if (result.error !== undefined) return { error: result.error };

@@ -29,7 +29,7 @@ function IntegrationCard({kind,title,description,copy}){
 export default function Notifications() {
   const heading = usePageCopy();
   const { busy, perform } = useOperation();
-  const { record, key: scopeKey, current, onInvalidSession } = useAccountScope();
+  const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const sessionId = record?.id;
   const store = useAppStore();
   const dispatch = useAppDispatch();
@@ -38,10 +38,10 @@ export default function Notifications() {
   const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
   const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
   const [saved,setSaved]=useState(false);
-  // The query key includes the exact account and originating route visit.
-  // Cached data is never displayed while a fresh read is pending or failed.
+  // Cache identity is the confirmed session; command admission is visit-scoped.
+  // Never display old data while a requested refresh is pending or failed.
   const args = scopeKey !== null && sessionId ? { sessionId, scopeKey } : skipToken;
-  const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: true });
+  const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: 60 });
   const loading = query.isFetching || query.isLoading;
   const data = !loading && !query.isError ? query.currentData : undefined;
   const readError = query.isError ? requestErrorMessage(query.error) : null;
@@ -71,17 +71,21 @@ export default function Notifications() {
     return perform(async()=>{
       if (!isReady()) return staleOperation;
       setSaved(false);
+      let cacheUpdated = false;
       try{
         const value=await notificationService.update({topic,channel,enabled},sessionId);
         if (!isReady()) return staleOperation;
         dispatch(notificationApi.util.updateQueryData('getNotificationPreferences', args, () => value));
+        cacheUpdated = true;
         setSaved(true);
       }catch(error){
         // A lost/malformed acknowledgement can follow a committed write.
         // Reconcile by reading, never replay the mutation.
-        if(isReady()&&!isSessionInvalid(error))refresh();
-        else if(!current()&&!isSessionInvalid(error))return staleOperation;
+        if(!current()&&!isSessionInvalid(error))return staleOperation;
         throw error;
+      }finally{
+        // Even a lost acknowledgement or superseded visit may have committed.
+        if(!cacheUpdated)dispatch(notificationApi.util.invalidateTags([{type:'NotificationPreferences',id:sessionId}]));
       }
     }, undefined, { isCurrent: isReady });
   }

@@ -5,8 +5,8 @@ import type { ApiPath } from '~/core/http/api.ts';
 import { requestErrorCode, requestErrorStatus } from '~/core/http/error.ts';
 
 type QueryError = { code: string; status?: number };
-// Route revision + exact session identity are part of the query cache key.
-// scopeKey is local metadata; only sessionId and url reach the transport.
+// scopeKey isolates data by session/restore identity (or an explicitly fresh
+// visit for security history). Only sessionId and url reach the transport.
 export type SessionQuery = Readonly<{ sessionId: string; scopeKey: string }>;
 type SessionRead = Readonly<{ sessionId: string; url: ApiPath }>;
 
@@ -37,6 +37,8 @@ export const baseApi = createApi({
     baseQuery: sessionRead,
     // Do not expose raw schema issues or response payloads in Redux errors.
     catchSchemaFailure: (): QueryError => ({ code: 'unexpected_response' }),
+    // Retention is opt-in per display endpoint; fresh reads stay uncached.
     keepUnusedDataFor: 0,
+    tagTypes: ['Workspaces', 'Sessions', 'NotificationPreferences'],
     endpoints: () => ({}),
 });

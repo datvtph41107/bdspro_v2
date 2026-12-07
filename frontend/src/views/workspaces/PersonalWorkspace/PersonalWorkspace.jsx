@@ -4,6 +4,8 @@ import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.ts';
 import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
+import { useAppDispatch } from '~/redux/hooks.ts';
+import { workspaceApi } from '~/redux/api/workspace.api.ts';
 import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { isSessionInvalid } from '~/core/http/error.ts';
@@ -30,6 +32,8 @@ export default function PersonalWorkspace() {
   const scope=useAccountScope();
   const {busy,perform}=useOperation();
   const sessionId=scope.record.id,onInvalidSession=scope.onInvalidSession,isRouteCurrent=scope.current;
+  const dispatch=useAppDispatch();
+  const invalidateList=()=>dispatch(workspaceApi.util.invalidateTags([{type:'Workspaces',id:sessionId}]));
   const back=()=>navigate(routePrivate.workspaces.id);
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.PersonalWorkspace;
   const roles=resources.roles,kinds=resources.workspaceKind;
@@ -123,25 +127,32 @@ export default function PersonalWorkspace() {
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
         if(!sensitiveReady())return staleOperation;
         cancelSensitive();closeDetail();
-      } finally {if(sensitiveReady()){setPassword('');setCode('');sensitiveForm.reset()}}
+      } finally {
+        if(sensitiveReady()){setPassword('');setCode('');sensitiveForm.reset()}
+        invalidateList();
+      }
     });
   }
   function change(body) {
     if (!detail || !ready()) return;
     const id=detail.workspace.id;
     return run(ready, async()=>{
-      await workspaceService.changeWorkspace(id,body,sessionId);
-      if(!ready())return staleOperation;
-      refresh();
+      try{
+        await workspaceService.changeWorkspace(id,body,sessionId);
+        if(!ready())return staleOperation;
+        refresh();
+      }finally{invalidateList()}
     });
   }
   function create(event) {
     event.preventDefault();
     if (busy || !ready() || list?.length !== 0 || !createForm.validate()) return;
     return run(ready, async () => {
-      await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);
-      if(!ready())return staleOperation;
-      setName('');createForm.reset();refresh();
+      try{
+        await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);
+        if(!ready())return staleOperation;
+        setName('');createForm.reset();
+      }finally{invalidateList()}
     });
   }
   function renderContent(){

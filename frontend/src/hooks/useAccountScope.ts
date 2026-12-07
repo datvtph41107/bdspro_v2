@@ -32,6 +32,8 @@ export function useAccountScope() {
         page,
         record: selection,
         key: selection ? JSON.stringify([revision, restoreRevision, sessionKey(selection)]) : null,
+        // Server data survives route visits, never account/restore changes.
+        cacheKey: selection ? JSON.stringify([restoreRevision, sessionKey(selection)]) : null,
         current,
         onInvalidSession,
     };
