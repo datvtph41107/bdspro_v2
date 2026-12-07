@@ -3,7 +3,6 @@ import SignInTimeout from '~/views/auth/SignInTimeout';
 import SignIn from '~/views/auth/SignIn';
 import ContinueAccount from '~/views/auth/ContinueAccount';
 import ResetPassword from '~/views/auth/ResetPassword';
-import ReturnToSignIn from '~/views/auth/ReturnToSignIn';
 import SignUp from '~/views/auth/SignUp';
 import ForgotPassword from '~/views/auth/ForgotPassword';
 import RegistrationLink from '~/views/auth/RegistrationLink';
@@ -53,11 +52,6 @@ export const publicRoutes: RouteBinding[] = [
         component: ResetPassword,
         layout: AuthLayout,
     },
-    {
-        path: routePublic.resetSuccess.renderPath,
-        component: ReturnToSignIn,
-        layout: AuthLayout,
-    },
 
     // Mailbox verification
     {
@@ -68,18 +62,6 @@ export const publicRoutes: RouteBinding[] = [
     {
         path: routePublic.emailChangeVerify.renderPath,
         component: MailboxChangeEmail,
-        layout: AuthLayout,
-    },
-
-    // Identity change confirmations
-    {
-        path: routePublic.emailChanged.renderPath,
-        component: ReturnToSignIn,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.passwordChanged.renderPath,
-        component: ReturnToSignIn,
         layout: AuthLayout,
     },
 

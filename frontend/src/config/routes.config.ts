@@ -129,9 +129,6 @@ export const routePublic = Object.freeze({
     resetPassword: publicRoute({
         id: 'reset-link',
     }),
-    resetSuccess: publicRoute({
-        id: 'reset-success',
-    }),
     signUp: publicRoute({
         id: 'register',
         path: '/sign-up',
@@ -148,12 +145,6 @@ export const routePublic = Object.freeze({
     }),
     emailChangeVerify: publicRoute({
         id: 'change-email-verify',
-    }),
-    emailChanged: publicRoute({
-        id: 'email-changed',
-    }),
-    passwordChanged: publicRoute({
-        id: 'password-changed',
     }),
     loading: publicRoute({
         id: 'loading',

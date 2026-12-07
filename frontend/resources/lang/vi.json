@@ -448,10 +448,6 @@
       "title": "Đặt lại mật khẩu",
       "subtitle": "Nhập mật khẩu mới. Bạn sẽ được đăng xuất khỏi tất cả phiên đang hoạt động."
     },
-    "reset-success": {
-      "title": "Đã đặt lại mật khẩu!",
-      "subtitle": "Đăng nhập lại bằng mật khẩu mới."
-    },
     "register": {
       "title": "Tạo tài khoản BDSPro",
       "subtitle": ""
@@ -552,17 +548,9 @@
       "title": "Xác nhận email mới",
       "subtitle": "Chỉ xác nhận thay đổi nếu bạn đã yêu cầu. Tất cả phiên của tài khoản này sẽ kết thúc."
     },
-    "email-changed": {
-      "title": "Đã cập nhật địa chỉ email!",
-      "subtitle": "Đăng nhập lại bằng địa chỉ email đã cập nhật."
-    },
     "change-password": {
       "title": "Đổi mật khẩu",
       "subtitle": "Xác minh mật khẩu hiện tại trước khi chọn mật khẩu mới. Phiên này sẽ kết thúc sau khi thay đổi."
-    },
-    "password-changed": {
-      "title": "Đã đổi mật khẩu!",
-      "subtitle": "Đăng nhập lại bằng mật khẩu mới."
     },
     "loading": {
       "title": "Đang kiểm tra phiên",
@@ -936,6 +924,9 @@
   },
   "feedback": {
     "account-actions": {
+      "passwordReset": "Đã đặt lại mật khẩu! Đăng nhập lại bằng mật khẩu mới.",
+      "passwordChanged": "Đã đổi mật khẩu! Đăng nhập lại bằng mật khẩu mới.",
+      "emailChanged": "Đã cập nhật địa chỉ email! Đăng nhập lại bằng địa chỉ email đã cập nhật.",
       "googleLinked": "Đã kết nối Google! Đăng nhập lại bằng mật khẩu hoặc tài khoản Google đã kết nối.",
       "googleUnlinked": "Đã ngắt kết nối Google. Đăng nhập bằng email và mật khẩu BDSPro.",
       "verification_link_sent_to_your": "Đã gửi liên kết xác minh đến email mới.",

@@ -346,6 +346,9 @@
   },
   "feedback": {
     "account-actions": {
+      "passwordReset": "Your password has been reset! Sign in again with your new password.",
+      "passwordChanged": "Your password has been changed! Sign in again with your new password.",
+      "emailChanged": "Your email address has been updated! Sign in again using your updated email address.",
       "googleLinked": "Google is connected! Sign in again with your password or connected Google account.",
       "googleUnlinked": "Google is disconnected. Sign in with your BDSPro email and password.",
       "verification_link_sent_to_your": "Verification link sent to your new email.",
@@ -577,10 +580,6 @@
       "title": "Reset your password",
       "subtitle": "Enter your new password. You will be logged out of all your active sessions."
     },
-    "reset-success": {
-      "title": "Your password has been reset!",
-      "subtitle": "Sign in again with your new password."
-    },
     "register": {
       "title": "Create BDSPro account",
       "subtitle": ""
@@ -681,17 +680,9 @@
       "title": "Confirm your new email",
       "subtitle": "Confirm this change only if you requested it. All sessions for this account will end."
     },
-    "email-changed": {
-      "title": "Your email address has been updated!",
-      "subtitle": "Sign in again using your updated email address."
-    },
     "change-password": {
       "title": "Change Password",
       "subtitle": "Verify your current password before choosing a new one. This session will end after the change."
-    },
-    "password-changed": {
-      "title": "Your password has been changed!",
-      "subtitle": "Sign in again with your new password."
     },
     "loading": {
       "title": "Checking your session",

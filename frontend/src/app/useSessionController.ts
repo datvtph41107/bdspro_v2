@@ -35,7 +35,6 @@ type RevocationAction = 'all' | 'others' | 'one';
 // These verification screens intentionally survive a change of selected session.
 const verificationPages = new Set([
   routePublic.resetPassword.id,
-  routePublic.resetSuccess.id,
   routePublic.forgotPassword.id,
   routePublic.registrationLink.id,
 ]);
@@ -294,17 +293,21 @@ export function useSessionController({
     await verifyCandidates();
   }
 
+  // Only a confirmed server mutation and an admitted visit may use this
+  // transition. Individual commands still own their session reconciliation.
+  function requireSignIn(email: string, noticeKey: string) {
+    setExpired(null);
+    choose(null, routePublic.signIn.id, null, { replace: true, restart: true, resetDraft: true });
+    setEmail(email);
+    setNotice(message(noticeKey));
+  }
+
   async function signInMethodChanged(record: SessionRecord, reason: 'google_linked' | 'google_unlinked', current: Current) {
     forgetInvalid(record, reason);
     if (current()) {
-      setExpired(null);
-      // A committed identity change ends the issuing session. The next
-      // destination is Sign In; its success notice is not a separate route.
-      choose(null, routePublic.signIn.id, null, { replace: true, restart: true, resetDraft: true });
-      setEmail(record.user.email);
-      setNotice(message(reason === 'google_linked'
+      requireSignIn(record.user.email, reason === 'google_linked'
         ? 'feedback.account-actions.googleLinked'
-        : 'feedback.account-actions.googleUnlinked'));
+        : 'feedback.account-actions.googleUnlinked');
     } else if (sameRecord(selectedRef.current, record)) {
       // A superseded view cannot navigate, but a selected revoked session
       // still needs authoritative reconciliation.
@@ -379,8 +382,7 @@ export function useSessionController({
     // Publish the success transition before reconciliation can advance the
     // session revision. Do not re-admit the old visit after awaiting reads.
     if (current()) {
-      choose(null, routePublic.resetSuccess.id, null, { restart: true, resetDraft: true });
-      setEmail(address);
+      requireSignIn(address, 'feedback.account-actions.passwordReset');
     }
     if (record && record.user.email === address) await checkSelected(record, false, true);
     await verifyCandidates();
@@ -393,9 +395,9 @@ export function useSessionController({
   async function onPasswordChanged(record: SessionRecord, current: Current) {
     forgetInvalid(record, 'password_changed');
     if (current()) {
-      setExpired(null);
-      choose(null, routePublic.passwordChanged.id);
-      setEmail(record.user.email);
+      requireSignIn(record.user.email, 'feedback.account-actions.passwordChanged');
+    } else if (sameRecord(selectedRef.current, record)) {
+      await checkSelected(record, true);
     }
     publishSessionChange();
     await verifyCandidates();
@@ -418,9 +420,9 @@ export function useSessionController({
   async function onEmailChanged(result: EmailChangeResult, current: Current) {
     forgetInvalid(result.record, 'email_changed');
     if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
-      setExpired(null);
-      choose(null, routePublic.emailChanged.id);
-      setEmail(result.email);
+      requireSignIn(result.email, 'feedback.account-actions.emailChanged');
+    } else if (sameRecord(selectedRef.current, result.record)) {
+      await checkSelected(result.record, true);
     }
     publishSessionChange();
     await verifyCandidates();
