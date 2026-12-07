@@ -54,3 +54,12 @@ export function requestErrorStatus(error: unknown): number | undefined {
     return typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
         ? status : undefined;
 }
+
+// A transport/decoder/server failure does not prove a write rolled back.
+// Use this to refresh read models, never to replay a mutation.
+export function isMutationOutcomeUnknown(error: unknown): boolean {
+    const status = requestErrorStatus(error);
+    const code = requestErrorCode(error);
+    return status === undefined || status < 400 || status >= 500 ||
+        code === 'network_error' || code === 'request_timeout' || code === 'unexpected_response';
+}

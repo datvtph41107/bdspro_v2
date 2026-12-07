@@ -2,7 +2,7 @@ import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch } from '~/redux/hooks.ts';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
@@ -15,14 +15,14 @@ import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '~/components/ui/Button/index.js';
 import { Breadcrumb } from '~/components/ui/Breadcrumb/index.js';
 import { workspaceService } from '~/services/workspaceService.ts';
-import { isSessionInvalid } from '~/core/http/error.ts';
+import { isSessionInvalid, isMutationOutcomeUnknown, requestErrorCode } from '~/core/http/error.ts';
 
 
 async function openTeam(id,sessionId,{signal,current}){
   if(!current())throw new Error('aborted');
   try{return await workspaceService.workspace(id,sessionId,{signal})}
   catch(error){
-    if(error.message!=='team_access_required'||!current())throw error;
+    if(requestErrorCode(error)!=='team_access_required'||!current())throw error;
     await workspaceService.enterWorkspace(id,sessionId);
     if(!current())throw new Error('aborted');
     return workspaceService.workspace(id,sessionId,{signal});
@@ -37,29 +37,29 @@ export default function TeamPage({children}){
   const selection=scope.record,sessionId=selection.id;
   const {addAccount}=useSessionActions();
   const {busy,perform}=useOperation();
-  const dispatch=useDispatch();
+  const dispatch=useAppDispatch();
   const {currentTeam,setCurrentTeam:updateCurrentTeam,setRouteTeam:updateRouteTeam}=useWorkspace();
   const current=scope.current,onInvalidSession=scope.onInvalidSession;
   function setCurrentTeam(team){
     if(current()){updateCurrentTeam(team);writeTeamSelection(sessionId,team?.id)}
   }
   function setRouteTeam(team){if(current())updateRouteTeam(team)}
-  function signInAgain(){const address=selection.user.email;addAccount();dispatch(setEmail(address))}
+  function signInAgain(){if(!current()||busy)return;const address=selection.user.email;addAccount();dispatch(setEmail(address))}
 
   const snapshot=useLocale();
   const copy=snapshot.resources.teams.TeamPage;
   const [result,setResult]=useState(null);
-  const [revision,setRevision]=useState(0);
+  const [{revision,allowGrant},setAttempt]=useState({revision:0,allowGrant:true});
   const revisionRef=useRef(0);
   const [exitTeamId,setExitTeamId]=useState(null);
   const back=()=>{if(current())navigate(routePrivate.workspaces.id)};
   const invalidateList=()=>dispatch(workspaceApi.util.invalidateTags([{type:'Workspaces',id:sessionId}]));
-  const refresh=(readList=true)=>{
+  function refresh({readList=true,grant=false}={}){
     if(!current()||revisionRef.current!==revision)return;
-    if(needsList&&readList)listRead.refresh();
     const next=++revisionRef.current;
-    setRevision(next);
-  };
+    setAttempt({revision:next,allowGrant:grant});
+    if(needsList&&readList)listRead.refresh();
+  }
   const needsList=page===routePrivate.workspaces.id||page===routePrivate.leaveTeam.id;
   const listRead=useWorkspaceList(scope,needsList);
   // The list belongs to RTK Query. Only the dependent detail/grant attempt
@@ -109,7 +109,10 @@ export default function TeamPage({children}){
           if(team.role!=='owner')return;
         }
         if(!teamId)throw new Error('workspace_not_found');
-        const value=await openTeam(teamId,sessionId,{signal,current:readCurrent});
+        // A refresh after a write must not automatically recreate a grant.
+        const value=allowGrant
+          ? await openTeam(teamId,sessionId,{signal,current:readCurrent})
+          : await workspaceService.workspace(teamId,sessionId,{signal});
         if(!readCurrent())return;
         if(value.workspace.kind!=='team')throw new Error('workspace_not_found');
         detail=value;
@@ -131,7 +134,7 @@ export default function TeamPage({children}){
     }
     void load();
     return()=>controller.abort();
-  },[page,teamId,sessionId,revision,needsList,listRequestId,listRead.data]);
+  },[page,teamId,sessionId,scope.key,revision,allowGrant,needsList,listRequestId,listRead.data]);
 
   // Only the ready attempt that rendered the command may admit it.
   // Refresh invalidates the attempt synchronously, before React renders.
@@ -143,7 +146,9 @@ export default function TeamPage({children}){
       if(!admitted())return staleOperation;
       try{return await operation()}
       catch(error){
-        if(isReady()||isSessionInvalid(error))throw error;
+        // A deliberate read refresh invalidates readiness, not the error
+        // feedback for the originating route.
+        if(current()||isSessionInvalid(error))throw error;
         return staleOperation;
       }
     },undefined,{isCurrent:admitted});
@@ -157,7 +162,7 @@ export default function TeamPage({children}){
         const result=await openTeam(id,sessionId,{current:isReady});
         if(isReady()&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
       }catch(error){
-        if(isReady()&&['team_access_expired','team_access_required'].includes(error.message)){
+        if(isReady()&&['team_access_expired','team_access_required'].includes(requestErrorCode(error))){
           const candidate=list?.workspaces.find(item=>item.id===id&&item.kind==='team'&&item.role!=='owner');
           setExitTeamId(candidate?.id??null);
           if(currentTeam?.id===id)setCurrentTeam(null);
@@ -174,7 +179,7 @@ export default function TeamPage({children}){
         // Creation is committed even if team access cannot be issued.
         try{
           const value=await openTeam(result.id,sessionId,{current});
-          if(current())setCurrentTeam({...value.workspace,role:value.role});
+          if(current()&&value.workspace.kind==='team')setCurrentTeam({...value.workspace,role:value.role});
         }finally{back()}
       }finally{invalidateList()}
     });
@@ -183,7 +188,10 @@ export default function TeamPage({children}){
     return run(async()=>{
       try{
         await workspaceService.changeWorkspace(teamId,body,sessionId);
-        if(isReady())refresh(false);
+        if(isReady())refresh({readList:false});
+      }catch(error){
+        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        throw error;
       }finally{invalidateList()}
     },actionReady);
   }
@@ -194,6 +202,9 @@ export default function TeamPage({children}){
         if(!current())return;
         if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
         back();
+      }catch(error){
+        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        throw error;
       }finally{invalidateList()}
     },actionReady);
   }
@@ -206,7 +217,7 @@ export default function TeamPage({children}){
       if(!list?.invitations.some(item=>item.id===id))return staleOperation;
       try{
         await workspaceService.respondInvitation(id,{action},sessionId);
-        if(isReady())refresh(false);
+        if(isReady())refresh({readList:false});
       }finally{invalidateList()}
     }),
     revoke: () => run(async()=>{
@@ -216,12 +227,15 @@ export default function TeamPage({children}){
           if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
           back();
         }
+      }catch(error){
+        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        throw error;
       }finally{invalidateList()}
     }),
   };
   // This boundary owns data readiness and operation scope, not page selection.
   if(page===routePrivate.createTeam.id)return children(model);
   if(page===routePrivate.workspaces.id)return <>{exitTeam&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate(routePrivate.leaveTeam.id, { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
-  if(loading||failure||!team||(page!==routePrivate.leaveTeam.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===routePrivate.leaveTeam.id?copy.leave_team:copy.team_settings}]}/>{loading?<LoadingIndicator variant="skeleton" label={copy.loading_team}/>:<p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):copy.team_unavailable}</p>}<Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
+  if(loading||failure||!team||(page!==routePrivate.leaveTeam.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===routePrivate.leaveTeam.id?copy.leave_team:copy.team_settings}]}/>{loading?<LoadingIndicator variant="skeleton" label={copy.loading_team}/>:<p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):copy.team_unavailable}</p>}<Button variant="secondary" disabled={busy||loading} onClick={()=>refresh()}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
   return children(model);
 }

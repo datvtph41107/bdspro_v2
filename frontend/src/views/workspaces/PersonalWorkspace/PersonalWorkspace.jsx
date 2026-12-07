@@ -7,7 +7,7 @@ import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { useAppDispatch } from '~/redux/hooks.ts';
 import { workspaceApi } from '~/redux/api/workspace.api.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
-import { isSessionInvalid } from '~/core/http/error.ts';
+import { isSessionInvalid, isMutationOutcomeUnknown } from '~/core/http/error.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
@@ -84,7 +84,7 @@ export default function PersonalWorkspace() {
       if (!isCurrent()) return staleOperation;
       try { return await action(); }
       catch (error) {
-        if (isCurrent() || isSessionInvalid(error)) throw error;
+        if (current() || isSessionInvalid(error)) throw error;
         return staleOperation;
       }
     }, undefined, { isCurrent });
@@ -98,6 +98,7 @@ export default function PersonalWorkspace() {
   function closeDetail(){
     if (!current() || detailRef.current!==detailID) return;
     detailRef.current=null;
+    cancelSensitive();
     setRenameDraft(null);setDetailID(null);
   }
   function beginSensitive(){
@@ -122,9 +123,17 @@ export default function PersonalWorkspace() {
       try {
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
         if(!sensitiveReady())return staleOperation;
-        cancelSensitive();closeDetail();
+        closeDetail();
+      } catch(error) {
+        if(ready()&&isMutationOutcomeUnknown(error)){
+          cancelSensitive();
+          detailRead.refresh();
+        }
+        throw error;
       } finally {
-        if(sensitiveReady()){setPassword('');setCode('');sensitiveForm.reset()}
+        if(current()&&detailRef.current===detailID){
+          setPassword('');setCode('');setConfirmed(false);sensitiveForm.reset();
+        }
         invalidateList();
       }
     });
@@ -136,7 +145,10 @@ export default function PersonalWorkspace() {
       try{
         await workspaceService.changeWorkspace(id,body,sessionId);
         if(!ready())return staleOperation;
-        refresh();
+        detailRead.refresh();
+      }catch(error){
+        if(ready()&&isMutationOutcomeUnknown(error))detailRead.refresh();
+        throw error;
       }finally{invalidateList()}
     });
   }
