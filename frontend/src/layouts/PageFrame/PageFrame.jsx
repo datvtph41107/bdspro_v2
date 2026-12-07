@@ -53,5 +53,9 @@ export default function PageFrame({page,signedInWorkspace,children,after}) {
           {!signedInWorkspace && localMailbox && !compactAuth && <p className={styles.localNote}>{copy.chi_dung_moi_truong_local}</p>}
         </div>
   );
-  return compactAuth?<div className={styles.authFrame}>{card}{after&&<nav className={styles.authLinks}>{after}</nav>}</div>:card;
+  // Auth navigation is independent of the compact card presentation.
+  if (!signedInWorkspace && (compactAuth || after)) {
+    return <div className={styles.authFrame}>{card}{after && <nav className={styles.authLinks}>{after}</nav>}</div>;
+  }
+  return card;
 }

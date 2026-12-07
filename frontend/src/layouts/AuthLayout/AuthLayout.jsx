@@ -87,9 +87,11 @@ export default function AuthLayout({ children } = {}) {
   const { openAccountChooser } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
-  const links = page === routePublic.signIn.id || page === routePublic.signUp.id ? <>
-    {page === routePublic.signIn.id && <Button variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>}
-    {hasCandidates && <Button variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
+  const isSignIn = page === routePublic.signIn.id;
+  const canReturnToAccounts = hasCandidates && (isSignIn || page === routePublic.signUp.id);
+  const links = isSignIn || canReturnToAccounts ? <>
+    {isSignIn && <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>}
+    {canReturnToAccounts && <Button type="button" variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const content = <PageFrame after={links} page={page} signedInWorkspace={false}>
     {children ?? <Outlet />}
