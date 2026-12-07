@@ -350,7 +350,8 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 		if err != nil { return err }
 		lockedUserID, lockedEmail := user.ID, user.Email
 		if err := q.LockIdentity(ctx, "email:"+lockedEmail); err != nil { return err }
-		// Revalidate identity after waiting for the email lock.
+		if err:=lockBrowserContext(ctx,q,r);err!=nil{return err}
+		// Revalidate identity after waiting for the email and context locks.
 		user,err = q.GetSessionUser(ctx,sessionHash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err != nil { return err }
@@ -389,7 +390,6 @@ func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleP
 	}
 	if status != http.StatusOK { writeStatus(w,status,message); return }
 	a.notifyAccountChange(r.Context(),email,"google_connected")
-	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":message,"signInRequired":true})
 }
 

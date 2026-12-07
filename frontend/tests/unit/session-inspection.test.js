@@ -98,12 +98,21 @@ test('discovery restores only metadata and ignores superseded visits', async()=>
     resolve([{...record,accessToken:'not-metadata'}]);
     const discovered=await current;
     assert.deepEqual(records(),[record]);
-    const options={current:()=>null,active:()=>true,onInvalid:()=>{assert.fail('valid candidate rejected')}};
-    const results=await runtime.verifyCandidates({...options,discovered});
-    assert.equal(results[0].kind,'valid');
-    assert.equal(reads,0,'discovery evidence should not trigger a duplicate read');
-    await runtime.verifyCandidates(options);
-    assert.equal(reads,1,'a later visit must not reuse completed evidence');
+    assert.deepEqual(discovered,[record]);
+    assert.equal(reads,0,'discovery is one server snapshot; profile admission is separate');
+    const next={...record,id:'99'};
+    const replacement=runtime.recoverCandidates(()=>true);
+    resolve([next]);
+    assert.deepEqual(await replacement,[next]);
+    assert.deepEqual(records(),[next]);
+    const ambiguous=runtime.recoverCandidates(()=>true);
+    resolve([record,next]);
+    await assert.rejects(ambiguous,/unexpected_response/);
+    assert.deepEqual(records(),[next]);
+    const empty=runtime.recoverCandidates(()=>true);
+    resolve([]);
+    assert.deepEqual(await empty,[]);
+    assert.deepEqual(records(),[]);
   } finally {restore()}
 });
 

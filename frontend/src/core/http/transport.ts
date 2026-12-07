@@ -47,7 +47,8 @@ export function applyTransport(
             headers[httpConfig.transportHeader] = 'discover';
             return;
         case 'session':
-            headers[httpConfig.sessionHeader] = validateSessionId(transport.sessionId);
+            // Expected session assertion, never a choice of credential.
+    headers[httpConfig.sessionHeader] = validateSessionId(transport.sessionId);
             return;
         default: throw new Error('invalid_request_policy');
     }

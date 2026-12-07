@@ -70,5 +70,7 @@ WITH deleted AS (
     DELETE FROM pending_totp_enrollments WHERE session_id IN (SELECT id FROM deleted)
 ), grants AS (
     DELETE FROM workspace_session_grants WHERE session_id IN (SELECT id FROM deleted)
+), contexts AS (
+    DELETE FROM browser_contexts WHERE session_id IN (SELECT id FROM deleted)
 )
 SELECT count(*)::bigint AS affected FROM deleted;

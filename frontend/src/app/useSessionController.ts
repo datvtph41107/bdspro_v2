@@ -12,9 +12,7 @@ import { useSessionRuntime } from '../hooks/useSessionRuntime.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
-import { prepareRoute, prepareRouteWhileVerifying } from '../routes/routeModules.ts';
-import { workspaceEntryTarget } from '../routes/workspaceEntry.ts';
-import type { WorkspaceEntry } from '../routes/workspaceEntry.ts';
+import { prepareRoute } from '../routes/routeModules.ts';
 import { records, recordByID, removeRecord, sameRecord, sameCandidate, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 import type { AppRuntime } from './bootstrap.ts';
@@ -59,8 +57,7 @@ export function useSessionController({
   clearProof,
 }: SessionControllerOptions) {
   const { requestedPage, requestedTeamId, requestedWorkspaceId, sessionRuntime } = runtime;
-  // Selected-session startup already owns the real route. Only an initial
-  // multi-account chooser needs to retain a deferred destination.
+  // Retain a requested private destination during neutral browser recovery.
   const restoreTarget = useRef(
     runtime.initialPage === routePublic.continueAccount.id && requestedPage && protectedPages.includes(requestedPage)
       ? { page: requestedPage, teamId: requestedTeamId, workspaceId: requestedWorkspaceId }
@@ -126,57 +123,29 @@ export function useSessionController({
   });
   const { selection, selectedRef } = identity;
 
-  // A startup guest visit can follow another tab's successful login only
-  // before the user starts an independent authentication journey. Explicit
-  // add/switch commands and subsequent navigation advance existing revisions.
-  // Record interaction, not form values or credentials.
-  const startupGuest = !runtime.initialRecord &&
-    (runtime.initialPage === routePublic.signIn.id || runtime.initialPage === routePublic.signUp.id) &&
-    !runtime.hasStartupProof && requestedPage !== routePublic.signIn.id && requestedPage !== routePublic.signUp.id;
-  const guestInteracted = useRef(false);
-  useLayoutEffect(() => {
-    if (!startupGuest) return;
-    function markInteraction(event: Event) {
-      if (event.target instanceof Element && event.target.closest('form')) guestInteracted.current = true;
-    }
-    const events = ['focusin', 'input', 'change', 'pointerdown', 'submit'];
-    for (const type of events) document.addEventListener(type, markInteraction, true);
-    return () => {
-      for (const type of events) document.removeEventListener(type, markInteraction, true);
-    };
-  }, [startupGuest]);
-
-  // Only the untouched startup visit consumes candidate readiness here.
-  // Candidate rows are owned by the chooser; do not subscribe App to them.
-  const startupChooserReady = useAppSelector(state => {
-    if (!startupGuest || selectNavigation(state).revision !== 0 || selectRestoreRevision(state) !== 0 || selectBusy(state)) return false;
-    const candidates = selectSessionCandidates(state);
-    return candidates.hasVerifiedCandidates && !candidates.candidatesPending;
+  // Discovery yields zero or one browser-wide identity. No account picker
+  // can choose a different credential; a confirmed profile is still required.
+  const browserRestoreReady = useAppSelector(state => {
+    const route=selectNavigation(state).page;
+    if (selectSelectedSession(state) || selectBusy(state) ||
+        (route!==routePublic.signIn.id && route!==routePublic.continueAccount.id)) return false;
+    const candidates=selectSessionCandidates(state);
+    return candidates.verifiedCandidates.length===1 && !candidates.candidatesPending && !candidates.candidateUnavailable;
   });
   useEffect(() => {
-    if (!startupChooserReady || guestInteracted.current || revision !== 0 || restoreRevision !== 0 ||
-        page !== runtime.initialPage) return;
-    const state = store.getState();
-    const current = selectNavigation(state);
-    if (current.page !== runtime.initialPage || current.revision !== 0 ||
-        selectRestoreRevision(state) !== 0 || selectSelectedSession(state) ||
-        selectBusy(state) || selectExpired(state) || state.authentication.email ||
-        state.operation.failure || state.operation.fieldIssue ||
-        document.activeElement?.closest('form')) return;
-
-    const inspected = selectSessionCandidates(state);
-    const registered = records();
-    // A new storage change may precede the next monitor refresh. Never choose
-    // from a stale or ambiguous registry, even if one result was verified.
-    if (inspected.candidatesPending || !inspected.verifiedCandidates.length ||
-        registered.length !== inspected.available.length ||
-        registered.some(record => !inspected.available.some(candidate =>
-          sameCandidate(candidate, record)))) return;
-
-    // Newly discovered sessions require an explicit identity choice, even
-    // when exactly one exists. Do not interrupt an explicit login form.
-    choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
-  }, [startupChooserReady, page, revision, restoreRevision, runtime.initialPage, store, choose]);
+    if (!browserRestoreReady) return;
+    const state=store.getState();
+    const route=selectNavigation(state).page;
+    const candidates=selectSessionCandidates(state);
+    if (selectSelectedSession(state)||selectBusy(state)||candidates.verifiedCandidates.length!==1||
+        candidates.candidatesPending||candidates.candidateUnavailable||
+        (route!==routePublic.signIn.id&&route!==routePublic.continueAccount.id)) return;
+    const record=candidates.verifiedCandidates[0];
+    if (!sameCandidate(recordByID(record.id),record)) return;
+    const target=restoreTarget.current;
+    choose(record,target?.page??routePrivate.account.id,null,
+      target?{teamId:target.teamId,workspaceId:target.workspaceId,replace:true}:{replace:true,resetDraft:true});
+  }, [browserRestoreReady, page, revision, restoreRevision, store, choose]);
 
   const perform = useAction({ checkSelected, navigate });
 
@@ -218,77 +187,23 @@ export function useSessionController({
     if (!current()) { refreshRegistry(); return staleOperation; }
     setStaySignedIn(false);
     setExpired(null);
-    // accept() saved the candidate to localStorage, notifying other tabs.
-    // Do not broadcast a second invalidation to this just-confirmed selection.
+    // Notify other documents only after the confirmed identity is adopted.
     choose(record, routePrivate.account.id, snapshot);
+    publishSessionChange();
     setNotice('');
   }
 
-  const currentChooser = () => currentVisit() && page === routePublic.continueAccount.id && !selectedRef.current;
-
   function retryCandidateCheck() {
-    return perform(verifyCandidates, undefined, { isCurrent: currentChooser });
+    // Recovery is an authoritative read, not a user-issued login.
+    return perform(() => verifyCandidates(), undefined, {
+      isCurrent: () => currentVisit() && !selectedRef.current,
+    });
   }
 
-  function continueSession(record: SessionRecord, destination?: WorkspaceEntry) {
-    const current = currentChooser;
-    // Admission must use the latest verification, not the rendered list.
-    // A registry refresh may complete before the account button re-renders.
-    const isCurrent = () => current() &&
-      selectSessionCandidates(store.getState())
-        .verifiedCandidates.some(candidate => sameCandidate(candidate, record));
-    return perform(async () => {
-      const target = destination ? workspaceEntryTarget(destination) :
-        runtime.initialPage === routePublic.continueAccount.id &&
-        revision === 0 && restoreRevision === 0 ? restoreTarget.current : null;
-      const pending = sessionRuntime.inspectProfile(record);
-      prepareRouteWhileVerifying(target?.page ?? routePrivate.account.id);
-      const result = await pending;
-      if (result.kind === 'unavailable') {
-        if (!current()) return staleOperation;
-        if (result.profileInconsistent) {
-          setFailure(message('feedback.useSession.could_not_load_profile_retry'));
-          return;
-        }
-        throw result.error;
-      }
-      if (result.kind === 'invalid') {
-        forgetInvalid(record);
-        if (!current()) return staleOperation;
-        setNotice(message('app.App.session_expired_sign_in_again'));
-        // Keep other accounts available; the empty chooser exits to Sign In.
-        await verifyCandidates();
-        return;
-      }
-      if (!current()) return staleOperation;
-      const registered = recordByID(record.id);
-      if (!registered || !sameCandidate(registered, record)) {
-        refreshRegistry();
-        return staleOperation;
-      }
-      // Only the original chooser visit may resume the startup deep link.
-      // A later account switch must not inherit a previous account's destination.
-      // An explicit workspace choice supersedes a deferred startup URL.
-      // The destination is navigation intent, not a grant; TeamPage and
-      // the backend still verify the exact account/team relationship.
-      choose(registered, target?.page ?? routePrivate.account.id, result.result,
-        target ? { teamId: target.teamId, workspaceId: target.workspaceId, replace: true } : undefined);
-    }, undefined, { isCurrent });
+  function switchAccount() {
+    if (!canChangeAccount() || !selection) return;
+    return logout(true);
   }
-
-  function openAccountChooser() {
-    if (!canChangeAccount()) return;
-    if (!selection && !selectSessionCandidates(store.getState()).canReturnToAccounts) return;
-    choose(null, routePublic.continueAccount.id, null, { resetDraft: true });
-  }
-
-  function addAccount() {
-    if (!canChangeAccount()) return;
-    setEmail('');
-    setStaySignedIn(false);
-    choose(null, routePublic.signIn.id);
-  }
-
 
   function resolveExpiredSession(expired: NonNullable<ReturnType<typeof selectExpired>>, action: 'sign-in' | 'another-account') {
     const state = store.getState();
@@ -369,8 +284,7 @@ export function useSessionController({
       if (action === 'all') {
         forgetInvalid(record);
         if (current()) {
-          // Other candidates are independently checked below; do not erase
-          // metadata for a concurrent new login or another user's session.
+          // Do not erase a concurrently established new browser identity.
           choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
           setEmail('');
           setNotice(message('app.App.signed_out_everywhere'));
@@ -388,7 +302,7 @@ export function useSessionController({
     }, undefined, { isCurrent: admitted });
   }
 
-  async function logout() {
+  async function logout(switching = false) {
     const record = selection;
     const current = () => currentVisit() && Boolean(record);
     return perform(async () => {
@@ -397,9 +311,10 @@ export function useSessionController({
       await sessionService.logout(record.id);
       forgetInvalid(record);
       if (current()) {
-        choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
+        choose(null, routePublic.signIn.id, null, { replace: true, resetDraft: true });
         setEmail('');
-        setNotice(message('app.App.a_ang_xuat'));
+        setStaySignedIn(false);
+        if (!switching) setNotice(message('app.App.a_ang_xuat'));
       } else if (sameRecord(selectedRef.current, record)) {
         await checkSelected(record, true);
       }
@@ -474,8 +389,8 @@ export function useSessionController({
   const actions = {
     choose: chooseForVisit, checkSelected, verifyCandidates,
     retrySelection: () => { if (canChangeAccount()) retrySelection(); },
-    openAccountChooser, addAccount, resolveExpiredSession,
-    continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
+    switchAccount, resolveExpiredSession,
+    retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
 

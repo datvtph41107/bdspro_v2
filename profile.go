@@ -138,6 +138,7 @@ func (a *authService) saveProfile(w http.ResponseWriter,r *http.Request) {
 	usernameConflict := false
 	err = a.emailTx(r.Context(),user.Email,func(ctx context.Context,tx pgx.Tx) error {
 		q:=db.New(tx)
+		if err:=lockBrowserContext(ctx,q,r);err!=nil{return err}
 		current,err:=q.GetSessionUser(ctx,hash)
 		if errors.Is(err,pgx.ErrNoRows) { return nil }
 		if err != nil { return err }

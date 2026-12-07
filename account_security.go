@@ -148,7 +148,6 @@ func (a *authService) changePassword(w http.ResponseWriter,r *http.Request) {
 	if !active { writeStatus(w,http.StatusUnauthorized,"invalid_session"); return }
 	if !changed { writeStatus(w,http.StatusBadRequest,"invalid_or_expired_reauth_proof"); return }
 	a.notifyPasswordChanged(r.Context(),email)
-	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"password_changed","signInRequired":true})
 }
 

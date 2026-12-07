@@ -11,7 +11,8 @@ export type SessionIdentity = Pick<SessionRecord, 'id' | 'createdAt' | 'mode'>;
 export type ProfileIdentity = { session?: SessionIdentity; user?: { id: string; email: string } };
 
 // Public account metadata only. Session credentials live in HttpOnly cookies.
-// A registry entry is a candidate, never evidence of authentication.
+// A registry entry and tab selection are restoration hints only. The server
+// owns the single active browser session; no tab may select a different identity.
 const PREFIX = 'bdspro.local.session.v3.';
 const SELECTED = 'bdspro.local.selected.v3';
 const LAST_ROUTE = 'bdspro.local.last-route.v3';
@@ -198,6 +199,15 @@ export function removeRecord(record: SessionRecord) {
     if (sameRecord(readSelection(), record)) selectRecord(null);
 }
 
+// Only call after a successful singleton discovery or profile confirmation.
+// Stale storage and cross-tab events are hints, never authentication evidence.
+export function replaceBrowserRecords(record: SessionRecord | null) {
+    for (const previous of records()) {
+        if (!sameRecord(previous, record)) removeRecord(previous);
+    }
+    if (record) saveRecord(record);
+}
+
 export function discardLegacy() {
     let found = false;
     // Legacy keys are never read or copied into the fallback registry.
@@ -274,7 +284,7 @@ export function subscribeSessionChanges(callback: (remote: boolean) => void) {
     if (event.data?.type === 'check_sessions') notify(event.data.eventId);
   };
   const storageListener = (event: StorageEvent) => {
-    // Selection is tab-local. A sessionStorage clear in an iframe must not
+    // The tab-local restoration hint is not browser authentication. A sessionStorage clear in an iframe must not
     // schedule a shared registry recheck. Storage access itself can fail.
     try {
       if (event.storageArea !== localStorage) return;

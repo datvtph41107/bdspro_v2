@@ -48,13 +48,26 @@ function createSessionClient(sessionId: string) {
     });
 }
 
+// Coordinate cookie initialization and issuance between cooperating same-origin
+// tabs. Server binding/transactions remain the security boundary.
+function browserAuth<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    const locks = globalThis.navigator?.locks;
+    return locks ? locks.request('bdspro-browser-auth', { ...(signal ? { signal } : {}) }, run) : run();
+}
+const discoverBrowser = (options?: RequestOptions) =>
+    send(discoveryTransport, 'GET', httpConfig.discoveryPath, undefined, options);
+
 export const api = Object.freeze({
     public: Object.freeze(createReadPostClient(publicTransport)),
     issuance: Object.freeze({
         post: (path: IssuancePath, body?: unknown, options?: RequestOptions) =>
-            send(issuanceTransport, 'POST', path, body, options),
+            browserAuth(async () => {
+                // Establish the opaque context before password, Google or MFA issuance.
+                await discoverBrowser(options);
+                return send(issuanceTransport, 'POST', path, body, options);
+            }, options?.signal),
     }),
-    browserSessions: (options?: RequestOptions) => send(discoveryTransport, 'GET', httpConfig.discoveryPath, undefined, options),
+    browserSessions: (options?: RequestOptions) => browserAuth(() => discoverBrowser(options), options?.signal),
     session: createSessionClient,
     ready: (options?: RequestOptions) => request('/ready', { signal: options?.signal })
         .then(data => decode(data, value => isObject(value) && value.status === 'ready')),

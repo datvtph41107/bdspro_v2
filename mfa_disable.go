@@ -100,7 +100,6 @@ func (a *authService) disableTOTP(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, status, message)
 		return
 	}
-	a.clearSelectedSessionCookie(w, r)
 	w.Header().Set("Cache-Control", "no-store")
 	authJSON(w, status, map[string]any{"status": message, "signInRequired": true})
 	if err := a.mail.Send(r.Context(),renderMail(r.Context(),"mfa_disabled",email,mailTemplateData{})); err != nil {

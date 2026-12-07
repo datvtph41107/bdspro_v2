@@ -436,6 +436,7 @@
       "chi_dung_moi_truong_local": "Local development only. Do not enter production passwords or share session tokens."
     },
     "WorkspaceLayout": {
+      "switch_account_browser_notice": "Switching accounts signs out the current account in all BDSPro tabs in this browser. Save your work before continuing.",
       "accountMenu": "Account menu",
       "account_home": "Account home",
       "search_settings": "Search settings",

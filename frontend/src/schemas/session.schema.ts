@@ -22,7 +22,7 @@ export type Session = z.infer<typeof sessionSchema>;
 const browserSessionSchema = sessionSchema.pick({ id: true, createdAt: true, mode: true }).extend({
     user: z.object({ id: z.string().refine(isID), email: z.string(), displayName: z.string() }),
 });
-const browserSessionsSchema = z.object({ sessions: z.array(browserSessionSchema).max(16) })
+const browserSessionsSchema = z.object({ sessions: z.array(browserSessionSchema).max(1) })
     .refine(({ sessions }) => new Set(sessions.map(session => session.id)).size === sessions.length);
 
 export function decodeBrowserSessions(data: unknown) {

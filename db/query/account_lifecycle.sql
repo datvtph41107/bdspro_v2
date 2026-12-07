@@ -37,6 +37,8 @@ WITH deleted AS (
     DELETE FROM email_change_requests WHERE session_id IN (SELECT id FROM deleted)
 ), pending AS (
     DELETE FROM pending_totp_enrollments WHERE session_id IN (SELECT id FROM deleted)
+), contexts AS (
+    DELETE FROM browser_contexts WHERE session_id IN (SELECT id FROM deleted)
 )
 DELETE FROM workspace_session_grants WHERE session_id IN (SELECT id FROM deleted);
 

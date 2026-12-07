@@ -1,4 +1,4 @@
-import { discardLegacy, records, selectedRecord, selectRecord, readLastRoute } from '../core/session/sessionStorage.ts';
+import { discardLegacy, records, selectedRecord, selectRecord, readLastRoute, replaceBrowserRecords } from '../core/session/sessionStorage.ts';
 import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
 import { readRoute, startupPrivatePath } from '../routes/location.ts';
 import { resolveInitialPage } from './initialPage.ts';
@@ -8,20 +8,37 @@ import { RouteAccess } from '../config/route.constants.ts';
 
 // main.tsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
-export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
+export async function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const { initialResetLink, initialRegistrationLink, initialEmailChangeLink,
     initialEmailChangeAuthorization, initialCallback } = proofs;
   const legacyDiscarded = discardLegacy();
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
       initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
   let requestedRoute = readRoute();
-  // A browser URL is not an account-switch or sign-out command.
-  // Independent tabs share candidates and cookies, not their selection.
-  // Only an explicit selection in this tab may be restored automatically.
-  const candidates = records();
+  // A new tab always resolves the same server-owned browser context.
+  // Tab metadata is a restoration hint only, never a selectable credential.
   const hasProof = Boolean(initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
     initialEmailChangeAuthorization || initialCallback);
-  const initialRecord = selectedRecord();
+  let initialRecord = selectedRecord();
+  let discoveryUnavailable = false;
+  if (!hasProof || initialCallback?.intent === 'link' || initialEmailChangeLink || initialEmailChangeAuthorization) {
+    try {
+      const { sessionService } = await import('../services/sessionService.ts');
+      const [record = null] = await sessionService.browserSessions();
+      replaceBrowserRecords(record);
+      // Email proof screens keep their own proof-specific admission. Their
+      // exact issuing ID is resolved from the server-verified registry.
+      if (!initialEmailChangeLink && !initialEmailChangeAuthorization) {
+        selectRecord(record);
+        initialRecord = record;
+      }
+    } catch {
+      // A network error is not logout. An existing hint still requires a
+      // fresh profile; without a hint the neutral retry route owns recovery.
+      discoveryUnavailable = true;
+    }
+  }
+  const candidates = records();
   // Direct URL entry loads a new document. For a forbidden guest URL,
   // resume the last durable route only for this same selected session.
   if (initialRecord && !hasProof && requestedRoute.page &&
@@ -34,7 +51,9 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   }
   const requestedPage = requestedRoute.page ?? null;
   const hasCandidates = !initialRecord && candidates.length > 0;
-  const initialPage = resolveInitialPage({ ...proofs, initialRecord, requestedPage }, hasCandidates, protectedPages);
+  const initialPage = discoveryUnavailable && !initialRecord && !hasProof
+    ? routePublic.continueAccount.id
+    : resolveInitialPage({ ...proofs, initialRecord, requestedPage }, hasCandidates, protectedPages);
   // Full-document URL entry precedes BrowserRouter's history subscription.
   // Normalize once here so its initial location and Redux start in agreement.
   // Proof URLs have their own one-time consumption and are never rewritten here.
@@ -68,4 +87,4 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   return Object.freeze(runtime);
 }
 
-export type AppRuntime = ReturnType<typeof bootstrap>;
+export type AppRuntime = Awaited<ReturnType<typeof bootstrap>>;

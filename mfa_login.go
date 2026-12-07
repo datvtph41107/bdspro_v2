@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"net/http"
 	"strconv"
@@ -17,6 +18,17 @@ var (
 	errMFAProofInvalid = errors.New("invalid or expired MFA login proof")
 	errMFAFactorInvalid = errors.New("invalid MFA factor")
 )
+
+// Bind the transient MFA browser proof to the established cookie context.
+// Retain the legacy bearer fixture contract; no raw context is stored in SQL.
+func mfaBrowserHash(r *http.Request, proof []byte) []byte {
+	if !cookieSession(r).issue { return proof }
+	h:=sha256.New()
+	h.Write([]byte("bdspro-mfa-context-v1"))
+	h.Write(cookieSession(r).contextHash)
+	h.Write(proof)
+	return h.Sum(nil)
+}
 
 func mfaTransport(r *http.Request) string {
 	if cookieSession(r).issue {
@@ -84,7 +96,7 @@ func (a *authService) beginMFALogin(ctx context.Context, q *db.Queries, r *http.
 	}
 	hash, _ := tokenHash(token)
 	n, err := q.PutMFALoginProof(ctx, db.PutMFALoginProofParams{
-		TokenHash: hash, BrowserHash: browserHash, PrimaryMethod: method,
+		TokenHash: hash, BrowserHash: mfaBrowserHash(r,browserHash), PrimaryMethod: method,
 		GoogleSubject: subject, StaySignedIn: stay, Transport: mfaTransport(r),
 		UserID: userID, Generation: credential.Generation,
 	})
@@ -127,6 +139,7 @@ func (a *authService) completeMFALogin(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, http.StatusBadRequest, "invalid_request")
 		return
 	}
+	browserHash = mfaBrowserHash(r,browserHash)
 	arg := db.GetMFALoginProofParams{TokenHash: proofHash, BrowserHash: browserHash, Transport: mfaTransport(r)}
 	ctx, cancel := context.WithTimeout(r.Context(), a.timeout)
 	q := db.New(a.pool)

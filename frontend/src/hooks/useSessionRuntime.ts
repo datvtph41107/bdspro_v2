@@ -4,7 +4,7 @@ import { useAppDispatch, useAppSelector, useAppStore, useSessionSelection } from
 import { useMountedRef } from './useMountedRef.ts';
 import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
-import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
+import { records, selectRecord, replaceBrowserRecords, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
 import { isActivityPage, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRouteWhileVerifying } from '../routes/routeModules.ts';
@@ -64,7 +64,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       current = { ...current, user: { ...current.user, displayName: data.user.displayName } };
     }
     // Rebuild missing registry metadata after an authoritative profile read.
-    saveRecord(current);
+    replaceBrowserRecords(current);
     selectRecord(current);
     dispatch(receiveProfile(current, data, revision));
     if (!isSelectionCurrent(record, revision) || !selectSessionConfirmed(store.getState())) return false;
@@ -119,7 +119,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return null;
   }
 
-  async function verifyCandidates(fresh = true, active = () => true, signal?: AbortSignal) {
+  async function verifyCandidates(_fresh = true, active = () => true, signal?: AbortSignal) {
     if (!mounted.current || !active() || signal?.aborted) return;
     const revision=++candidateRevision.current;
     const origin = pageRef.current;
@@ -128,31 +128,21 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     const current = () => active() && !signal?.aborted && mounted.current && revision === candidateRevision.current &&
       revisionRef.current === routeRevision && pageRef.current === origin &&
       selectedRef.restoreRevision === restore;
-    let results: Awaited<ReturnType<AppRuntime['sessionRuntime']['verifyCandidates']>>;
+    let results: { record: SessionRecord; kind: 'valid' | 'unavailable' }[];
     let discoveryUnavailable = false;
     try {
-      const options = {
-        current: () => selectedRef.current,
-        active: current,
-        onInvalid: (record: SessionRecord) => { if (current()) sessionRuntime.forget(record); },
-        fresh,
-      };
-      // Discover all browser credentials, including those missing from a
-      // partially populated registry. Discovery never authorizes a selection.
-      let discovered: SessionRecord[] = [];
-      if (inspectsCandidates(origin) && !selectedRef.current) {
-        try { discovered = await sessionRuntime.recoverCandidates(current, signal); }
-        catch { discoveryUnavailable = true; }
-      }
+      // A selected account has no other active browser candidate to inspect.
+      // Guest recovery uses the canonical server snapshot, not local history.
+      if (selectedRef.current || !inspectsCandidates(origin)) { refreshRegistry(); return; }
+      const discovered = await sessionRuntime.recoverCandidates(current, signal);
       if (!current()) return;
-      // Reuse only fresh discovery evidence from this check. Unlisted local
-      // candidates still need independent inspection (including cookie cleanup).
-      results = await sessionRuntime.verifyCandidates({ ...options, discovered });
+      results = discovered.map(record => ({ record, kind: 'valid' as const }));
     } catch {
       // A local reconciliation failure is not evidence of invalid credentials.
       // Keep surviving candidates and expose a retry instead of a stuck chooser.
       if (!current()) return;
-      console.warn('BDSPro: candidate verification failed.');
+      discoveryUnavailable = true;
+      console.warn('BDSPro: browser session verification failed.');
       results = records().filter(record => !sameRecord(selectedRef.current, record))
         .map(record => ({ record, kind: 'unavailable' as const }));
     }
@@ -217,6 +207,13 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       // Only the visible Active Sessions read is refreshed by external
       // browser hints. Other routes retain their existing read lifecycle.
       const record = selectedRef.current;
+      if (refreshSessions && mounted.current && record &&
+          selectSessionConfirmed(store.getState()) && !records().some(item=>sameRecord(item,record))) {
+        // Hint of replacement: hide old private content immediately, then
+        // confirm the exact credential. A hint cannot admit another account.
+        dispatch(retryProfile());
+        return;
+      }
       if (refreshSessions && mounted.current && record &&
           document.visibilityState !== 'hidden' &&
           pageRef.current === routePrivate.activeSessions.id &&

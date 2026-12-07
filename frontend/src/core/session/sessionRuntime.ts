@@ -2,7 +2,7 @@ import { sessionConfig } from '../../config/session.config.ts';
 import { isObject } from '../http/contract.ts';
 import type { SessionRecord, SessionIdentity, ProfileIdentity } from './sessionStorage.ts';
 import { isSessionInvalid } from '../http/error.ts';
-import { records, recordByID, sessionMetadata, saveRecord, removeRecord, sameRecord, sameCandidate, sameSessionMetadata, candidateKey, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
+import { sessionMetadata, saveRecord, removeRecord, replaceBrowserRecords, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
 
 type Inspection<T> =
   | { kind: 'valid'; result: T }
@@ -123,54 +123,11 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     if (!active() || signal?.aborted) return [];
     const discovered = await discoverSessions({ signal });
     if (!active() || signal?.aborted) return [];
-    const verified: SessionRecord[] = [];
-    for (const record of discovered) {
-      const metadata = sessionMetadata(record);
-      if (!metadata) continue;
-      const existing = recordByID(metadata.id);
-      if (!sameSessionMetadata(existing, metadata)) saveRecord(metadata);
-      verified.push(metadata);
-    }
-    return verified;
-  }
-
-  async function verifyCandidates({ current, onInvalid, active, fresh = false, discovered = [] }: {
-    current: CurrentRecord;
-    onInvalid: (record: SessionRecord, reason?: string) => void;
-    active: () => boolean;
-    fresh?: boolean;
-    discovered?: readonly SessionRecord[];
-  }) {
-    const candidates = records();
-    const discoveryEvidence = new Set(discovered.map(candidateKey));
-    const results: { record: SessionRecord; kind: Inspection<S>['kind'] }[] = [];
-    function registeredCandidate(record: SessionRecord) {
-      if (!active() || sameRecord(current(), record)) return null;
-      const registered = recordByID(record.id);
-      return registered && sameCandidate(registered, record) ? registered : null;
-    }
-    // Bound each batch without adding a queue or a second caching engine.
-    // Superseded batches stop admitting new reads; pending inspections may
-    // still be shared or superseded by a new authoritative inspection.
-    for (let offset = 0; offset < candidates.length && active(); offset += sessionConfig.candidateConcurrency) {
-      const batch = await Promise.all(candidates.slice(offset, offset + sessionConfig.candidateConcurrency)
-        .map(async record => {
-          const candidate = registeredCandidate(record);
-          if (!candidate) return null;
-          // Discovery already verified this exact credential and user on the
-          // server. Do not repeat the status read for the same snapshot.
-          if (discoveryEvidence.has(candidateKey(candidate))) {
-            return { record: candidate, kind: 'valid' as const };
-          }
-          const result = await inspect(record, { fresh });
-          const registered = registeredCandidate(record);
-          if (!registered) return null;
-          if (result.kind === 'invalid') onInvalid(registered, result.reason);
-          return { record: registered, kind: result.kind };
-        }));
-      for (const result of batch) if (result) results.push(result);
-    }
-    return active() ? results : [];
+    if (discovered.length > 1) throw new Error('unexpected_response');
+    const metadata = discovered.length ? sessionMetadata(discovered[0]) : null;
+    if (discovered.length && !metadata) throw new Error('unexpected_response');
+    replaceBrowserRecords(metadata);
+    return metadata ? [metadata] : [];
   }
 
   // A single monitor per mounted application; focus and cross-tab notifications
@@ -298,5 +255,5 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       window.removeEventListener('keydown', activity);
     };
   }
-  return Object.freeze({ inspect, inspectProfile, forget, accept, recoverCandidates, verifyCandidates, monitor, trackActivity });
+  return Object.freeze({ inspect, inspectProfile, forget, accept, recoverCandidates, monitor, trackActivity });
 }

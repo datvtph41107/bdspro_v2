@@ -29,6 +29,7 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	t.Cleanup(func(){
 		for _,statement := range []string{
 			"DELETE FROM user_totp_credentials WHERE user_id=$1",
+			"DELETE FROM browser_contexts WHERE session_id IN (SELECT id FROM sessions WHERE user_id=$1)",
 			"DELETE FROM sessions WHERE user_id=$1",
 			"DELETE FROM user_oauth_accounts WHERE user_id=$1",
 			"DELETE FROM password_reset_links WHERE user_id=$1",
@@ -54,6 +55,8 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	browserHash,_:=tokenHash(browser)
 	otherBrowser,err:=newToken()
 	if err!=nil { t.Fatal("create independent browser proof") }
+	contextToken,err:=newToken()
+	if err!=nil {t.Fatal("create context fixture")}
 	request:=func(path string,body any,cookie bool)*httptest.ResponseRecorder {
 		t.Helper()
 		data,err:=json.Marshal(body)
@@ -63,6 +66,7 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 		if cookie {
 			r.Header.Set(sessionTransportHeader,"cookie")
 			r.Header.Set("Origin",a.frontendURL)
+			r.AddCookie(&http.Cookie{Name:browserContextName(true),Value:contextToken})
 		}
 		w:=httptest.NewRecorder()
 		router.ServeHTTP(w,r)
@@ -101,12 +105,14 @@ func testMFARuntimeLogin(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	count("sessions",0)
 	w:=complete(proof,browser,"recovery",codes[0].Code,true)
 	body:=response(w,200,"")
-	if body["accessToken"]!=nil || len(w.Result().Cookies())!=1 || !w.Result().Cookies()[0].HttpOnly { t.Fatal("missing secure cookie transport") }
+	var credential *http.Cookie
+	for _,c:=range w.Result().Cookies(){if c.Name=="__Host-bdspro-session"{credential=c}}
+	if body["accessToken"]!=nil || credential==nil || !credential.HttpOnly { t.Fatal("missing secure cookie transport") }
 	count("sessions",1)
 	response(complete(proof,browser,"recovery",codes[0].Code,true),401,"invalid_or_expired_mfa_proof")
 
 	// Explicit Google linking cannot use password alone for an enabled account.
-	sessionHash,_:=tokenHash(w.Result().Cookies()[0].Value)
+	sessionHash,_:=tokenHash(credential.Value)
 	linkResponse:=httptest.NewRecorder()
 	a.linkGoogle(linkResponse,httptest.NewRequest(http.MethodPost,"/synthetic-link",nil),googleProfile{Sub:subject,Email:email,EmailVerified:true},sessionHash,gatePassword,"","")
 	response(linkResponse,403,"mfa_required")

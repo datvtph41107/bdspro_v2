@@ -41,7 +41,7 @@ async function start() {
         import('./app/bootstrap.ts'),
         import('./routes/routeModules.ts'),
     ]);
-    const runtime = bootstrap(proofs);
+    const runtime = await bootstrap(proofs);
     prepareInitialRoute(runtime.initialPage);
     await language;
     const App = application.Component;

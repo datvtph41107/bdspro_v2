@@ -126,6 +126,7 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	// to the immutable user ID. Lock both email names before re-reading.
 	err=a.emailsTx(r.Context(),[]string{user.Email,req.NewEmail},func(ctx context.Context,tx pgx.Tx) error {
 		q:=db.New(tx)
+		if err:=lockBrowserContext(ctx,q,r);err!=nil{return err}
 		s,err:=q.GetActiveSession(ctx,hash)
 		if errors.Is(err,pgx.ErrNoRows) { status,message=http.StatusUnauthorized,"invalid_session"; return nil }
 		if err!=nil { return err }
@@ -169,6 +170,5 @@ func (a *authService) verifyEmailChange(w http.ResponseWriter,r *http.Request) {
 	for _,address:=range []string{user.Email,req.NewEmail} {
 		if err:=a.mail.Send(notifyCtx,renderMail(notifyCtx,"email_changed",address,mailTemplateData{}));err!=nil { log.Print("email change notification delivery failed") }
 	}
-	a.clearSelectedSessionCookie(w,r)
 	authJSON(w,http.StatusOK,map[string]any{"status":"email_changed","email":req.NewEmail,"signInRequired":true})
 }

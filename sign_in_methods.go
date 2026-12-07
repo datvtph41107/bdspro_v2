@@ -76,7 +76,8 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	var email string
 	err = a.googleTx(r.Context(), mapping.ProviderUserID, func(ctx context.Context, q *db.Queries) error {
 		if err := q.LockIdentity(ctx, "email:"+user.Email); err != nil { return err }
-		// Re-read after both locks. Email change revokes sessions; mapping
+		if err:=lockBrowserContext(ctx,q,r);err!=nil{return err}
+		// Re-read after the identity and browser context locks. Email change revokes sessions; mapping
 		// replacement may have changed either ID or subject while waiting.
 		s, err := q.GetActiveSession(ctx, hash)
 		if errors.Is(err, pgx.ErrNoRows) { status,message = http.StatusUnauthorized,"invalid_session"; return nil }
@@ -117,7 +118,6 @@ func (a *authService) unlinkGoogle(w http.ResponseWriter, r *http.Request) {
 	if err != nil { authFailure(w,"unlink google",err); return }
 	if status != http.StatusOK { writeStatus(w,status,message); return }
 	a.notifyAccountChange(r.Context(),email,"google_disconnected")
-	a.clearSelectedSessionCookie(w,r)
 	authJSON(w, http.StatusOK, struct {
 		Status               string `json:"status"`
 		SignInRequired       bool   `json:"signInRequired"`

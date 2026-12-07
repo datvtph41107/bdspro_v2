@@ -8,7 +8,7 @@ type StartupSelection = ReturnType<typeof consumeAuthProofs> & {
 };
 
 // Startup route selection. No browser I/O, React state or authentication decisions.
-// Proof routes precede browser session candidates; protected routes require server validation.
+// Proof routes precede browser restoration; protected routes require server validation.
 export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boolean, protectedPages: readonly string[]): string {
   const { initialEmailChangeAuthorization, initialEmailChangeLink, initialRegistrationLink,
     initialResetLink, initialCallback, initialRecord, requestedPage } = runtime;
@@ -23,10 +23,10 @@ export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boo
   // destination; rendering remains blocked until its profile is confirmed.
   if (initialRecord) return requestedPage && protectedPages.includes(requestedPage)
     ? requestedPage : routePrivate.account.id;
-  // Explicit guest forms remain available when no account is selected in this tab.
+  // Explicit guest forms remain available without a current browser identity.
   if (requestedPage === routePublic.signIn.id || requestedPage === routePublic.signUp.id) return requestedPage;
   // A direct chooser URL is checked even when local metadata is missing.
-  // Without a tab selection, one or many candidates require an explicit choice.
+  // Continue is a neutral recovery route; the server can return at most one identity.
   if (requestedPage === routePublic.continueAccount.id || (requestedPage && protectedPages.includes(requestedPage)) || hasCandidates) return routePublic.continueAccount.id;
   if (requestedPage && requestedPage !== routePublic.continueAccount.id &&
       !protectedPages.includes(requestedPage)) return requestedPage;

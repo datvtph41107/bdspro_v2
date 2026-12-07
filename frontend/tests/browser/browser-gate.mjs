@@ -18,7 +18,7 @@ const changedEmail='browser-b-updated@example.invalid';
 const googleEmail='bdspro-browser-gate-google-only@gmail.com';
 const googleChangedEmail='browser-google-updated@example.invalid';
 const password='Synthetic browser password 01!';
-const prefix='__Host-bdspro-session-';
+const prefix='__Host-bdspro-session';
 let stage='startup';
 let browser;
 const pass=name=>console.log('PASS: browser '+name);
@@ -47,11 +47,6 @@ async function focus(p) {
   await p.waitForFunction(()=>document.visibilityState==='visible');
   await p.evaluate(()=>window.dispatchEvent(new Event('focus')));
 }
-async function select(p,email) {
-  await heading(p,'Continue using BDSPro').waitFor();
-  await candidate(p,email).getByRole('button',{name:/Active session/}).click();
-  await account(p,email);
-}
 async function login(p,email,remembered) {
   await heading(p,'Sign in to BDSPro').waitFor();
   await p.locator('input[name=email]').fill(email);
@@ -67,7 +62,6 @@ async function login(p,email,remembered) {
   // First sign-in completes real onboarding through UI.
   await p.getByLabel('What is your name?').waitFor();
   await p.getByLabel('What is your name?').fill(email);
-  await p.locator('input[name=profile-username]').fill(email===emailA?'browser_a':'browser_b');
   await p.getByRole('radio',{name:'Real estate broker'}).check();
   await button(p,'Continue').click();
   await account(p,email);
@@ -92,7 +86,7 @@ try {
   await a.goto(origin);
   const idA=await login(a,emailA,true);
   let cookies=await context.cookies(origin);
-  const ca=cookies.find(c=>c.name===prefix+idA);
+  const ca=cookies.find(c=>c.name===prefix);
   assert.ok(ca?.httpOnly && ca.secure && ca.sameSite==='Strict' && ca.path==='/' && ca.expires>Date.now()/1000,'remembered cookie flags');
   assert.ok(!(await a.evaluate(()=>document.cookie)).includes(prefix),'credential cookie exposed to JavaScript');
   assert.ok(await a.evaluate(secret=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>(s.getItem(k)||'').includes(secret))),ca.value),'credential in JS storage');
@@ -102,10 +96,10 @@ try {
   const nav=a.getByRole('navigation',{name:'Account settings',exact:true});
   await nav.getByRole('link',{name:'Profile',exact:true}).click();
   await heading(a,'Profile').waitFor();
-  const draft=a.locator('input[name=display-name]');
+  const draft=a.locator('input[name=displayName]');
   await draft.fill('Unsaved navigation draft');
   const baseline=await a.evaluate(()=>{
-    window.__navGate={header:document.querySelector('header'),field:document.querySelector('input[name=display-name]')};
+    window.__navGate={header:document.querySelector('header'),field:document.querySelector('input[name=displayName]')};
     return performance.timeOrigin;
   });
   let documentRequests=0;
@@ -122,7 +116,7 @@ try {
     },path);
     await a.waitForURL(origin+'/account/profile');
     assert.equal(await draft.inputValue(),'Unsaved navigation draft');
-    assert.ok(await a.evaluate(()=>window.__navGate.header===document.querySelector('header')&&window.__navGate.field===document.querySelector('input[name=display-name]')),'rejected navigation remounted the shell or view');
+    assert.ok(await a.evaluate(()=>window.__navGate.header===document.querySelector('header')&&window.__navGate.field===document.querySelector('input[name=displayName]')),'rejected navigation remounted the shell or view');
     assert.equal(await heading(a,'Sign in to BDSPro').count(),0);
     assert.equal(await heading(a,'Create BDSPro account').count(),0);
   }
@@ -253,80 +247,40 @@ try {
     pass(stage);
   }
 
-  stage='reload and independent tabs';
+  stage='browser-wide identity restores in new tabs';
   await a.reload();await account(a,emailA);
-  assert.equal((await status(a,idA)).code,200);
   const b=await context.newPage();
-  await b.goto(origin);
-  await heading(b,'Continue using BDSPro').waitFor();
-  assert.equal(new URL(b.url()).search,'');
-  await select(b,emailA);
-  await menuAction(b,'Add account');
-  await heading(b,'Sign in to BDSPro').waitFor();
-  const loginTimeOrigin=await b.evaluate(()=>performance.timeOrigin);
-  await b.locator('input[name=email]').fill('unsaved@example.invalid');
-  await b.evaluate(()=>{
-    const state={...history.state,key:'obsolete-auth-query'};
-    history.pushState(state,'','/sign-in?authFlowId=untrusted');
-    dispatchEvent(new PopStateEvent('popstate',{state}));
-  });
-  await b.waitForURL(origin+'/sign-in');
-  assert.equal(await b.locator('input[name=email]').inputValue(),'unsaved@example.invalid');
-  assert.equal(await b.evaluate(()=>performance.timeOrigin),loginTimeOrigin);
-  await button(b,'Back to your accounts').click();
-  await heading(b,'Continue using BDSPro').waitFor();
-  assert.equal(new URL(b.url()).search,'');
-  await select(b,emailA);
+  await b.goto(origin+'/continue');await account(b,emailA);
+  await b.waitForURL(origin+'/account');
   assert.equal((await status(b,idA)).code,200);
-  await menuAction(b,'Add account');
-  await b.reload();
+  await a.goto(origin+'/continue');await account(a,emailA);
+  await a.waitForURL(origin+'/account');
+  assert.equal((await context.cookies(origin)).filter(c=>c.name===prefix).length,1);
+  pass(stage);
+
+  stage='switch account revokes old session in all tabs';
+  await menuAction(b,'Switch account');
+  const confirm=b.getByRole('dialog');
+  await confirm.getByRole('button',{name:'Switch account',exact:true}).click();
   await heading(b,'Sign in to BDSPro').waitFor();
-  assert.equal(new URL(b.url()).search,'');
-  await button(b,'Create free account').click();
-  await heading(b,'Create BDSPro account').waitFor();
-  assert.equal(await button(b,'Back to your accounts').count(),0);
-  await b.getByRole('button',{name:/^Sign in$/i}).click();
-  await heading(b,'Sign in to BDSPro').waitFor();
-  await button(b,'Back to your accounts').click();
-  await select(b,emailA);
-  // Simulate lost browser metadata without touching the HttpOnly cookie.
-  await b.evaluate(()=>{for(const key of Object.keys(localStorage))if(key.startsWith('bdspro.local.session.v3.'))localStorage.removeItem(key)});
-  await menuAction(b,'Add account');
-  await heading(b,'Sign in to BDSPro').waitFor();
-  await button(b,'Back to your accounts').click();
-  await select(b,emailA);
-  assert.equal((await status(b,idA)).code,200);
-  await menuAction(b,'Add account');
+  await focus(a);
+  await a.getByRole('alertdialog').waitFor();
+  assert.equal((await status(a,idA)).code,401);
   const idB=await login(b,emailB,false);
   assert.notEqual(idA,idB);
-  await account(a,emailA);await account(b,emailB);
-  cookies=await context.cookies(origin);
-  const cb=cookies.find(c=>c.name===prefix+idB);
-  assert.ok(cb?.httpOnly && cb.secure && cb.sameSite==='Strict' && cb.expires===-1,'short cookie flags');
-  assert.ok(cookies.some(c=>c.name===prefix+idA),'other session cookie lost');
-  pass(stage);
-
-  stage='independent tab address entry does not switch accounts';
-  for(const [page,email,id] of [[a,emailA,idA],[b,emailB,idB]]) {
-    const confirmed=page.waitForRequest(r=>r.url()===origin+'/api/v1/me/profile'&&r.method()==='GET');
-    await page.goto(origin+'/continue');
-    assert.equal((await confirmed).headers()['x-bdspro-session'],id);
-    await page.waitForURL(origin+'/account');
-    await account(page,email);
-  }
-  const fresh=await context.newPage();
-  await fresh.goto(origin+'/continue');
-  await heading(fresh,'Continue using BDSPro').waitFor();
-  await select(fresh,emailB);
-  await account(a,emailA);
+  await focus(a);
+  await account(a,emailB);
   await account(b,emailB);
-  await fresh.close();
-  pass(stage);
-
-  stage='switch and continue same session';
-  await menuAction(b,'Switch account');await select(b,emailA);
-  await menuAction(b,'Switch account');await select(b,emailB);
-  assert.equal((await status(b,idB)).body.session.id,idB);
+  cookies=await context.cookies(origin);
+  const cb=cookies.find(c=>c.name===prefix);
+  assert.ok(cb?.httpOnly&&cb.secure&&cb.sameSite==='Strict'&&cb.expires===-1);
+  assert.equal(cookies.filter(c=>c.name===prefix).length,1);
+  assert.equal((await status(a,idA)).code,401);
+  assert.equal((await status(a,idB)).code,200);
+  // An old tab command must not silently execute under the new cookie.
+  const stale=await a.evaluate(async id=>(await fetch('/api/v1/auth/logout',{method:'POST',headers:{'X-BDSPro-Session':id}})).status,idA);
+  assert.equal(stale,401);
+  assert.equal((await status(b,idB)).code,200);
   pass(stage);
 
   stage='cross-origin request rejected';
@@ -336,38 +290,19 @@ try {
       const r=await fetch(origin+'/api/v1/auth/logout',{method:'POST',credentials:'include',headers:{'X-BDSPro-Session':id}});
       return !r.ok;
     } catch { return true; }
-  },{origin,id:idA});
+  },{origin,id:idB});
   assert.ok(blocked,'cross-origin logout accepted');
-  assert.equal((await status(a,idA)).code,200);
+  assert.equal((await status(b,idB)).code,200);
   await evil.close();pass(stage);
 
   stage='network failure is not logout';
-  await a.route('**/api/v1/auth/session',route=>route.abort());
-  await focus(a);
-  await a.getByText('Cannot verify session right now.',{exact:false}).waitFor();
-  await account(a,emailA);
-  await a.unroute('**/api/v1/auth/session');
-  await focus(a);
-  await a.getByText('Cannot verify session right now.',{exact:false}).waitFor({state:'hidden'});
-  pass(stage);
-
-  stage='logout propagates to same-session tab only';
-  const mirror=await context.newPage();await mirror.goto(origin);await select(mirror,emailA);
-  await a.bringToFront();
-  await menuAction(a,'Sign out');
-  await heading(a,'Continue using BDSPro').waitFor();
-  await candidate(a,emailB).getByRole('button',{name:/Active session/}).waitFor();
-  assert.equal(await candidate(a,emailA).count(),0);
-  await button(a,'Sign in with a different account').click();
-  await button(a,'Back to your accounts').click();
-  await candidate(a,emailB).getByRole('button',{name:/Active session/}).waitFor();
-  assert.equal(await candidate(a,emailA).count(),0);
-  await focus(mirror);
-  await mirror.getByRole('alertdialog').waitFor();
-  assert.equal((await status(b,idA)).code,401);
-  assert.equal((await status(b,idB)).code,200);
+  await b.route('**/api/v1/auth/session',route=>route.abort());
+  await focus(b);
+  await b.getByText('Cannot verify session right now.',{exact:false}).waitFor();
   await account(b,emailB);
-  assert.ok(!(await context.cookies(origin)).some(c=>c.name===prefix+idA),'logout cookie not cleared');
+  await b.unroute('**/api/v1/auth/session');
+  await focus(b);
+  await b.getByText('Cannot verify session right now.',{exact:false}).waitFor({state:'hidden'});
   pass(stage);
 
   stage='idle expiry requires new authentication';
@@ -382,7 +317,7 @@ try {
   assert.equal((await status(b,idB)).code,401);
   await b.getByRole('alertdialog').getByRole('button',{name:'Sign In',exact:true}).click();
   await heading(b,'Sign in to BDSPro').waitFor();
-  await b.locator('input[name=email]').fill('BROWSER_B');
+  await b.locator('input[name=email]').fill(emailB);
   await b.locator('input[type=password]').fill(password);
   const response=b.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
   await button(b,'Sign In').click();
@@ -439,7 +374,6 @@ try {
   assert.equal((await verified).status(),200);
   await heading(mailbox,'Your email address has been updated!').waitFor();
   assert.equal((await status(b,newId)).code,401);
-  assert.ok(!(await context.cookies(origin)).some(c=>c.name===prefix+newId));
   pass(stage);
 
   stage='email change preserves identity and requires fresh login';
@@ -447,7 +381,7 @@ try {
   await heading(mailbox,'Sign in to BDSPro').waitFor();
   assert.equal(await candidate(mailbox,changedEmail).count(),0);
   assert.equal(await button(mailbox,'Back to your accounts').count(),0);
-  await mailbox.locator('input[name=email]').fill('browser_b');
+  await mailbox.locator('input[name=email]').fill(changedEmail);
   await mailbox.locator('input[type=password]').fill(password);
   const fresh=mailbox.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
   await button(mailbox,'Sign In').click();
@@ -474,6 +408,7 @@ try {
   // This deliberately does not exercise external Google OAuth exchange.
   async function googleFixture(page) {
     const data=await page.evaluate(async ()=>{
+      await fetch('/api/v1/auth/browser-sessions',{headers:{'X-BDSPro-Transport':'discover'}});
       const r=await fetch('/__gate/google-login',{method:'POST',headers:{'X-BDSPro-Transport':'cookie'}});
       if(!r.ok) return {code:r.status};
       const d=await r.json();
@@ -494,12 +429,9 @@ try {
   const google=await googleFixture(g);
   assert.equal(google.user.email,googleEmail);
   const gid=google.session.id;
-  assert.ok((await context.cookies(origin)).some(c=>c.name===prefix+gid && c.httpOnly && c.secure));
+  assert.ok((await context.cookies(origin)).some(c=>c.name===prefix && c.httpOnly && c.secure));
   await g.goto(origin+'/continue');
-  await heading(g,'Continue using BDSPro').waitFor();
-  await candidate(g,googleEmail).getByRole('button',{name:/Active session/}).click();
   await g.getByLabel('What is your name?').fill('Browser Google only');
-  await g.locator('input[name=profile-username]').fill('browser_google');
   await g.getByRole('radio',{name:'Real estate broker'}).check();
   await button(g,'Continue').click();
   await account(g,googleEmail);
@@ -567,15 +499,13 @@ try {
   assert.equal((await googleVerified).status(),200);
   await heading(nextMailbox,'Your email address has been updated!').waitFor();
   assert.equal((await status(g,gid)).code,401);
-  assert.equal((await status(mailbox,updated.session.id)).code,200);
-  assert.ok(!(await context.cookies(origin)).some(c=>c.name===prefix+gid));
+  assert.equal((await status(mailbox,updated.session.id)).code,401);
   const googleFresh=await googleFixture(nextMailbox);
   assert.equal(googleFresh.user.id,google.user.id);
   assert.equal(googleFresh.user.email,googleChangedEmail);
-  assert.equal(googleFresh.user.username,'browser_google');
   assert.notEqual(googleFresh.session.id,gid);
   await nextMailbox.goto(origin);
-  await select(nextMailbox,googleChangedEmail);
+  await account(nextMailbox,googleChangedEmail);
   assert.equal((await status(nextMailbox,googleFresh.session.id)).code,200);
   pass(stage);
   stage='MFA settings for passwordless non-MFA account';
@@ -638,11 +568,10 @@ try {
     assert.ok(!('accessToken' in data));
     assert.deepEqual(success.request().postDataJSON(),{loginProof:pending.proof,browserToken:pending.browser,factor:'recovery',code:'AAAAAAAAAAAAAAAAAAAAAAAAAA'});
     await m.getByLabel('What is your name?').fill(mfaEmail);
-    await m.locator('input[name=profile-username]').fill('browser_mfa');
     await m.getByRole('radio',{name:'Real estate broker'}).check();
     await button(m,'Continue').click();
     await account(m,mfaEmail);
-    const cookie=(await mfaContext.cookies(origin)).find(c=>c.name===prefix+data.session.id);
+    const cookie=(await mfaContext.cookies(origin)).find(c=>c.name===prefix);
     assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==='Strict');
     assert.ok(await m.evaluate(secrets=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>secrets.some(v=>(s.getItem(k)||'').includes(v)))),[pending.proof,pending.browser,'AAAAAAAAAAAAAAAAAAAAAAAAAA',cookie.value]));
     await m.reload();
@@ -682,7 +611,6 @@ try {
     const initialData=await (await initialLogin).json();
     const setupSession=initialData.session.id;
     await s.getByLabel('What is your name?').fill(setupEmail);
-    await s.locator('input[name=profile-username]').fill('browser_enrollment');
     await s.getByRole('radio',{name:'Real estate broker'}).check();
     await button(s,'Continue').click();
     await account(s,setupEmail);
@@ -802,7 +730,6 @@ try {
     assert.deepEqual(retired,{status:'mfa_disabled',signInRequired:true});
     await heading(s,'Sign in to BDSPro').waitFor();
     assert.equal((await status(s,setupSession)).code,401);
-    assert.ok(!(await setupContext.cookies(origin)).some(c=>c.name===prefix+setupSession));
     await s.locator('input[name=email]').fill(setupEmail);
     await s.locator('input[type=password]').fill(password);
     const nextLogin=s.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login');
@@ -901,31 +828,27 @@ try {
     assert.equal(first.user.username,username);
     await page.getByLabel('What is your name?').waitFor();
     await page.getByLabel('What is your name?').fill(originalName);
-    assert.equal(await page.locator('input[name=profile-username]').inputValue(),username);
-    assert.equal(await page.locator('input[name=profile-username]').getAttribute('readonly'),'');
     await page.getByRole('radio',{name:'Real estate broker'}).check();
     await button(page,'Continue').click();
     await account(page,signupEmail);
     pass(stage);
 
     stage='display name edit preserves identity and refreshes Continue metadata';
-    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('button',{name:'Profile',exact:true}).click();
+    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Profile',exact:true}).click();
     await heading(page,'Profile').waitFor();
-    await page.locator('input[name=display-name]').fill(editedName);
+    await page.locator('input[name=displayName]').fill(editedName);
     const saved=page.waitForResponse(r=>r.url()===origin+'/api/v1/me/profile'&&r.request().method()==='PUT');
     await button(page,'Update Profile').click();
     assert.equal((await saved).status(),200);
     await page.getByText('Profile saved.',{exact:false}).waitFor();
-    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('button',{name:'Account',exact:true}).click();
+    await page.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Account',exact:true}).click();
     await account(page,signupEmail);
     await verifyIdentity(first.session.id,editedName);
-    await menuAction(page,'Switch account');
-    await heading(page,'Continue using BDSPro').waitFor();
-    const active=candidate(page,signupEmail);
-    await active.getByRole('button',{name:/Active session/}).waitFor();
-    assert.ok((await active.innerText()).includes(editedName));
-    await select(page,signupEmail);
+    const another=await signupContext.newPage();
+    await another.goto(origin+'/continue');
+    await account(another,signupEmail);
     await verifyIdentity(first.session.id,editedName);
+    await another.close();
     await page.reload();
     await account(page,signupEmail);
     await verifyIdentity(first.session.id,editedName);
@@ -946,7 +869,8 @@ try {
     pass(stage);
 
     stage='duplicate verified email and username rejected without new identity';
-    await menuAction(page,'Add account');
+    await menuAction(page,'Switch account');
+    await page.getByRole('dialog').getByRole('button',{name:'Switch account',exact:true}).click();
     await button(page,'Create free account').click();
     await heading(page,'Create BDSPro account').waitFor();
     await fillSignup(signupEmail,'unused_signup_name');

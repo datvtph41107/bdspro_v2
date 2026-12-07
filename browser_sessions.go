@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	db "github.com/bdspro/db/sqlc"
@@ -23,41 +22,27 @@ type browserSessionCandidate struct {
 	} `json:"user"`
 }
 
-// Only the explicit discovery transport can reach this read. Each cookie
-// is independently authenticated, and neither credentials nor authorization
-// for a selected account are returned. Bound work even for crafted headers.
-func (a *authService) browserSessions(w http.ResponseWriter, r *http.Request) {
-	prefix, _, ok := a.sessionCookiePolicy()
-	if !ok { writeStatus(w,http.StatusServiceUnavailable,"cookie_transport_unavailable"); return }
-	ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
-	defer cancel()
-	q:=db.New(a.pool)
-	cookies:=make(map[string][]string)
-	for _,c:=range r.Cookies() {
-		if !strings.HasPrefix(c.Name,prefix) { continue }
-		id:=strings.TrimPrefix(c.Name,prefix)
-		if !validSessionSelector(id) { continue }
-		cookies[id]=append(cookies[id],c.Value)
+// Compatibility response envelope: at most one canonical session. The
+// context cookie by itself returns no identity and grants no access.
+func (a *authService) browserSessions(w http.ResponseWriter,r *http.Request) {
+	name,_,ok:=a.sessionCookiePolicy()
+	if !ok { writeStatus(w,503,"cookie_transport_unavailable");return }
+	result:=make([]browserSessionCandidate,0,1)
+	token,count:=uniqueCookie(r,name)
+	hash,valid:=tokenHash(token)
+	contextHash:=cookieSession(r).contextHash
+	if count==1&&valid&&len(contextHash)==32 {
+		ctx,cancel:=context.WithTimeout(r.Context(),a.timeout)
+		defer cancel()
+		row,err:=db.New(a.pool).GetBoundBrowserCandidate(ctx,db.GetBoundBrowserCandidateParams{ContextHash:contextHash,TokenHash:hash})
+		if err!=nil&&!errors.Is(err,pgx.ErrNoRows) { authFailure(w,"discover browser session",err);return }
+		if err==nil {
+			c:=browserSessionCandidate{ID:strconv.FormatInt(row.ID,10),CreatedAt:row.CreatedAt.Time,Mode:row.SessionMode}
+			c.User.ID=strconv.FormatInt(row.UserID,10)
+			c.User.Email=row.Email
+			c.User.DisplayName=row.DisplayName
+			result=append(result,c)
+		}
 	}
-	if len(cookies)>2*browserSessionLimit { writeStatus(w,http.StatusBadRequest,"browser_session_limit"); return }
-	result:=make([]browserSessionCandidate,0,len(cookies))
-	for id,tokens:=range cookies {
-		if len(tokens)!=1 { continue }
-		hash,valid:=tokenHash(tokens[0])
-		if !valid { continue }
-		s,err:=q.GetActiveSession(ctx,hash)
-		if errors.Is(err,pgx.ErrNoRows) { continue }
-		if err!=nil { authFailure(w,"discover browser session",err); return }
-		if strconv.FormatInt(s.ID,10)!=id { continue }
-		u,err:=q.GetSessionUser(ctx,hash)
-		if errors.Is(err,pgx.ErrNoRows) { continue }
-		if err!=nil { authFailure(w,"discover browser session user",err); return }
-		if u.ID!=s.UserID { continue }
-		candidate:=browserSessionCandidate{ID:id,CreatedAt:s.CreatedAt.Time,Mode:s.SessionMode}
-		candidate.User.ID=strconv.FormatInt(u.ID,10)
-		candidate.User.Email=u.Email
-		candidate.User.DisplayName=u.DisplayName
-		result=append(result,candidate)
-	}
-	authJSON(w,http.StatusOK,map[string]any{"sessions":result})
+	authJSON(w,200,map[string]any{"sessions":result})
 }

@@ -10,14 +10,14 @@ import { Button } from '~/components/ui/Button/index.js';
 
 export default function Loading() {
   const heading = usePageCopy();
-  const { retrySelection, openAccountChooser } = useSessionActions();
+  const { retrySelection } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const failure = useAppSelector(selectFailure);
   const copy = useResources($ => $.app.App);
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>
-      <div className="stack">{failure ? <Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button> : <LoadingIndicator label={copy.checking_account_information}/>}<Button variant="link" disabled={busy} onClick={openAccountChooser}>{copy.switch_account}</Button></div>
+      <div className="stack">{failure ? <Button variant="secondary" disabled={busy} onClick={retrySelection}>{copy.retry}</Button> : <LoadingIndicator label={copy.checking_account_information}/>}</div>
     </>
   );
 }
