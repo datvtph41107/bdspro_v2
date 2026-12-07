@@ -6,7 +6,7 @@ import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/au
 import { prepareRoute } from '../routes/routeModules.ts';
 import { SessionActionsContext } from './context.js';
 import { NavigationContext } from '../routes/navigation.context.ts';
-import { createVerification, VerificationContext } from './authentication/verification.js';
+import { createVerification, VerificationContext } from './authentication/verification.ts';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
 import { visiblePage } from '../routes/location.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
@@ -41,7 +41,7 @@ export default function ApplicationProvider({ runtime, children }) {
   });
   const dispatch = useAppDispatch();
   const [verification] = useState(() => createVerification(
-    runtime, () => dispatch(clearVerificationDraft()),
+    runtime.startupProofs, () => dispatch(clearVerificationDraft()),
   ));
   const clearProof = verification.clear;
 

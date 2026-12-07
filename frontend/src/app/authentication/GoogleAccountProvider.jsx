@@ -6,7 +6,7 @@ import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { GoogleAccountContext } from './context.js';
-import { useVerificationCleanup } from './verification.js';
+import { useVerificationCleanup } from './verification.ts';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function GoogleAccountProvider({ children, startup }) {

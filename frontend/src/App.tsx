@@ -9,8 +9,8 @@ import type { MessageValue } from './core/i18n/message.js';
 import { message, errorMessage } from './core/i18n/index.js';
 
 function startupNotice(runtime: AppRuntime): MessageValue {
-    if (runtime.initialCallback?.error) return errorMessage(runtime.initialCallback.error);
-    if (runtime.initialCallback?.intent === 'link' && !runtime.initialRecord) {
+    if (runtime.initialCallbackError) return errorMessage(runtime.initialCallbackError);
+    if (runtime.initialCallbackIntent === 'link' && !runtime.initialRecord) {
         return message('app.App.linkingSessionMissing');
     }
     return runtime.legacyDiscarded ? message('app.App.storageUpgraded') : '';
@@ -19,8 +19,8 @@ function startupNotice(runtime: AppRuntime): MessageValue {
 export default function App({ runtime }: { runtime: AppRuntime }) {
     const [store] = useState(() => createStore({
         record: runtime.initialRecord,
-        email: runtime.initialRegistrationLink?.email || runtime.initialResetLink?.email || '',
-        staySignedIn: runtime.initialCallback?.from === 'register',
+        email: runtime.initialEmail,
+        staySignedIn: runtime.initialStaySignedIn,
         notice: startupNotice(runtime),
         page: runtime.initialPage,
         teamId: runtime.requestedTeamId,

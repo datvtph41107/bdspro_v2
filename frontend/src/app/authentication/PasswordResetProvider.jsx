@@ -4,7 +4,7 @@ import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { PasswordResetContext } from './context.js';
-import { useVerificationCleanup } from './verification.js';
+import { useVerificationCleanup } from './verification.ts';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
 export default function PasswordResetProvider({ children, startup }) {

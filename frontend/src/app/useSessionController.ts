@@ -128,8 +128,7 @@ export function useSessionController({
   // Record interaction, not form values or credentials.
   const startupGuest = !runtime.initialRecord &&
     (runtime.initialPage === routePublic.signIn.id || runtime.initialPage === routePublic.signUp.id) &&
-    !runtime.initialCallback && !runtime.initialRegistrationLink && !runtime.initialResetLink &&
-    !runtime.initialEmailChangeLink && !runtime.initialEmailChangeAuthorization;
+    !runtime.hasStartupProof;
   const guestInteracted = useRef(false);
   useLayoutEffect(() => {
     if (!startupGuest) return;

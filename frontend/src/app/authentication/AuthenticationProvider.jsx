@@ -5,7 +5,7 @@ import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { AuthenticationContext } from './context.js';
-import { useVerification, useVerificationCleanup } from './verification.js';
+import { useVerification, useVerificationCleanup } from './verification.ts';
 import { useLocalClock } from '../../hooks/useCountdown.js';
 import { errorMessage, requestErrorMessage } from '../../core/i18n/index.js';
 import { staleOperation } from '../../hooks/useAction.ts';

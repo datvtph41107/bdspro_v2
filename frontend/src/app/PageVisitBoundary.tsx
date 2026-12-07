@@ -8,7 +8,7 @@ import RuntimeBoundary from '~/components/ui/RuntimeBoundary/index.js';
 import { PageFeedback } from '~/layouts/PageFrame/index.js';
 
 import { providerForPage } from './authentication/providerModules.ts';
-import { useVerification } from './authentication/verification.js';
+import { useVerification } from './authentication/verification.ts';
 
 // Keep feature providers and visit resets inside the persistent layout.
 // Layouts render the native Outlet; neither layout owns proof lifecycle.
