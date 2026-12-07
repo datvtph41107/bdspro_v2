@@ -43,3 +43,21 @@ Do not split all 45 routes into individual chunks. Preserve the ordinary direct 
 ## Explicit visual heading bindings
 
 The 45 auth/workspace route bindings now declare heading: PageHeading, a feature-local component (SignUpHeading), or null for view-owned heading. Layout passes the display page heading into PageFrame; no implicit test of team/heading policy. Existing route copy key and document.title remain shared. See [developer traceability](FRONTEND_TRACEABILITY.md) for local margin and catalog lookup. Source-only, runtime acceptance pending.
+
+## Navigation admission and render lifetime (NAV-01–NAV-06)
+
+Current contract supersedes older heading/route-owner descriptions above. React Router owns browser history; Redux owns the admitted page, team and visit revision. Route resolution lives in routes/location.ts, orchestration in useRouteNavigation.ts and ApplicationProvider.jsx. No new router or dependencies.
+
+- Reject a guest route while a session is selected before committing a new Redux visit. Retain the exact session route, team ID and proof scope. Explicit Add account, Switch account and Sign out still release selection through the session controller. Without selection, private requests go to Continue Account and remain blocked pending verification.
+- History replace does not mean restart. Same durable page/team requests do not change revision, preload, reset forms, or invalidate session-scoped cache. Explicit restart remains available. Transient proof screens retain their own history handling.
+- RouteRenderer matches the admitted Redux view, not an unadmitted browser URL. Keep WorkspaceLayout and the existing nested Outlet; PageVisitBoundary resets on genuine page/team/session/revision changes. Do not retain private DOM after session invalidation.
+- Direct document navigation is different from an SPA transition. Persist a single tab-local, exact-session-scoped durable pathname hint in sessionStorage, clear on selection change, validate against known private routes on startup. Do not persist forms, proof URLs, tokens or credentials. Restore the last route for a guest URL only when the selected session is confirmed by the existing restore pipeline. A document reload cannot preserve unsaved React state.
+- Keep existing module-scope lazy loading and shared import promises, RTK Query session scopes and native fetch cancellation. No blanket memoization, speculative imports, fake loading delays, animation workaround or cache lifetime changes without production measurements.
+
+### Acceptance and measurement
+
+Reference: https://react.dev/learn/preserving-and-resetting-state ; https://reactrouter.com/api/hooks/useNavigate ; https://api.reactrouter.com/v7/interfaces/react-router.NavigateOptions.html .
+
+- Unit: route target decision table, same-target equality and last-route isolation.
+- Browser gate: reject sign-in/sign-up/continue/forgot history destinations from Profile while retaining the same header and input DOM nodes, unsaved draft, timeOrigin and zero new document requests. Check normal Account/Profile Back and Forward without remounting header. Direct guest URL document navigation restores Profile with fresh session confirmation.
+- Production manual baseline: npm run build; npm run build:report -- account --from=login. DevTools Network Doc filter; Performance and React Profiler record warmed Account/Profile/Notifications transitions; compare document count, commit/remount count, request count, transferred bytes and interaction timing. Do not claim latency improvement until measured on the same artifact/device/network. Build, unit and browser gate execution remain pending.

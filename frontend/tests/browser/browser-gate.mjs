@@ -97,6 +97,55 @@ try {
   assert.ok(await a.evaluate(secret=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>(s.getItem(k)||'').includes(secret))),ca.value),'credential in JS storage');
   pass(stage);
 
+  stage='navigation preserves current authenticated visit';
+  const nav=a.getByRole('navigation',{name:'Account settings',exact:true});
+  await nav.getByRole('link',{name:'Profile',exact:true}).click();
+  await heading(a,'Profile').waitFor();
+  const draft=a.locator('input[name=display-name]');
+  await draft.fill('Unsaved navigation draft');
+  const baseline=await a.evaluate(()=>{
+    window.__navGate={header:document.querySelector('header'),field:document.querySelector('input[name=display-name]')};
+    return performance.timeOrigin;
+  });
+  let documentRequests=0;
+  const countDocs=req=>{if(req.isNavigationRequest()&&req.resourceType()==='document')documentRequests++};
+  a.on('request',countDocs);
+  await nav.getByRole('link',{name:'Profile',exact:true}).click();
+  for(const path of ['/sign-in','/sign-up','/continue','/forgot-password']) {
+    // Inject a history destination without loading a document, then exercise
+    // the BrowserRouter POP admission path used by Back and Forward.
+    await a.evaluate(path=>{
+      const state={...history.state,key:'nav-gate-'+path,idx:(history.state?.idx??0)+1};
+      history.pushState(state,'',path);
+      dispatchEvent(new PopStateEvent('popstate',{state}));
+    },path);
+    await a.waitForURL(origin+'/account/profile');
+    assert.equal(await draft.inputValue(),'Unsaved navigation draft');
+    assert.ok(await a.evaluate(()=>window.__navGate.header===document.querySelector('header')&&window.__navGate.field===document.querySelector('input[name=display-name]')),'rejected navigation remounted the shell or view');
+    assert.equal(await heading(a,'Sign in to BDSPro').count(),0);
+    assert.equal(await heading(a,'Create BDSPro account').count(),0);
+  }
+  assert.equal(await a.evaluate(()=>performance.timeOrigin),baseline);
+  await nav.getByRole('link',{name:'Account',exact:true}).click();
+  await account(a,emailA);
+  await a.goBack();
+  await heading(a,'Profile').waitFor();
+  await a.goForward();
+  await account(a,emailA);
+  assert.ok(await a.evaluate(()=>window.__navGate.header===document.querySelector('header')),'ordinary navigation remounted the shell');
+  assert.equal(documentRequests,0,'internal navigation loaded a document');
+  a.off('request',countDocs);
+  // Direct address entry is a new document: restore the durable route, not
+  // unsaved React state, and confirm the session again before rendering it.
+  await nav.getByRole('link',{name:'Profile',exact:true}).click();
+  await heading(a,'Profile').waitFor();
+  await a.goto(origin+'/sign-up');
+  await heading(a,'Profile').waitFor();
+  assert.equal(new URL(a.url()).pathname,'/account/profile');
+  await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Account',exact:true}).click();
+  await account(a,emailA);
+  pass(stage);
+
   stage='reload and independent tabs';
   await a.reload();await account(a,emailA);
   assert.equal((await status(a,idA)).code,200);

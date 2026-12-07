@@ -39,6 +39,30 @@ export function normalizeRouteTarget(page: string, teamId: string | null = null)
         : { page: routePrivate.workspaces.id, teamId: null };
 }
 
+// A navigation request is resolved before Redux, history, or feature state changes.
+export function resolveRouteTarget(next: string, teamId: string | null, current: RouteTarget,
+    hasSelection: boolean, onboardingCompleted: boolean | undefined): RouteTarget {
+    const target = normalizeRouteTarget(next, teamId);
+    const access = pages[target.page]?.access;
+    if (access === RouteAccess.Guest && hasSelection) {
+        // Reject the guest destination, not the current authenticated visit.
+        // This includes in-memory security screens; their proofs stay scoped.
+        if (pages[current.page]?.access === RouteAccess.Session) {
+            return normalizeRouteTarget(current.page, current.teamId);
+        }
+        return normalizeRouteTarget(onboardingCompleted === false
+            ? routePrivate.onboarding.id : routePrivate.account.id);
+    }
+    if (access === RouteAccess.Session && !hasSelection) {
+        return normalizeRouteTarget(routePublic.continueAccount.id);
+    }
+    return target;
+}
+
+export function sameRouteTarget(a: RouteTarget, b: RouteTarget): boolean {
+    return a.page === b.page && a.teamId === b.teamId;
+}
+
 // A private request may be retained while its visible screen is Loading.
 export function visiblePage(page: string, sessionConfirmed: boolean): string {
     return pages[page]?.access === RouteAccess.Session && !sessionConfirmed

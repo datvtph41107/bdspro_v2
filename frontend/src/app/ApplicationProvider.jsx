@@ -8,10 +8,11 @@ import { SessionActionsContext } from './context.js';
 import { NavigationContext } from '../routes/navigation.context.ts';
 import { createVerification, VerificationContext } from './authentication/verification.ts';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
-import { visiblePage } from '../routes/location.ts';
+import { sameRouteTarget, visiblePage } from '../routes/location.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
 import { selectExpired, selectSessionConfirmed, selectSelectedSession } from '../redux/slices/session.slice.ts';
+import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { useSessionController } from './useSessionController.ts';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
@@ -53,16 +54,17 @@ export default function ApplicationProvider({ runtime, children }) {
       commitRoute(target.page, { replace: true, teamId: target.teamId });
       return;
     }
-    const shouldRestart = restart ?? (replace || pages[target.page]?.layout !== RouteGroup.Workspace);
-    if(!shouldRestart && target.page===pageRef.current && target.teamId===teamIdRef.current){
-      if(replace)commitRoute(target.page, { teamId: target.teamId, replace });
+    // replace is a history operation, not a request to reset a React visit.
+    // Only an explicitly requested restart may remount the same target.
+    if (!restart && sameRouteTarget(target, selectNavigation(store.getState()))) {
+      commitRoute(target.page, { teamId: target.teamId, replace });
       return;
     }
     clearProof();
     dispatch(clearFeedback());
     commitRoute(target.page, { teamId: target.teamId, replace, restart: true });
     dispatch(resetNavigationDraft(target.page));
-  }, [clearProof, resolveTarget, commitRoute, pageRef, teamIdRef, dispatch]);
+  }, [clearProof, resolveTarget, commitRoute, store, dispatch]);
 
   const { actions } = useSessionController({
     runtime, page, pageRef, revision, revisionRef, commitRoute, navigate,
@@ -96,7 +98,7 @@ export default function ApplicationProvider({ runtime, children }) {
     // Forgot Password remains available through the signed-in Set Password action.
     if (!next || pages[next]?.access === RouteAccess.Guest || next === routePublic.forgotPassword.id) {
       if (selected) {
-        commitRoute(routePublic.signIn.id, { replace: true });
+        commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
         return;
       }
       if (!next || next === routePublic.continueAccount.id) {

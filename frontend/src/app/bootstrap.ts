@@ -1,9 +1,10 @@
-import { discardLegacy, records, selectedRecord, selectRecord } from '../core/session/sessionStorage.ts';
+import { discardLegacy, records, selectedRecord, selectRecord, readLastRoute } from '../core/session/sessionStorage.ts';
 import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
 import { readRoute } from '../routes/location.ts';
 import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
-import { protectedPages } from '../config/routes.config.ts';
+import { protectedPages, pages, routePublic } from '../config/routes.config.ts';
+import { RouteAccess } from '../config/route.constants.ts';
 
 // main.tsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
@@ -13,7 +14,7 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const legacyDiscarded = discardLegacy();
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
       initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
-  const requestedRoute = readRoute();
+  let requestedRoute = readRoute();
   // A browser URL is not an account-switch or sign-out command.
   // Independent tabs share candidates and cookies, not their selection.
   // Only an explicit selection in this tab may be restored automatically.
@@ -21,6 +22,16 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   const hasProof = Boolean(initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
     initialEmailChangeAuthorization || initialCallback);
   const initialRecord = selectedRecord();
+  // Direct URL entry loads a new document. For a forbidden guest URL,
+  // resume the last durable route only for this same selected session.
+  if (initialRecord && !hasProof && requestedRoute.page &&
+      (pages[requestedRoute.page]?.access === RouteAccess.Guest || requestedRoute.page === routePublic.forgotPassword.id)) {
+    const lastPath = readLastRoute(initialRecord);
+    if (lastPath) {
+      const lastRoute = readRoute(lastPath);
+      if (lastRoute.page && protectedPages.includes(lastRoute.page)) requestedRoute = lastRoute;
+    }
+  }
   const requestedPage = requestedRoute.page ?? null;
   const hasCandidates = !initialRecord && candidates.length > 0;
   const initialPage = resolveInitialPage({ ...proofs, initialRecord, requestedPage }, hasCandidates, protectedPages);

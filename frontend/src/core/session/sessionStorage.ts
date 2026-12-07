@@ -14,6 +14,7 @@ export type ProfileIdentity = { session?: SessionIdentity; user?: { id: string; 
 // A registry entry is a candidate, never evidence of authentication.
 const PREFIX = 'bdspro.local.session.v3.';
 const SELECTED = 'bdspro.local.selected.v3';
+const LAST_ROUTE = 'bdspro.local.last-route.v3';
 const OLD_PREFIX = 'bdspro.local.session.v2.';
 const LEGACY = 'bdspro.local.session';
 const LEGACY_ACCOUNT_HISTORY = 'bdspro.local.remembered';
@@ -122,14 +123,32 @@ export function selectRecord(record: unknown) {
     const value = record ? sessionMetadata(record) : null;
     if (record && !value) throw new Error('Invalid session response');
 
+    const previous = readSelection();
     selection = value;
     if (!persistent) return;
     try {
+        if (!sameRecord(previous, value)) sessionStorage.removeItem(LAST_ROUTE);
         if (value) sessionStorage.setItem(SELECTED, JSON.stringify(value));
         else sessionStorage.removeItem(SELECTED);
     } catch {
         degradePersistence();
     }
+}
+
+// Best-effort tab-local route hint. Never credentials, query parameters,
+// proof fragments, arbitrary URLs or authorization evidence.
+export function writeLastRoute(record: SessionRecord, pathname: string) {
+    if (!sameRecord(readSelection(), record) || !/^\/(?!\/)[a-zA-Z0-9/-]+$/.test(pathname)) return;
+    try { sessionStorage.setItem(LAST_ROUTE, JSON.stringify({ key: sessionKey(record), pathname })); }
+    catch { /* Navigation remains functional without persistence. */ }
+}
+
+export function readLastRoute(record: SessionRecord): string | null {
+    try {
+        const value: unknown = JSON.parse(sessionStorage.getItem(LAST_ROUTE) ?? 'null');
+        return isObject(value) && value.key === sessionKey(record) && typeof value.pathname === 'string' &&
+            /^\/(?!\/)[a-zA-Z0-9/-]+$/.test(value.pathname) ? value.pathname : null;
+    } catch { return null; }
 }
 
 export function saveRecord(record: unknown) {

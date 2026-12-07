@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange } from '../../src/core/session/sessionStorage.ts';
+import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, readLastRoute, writeLastRoute } from '../../src/core/session/sessionStorage.ts';
 
 class MemoryStorage {
   constructor() { this.data = new Map(); }
@@ -68,6 +68,24 @@ test('discard all v1/v2 session entries in both stores, keep unrelated proofs an
   assert.deepEqual(records(),[a]); assert.deepEqual(selectedRecord(),a);
   assert.equal(localStorage.getItem('bdspro.local.registration.test'),'unrelated');
   assert.equal(sessionStorage.getItem('bdspro.local.registration.test'),'unrelated');
+});
+test('last route is tab-local, exact-session scoped, and contains only a pathname', () => {
+  reset(); saveRecord(a); saveRecord(b); selectRecord(a);
+  writeLastRoute(a,'/account/profile');
+  assert.equal(readLastRoute(a),'/account/profile');
+  assert.equal(readLastRoute(b),null);
+  writeLastRoute(a,'/account?proof=secret');
+  writeLastRoute(a,'//external.invalid');
+  assert.equal(readLastRoute(a),'/account/profile');
+  selectRecord({...a,user:{...a.user,displayName:'Updated'}});
+  assert.equal(readLastRoute(a),'/account/profile');
+  selectRecord(b);
+  assert.equal(readLastRoute(a),null);
+  assert.equal(readLastRoute(b),null);
+  writeLastRoute(b,'/workspaces/17/settings/profile');
+  assert.equal(readLastRoute(b),'/workspaces/17/settings/profile');
+  selectRecord(null);
+  assert.equal(readLastRoute(b),null);
 });
 test('broadcast invalidation contains no credential or account information', () => {
   reset();

@@ -2,9 +2,9 @@ import { useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
-import { readRoute, pagePath, normalizeRouteTarget } from './location.ts';
-import { pages, routePrivate } from '../config/routes.config.ts';
-import { RouteAccess } from '../config/route.constants.ts';
+import { readRoute, pagePath, resolveRouteTarget, sameRouteTarget } from './location.ts';
+import { pages, protectedPages } from '../config/routes.config.ts';
+import { writeLastRoute } from '../core/session/sessionStorage.ts';
 import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '../redux/slices/session.slice.ts';
 
 // React Router owns browser history. Redux owns the internal screen and
@@ -18,6 +18,8 @@ export type RouteOptions = {
 export function useRouteNavigation(prepare: (page: string) => void) {
     const store = useAppStore();
     const route = useAppSelector(selectNavigation);
+    const selected = useAppSelector(selectSelectedSession);
+    const confirmed = useAppSelector(selectSessionConfirmed);
     const browserLocation = useLocation();
     const navigationType = useNavigationType();
     const navigate = useNavigate();
@@ -38,17 +40,9 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     // Guest navigation cannot release a selected session. Explicit account
     // commands change selection before committing their intended route.
     const resolveTarget = useCallback((next: string, teamId: string | null = null) => {
-        const target = normalizeRouteTarget(next, teamId);
         const state = store.getState();
-        if (pages[target.page]?.access !== RouteAccess.Guest || !selectSelectedSession(state)) return target;
-        if (!selectSessionConfirmed(state)) {
-            const pending = selectNavigation(state);
-            return pages[pending.page]?.access === RouteAccess.Session
-                ? normalizeRouteTarget(pending.page, pending.teamId)
-                : normalizeRouteTarget(routePrivate.account.id);
-        }
-        return normalizeRouteTarget(selectProfile(state)?.onboardingCompleted
-            ? routePrivate.account.id : routePrivate.onboarding.id);
+        return resolveRouteTarget(next, teamId, selectNavigation(state),
+            Boolean(selectSelectedSession(state)), selectProfile(state)?.onboardingCompleted);
     }, [store]);
 
     const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
@@ -58,7 +52,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
             restart = false;
         }
         const current = selectNavigation(store.getState());
-        if (restart || target.page !== current.page || target.teamId !== current.teamId) {
+        if (restart || !sameRouteTarget(target, current)) {
             latest.current.prepare(target.page);
             store.dispatch(commitNavigation(target));
         }
@@ -67,6 +61,14 @@ export function useRouteNavigation(prepare: (page: string) => void) {
             latest.current.navigate(path, { replace });
         }
     }, [store, resolveTarget]);
+
+    // A full document navigation cannot keep React mounted. Remember only a
+    // durable route hint for the exact confirmed tab selection, not view data.
+    useLayoutEffect(() => {
+        if (confirmed && selected && protectedPages.includes(route.page)) {
+            writeLastRoute(selected, pagePath(route.page, route.teamId));
+        }
+    }, [confirmed, selected, route.page, route.teamId]);
 
     useLayoutEffect(() => {
         const { page, teamId } = selectNavigation(store.getState());
@@ -82,7 +84,9 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         // Native Link/navigate PUSH or REPLACE with a different destination
         // must also be admitted through the same proof/session checks as POP.
         const current = selectNavigation(store.getState());
-        if (navigationType !== 'POP' &&
+        // POP to a durable same-target entry does not restart the visit.
+        // Transient proof screens retain their existing history handling.
+        if ((navigationType !== 'POP' || pages[current.page]?.path) &&
             browserLocation.pathname === pagePath(current.page, current.teamId) &&
             !browserLocation.search && !browserLocation.hash) return;
         const next = readRoute(browserLocation.pathname);
