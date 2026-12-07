@@ -1,9 +1,9 @@
 import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from '../redux/hooks.ts';
-import { RouteAccess, RouteGroup } from '../config/route.constants.ts';
+import { RouteGroup } from '../config/route.constants.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { bindActionCreators } from '@reduxjs/toolkit';
-import { setExpired as updateExpired, selectSessionCandidates, selectExpired, selectSelectedSession, selectRestoreRevision } from '../redux/slices/session.slice.ts';
+import { setExpired as updateExpired, selectSessionCandidates, selectExpired, selectRestoreRevision } from '../redux/slices/session.slice.ts';
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updateStaySignedIn } from '../redux/slices/authentication.slice.ts';
@@ -126,19 +126,6 @@ export function useSessionController({
     onFailure: setFailure,
   });
   const { selection, selectedRef } = identity;
-
-  // Guest admission releases only the selected account, never its remembered
-  // cookie. Recheck the originating visit and restore scope before mutation.
-  // The route guard itself is a read-only render decision.
-  useEffect(() => {
-    if (!selection || pages[page]?.access !== RouteAccess.Guest) return;
-    const state = store.getState();
-    const current = selectNavigation(state);
-    if (current.page !== page || current.revision !== revision ||
-        selectRestoreRevision(state) !== restoreRevision ||
-        !sameRecord(selection, selectSelectedSession(state))) return;
-    choose(null, page);
-  }, [store, selection, page, revision, restoreRevision, choose]);
 
   // User commands belong to the visit and restore that rendered them.
   // Internal expiry and confirmed server outcomes use choose directly.

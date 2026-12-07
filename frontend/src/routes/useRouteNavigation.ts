@@ -3,7 +3,9 @@ import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { readRoute, pagePath, normalizeRouteTarget } from './location.ts';
-import { routePublic } from '../config/routes.config.ts';
+import { pages, routePrivate, routePublic } from '../config/routes.config.ts';
+import { RouteAccess } from '../config/route.constants.ts';
+import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '../redux/slices/session.slice.ts';
 
 // React Router owns browser history. Redux owns the internal screen and
 // revision, including temporary screens that share one browser URL.
@@ -33,8 +35,23 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         latest.current = { prepare, navigate };
     }, [prepare, navigate]);
 
-    const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
+    // Guest navigation cannot release a selected session. Explicit account
+    // commands change selection before committing their intended route.
+    const resolveTarget = useCallback((next: string, teamId: string | null = null) => {
         const target = normalizeRouteTarget(next, teamId);
+        const state = store.getState();
+        if (pages[target.page]?.access !== RouteAccess.Guest || !selectSelectedSession(state)) return target;
+        const page = !selectSessionConfirmed(state) ? routePublic.loading.id
+            : selectProfile(state)?.onboardingCompleted ? routePrivate.account.id : routePrivate.onboarding.id;
+        return normalizeRouteTarget(page);
+    }, [store]);
+
+    const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
+        const target = resolveTarget(next, teamId);
+        if (target.page !== next) {
+            replace = true;
+            restart = false;
+        }
         const current = selectNavigation(store.getState());
         if (restart || target.page !== current.page || target.teamId !== current.teamId) {
             latest.current.prepare(target.page);
@@ -44,7 +61,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         if (location.pathname !== path || location.search || location.hash) {
             latest.current.navigate(path, { replace });
         }
-    }, [store]);
+    }, [store, resolveTarget]);
 
     useLayoutEffect(() => {
         const { page, teamId } = selectNavigation(store.getState());
@@ -60,5 +77,5 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         onBack.current?.(next.page ?? null, next.teamId);
     }, [browserLocation.key, browserLocation.pathname, navigationType]);
 
-    return { ...route, pageRef, teamIdRef, revisionRef, commitRoute, onBack };
+    return { ...route, pageRef, teamIdRef, revisionRef, resolveTarget, commitRoute, onBack };
 }

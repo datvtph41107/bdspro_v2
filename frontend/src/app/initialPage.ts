@@ -20,7 +20,10 @@ export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boo
   if (initialCallback?.from === 'register') return routePublic.signUp.id;
   if (initialCallback?.intent === 'login') return routePublic.signIn.id;
   if (initialRecord) return routePublic.loading.id;
-  if (requestedPage === routePublic.continueAccount.id) return hasCandidates ? routePublic.continueAccount.id : routePublic.signIn.id;
-  if (requestedPage && !protectedPages.includes(requestedPage)) return requestedPage;
-  return hasCandidates ? routePublic.continueAccount.id : routePublic.signIn.id;
+  // With multiple candidates, an ordinary URL must not open a new login.
+  // The chooser is an explicit identity decision, not an authentication proof.
+  if (hasCandidates) return routePublic.continueAccount.id;
+  if (requestedPage && requestedPage !== routePublic.continueAccount.id &&
+      !protectedPages.includes(requestedPage)) return requestedPage;
+  return routePublic.signIn.id;
 }

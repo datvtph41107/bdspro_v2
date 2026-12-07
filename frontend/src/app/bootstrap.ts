@@ -3,7 +3,7 @@ import { createSessionRuntime } from '../core/session/sessionRuntime.ts';
 import { readRoute } from '../routes/location.ts';
 import { resolveInitialPage } from './initialPage.ts';
 import type { consumeAuthProofs } from '../core/security/authLinks.ts';
-import { protectedPages, routePublic } from '../config/routes.config.ts';
+import { protectedPages } from '../config/routes.config.ts';
 
 // main.tsx consumes callback credentials before loading application modules.
 // Bootstrap receives the already-consumed proofs; it never reads callback URLs.
@@ -14,19 +14,14 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
   if (initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
       initialEmailChangeAuthorization || initialCallback?.intent === 'login') selectRecord(null);
   const requestedRoute = readRoute();
-  // Explicit account selection routes release only this tab's selection.
-  // Preserve callback/proof precedence and the remembered session registry.
-  if (!initialCallback && (requestedRoute.page === routePublic.signIn.id ||
-      requestedRoute.page === routePublic.continueAccount.id)) selectRecord(null);
-  // An independent tab has no selection, but shares the candidate registry
-  // and credential cookies. Only resume an unambiguous private deep link.
-  // A candidate is not authenticated until the existing profile restore succeeds.
+  // A browser URL is not an account-switch or sign-out command.
+  // Independent tabs share candidates and cookies, not their selection.
+  // Restore an unambiguous candidate before admitting ordinary startup routes.
   const candidates = records();
   const hasProof = Boolean(initialResetLink || initialRegistrationLink || initialEmailChangeLink ||
     initialEmailChangeAuthorization || initialCallback);
   let initialRecord = selectedRecord();
-  if (!initialRecord && !hasProof && requestedRoute.page !== null &&
-      protectedPages.includes(requestedRoute.page) && candidates.length === 1) {
+  if (!initialRecord && !hasProof && candidates.length === 1) {
     initialRecord = candidates[0];
     selectRecord(initialRecord);
   }
