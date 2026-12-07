@@ -28,7 +28,7 @@ function TeamListPanel({list,currentTeam,busy,loading,create,settings,switchTeam
   const sorted=[...teams].sort((a,b)=>Number(b.id===currentTeam?.id)-Number(a.id===currentTeam?.id));
   return <div className={styles.list}>
     <header className={teamStyles.heading}><div><h2 className={teamStyles.title}>{copy.teams}</h2><p className={teamStyles.subtitle}>{copy.list_of_all_the_teams}</p></div><Button disabled={busy} onClick={create}>{copy.create_team}</Button></header>
-    {loading&&!list?<LoadingIndicator variant="skeleton" label={copy.loading_teams}/>:!list?null:sorted.length===0?<p className={styles.empty}>{copy.you_haven_t_joined_any}</p>:
+    {loading&&!list?<LoadingIndicator variant="skeleton" shape="cards" label={copy.loading_teams}/>:!list?null:sorted.length===0?<p className={styles.empty}>{copy.you_haven_t_joined_any}</p>:
       <div className={styles.cards}>{sorted.map(team=>{
         const current=currentTeam?.id===team.id;
         return <article key={team.id} className={styles.teamCard} data-current={current}>

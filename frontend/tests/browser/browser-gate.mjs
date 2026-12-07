@@ -146,6 +146,33 @@ try {
   await account(a,emailA);
   pass(stage);
 
+  stage='initial notification loading renders a neutral structural skeleton';
+  {
+    const url=origin+'/api/v1/me/notification-preferences';
+    let release;
+    const gate=new Promise(resolve=>{release=resolve});
+    const delay=async route=>{if(route.request().method()==='GET')await gate;return route.continue()};
+    await a.route(url,delay);
+    try {
+      const started=a.waitForRequest(r=>r.url()===url&&r.method()==='GET');
+      await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Notifications',exact:true}).click();
+      await started;
+      const skeleton=a.locator('[data-variant="skeleton"] [data-shape="table"]');
+      await skeleton.waitFor();
+      assert.equal(await skeleton.getAttribute('aria-hidden'),'true');
+      assert.equal(await skeleton.locator('button,input,a,[tabindex]').count(),0);
+      assert.equal(await a.getByRole('table').count(),0);
+      await a.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await skeleton.locator('span').first().evaluate(node=>getComputedStyle(node).animationName),'none');
+      release();
+      await a.getByRole('table').waitFor();
+      assert.equal(await skeleton.count(),0);
+    } finally {release();await a.unroute(url,delay);await a.emulateMedia({reducedMotion:null});}
+    await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Account',exact:true}).click();
+    await account(a,emailA);
+  }
+  pass(stage);
+
   stage='notifications refresh preserves confirmed display only';
   await a.getByRole('navigation',{name:'Account settings',exact:true}).getByRole('link',{name:'Notifications',exact:true}).click();
   await heading(a,'Notifications').waitFor();

@@ -7,6 +7,7 @@ import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
 import { isActivityPage, routePublic, routePrivate } from '../config/routes.config.ts';
+import { prepareRouteWhileVerifying } from '../routes/routeModules.ts';
 
 import type { AppRuntime } from '../app/bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
@@ -174,7 +175,11 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     // synchronously, even before React runs this effect's cleanup.
     const current = () => active && isSelectionCurrent(record, restoreRevision);
     async function loadProfile() {
-      const result = await sessionRuntime.inspectProfile(record, { signal: controller.signal });
+      const pending = sessionRuntime.inspectProfile(record, { signal: controller.signal });
+      // Start the authoritative read first. Static code can overlap it, but
+      // no private UI or workspace read is admitted before confirmation.
+      prepareRouteWhileVerifying(pageRef.current);
+      const result = await pending;
       if (!current()) return;
       if (result.kind === 'invalid') {
         expire(record, result.reason);

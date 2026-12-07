@@ -110,7 +110,7 @@ export default function Notifications() {
 
       <div aria-busy={loading || refreshing || saveState === 'saving'}>
         {refreshing && <LoadingIndicator variant="inline" label={copy.loading_preferences}/>}
-        {loading ? <LoadingIndicator variant="skeleton" label={copy.loading_preferences}/>
+        {loading ? <LoadingIndicator variant="skeleton" shape="table" label={copy.loading_preferences}/>
           : readError ? <div className={styles.empty}>
               <p role="alert">{renderMessage(readError, snapshot)}</p>
             </div>

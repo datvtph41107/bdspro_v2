@@ -11,3 +11,22 @@
 @keyframes progress{from{transform:translateX(-100%)}to{transform:translateX(280%)}}
 @keyframes pulse{from{opacity:.65}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.track>span,.skeleton>span{animation:none}.track>span{width:100%}}
+
+/* Structural placeholders only, never interactive controls or real data.
+   Small fixed placeholder counts avoid exposing resource cardinality. */
+.skeleton[data-shape="table"],.skeleton[data-shape="list"]{gap:0;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.placeholderRow{display:flex;align-items:center;gap:var(--space-3);min-width:0;padding:12px 16px;border-bottom:1px solid var(--border)}
+.placeholderRow:last-child{border-bottom:0}
+.skeleton[data-shape="table"] .placeholderRow{display:grid;grid-template-columns:3fr 1fr 1fr;min-height:44px}
+.skeleton[data-shape="list"] .placeholderRow{min-height:var(--setting-row-height,78px)}
+.placeholderRow span{display:block;border-radius:var(--radius);background:var(--surface-subtle);border:1px solid var(--border);animation:pulse 1.4s ease-in-out infinite alternate}
+.placeholderText{display:grid;flex:1;min-width:0;gap:6px}
+.placeholderText>span{height:10px;width:80%}
+.placeholderText>span:last-child{width:55%}
+.placeholderRow .placeholderAvatar{width:32px;height:32px;flex:0 0 32px;border-radius:50%}
+.placeholderCell{width:36%;min-width:12px;max-width:28px;height:12px;justify-self:center}
+.skeleton[data-shape="cards"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.skeleton[data-shape="cards"] .placeholderRow{min-height:102px;border:1px solid var(--border);border-radius:16px;padding:24px}
+.skeleton[data-shape="cards"] .placeholderAvatar{width:50px;height:50px;flex-basis:50px}
+@media(max-width:1100px){.skeleton[data-shape="cards"]{grid-template-columns:1fr}.skeleton[data-shape="cards"] .placeholderRow{padding:16px;max-width:640px}}
+@media(prefers-reduced-motion:reduce){.placeholderRow span{animation:none}}

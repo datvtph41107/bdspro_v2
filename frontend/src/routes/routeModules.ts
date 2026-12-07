@@ -4,6 +4,7 @@ import { pages, routeCollection, routePublic } from '../config/routes.config.ts'
 import { visiblePage } from './location.ts';
 import { deferredModuleForPage } from './deferredViews.ts';
 import { providerForPage } from '../app/authentication/providerModules.ts';
+import { canWarmRoute } from './routePreload.ts';
 
 // One named module per lazy entry. Rendering, preloading and the build
 // report share the same import promise and source entry.
@@ -47,6 +48,14 @@ export function prepareRoute(page: string): void {
         // The same rejected Promise will reach React's error boundary if rendered.
         void module.load().catch(() => {});
     }
+}
+
+// A selected or explicitly chosen candidate may warm static route modules
+// concurrently with profile confirmation. Never mount views or start API reads.
+export function prepareRouteWhileVerifying(page: string): void {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (canWarmRoute(page, { visible: document.visibilityState === 'visible', online: navigator.onLine,
+        saveData: connection?.saveData, effectiveType: connection?.effectiveType, })) prepareRoute(page);
 }
 
 export function prepareInitialRoute(page: string): void {

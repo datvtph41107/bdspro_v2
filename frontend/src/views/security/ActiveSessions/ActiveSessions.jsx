@@ -70,7 +70,7 @@ export default function ActiveSessions() {
         {refreshing && <LoadingIndicator variant="inline" label={common.loading}/>}
         <ReadFailure failure={failure}/>
         {loading ? (
-          <LoadingIndicator variant="skeleton" label={common.loading}/>
+          <LoadingIndicator variant="skeleton" shape="list" label={common.loading}/>
         ) : !sessions ? (
           <div className="stack">
             {!failure && <p role="status">{copy.session_list_not_loaded}</p>}

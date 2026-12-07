@@ -12,7 +12,7 @@ import { useSessionRuntime } from '../hooks/useSessionRuntime.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
-import { prepareRoute } from '../routes/routeModules.ts';
+import { prepareRoute, prepareRouteWhileVerifying } from '../routes/routeModules.ts';
 import { workspaceEntryTarget } from '../routes/workspaceEntry.ts';
 import type { WorkspaceEntry } from '../routes/workspaceEntry.ts';
 import { records, recordByID, removeRecord, sameRecord, sameCandidate, publishSessionChange } from '../core/session/sessionStorage.ts';
@@ -234,7 +234,12 @@ export function useSessionController({
       selectSessionCandidates(store.getState())
         .verifiedCandidates.some(candidate => sameCandidate(candidate, record));
     return perform(async () => {
-      const result = await sessionRuntime.inspectProfile(record);
+      const target = destination ? workspaceEntryTarget(destination) :
+        runtime.initialPage === routePublic.continueAccount.id &&
+        revision === 0 && restoreRevision === 0 ? restoreTarget.current : null;
+      const pending = sessionRuntime.inspectProfile(record);
+      prepareRouteWhileVerifying(target?.page ?? routePrivate.account.id);
+      const result = await pending;
       if (result.kind === 'unavailable') {
         if (!current()) return staleOperation;
         if (result.profileInconsistent) {
@@ -262,9 +267,6 @@ export function useSessionController({
       // An explicit workspace choice supersedes a deferred startup URL.
       // The destination is navigation intent, not a grant; TeamPage and
       // the backend still verify the exact account/team relationship.
-      const target = destination ? workspaceEntryTarget(destination) :
-        runtime.initialPage === routePublic.continueAccount.id &&
-        revision === 0 && restoreRevision === 0 ? restoreTarget.current : null;
       choose(registered, target?.page ?? routePrivate.account.id, result.result,
         target ? { teamId: target.teamId, replace: true } : undefined);
     }, undefined, { isCurrent });

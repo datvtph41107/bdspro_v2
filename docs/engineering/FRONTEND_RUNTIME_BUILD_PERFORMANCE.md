@@ -116,3 +116,7 @@ Requirement status refinements: FE-05.02.07 has source-level implementation (tar
 NÊN: small explicit feature boundaries; standard React/Vite APIs; versioned static artifacts; same-origin Go/Caddy; evidence-led changes.
 KHÔNG NÊN: disable DevTools, obfuscate for security, publish source checkout, cache private API, retry writes automatically, change framework solely due to development request count.
 CHƯA NÊN: SSR, micro-frontends, new state frameworks, manual vendor chunks, service worker, blanket prefetch, third-party analytics until requirement and measured benefit justify their lifecycle cost.
+
+## PL checkpoint — loading experience and bounded code warming
+
+See [FRONTEND_LOADING_PRELOAD.md](FRONTEND_LOADING_PRELOAD.md) for PL-01–PL-20, behavioral matrix and measurement gates. The latest source adds optional static module warming during an explicit session restoration or account choice, gated by durable route, online/visibility and available bandwidth hints; data reads and protected mounts still wait for confirmation. Structured skeleton variants are opt-in for Notifications, Active Sessions and Team List. No new dependency, API prefetch, hover sweeps, timer delays or measured performance claim. Existing source-first acceptance remains pending.
