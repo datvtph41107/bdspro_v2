@@ -288,3 +288,30 @@ Baseline 71da633b33e3af4e3359144a2d2645ac7f1ec0e0. Inspect the five core/http mo
 | redux/api/notification.api.ts | One schema-validated notification query, session/scope key | Existing pilot; expand only with scope isolation and invalidation decisions |
 
 R02-A implementation: one internal send function, public GET/POST methods, direct issuance POST (not a full five-method client reduced after construction), captured session GET/POST/PUT/DELETE. Keep apiPath and request-level normalized full-path check because they enforce different boundaries. Keep existing explicit method signatures, synchronous invalid session admission and readiness, issuance endpoint allowlist, cookie-only semantics, same-origin/redirect/referrer/cache/cancellation behavior. No new module or package; raw request HttpMethod no longer advertises unused PATCH. Reviewed actual service methods and selected tests; no production caller for removed methods identified. The existing tests were not edited or run, and unrelated pre-existing stale test imports were observed (issuance-contract.test.js references old services/contracts/workspace.contract.js). Record for final source closure; no claim that tests/build pass. R02-B compares native Fetch, Ky, Axios, RTK fetchBaseQuery and typed API generation with the established native-first preference, and decides based on replacement value. R02-C–G remain open. Compiler/runtime/full recursive verification deferred.
+
+
+## R02-B — transport library decision and Promise contract
+
+Baseline 6fa55b5b314f00e044bdef5c2eee18f896ccff67. Compare documented APIs against the actual five HTTP modules, seven service owners and installed RTK Query 2.8.2 (not against an unimplemented generic client). Documentation review, not an installed alternative or benchmark.
+
+| Candidate | Useful native/library behavior | Remaining BDSPro-specific work | Decision |
+| --- | --- | --- | --- |
+| Native Fetch | RequestInit controls, JSON response access, AbortSignal.timeout/any, direct status/headers | Retain narrow commands, normalized-path guard, issuance whitelist, bounded captured session selector, safe errors/schema decoders | Selected; no extra dependency |
+| Ky | Fetch-based JSON helpers, hooks, timeout and retry controls | Disable retries for this contract; preserve explicit selector/issuance/path checks, body cancellation, Retry-After/error projection; evaluate exact release if ever adopted | Not selected now; incremental convenience does not justify replacing transport |
+| Axios | Configured instances, request/response transforms, interceptors, AbortSignal cancellation | Base URL is not path admission; preserve same-origin/redirect/referrer behavior on chosen browser adapter, error mapping and explicit selector. No current upload progress requirement demonstrated | Not selected |
+| RTK fetchBaseQuery | RequestInit plus JSON serialization, baseUrl, prepareHeaders, timeout and RTK result/error structure | Existing proof/session commands would still need a standalone transport; replacing only reads duplicates request and error handling unless all callers share a verified adapter | Keep existing custom BaseQueryFn over api.session; no second transport |
+| openapi-typescript / openapi-fetch | Schema-derived static path, method and payload types; typed Fetch client and middleware | Requires a maintained authoritative specification; static types cannot validate runtime responses, session identity or proof semantics | Evaluate at R02-E, do not install or generate speculative contracts |
+
+Sources reviewed 2026-12-07:
+- MDN Fetch: https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
+- MDN AbortSignal: https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal
+- Ky upstream README (main, not pinned release): https://github.com/sindresorhus/ky
+- Axios configuration and cancellation: https://axios-http.com/docs/req_config ; https://axios-http.com/docs/cancellation
+- RTK Query: https://redux-toolkit.js.org/rtk-query/api/fetchBaseQuery ; https://redux-toolkit.js.org/rtk-query/usage/customizing-queries
+- OpenAPI TypeScript: https://openapi-ts.dev/openapi-fetch/ ; https://openapi-ts.dev/openapi-fetch/middleware-auth
+
+Chosen programming model: service commands for explicit proof/identity/sensitive operations, RTK Query for ordinary scoped reads using the same core. Native transport stays framework-independent from Redux; locale is read through existing i18n owner. No shared mutable session header, automatic retry, bearer handling or generic arbitrary headers. No extra transport file, package or dependency installed. No claims about alternative package size, performance or exact version compatibility without measurement.
+
+Source changes: send() is async with an explicit Promise<unknown> contract, so a malformed path rejects via the same Promise interface as a network/HTTP failure (session client creation still validates the selector synchronously). RequestOptions is readonly; request.ts rechecks the composed AbortSignal after JSON serialization before calling Fetch. Preserve the original path guard, cookie/redirect/cache/referrer settings, timeout and post-headers/body cancellation checks. This is a focused source refinement, not a full R02-C/D closure. Modern browser support for AbortSignal.timeout/any and end-to-end behavior must be verified at acceptance. No test changes or test/build/typecheck/CI/manual Actions run.
+
+Next R02-C: evaluate actual client/transport ownership, explicit service call signatures and public types; remove only redundant contracts. R02-D error lifecycle and safe Redux projection; R02-E authoritative API/schema contract; R02-F ordinary reads and cache ownership; R02-G displaced source cleanup.

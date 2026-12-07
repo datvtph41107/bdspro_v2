@@ -16,7 +16,9 @@ function apiPath(path: string): string {
 
 // All clients use this one transport entry. The caller cannot supply
 // arbitrary request headers, credentials, redirect behavior or session flags.
-function send(transport: RequestTransport, method: HttpMethod, path: string, body: unknown, options?: RequestOptions) {
+// Every command rejects through its Promise, including invalid relative paths.
+// Session client construction still rejects an invalid selector synchronously.
+async function send(transport: RequestTransport, method: HttpMethod, path: string, body: unknown, options?: RequestOptions): Promise<unknown> {
     return request(apiPath(path), { method, body, transport, signal: options?.signal });
 }
 

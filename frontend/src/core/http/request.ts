@@ -5,7 +5,7 @@ import { applyTransport, publicTransport } from './transport.ts';
 import type { RequestTransport } from './transport.ts';
 import { isObject } from './contract.ts';
 
-export type RequestOptions = { signal?: AbortSignal };
+export type RequestOptions = Readonly<{ signal?: AbortSignal }>;
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type TransportOptions = RequestOptions & {
   method?: HttpMethod;
@@ -50,6 +50,9 @@ export async function request(path: string, { method = 'GET', body, transport = 
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   requestSignal.throwIfAborted();
   const payload = body === undefined ? undefined : JSON.stringify(body);
+  // Serialization may synchronously invoke a toJSON callback. Recheck the
+  // combined signal before invoking Fetch so cancelled work is not admitted.
+  requestSignal.throwIfAborted();
   let response: Response;
   try {
     response = await fetch(path, {
