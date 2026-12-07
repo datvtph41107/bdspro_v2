@@ -1,3 +1,5 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import React, { useMemo, useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { sessionApi, useGetSessionsQuery } from '~/redux/api/session.api.ts';
@@ -10,7 +12,7 @@ import { SettingGroup, SettingRow } from '~/components/ui/Settings';
 import { ConfirmDialog } from '~/components/ui/ConfirmDialog';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
-import { useSessionActions, useOperation } from '~/app/context.js';
+import { useSessionActions } from '~/app/context.js';
 import { formatCopy, useLocale, useDateFormatter } from '~/core/i18n/index.js';
 import styles from './ActiveSessions.module.css';
 
@@ -27,7 +29,7 @@ function deviceName(agent = '',copy) {
 export default function ActiveSessions() {
   const heading = usePageCopy();
   const { revokeAction } = useSessionActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const args = record && scopeKey !== null ? { sessionId: record.id, scopeKey } : skipToken;
   const query = useGetSessionsQuery(args, { refetchOnMountOrArgChange: 15 });

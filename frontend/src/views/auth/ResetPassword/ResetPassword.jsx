@@ -1,11 +1,11 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
-import { useFieldErrors } from '~/redux/hooks.ts';
+import { useFieldErrors, useAppSelector } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { resetPasswordRules } from '~/core/validation/identity.js';
@@ -17,7 +17,7 @@ import { Form, FormActions } from '~/components/ui/Form';
 export default function ResetPassword() {
   const heading = usePageCopy();
   const { navigate, backToAccount } = useNavigationActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const { serverErrors, clearFieldError } = useFieldErrors();
   const { validation, retry, reset } = usePasswordReset();
   const copy = useResources($ => $.auth.ResetPassword);

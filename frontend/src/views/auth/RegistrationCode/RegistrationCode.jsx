@@ -1,10 +1,11 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
@@ -19,7 +20,7 @@ import { localMailbox, localMailboxURL } from '../../../config/runtime.config.ts
 export default function RegistrationCode() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const dispatch = useDispatch();
   const { registration, now, seconds } = useAuthentication();
   const { challenge, code, setCode, submitCode, check, resend } = registration;

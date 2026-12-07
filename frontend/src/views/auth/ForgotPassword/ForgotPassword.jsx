@@ -1,10 +1,11 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectEmail, setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import { usePasswordReset } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { InputField } from '~/components/ui/Input';
@@ -15,7 +16,7 @@ import { useFormValidation } from '~/hooks/useFormValidation.js';
 export default function ForgotPassword() {
   const heading = usePageCopy();
   const { backToAccount } = useNavigationActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const email = useSelector(selectEmail);
   const dispatch = useDispatch();
   const recovery = usePasswordReset();

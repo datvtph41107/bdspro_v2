@@ -1,11 +1,11 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { useRouteAction } from '~/hooks/useRouteAction.ts';
-import { useSession, useFieldErrors } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/navigation.context.ts';
-import { useSessionActions, useOperation } from '~/app/context.js';
+import { useSession, useFieldErrors, useAppSelector } from '~/redux/hooks.ts';
+import { useSessionActions } from '~/app/context.js';
 import { publicProfileHref } from '~/routes/publicEntry.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '../../../core/i18n/index.js';
@@ -19,11 +19,11 @@ import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function Profile() {
   const heading = usePageCopy();
-  const { page } = useNavigation();
+  const page = useAppSelector(state => state.navigation.page);
   const onboarding = page === routePrivate.onboarding.id;
   const { profile } = useSession();
   const { onProfileSaved } = useSessionActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const { serverErrors, clearFieldError } = useFieldErrors();
   const run = useRouteAction();
   const saveProfile = input => run(async ({record, current, page: origin}) => {

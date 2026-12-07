@@ -1,3 +1,5 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
@@ -6,7 +8,6 @@ import React from 'react';
 import { useMFAStatusSummary } from '~/hooks/useMFAStatus.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import styles from './MFASettings.module.css';
 import { useResources } from '../../../core/i18n/index.js';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -16,7 +17,7 @@ import { Button } from '../../../components/ui/Button/index.js';
 export default function MFASettings() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const read = useMFAStatusSummary();
   const status = read.data;
   const { loading, refresh } = read;

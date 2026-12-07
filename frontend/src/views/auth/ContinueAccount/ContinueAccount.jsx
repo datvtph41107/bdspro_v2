@@ -1,9 +1,10 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React from 'react';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
-import { useSessionCandidates } from '~/redux/hooks.ts';
-import { useSessionActions, useOperation } from '~/app/context.js';
+import { useSessionCandidates, useAppSelector } from '~/redux/hooks.ts';
+import { useSessionActions } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
@@ -13,7 +14,7 @@ export default function ContinueAccount() {
   const heading = usePageCopy();
   const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
   const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const appText = useResources($ => $.app.App);
   const copy = useResources($ => $.auth.ContinueAccount);
   if (chooserWaiting) return (<><PageHeading {...heading}/><PageFeedback/><div className="stack">

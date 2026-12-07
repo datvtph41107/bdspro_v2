@@ -1,15 +1,16 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
 import React from 'react';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 import styles from './SignInTimeout.module.css';
 
 export default function SignInTimeout() {
   const { navigate } = useNavigationActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const copy = useResources($ => $.routes[routePublic.signInTimeout.id]);
   return (
     <>

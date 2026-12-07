@@ -1,11 +1,11 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
+import { useAppSelector } from '~/redux/hooks.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
 import React from 'react';
-import { useSelector } from 'react-redux';
 import { selectEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
 import { useAuthentication } from '~/app/authentication/context.js';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
@@ -13,8 +13,8 @@ import { Button } from '~/components/ui/Button/index.js';
 export default function RegistrationLink() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();
-  const { busy } = useOperation();
-  const email = useSelector(selectEmail);
+  const busy = useAppSelector(selectBusy);
+  const email = useAppSelector(selectEmail);
   const { registration } = useAuthentication();
   const copy = useResources($ => $.auth.RegistrationLink);
   const returnToSignIn = useResources($ => $.app.App.return_to_sign_in);

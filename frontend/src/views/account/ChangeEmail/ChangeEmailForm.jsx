@@ -1,9 +1,9 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { routePrivate, routePublic } from '~/config/routes.config.ts';
 import { useResources } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { useSession, useSessionCandidates, useAccount } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
+import { useSession, useSessionCandidates, useAccount, useAppSelector } from '~/redux/hooks.ts';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { changeEmailRules, mailboxEmailRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 import { InputField } from '../../../components/ui/Input/index.js';
@@ -13,11 +13,12 @@ export default function ChangeEmailForm({
   emailChangeAuthorization, emailChangeLink, changeEmail,
   stepUp = null, stepUpDisabled = false, serverErrors, clearFieldError,
 }) {
-  const { page, backToAccount } = useNavigation();
+  const page = useAppSelector(state => state.navigation.page);
+  const { backToAccount } = useNavigationActions();
   const { user } = useSession();
   const { available } = useSessionCandidates();
   const { newEmail: initialEmail } = useAccount();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const copy=useResources($ => $.account.ChangeEmail);
   const common = useResources($ => $.common);
   const [newEmail,setNewEmail]=useState(initialEmail || '');

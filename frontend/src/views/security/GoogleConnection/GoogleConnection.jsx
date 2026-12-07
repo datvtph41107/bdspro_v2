@@ -1,10 +1,10 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useState } from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
+import { useSession, useAppSelector } from '~/redux/hooks.ts';
+import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useGoogleAccount } from '~/app/authentication/context.js';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '../../../core/i18n/index.js';
@@ -16,9 +16,10 @@ import { Form, FormActions } from '../../../components/ui/Form/index.js';
 
 export default function GoogleConnection() {
   const heading = usePageCopy();
-  const { page, backToAccount } = useNavigation();
+  const page = useAppSelector(state => state.navigation.page);
+  const { backToAccount } = useNavigationActions();
   const { selection, user, session } = useSession();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const { changeGoogleConnection } = useGoogleAccount();
   const stepUp = useSensitiveAction();
   const copy=useResources($ => $.security.GoogleConnection);

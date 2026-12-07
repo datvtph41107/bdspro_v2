@@ -1,16 +1,15 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import React from 'react';
-import { useSession } from '~/redux/hooks.ts';
-import { useNavigation } from '~/routes/navigation.context.ts';
-import { useOperation } from '~/app/context.js';
+import { useSession, useAppSelector } from '~/redux/hooks.ts';
 import { useStepUp } from '~/hooks/useStepUp.js';
 import StepUpFields from './StepUpFields.jsx';
 
 // Shared sensitive-account UI contract. Proof state never enters routing,
 // navigation history or application-wide identity context.
 export function useSensitiveAction() {
-    const { page } = useNavigation();
+    const page = useAppSelector(state => state.navigation.page);
     const { user } = useSession();
-    const { busy } = useOperation();
+    const busy = useAppSelector(selectBusy);
     const state = useStepUp({ page, enabled: Boolean(user) });
 
     const fields = state.sensitivePage ? (

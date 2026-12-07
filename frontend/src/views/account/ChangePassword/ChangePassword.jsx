@@ -1,3 +1,4 @@
+import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePublic } from '~/config/routes.config.ts';
@@ -5,11 +6,11 @@ import React, { useState } from 'react';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { useRouteAction } from '~/hooks/useRouteAction.ts';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
-import { useSession, useFieldErrors } from '~/redux/hooks.ts';
+import { useSession, useFieldErrors, useAppSelector } from '~/redux/hooks.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useSessionActions, useOperation } from '~/app/context.js';
+import { useSessionActions } from '~/app/context.js';
 import { useResources } from '../../../core/i18n/index.js';
 import { changePasswordRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
@@ -23,7 +24,7 @@ export default function ChangePassword() {
   const { navigate, backToAccount } = useNavigationActions();
   const { user } = useSession();
   const { onPasswordChanged } = useSessionActions();
-  const { busy } = useOperation();
+  const busy = useAppSelector(selectBusy);
   const dispatch = useDispatch();
   const stepUp = useSensitiveAction();
   const run = useRouteAction();
