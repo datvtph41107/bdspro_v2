@@ -267,12 +267,13 @@ export function useSessionController({
           await checkSelected(record, true);
         }
       }
-      publishSessionChange();
-      await verifyCandidates();
       if (action !== 'all' && admitted()) {
         setNotice(message('app.App.session_revoked'));
       }
+      // Invalidate on the confirmed mutation, not after candidate inspection.
       dispatch(baseApi.util.invalidateTags([{ type: 'Sessions', id: record.id }]));
+      publishSessionChange();
+      await verifyCandidates();
     }, undefined, { isCurrent: admitted });
   }
 

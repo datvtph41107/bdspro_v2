@@ -201,7 +201,7 @@ export default function TeamPage({children}){
   const exitTeam=list?.workspaces.find(item=>item.id===exitTeamId&&item.kind==='team'&&item.role!=='owner');
   const model = {
     page, teamId, team, detail, list, currentTeam, busy, loading, sessionId, revision,
-    navigate, create, switchTeam, change, leave, back, refresh, onInvalidSession, signInAgain,
+    navigate, create, switchTeam, change, leave, back, refresh: () => refresh(), onInvalidSession, signInAgain,
     respond: (id,action) => run(async()=>{
       if(!list?.invitations.some(item=>item.id===id))return staleOperation;
       try{
