@@ -7,7 +7,7 @@ import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { useAppDispatch } from '~/redux/hooks.ts';
 import { workspaceApi } from '~/redux/api/workspace.api.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
-import { isSessionInvalid, isMutationOutcomeUnknown } from '~/core/http/error.ts';
+import { isSessionInvalid, isMutationOutcomeUnknown, requestErrorCode } from '~/core/http/error.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
@@ -23,6 +23,8 @@ import React, {useRef,useState} from 'react';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
+
+const staleWorkspaceErrors = new Set(['workspace_not_found','workspace_forbidden','workspace_changed','workspace_has_members']);
 
 // API determines all access; role-based UI is only an affordance.
 export default function PersonalWorkspace() {
@@ -120,12 +122,15 @@ export default function PersonalWorkspace() {
     if(busy||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveReady()||!sensitiveForm.validate())return;
     const id=detail.workspace.id;
     return run(sensitiveReady, async()=>{
+      let listChanged=false;
       try {
         await workspaceService.changeWorkspace(id,{action:'delete',currentPassword:password,...(security.enabled?{factor,code}:{})},sessionId);
+        listChanged=true;
         if(!sensitiveReady())return staleOperation;
         closeDetail();
       } catch(error) {
-        if(ready()&&isMutationOutcomeUnknown(error)){
+        listChanged=isMutationOutcomeUnknown(error)||staleWorkspaceErrors.has(requestErrorCode(error));
+        if(ready()&&listChanged){
           cancelSensitive();
           detailRead.refresh();
         }
@@ -134,7 +139,8 @@ export default function PersonalWorkspace() {
         if(current()&&detailRef.current===detailID){
           setPassword('');setCode('');setConfirmed(false);sensitiveForm.reset();
         }
-        invalidateList();
+        if(listChanged)invalidateList();
+        dispatch(workspaceApi.util.invalidateTags([{type:'MFAStatus',id:sessionId}]));
       }
     });
   }
@@ -142,25 +148,33 @@ export default function PersonalWorkspace() {
     if (!detail || !ready()) return;
     const id=detail.workspace.id;
     return run(ready, async()=>{
+      let listChanged=false;
       try{
         await workspaceService.changeWorkspace(id,body,sessionId);
+        listChanged=true;
         if(!ready())return staleOperation;
         detailRead.refresh();
       }catch(error){
-        if(ready()&&isMutationOutcomeUnknown(error))detailRead.refresh();
+        listChanged=isMutationOutcomeUnknown(error)||staleWorkspaceErrors.has(requestErrorCode(error));
+        if(ready()&&listChanged)detailRead.refresh();
         throw error;
-      }finally{invalidateList()}
+      }finally{if(listChanged)invalidateList()}
     });
   }
   function create(event) {
     event.preventDefault();
     if (busy || !ready() || list?.length !== 0 || !createForm.validate()) return;
     return run(ready, async () => {
+      let listChanged=false;
       try{
         await workspaceService.createWorkspace({name:name.trim(),kind:'personal'},sessionId);
+        listChanged=true;
         if(!ready())return staleOperation;
         setName('');createForm.reset();
-      }finally{invalidateList()}
+      }catch(error){
+        listChanged=isMutationOutcomeUnknown(error)||requestErrorCode(error)==='personal_workspace_exists';
+        throw error;
+      }finally{if(listChanged)invalidateList()}
     });
   }
   function renderContent(){

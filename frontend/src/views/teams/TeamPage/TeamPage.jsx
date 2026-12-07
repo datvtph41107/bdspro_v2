@@ -31,6 +31,12 @@ function canReuseTeamLabel(label, id) {
     Date.parse(label.accessExpiresAt) > now;
 }
 
+// The list projects the actor's workspace metadata, own role and incoming
+// invitations, not other members, outgoing invitations or team grants.
+const listChangingActions = new Set(['rename','update_team_profile','transfer','leave','leave_and_delete','delete']);
+const staleMembershipErrors = new Set(['workspace_not_found','workspace_forbidden','workspace_changed','team_name_or_membership_changed','transfer_ownership_first']);
+const staleDetailErrors = new Set(['member_not_found','already_workspace_member','team_access_required','team_access_expired','workspace_has_members']);
+
 async function openTeam(id,sessionId,{signal,current}){
   if(!current())throw new Error('aborted');
   try{return await workspaceService.workspace(id,sessionId,{signal})}
@@ -195,39 +201,61 @@ export default function TeamPage({children}){
   }
   function create(body){
     return run(async()=>{
+      let listChanged=false;
       try{
         const result=await workspaceService.createWorkspace(body,sessionId);
+        listChanged=true;
         if(!current())return;
         // Creation is committed even if team access cannot be issued.
         try{
           const value=await openTeam(result.id,sessionId,{current});
           if(current()&&value.workspace.kind==='team')setCurrentTeam(verifiedTeamLabel(value));
         }finally{back()}
-      }finally{invalidateList()}
+      }catch(error){
+        listChanged ||= isMutationOutcomeUnknown(error);
+        throw error;
+      }finally{if(listChanged)invalidateList()}
     });
   }
   function change(body,actionReady){
     return run(async()=>{
+      const affectsList=listChangingActions.has(body.action);
+      let listChanged=false;
       try{
         await workspaceService.changeWorkspace(teamId,body,sessionId);
+        listChanged=affectsList;
         if(isReady())refresh({readList:false});
       }catch(error){
-        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        const code=requestErrorCode(error);
+        const unknown=isMutationOutcomeUnknown(error);
+        listChanged=(affectsList&&unknown)||staleMembershipErrors.has(code);
+        if(isReady()&&(unknown||listChanged||staleDetailErrors.has(code)))refresh({readList:false});
         throw error;
-      }finally{invalidateList()}
+      }finally{
+        if(listChanged)invalidateList();
+        // A sensitive ownership transfer may consume a recovery factor.
+        if(body.action==='transfer')dispatch(workspaceApi.util.invalidateTags([{type:'MFAStatus',id:sessionId}]));
+      }
     },actionReady);
   }
   function leave(body,actionReady){
     return run(async()=>{
+      let listChanged=false;
       try{
         await workspaceService.changeWorkspace(teamId,body,sessionId);
+        listChanged=true;
         if(!current())return;
         if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
         back();
       }catch(error){
-        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        const code=requestErrorCode(error);
+        listChanged=isMutationOutcomeUnknown(error)||staleMembershipErrors.has(code);
+        if(isReady()&&(listChanged||staleDetailErrors.has(code)))refresh({readList:false});
         throw error;
-      }finally{invalidateList()}
+      }finally{
+        if(listChanged)invalidateList();
+        if(body.action==='leave_and_delete')dispatch(workspaceApi.util.invalidateTags([{type:'MFAStatus',id:sessionId}]));
+      }
     },actionReady);
   }
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
@@ -237,10 +265,14 @@ export default function TeamPage({children}){
     navigate, create, switchTeam, change, leave, back, refresh: () => refresh(), onInvalidSession, signInAgain,
     respond: (id,action) => run(async()=>{
       if(!list?.invitations.some(item=>item.id===id))return staleOperation;
+      let listChanged=false;
       try{
         await workspaceService.respondInvitation(id,{action},sessionId);
-        if(isReady())refresh({readList:false});
-      }finally{invalidateList()}
+        listChanged=true;
+      }catch(error){
+        listChanged=isMutationOutcomeUnknown(error)||['invitation_expired_or_changed','workspace_not_found'].includes(requestErrorCode(error));
+        throw error;
+      }finally{if(listChanged)invalidateList()}
     }),
     revoke: () => run(async()=>{
       try{
@@ -250,9 +282,11 @@ export default function TeamPage({children}){
           back();
         }
       }catch(error){
-        if(isReady()&&isMutationOutcomeUnknown(error))refresh({readList:false});
+        const code=requestErrorCode(error);
+        if(isReady()&&(isMutationOutcomeUnknown(error)||staleMembershipErrors.has(code)||staleDetailErrors.has(code)))refresh({readList:false});
+        if(staleMembershipErrors.has(code))invalidateList();
         throw error;
-      }finally{invalidateList()}
+      }
     }),
   };
   // This boundary owns data readiness and operation scope, not page selection.
