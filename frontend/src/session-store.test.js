@@ -77,8 +77,9 @@ test('broadcast invalidation contains no credential or account information', () 
   };
   try {
     saveRecord(a); publishSessionChange();
-    assert.deepEqual(messages,[{type:'check_sessions'}]);
-    assert.ok(localStorage.getItem('bdspro.local.session-change'));
+    const eventId=localStorage.getItem('bdspro.local.session-change');
+    assert.match(eventId,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    assert.deepEqual(messages,[{type:'check_sessions',eventId}]);
   } finally { globalThis.BroadcastChannel=original; }
 });
 

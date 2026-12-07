@@ -178,15 +178,19 @@ export function discardLegacy() {
     return found;
 }
 export function publishSessionChange() {
-  // Invalidation hints only. Never send credentials, email or user data.
+  // One opaque ID for both transports. It is an invalidation hint, never
+  // authentication evidence, credential, account ID or session ID.
+  let eventId: string | undefined;
+  try { eventId = crypto.randomUUID(); }
+  catch { /* An uncorrelated broadcast remains a valid legacy hint. */ }
   try {
     if (typeof BroadcastChannel !== 'undefined') {
       const channel = new BroadcastChannel(CHANNEL);
-      try { channel.postMessage({ type: 'check_sessions' }); }
+      try { channel.postMessage({ type: 'check_sessions', ...(eventId ? { eventId } : {}) }); }
       finally { channel.close(); }
     }
-  } catch { /* Focus and polling remain available. */ }
-  try { localStorage.setItem(EVENT, crypto.randomUUID()); }
+  } catch { /* Storage, focus and polling remain available. */ }
+  try { if (eventId) localStorage.setItem(EVENT, eventId); }
   catch { /* A failed hint must not undo a successful server operation. */ }
 }
 export function subscribeSessionChanges(callback: () => void) {
@@ -196,18 +200,39 @@ export function subscribeSessionChanges(callback: () => void) {
   try {
     if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(CHANNEL);
   } catch { /* Optional cross-tab transport. */ }
-  if (channel) channel.onmessage = event => { if (event.data?.type === 'check_sessions') callback(); };
+  // The two transports can deliver the same hint in different browser tasks.
+  // Deduplicate exact event IDs, not elapsed time: a distinct mutation must
+  // still queue fresh verification even while a previous check is pending.
+  const seen = new Set<string>();
+  function notify(eventId: unknown) {
+    if (typeof eventId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventId)) {
+      if (seen.has(eventId)) return;
+      seen.add(eventId);
+      if (seen.size > 128) {
+        const oldest = seen.values().next().value;
+        if (oldest !== undefined) seen.delete(oldest);
+      }
+    }
+    // Missing/malformed IDs and legacy hints are never grounds to skip a check.
+    callback();
+  }
+  if (channel) channel.onmessage = event => {
+    if (event.data?.type === 'check_sessions') notify(event.data.eventId);
+  };
   const storageListener = (event: StorageEvent) => {
     // Selection is tab-local. A sessionStorage clear in an iframe must not
     // schedule a shared registry recheck. Storage access itself can fail.
     try {
       if (event.storageArea !== localStorage) return;
     } catch { return; }
-    if (event.key === null || event.key === EVENT || event.key?.startsWith(PREFIX)) callback();
+    if (event.key === EVENT) notify(event.newValue);
+    else if (event.key === null || event.key?.startsWith(PREFIX)) callback();
   };
   window.addEventListener('storage', storageListener);
   return () => {
     channel?.close();
+    seen.clear();
     window.removeEventListener('storage', storageListener);
   };
 }
