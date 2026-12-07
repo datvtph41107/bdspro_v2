@@ -87,3 +87,41 @@ Target: standalone teams with canonical owner, team_memberships for nonowners, w
 6. WS-06/07/08 — extend canonical route with both teamId and workspaceId only for a real child workspace; chooser displays authorized summaries, active personal/team context separate, abort old reads, reset drafts deliberately. No data prefetch before verified scope. Keep legacy team settings route behavior until new route contract.
 
 Acceptance added: route mapping, ID bounds, exact identity comparison, guest rejection retaining personal ID and no-selection guard. Manual/browser gates: open personal detail from list and chooser, reload, Back/Forward, switch account, malformed/foreign/legacy-team IDs, disabled sensitive read, no stale result and no extra login. SQL preflight has not been run on actual database. Unit/browser/build not executed. WS-02 and WS-05 are design checkpoints only; WS-03 create multiple and WS-04 remain blocked pending backend generation and domain decisions. No claim of completed multi-workspace model.
+
+## WS-14a — SQLC consistency operational checkpoint (baseline d1c2916)
+
+The previous inspection is expanded to seven query modules. Name/annotation inventory (not full semantic comparison):
+
+| Source | Named queries | Checked-in generated query names | Observed drift |
+|---|---:|---:|---|
+| workspace | 24 | 24 | PutWorkspaceInvitation, DeleteWorkspace, DeleteConfirmedEmptyTeam :one vs :execrows; SQL content also differs |
+| workspace_session_grants | 3 | 3 | matching names/annotations only |
+| account_lifecycle | 9 | 8 | missing LockUserForDeletion |
+| sessions | 9 | 9 | matching names/annotations only |
+| maintenance | 13 | 0 | missing generated file |
+| mfa_key_lifecycle | 4 | 0 | missing generated file |
+| sign_in_browsers | 3 | 0 | missing generated file |
+
+A total of 21 missing named queries and three annotation mismatches in this inspected subset; other content differences can exist. Full regeneration is authoritative. Never hand-edit db/sqlc or add local copies of queries to compensate. The active deployment artifact was not inspected.
+
+### Operational contract
+
+- scripts/sqlc.sh is the single owner of the existing v1.31.1 pin and generation/check command. Makefile delegates make sqlc (generate) and make sqlc-check (isolated clean generation and directory comparison). Both targets can run without .env. Runtime and migration targets retain existing .env inclusion.
+- Existing scripts/auth-gate.sh uses the same checker inside its isolated archived snapshot. No new CI, pipeline, Go dependency, database connection or test requirement for the standalone check.
+- check reads the current working schema, queries and sqlc.yaml into a temporary directory, generates there, compares all generated files (including missing/extra), returns nonzero on missing/wrong tool, generation failure or drift, and removes its temp directory. No modification of working generated code. It does not prove database compatibility or correct permissions.
+- generate uses normal sqlc generate in the working directory, preserving existing workflow. Review the diff, including new untracked and obsolete generated files. If obsolete generated files remain, remove only verified obsolete generator outputs before checking again. Do not use blanket git clean or overwrite unrelated work.
+- The same pinned generator is required for local development and build/server. The existing Makefile build/server behavior of generating first is retained; this checkpoint does not add a second generator run to every startup.
+- References: https://docs.sqlc.dev/en/latest/howto/generate.html ; https://docs.sqlc.dev/en/latest/howto/ci-cd.html . The isolated comparison is retained instead of a separate sqlc diff path to catch stale extra files using the established gate's method.
+
+### Remaining execution gate
+
+```sh
+make sqlc
+git status --short -- db/sqlc
+git diff -- db/sqlc
+make sqlc-check
+```
+
+Review every newly generated file and affected caller; add only approved generated output. Run SQL preflight on a restored staging database with psql -X -v ON_ERROR_STOP=1 -f docs/engineering/sql/workspace-migration-preflight.sql. Check schema version/dirty status and actual constraints. Do not execute against production by default. Resolve anomalies without silent data deletion. Subsequent build/DB integration and permission parity are separate gates. No schema or query changes in this checkpoint.
+
+Environment blocker: the execution environment lacks sqlc and a working network path to GitHub for downloading the pinned tool. It has Go 1.23.2, not the repository's declared Go 1.27.1, and no PostgreSQL client or running database available. Regeneration and preflight therefore remain unexecuted; no generated code was fabricated. WS-14a is partially implemented, not accepted. WS-03/04 and domain migration remain blocked on actual generator output, database preflight, and the ownership/permission contract.

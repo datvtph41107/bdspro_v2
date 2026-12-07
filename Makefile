@@ -1,15 +1,17 @@
 BINARY := bin/bdspro
 MIGRATION_DIR := db/migrations
-SQLC_VERSION := v1.31.1
-
+# SQL generation and drift checks do not need runtime secrets.
+ifneq ($(filter-out sqlc sqlc-check,$(or $(MAKECMDGOALS),server)),)
 include .env
+endif
 
 .DEFAULT_GOAL := server
 
 sqlc:
-	@command -v sqlc >/dev/null || { echo "sqlc $(SQLC_VERSION) is required" >&2; exit 1; }
-	@test "$$(sqlc version)" = "$(SQLC_VERSION)" || { echo "expected sqlc $(SQLC_VERSION); found $$(sqlc version)" >&2; exit 1; }
-	sqlc generate
+	bash scripts/sqlc.sh generate
+
+sqlc-check:
+	bash scripts/sqlc.sh check
 
 migrate:
 	migrate create -ext sql -dir $(MIGRATION_DIR) -seq $(name)
@@ -35,4 +37,4 @@ build: sqlc
 server: sqlc
 	go run .
 
-.PHONY: sqlc migrate migrateup migrateup1 migratedown migratedown1 migratev build server
+.PHONY: sqlc sqlc-check migrate migrateup migrateup1 migratedown migratedown1 migratev build server
