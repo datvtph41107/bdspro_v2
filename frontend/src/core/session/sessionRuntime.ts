@@ -20,8 +20,8 @@ type RuntimeOperations<S, P> = {
 };
 type MonitorOptions = {
   current: CurrentRecord;
-  checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean, fresh: boolean) => unknown;
-  checkCandidates: (fresh: boolean) => unknown;
+  checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean, fresh: boolean, active: () => boolean) => unknown;
+  checkCandidates: (fresh: boolean, active: () => boolean) => unknown;
   shouldCheckCandidates: () => boolean;
   onRegistryChange: () => void;
 };
@@ -124,38 +124,56 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     return record;
   }
 
-  async function verifyCandidates({ current, onInvalid, fresh = false }: {
+  async function verifyCandidates({ current, onInvalid, active, fresh = false }: {
     current: CurrentRecord;
     onInvalid: (record: SessionRecord, reason?: string) => void;
+    active: () => boolean;
     fresh?: boolean;
   }) {
-    const results=await Promise.all(records().map(async record => {
-      if (sameRecord(current(), record)) return null;
-      const result = await inspect(record, { fresh });
-      if (sameRecord(current(), record)) return null;
+    const candidates = records();
+    const results: { record: SessionRecord; kind: Inspection<S>['kind'] }[] = [];
+    function registeredCandidate(record: SessionRecord) {
+      if (!active() || sameRecord(current(), record)) return null;
       const registered = recordByID(record.id);
-      // Storage can change while the request is pending. Do not apply a
-      // receipt or remove metadata belonging to a replacement candidate.
-      if (!registered || !sameRecord(registered, record) ||
-          registered.user.email !== record.user.email) return null;
-      if (result.kind === 'invalid') onInvalid(record, result.reason);
-      return { record: registered, kind: result.kind };
-    }));
-    return results.filter(result => result !== null);
+      return registered && sameRecord(registered, record) &&
+        registered.user.email === record.user.email ? registered : null;
+    }
+    // Bound each batch without adding a queue or a second caching engine.
+    // Superseded batches stop admitting new reads; pending inspections may
+    // still be shared or superseded by a new authoritative inspection.
+    for (let offset = 0; offset < candidates.length && active(); offset += sessionConfig.candidateConcurrency) {
+      const batch = await Promise.all(candidates.slice(offset, offset + sessionConfig.candidateConcurrency)
+        .map(async record => {
+          if (!registeredCandidate(record)) return null;
+          const result = await inspect(record, { fresh });
+          const registered = registeredCandidate(record);
+          if (!registered) return null;
+          if (result.kind === 'invalid') onInvalid(registered, result.reason);
+          return { record: registered, kind: result.kind };
+        }));
+      for (const result of batch) if (result) results.push(result);
+    }
+    return active() ? results : [];
   }
 
   // A single monitor per mounted application; focus and cross-tab notifications
   // are invalidation hints, never authentication evidence or session activity.
   function monitor({ current, checkSelected, checkCandidates, shouldCheckCandidates, onRegistryChange }: MonitorOptions) {
     let stopped = false, checking = false, pending = false;
+    const active = () => !stopped;
     async function check(force = false) {
-      if (stopped || document.visibilityState === 'hidden') return;
-      if (checking) { pending = pending || force; return; }
+      if (stopped) return;
+      if (document.visibilityState === 'hidden' || checking) {
+        pending = pending || force;
+        return;
+      }
+      force = force || pending;
+      pending = false;
       checking = true;
       try {
         const record = current();
-        if (record) await checkSelected(record, false, force);
-        if (!stopped && document.visibilityState !== 'hidden' && shouldCheckCandidates()) await checkCandidates(force);
+        if (record) await checkSelected(record, false, force, active);
+        if (!stopped && document.visibilityState !== 'hidden' && shouldCheckCandidates()) await checkCandidates(force, active);
       } catch {
         // Unexpected local/runtime failures are not server revocation evidence.
         // Keep the monitor alive and let the next normal check retry.
@@ -164,7 +182,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
         }
       } finally {
         checking = false;
-        if (pending && !stopped) { pending = false; void check(true); }
+        if (pending && !stopped && document.visibilityState !== 'hidden') void check(true);
       }
     }
     // Storage, BroadcastChannel and focus/visibility can describe the same event.
@@ -200,7 +218,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     window.addEventListener('focus', recheck);
     document.addEventListener('visibilitychange', onVisibilityChange);
     const unsubscribe = subscribeSessionChanges(recheck);
-    // Initial selected-session and chooser reads belong to useSession's
+    // Initial selected-session and chooser reads belong to useSessionRuntime's
     // restore/route effects; the monitor handles subsequent invalidation.
     return () => {
       stopped = true;

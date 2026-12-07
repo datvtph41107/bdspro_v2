@@ -252,3 +252,5 @@ Retain explicit publicRoutes/privateRoutes path/component/layout declarations an
 ### J1 implementation
 
 RouteRenderer now renders read-only session/guest guards and uses a native pathless child route with PageVisitBoundary. Both layouts render Outlet; one app boundary owns reset keys and proof-provider lifetime. Remove routes/RouteOutlet.tsx instead of leaving a compatibility export. Session controller owns guest-selection reconciliation with live route, revision, restore revision and selected record checks; remembered cookies are not cleared by guest admission. No route ID, URL, backend endpoint, provider mapping, dependency or lazy entry intentionally changed. PageVisitBoundary and legacy navigation remain transitional, not final closure. See the existing FE-06 task tracker R01-J for acceptance.
+
+R03-C2: session.config.ts owns candidateConcurrency (initial 4 per batch); core/session/sessionRuntime.ts owns batch admission, monitor lifetime and activity; sessionStorage.ts filters shared storage notifications; useSessionRuntime.js supplies lifecycle/route/restore guards. Preserve R01-J1 changes. No queue framework; runtime acceptance open.

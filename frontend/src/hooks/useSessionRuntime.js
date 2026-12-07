@@ -78,15 +78,18 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   }
 
   function expire(record, reason = 'unknown_or_invalid') {
+    const revision = selectedRef.restoreRevision;
     forgetInvalid(record, reason);
-    if (!mounted.current || !sameRecord(selectedRef.current, record)) return;
+    if (!isSelectionCurrent(record, revision)) return;
     callbacks.current.onExpire(record, reason);
   }
 
-  async function checkSelected(record, confirmedUnauthorized = false, fresh = false) {
+  async function checkSelected(record, confirmedUnauthorized = false, fresh = false, active = () => true) {
+    if (!mounted.current || !active()) return null;
     const revision = selectRestoreRevision(store.getState());
     const current = () => isSelectionCurrent(record, revision);
     const result = await sessionRuntime.inspect(record, { fresh: fresh || confirmedUnauthorized });
+    if (!mounted.current || !active()) return null;
     if (result.kind === 'valid') {
       if (current()) dispatch(setConnection('online'));
       return result.result;
@@ -99,19 +102,20 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return null;
   }
 
-  async function verifyCandidates(fresh = true) {
-    if (!mounted.current) return;
+  async function verifyCandidates(fresh = true, active = () => true) {
+    if (!mounted.current || !active()) return;
     const revision=++candidateRevision.current;
     const origin = pageRef.current;
     const routeRevision = revisionRef.current;
     const restore = selectedRef.restoreRevision;
-    const current = () => mounted.current && revision === candidateRevision.current &&
+    const current = () => active() && mounted.current && revision === candidateRevision.current &&
       revisionRef.current === routeRevision && pageRef.current === origin &&
       selectedRef.restoreRevision === restore;
     let results;
     try {
       results = await sessionRuntime.verifyCandidates({
         current: () => selectedRef.current,
+        active: current,
         onInvalid: (record, reason) => { if (current()) sessionRuntime.forget(record, reason); },
         fresh,
       });
@@ -123,6 +127,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       results = records().filter(record => !sameRecord(selectedRef.current, record))
         .map(record => ({ record, kind: 'unavailable' }));
     }
+    if (!current()) return;
     refreshRegistry();
     if (current()) dispatch(receiveCandidateCheck(origin, routeRevision, restore, results));
   }
@@ -178,8 +183,10 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   }), []);
 
   useEffect(() => {
-    if (inspectsCandidates(page)&&!selectedRef.current) void verifyCandidates(false);
-  }, [page,restoreRevision,routeRevision]);
+    let active = true;
+    if (inspectsCandidates(page) && !selectedRef.current) void verifyCandidates(false, () => active);
+    return () => { active = false; };
+  }, [page, restoreRevision, routeRevision]);
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,

@@ -198,6 +198,11 @@ export function subscribeSessionChanges(callback: () => void) {
   } catch { /* Optional cross-tab transport. */ }
   if (channel) channel.onmessage = event => { if (event.data?.type === 'check_sessions') callback(); };
   const storageListener = (event: StorageEvent) => {
+    // Selection is tab-local. A sessionStorage clear in an iframe must not
+    // schedule a shared registry recheck. Storage access itself can fail.
+    try {
+      if (event.storageArea !== localStorage) return;
+    } catch { return; }
     if (event.key === null || event.key === EVENT || event.key?.startsWith(PREFIX)) callback();
   };
   window.addEventListener('storage', storageListener);

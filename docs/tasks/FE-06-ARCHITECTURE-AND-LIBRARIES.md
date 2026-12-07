@@ -521,3 +521,5 @@ Observed frontend contracts; HTTP prefix /api/v1 from http.config.ts. No backend
 | Public profile | /u/:username | Existing publicProfileService | Isolated startup without authenticated app |
 
 Manual acceptance: direct entry/reload, native navigation, Back/Forward, alias and unknown URLs, pending/invalid restoration, account switch, expiry, stale asynchronous completion, registration/recovery/email/Google/MFA, verification failure/cooldown, layout persistence and responsive authentication. Preserve existing checks; no new tests or test/build/typecheck/CI execution in this checkpoint. J1 does not close J2–J8. A moved file or temporary bridge is not final architecture closure.
+
+R03-C2 source checkpoint: bounded candidate batches, lifecycle-aware monitor/route continuation, hidden-tab forced-check preservation and localStorage event filtering. Evidence and debug checklist in FE-06-REBASELINE. Next R03-D (server/workspace state); R01-J1 retained. No runtime verification.
