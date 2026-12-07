@@ -42,13 +42,23 @@ DELETE FROM workspace_session_grants WHERE session_id IN (SELECT id FROM deleted
 
 -- name: DeleteCanonicalUser :execrows
 WITH deleted AS (
-    DELETE FROM users WHERE id = sqlc.arg(id)::bigint RETURNING id
+    -- Last-line integrity guard: do not erase identity while an ownership
+    -- or membership reference survives, including malformed legacy rows.
+    -- Caller already holds the user row lock and has removed personal data.
+    DELETE FROM users u WHERE u.id = sqlc.arg(id)::bigint
+      AND NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.owner_user_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.user_id = u.id)
+    RETURNING id
 ), verifications AS (
     DELETE FROM email_verifications WHERE verified_user_id IN (SELECT id FROM deleted)
 ), invitations AS (
     DELETE FROM workspace_invitations WHERE user_id IN (SELECT id FROM deleted)
 ), preferences AS (
     DELETE FROM notification_preferences WHERE user_id IN (SELECT id FROM deleted)
+), budgets AS (
+    -- Normally removed with the MFA generation; also clean an orphaned
+    -- per-user budget when no active credential remains.
+    DELETE FROM mfa_verification_budgets WHERE user_id IN (SELECT id FROM deleted)
 )
 INSERT INTO security_events (user_id, event)
 SELECT id, 'account.deleted' FROM deleted;

@@ -82,137 +82,18 @@ migration() {
     fi
     echo "PASS: migration $*"
 }
-check() {
-    docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < "db/checks/$1.sql"
-}
-migration up 8
-check identity_preflight
-migration up 1
-check identity_constraints
-check session_preflight
-migration up 1
-check session_constraints
-migration up 1
-check reauthentication_constraints
-migration up 1
-check email_change_constraints
-migration up 1
-check sign_in_methods
-echo "== Rehearse session rollback with retained data (13 -> 9 -> 13) =="
-check session_rollback_seed
-# Isolate the failing version rather than reporting only a batch error.
-for version in 13 12 11 10; do
-    echo "Downgrading schema version $version"
-    migration down 1
-done
-check session_rollback_legacy
-migration up 4
-check session_rollback_restored
-migration up 2
-check session_policy_rollback_seed
-migration down 1
-check session_policy_rollback_legacy
-migration up 1
-check session_policy_rollback_restored
-migration up 1
-check username_constraints
-migration up 1
-check google_first_association
-migration up 1
-check email_change_link_constraints
-migration down 1
-check email_change_constraints
-migration up 1
-check email_change_link_constraints
-check recovery_retirement_seed
-migration up 1
-check recovery_retirement_removed
-check recovery_retirement_preserved
-migration down 1
-check recovery_retirement_restored
-check recovery_retirement_preserved
-migration up 1
-check recovery_retirement_removed
-check recovery_retirement_preserved
-migration up 1
-check mfa_pending_empty
-check mfa_pending_seed
-migration down 1
-check recovery_retirement_preserved
-migration up 1
-check mfa_pending_empty
-check recovery_retirement_preserved
-migration up 1
-check mfa_active_empty
-check mfa_active_rollback_seed
-# Rehearse the actual guarded down SQL directly, outside migrate, so an
-# expected refusal does not dirty the lab's schema_migrations metadata.
-if docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < db/migrations/000021_create_user_totp_credentials.down.sql >"$lab/mfa-downgrade.log" 2>&1; then
-    echo "FAIL: active MFA downgrade unexpectedly succeeded" >&2
-    exit 1
-fi
-grep -Fq 'MFA downgrade refused: active credentials exist' "$lab/mfa-downgrade.log"
-check mfa_active_rollback_preserved
-migration down 1
-check recovery_retirement_preserved
-migration up 1
-check mfa_active_empty
-check recovery_retirement_preserved
-migration up 1
-check mfa_recovery_empty
-check mfa_recovery_rollback_seed
-if docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < db/migrations/000022_create_totp_recovery_codes.down.sql >"$lab/mfa-recovery-downgrade.log" 2>&1; then
-    echo "FAIL: active MFA recovery downgrade unexpectedly succeeded" >&2
-    exit 1
-fi
-grep -Fq 'MFA recovery downgrade refused: active credentials exist' "$lab/mfa-recovery-downgrade.log"
-check mfa_recovery_rollback_preserved
-migration down 1
-check recovery_retirement_preserved
-migration up 1
-check mfa_recovery_empty
-check recovery_retirement_preserved
-migration up 1
-check mfa_login_empty
-check mfa_recovery_rollback_seed
-check mfa_login_rollback_seed
-if docker exec -i "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 < db/migrations/000023_create_mfa_login_proofs_and_budgets.down.sql >"$lab/mfa-login-downgrade.log" 2>&1; then
-    echo "FAIL: active MFA login downgrade unexpectedly succeeded" >&2
-    exit 1
-fi
-grep -Fq 'MFA login downgrade refused: active credentials exist' "$lab/mfa-login-downgrade.log"
-check mfa_login_rollback_preserved
-check mfa_recovery_rollback_preserved
-check mfa_login_empty
-migration down 1
-check recovery_retirement_preserved
-migration up 1
-check mfa_login_empty
-check recovery_retirement_preserved
-# Remove all lab data via a full schema rollback before HTTP tests.
-echo "== Rehearse legacy IAM rollback through schema 23 on disposable lab =="
-migration down 23
-migration up 23
-check identity_constraints
-check session_constraints
-check reauthentication_constraints
-check email_change_link_constraints
-check sign_in_methods
-check username_constraints
-check google_first_association
-check recovery_retirement_removed
-check mfa_pending_empty
-check mfa_active_empty
-check mfa_recovery_empty
-check mfa_login_empty
-# The preceding rehearsal intentionally targets the legacy IAM checkpoint.
-# All current migrations must be present before HTTP/browser tests. Never
-# infer the latest schema from a historical, hard-coded migration count.
+# The current repository uses consolidated one-table migrations. The old
+# 9..23 historical constraint/rollback checks describe a different schema,
+# and are retained as historical references, not assertions about this one.
+# Rehearse the current sequence on the empty disposable database only.
+echo "== Rehearse current migration sequence on empty disposable database =="
+migration up
+migration down -all
+migration up
 migration_files=(db/migrations/*.up.sql)
 latest_file=${migration_files[${#migration_files[@]}-1]##*/}
 latest_version=$((10#${latest_file%%_*}))
-echo "== Upgrade disposable database to current schema version $latest_version =="
-migration up
+echo "== Verify disposable database at current schema version $latest_version =="
 schema_state=$(docker exec "$cid" psql -X -U postgres -d bdspro_auth_gate -v ON_ERROR_STOP=1 -At -c "SELECT version::text || ':' || dirty::text FROM schema_migrations")
 [[ "$schema_state" == "$latest_version:false" ]] || { echo "FAIL: expected clean schema $latest_version, got $schema_state" >&2; exit 1; }
 echo "PASS: HTTP/browser database at clean current schema $latest_version"

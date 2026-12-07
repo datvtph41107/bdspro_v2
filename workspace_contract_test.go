@@ -65,3 +65,33 @@ func testWorkspaceInvitationContract(t *testing.T, ctx context.Context, pool *pg
     if _, err := tx.Exec(ctx,"UPDATE workspace_invitations SET expires_at=statement_timestamp()-interval '1 second' WHERE id=$1",invalidID); err != nil { t.Fatal("expire fixture") }
     if n, err := q.RemoveMyInvitation(ctx,db.RemoveMyInvitationParams{ID:invalidID,UserID:recipient}); err!=nil || n!=0 { t.Fatal("expired invitation must not report successful response") }
 }
+
+func testWorkspaceDeletionGuard(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
+    t.Helper()
+    tx, err := pool.Begin(ctx)
+    if err != nil { t.Fatal("begin deletion fixture") }
+    defer tx.Rollback(ctx)
+    q := db.New(tx)
+    user := func(email string) int64 {
+        t.Helper()
+        var id int64
+        if err := tx.QueryRow(ctx, "INSERT INTO users(display_name,email,email_verified_at) VALUES ('Deletion lab',$1,statement_timestamp()) RETURNING id", email).Scan(&id); err != nil { t.Fatal("create deletion fixture user") }
+        return id
+    }
+    owner, member := user("delete-owner@example.invalid"), user("delete-member@example.invalid")
+    if _, err := q.LockUserForDeletion(ctx, owner); err != nil { t.Fatal("lock owner") }
+    if _, err := q.LockUserForDeletion(ctx, member); err != nil { t.Fatal("lock member") }
+    team, err := q.CreateWorkspace(ctx,db.CreateWorkspaceParams{UserID:owner,Kind:"team",Name:"Fixture"})
+    if err != nil { t.Fatal("create team") }
+    if _, err := q.LockWorkspace(ctx,team); err != nil { t.Fatal("lock team") }
+    if n,err := q.AddWorkspaceMember(ctx,db.AddWorkspaceMemberParams{WorkspaceID:team,UserID:member,Role:"viewer"}); err!=nil || n!=1 { t.Fatal("add member") }
+    for _, id := range []int64{owner,member} {
+        if n, err := q.DeleteCanonicalUser(ctx,id); err!=nil || n!=0 { t.Fatal("identity with team reference must survive") }
+    }
+    if n,err := q.RemoveWorkspaceMember(ctx,db.RemoveWorkspaceMemberParams{WorkspaceID:team,UserID:member}); err!=nil || n!=1 { t.Fatal("remove member") }
+    if _, err := tx.Exec(ctx,"INSERT INTO mfa_verification_budgets(user_id,attempts,window_ends_at) VALUES ($1,1,statement_timestamp()+interval '5 minutes')",member); err!=nil { t.Fatal("seed orphan budget") }
+    if n,err := q.DeleteCanonicalUser(ctx,member); err!=nil || n!=1 { t.Fatal("delete unreferenced identity") }
+    var count int64
+    if err := tx.QueryRow(ctx,"SELECT count(*) FROM mfa_verification_budgets WHERE user_id=$1",member).Scan(&count);err!=nil || count!=0 { t.Fatal("orphan budget survives deletion") }
+    if err := tx.QueryRow(ctx,"SELECT count(*) FROM workspaces WHERE id=$1 AND owner_user_id=$2",team,owner).Scan(&count);err!=nil || count!=1 { t.Fatal("team ownership changed on member deletion") }
+}

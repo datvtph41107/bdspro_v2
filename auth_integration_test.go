@@ -81,6 +81,7 @@ func TestAuthenticationIntegrationGate(t *testing.T) {
 	if err:=pool.QueryRow(ctx,"SELECT count(*) FROM users").Scan(&count);err!=nil || count!=0 {
 		t.Fatal("refusing nonempty lab")
 	}
+	t.Run("workspace deletion guard", func(t *testing.T) { testWorkspaceDeletionGuard(t, ctx, pool) })
 	t.Run("workspace invitation contract", func(t *testing.T) { testWorkspaceInvitationContract(t, ctx, pool) })
 	t.Run("pending TOTP persistence", func(t *testing.T) { testPendingTOTPEnrollment(t, ctx, pool) })
 	t.Run("active TOTP replay persistence", func(t *testing.T) { testActiveTOTPReplay(t, ctx, pool) })
