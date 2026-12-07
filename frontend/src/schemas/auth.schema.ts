@@ -104,7 +104,8 @@ export type CookieLogin = z.infer<typeof cookieLoginSchema>;
 export type LoginResponse = CookieLogin | MFALoginProof;
 
 export function decodeCookieLogin(data: unknown): CookieLogin {
-    if (!isObject(data) || ['accessToken', 'tokenType', 'loginProof'].some(key => Object.hasOwn(data, key))) {
+    if (!isObject(data) || data.status === 'mfa_required' ||
+        ['accessToken', 'tokenType', 'loginProof'].some(key => Object.hasOwn(data, key))) {
         throw new Error('unexpected_response');
     }
     return decodeSchema(data, cookieLoginSchema);
@@ -147,7 +148,7 @@ export function decodeRegistrationStatus(data: unknown) {
 }
 
 export function decodeVerifiedRegistration(data: unknown, email: string) {
-    if (!isObject(data) || ['session', 'accessToken', 'tokenType'].some(key => Object.hasOwn(data, key))) {
+    if (!isObject(data) || ['session', 'accessToken', 'tokenType', 'loginProof', 'transport'].some(key => Object.hasOwn(data, key))) {
         throw new Error('unexpected_response');
     }
     const user = decodeSchema(data, userSchema);

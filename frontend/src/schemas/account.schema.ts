@@ -130,7 +130,7 @@ export function decodeEmailChangeRequest(data: unknown) {
 
 // A mutation requiring fresh sign-in must never issue a replacement credential.
 export function decodeSignInRequired<S extends string>(data: unknown, status: S) {
-    if (!isObject(data) || ['session', 'user', 'accessToken', 'tokenType'].some(key => Object.hasOwn(data, key))) {
+    if (!isObject(data) || ['session', 'user', 'accessToken', 'tokenType', 'loginProof', 'transport'].some(key => Object.hasOwn(data, key))) {
         throw new Error('unexpected_response');
     }
     return decodeSchema(data, z.looseObject({

@@ -13,32 +13,41 @@ export function usePasswordRecovery({
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
-  const [validation, setValidation] = useState(initialLink ? 'loading' : 'invalid');
+  // Validation is a receipt for this proof and route visit, not a reusable
+  // boolean. A new attempt must not inherit an earlier successful receipt.
+  const [receipt, setReceipt] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
   const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
+  const hasProof = Boolean(proof?.email && proof?.token);
+  const matchingReceipt = receipt?.proof === proof && receipt.attempt === attempt &&
+    receipt.routeRevision === routeRevision ? receipt : null;
+  const validation = !hasProof ? 'invalid' : matchingReceipt?.status ?? 'loading';
 
   function clear() {
     revision.current++;
     setProof(null);
-    setValidation('invalid');
+    setReceipt(null);
   }
 
   function retry() {
-    if (!proof || pageRef.current !== routePublic.resetPassword.id) return;
+    if (!hasProof || pageRef.current !== routePublic.resetPassword.id) return;
     revision.current++;
     onFailure('');
-    setValidation('loading');
+    setReceipt(null);
     setAttempt(value => value + 1);
   }
 
   useEffect(() => {
-    if (page !== routePublic.resetPassword.id || !proof?.token) return;
+    if (page !== routePublic.resetPassword.id || !hasProof) return;
     const controller = new AbortController();
     const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
     const current = () => !controller.signal.aborted && scope.current();
-    setValidation('loading');
+    setReceipt(null);
+    function settle(status) {
+      if (current()) setReceipt({ proof, attempt, routeRevision, status, current });
+    }
     async function validate() {
       try {
         const { authService } = await import('../services/authService.ts');
@@ -47,17 +56,17 @@ export function usePasswordRecovery({
           { email: proof.email, resetToken: proof.token },
           { signal: controller.signal },
         );
-        if (current()) setValidation('valid');
+        settle('valid');
       } catch (error) {
         if (!current()) return;
-        setValidation(error.status === 400 && error.code === 'invalid_or_expired_reset_token'
+        settle(error?.status === 400 && error?.code === 'invalid_or_expired_reset_token'
           ? 'invalid' : 'unavailable');
         onFailure(requestErrorMessage(error));
       }
     }
     void validate();
     return () => controller.abort();
-  }, [page, proof, attempt, routeRevision]);
+  }, [page, proof, hasProof, attempt, routeRevision]);
 
   function send(origin, address) {
     const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin });
@@ -90,25 +99,26 @@ export function usePasswordRecovery({
   }
 
   function reset(password) {
-    if (!proof?.token || validation !== 'valid') return;
+    if (!hasProof || validation !== 'valid' || !matchingReceipt?.current()) return;
     const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
+    const ready = () => current() && matchingReceipt.current();
     return perform(async () => {
       try {
         const { submitPasswordReset } = await import('../app/actions/authActions.ts');
-        if (!current()) return staleOperation;
+        if (!ready()) return staleOperation;
         await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
         // The server consumed the proof. Never offer another submission if
         // subsequent local session reconciliation fails.
         if (current()) {
           setProof(null);
-          setValidation('invalid');
+          setReceipt(null);
         }
         await onReset(proof.email, current);
       } catch (error) {
         if (current()) throw error;
         return staleOperation;
       }
-    }, 'reset-password', { isCurrent: current });
+    }, 'reset-password', { isCurrent: ready });
   }
 
   return { validation, retry, clear, request, resend, reset };

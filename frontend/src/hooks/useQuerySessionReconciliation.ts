@@ -24,15 +24,17 @@ export function useQuerySessionReconciliation({
     useEffect(() => {
         if (!requestId || handled.current === requestId ||
             !isSessionInvalid(error) || !current()) return;
+        let active = true;
         void Promise.resolve().then(() => {
-            if (!current() || handled.current === requestId) return;
+            if (!active || !current() || handled.current === requestId) return;
             const attempt = latest();
             if (!attempt.isError || attempt.requestId !== requestId ||
                 !isSessionInvalid(attempt.error)) return;
             handled.current = requestId;
             return onInvalidSession();
         }).catch(() => {
-            if (current()) console.warn('BDSPro: query session reconciliation failed.');
+            if (active && current()) console.warn('BDSPro: query session reconciliation failed.');
         });
+        return () => { active = false; };
     }, [requestId, error, current, latest, onInvalidSession]);
 }
