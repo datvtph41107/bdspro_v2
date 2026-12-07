@@ -79,6 +79,18 @@ function teamLabel(team) {
   return team ? { id: team.id, name: team.name, logoColor: team.logoColor } : null;
 }
 
+// Receipt metadata belongs only to the selected display label. It is not
+// a grant, membership snapshot or authorization state.
+function selectedTeamLabel(team) {
+  return team ? {...teamLabel(team), checkedAt: team.checkedAt, accessExpiresAt: team.accessExpiresAt} : null;
+}
+
+function sameLabel(a, b) {
+  return a === b || Boolean(a && b && a.id === b.id && a.name === b.name &&
+    a.logoColor === b.logoColor && a.checkedAt === b.checkedAt &&
+    a.accessExpiresAt === b.accessExpiresAt);
+}
+
 function SelectedWorkspace() {
   const { page, teamId, revision, navigate } = useNavigation();
   const { user } = useSession();
@@ -87,7 +99,10 @@ function SelectedWorkspace() {
   const expired = useAppSelector(selectExpired);
   const [currentTeam,setCurrentTeamLabel] = useState(null);
   const [routeLabel,setRouteLabel] = useState(null);
-  const setCurrentTeam = useCallback(team => setCurrentTeamLabel(teamLabel(team)), []);
+  const setCurrentTeam = useCallback(team => {
+    const next = selectedTeamLabel(team);
+    setCurrentTeamLabel(previous => sameLabel(previous, next) ? previous : next);
+  }, []);
   const setRouteTeam = useCallback(team => setRouteLabel(team ? { revision, team: teamLabel(team) } : null), [revision]);
   const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, setRouteTeam }), [currentTeam, setCurrentTeam, setRouteTeam]);
   const content = <PageFrame page={page} signedInWorkspace>

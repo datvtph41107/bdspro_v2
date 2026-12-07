@@ -18,6 +18,19 @@ import { workspaceService } from '~/services/workspaceService.ts';
 import { isSessionInvalid, isMutationOutcomeUnknown, requestErrorCode } from '~/core/http/error.ts';
 
 
+// A short-lived receipt is only for rendering the selected team label.
+// The server still checks grants on every detail read and mutation.
+const teamLabelFreshFor = 15_000;
+function verifiedTeamLabel(detail) {
+  return {...detail.workspace, checkedAt: Date.now(), accessExpiresAt: detail.teamAccessExpiresAt};
+}
+function canReuseTeamLabel(label, id) {
+  const now = Date.now();
+  return label?.id === id && Number.isFinite(label.checkedAt) &&
+    now >= label.checkedAt && now - label.checkedAt < teamLabelFreshFor &&
+    Date.parse(label.accessExpiresAt) > now;
+}
+
 async function openTeam(id,sessionId,{signal,current}){
   if(!current())throw new Error('aborted');
   try{return await workspaceService.workspace(id,sessionId,{signal})}
@@ -89,11 +102,19 @@ export default function TeamPage({children}){
           if(page===routePrivate.workspaces.id){
             const remembered=teams.find(item=>item.id===readTeamSelection(sessionId));
             if(!remembered)setCurrentTeam(null);
-            else{
-              // Restoring a label never creates a new team grant.
+            else if(revision===0&&canReuseTeamLabel(currentTeam,remembered.id)){
+              // The list supplies current display metadata. Preserve the original
+              // check time; re-rendering or revisiting cannot extend the receipt.
+              setCurrentTeam({...remembered,checkedAt:currentTeam.checkedAt,accessExpiresAt:currentTeam.accessExpiresAt});
+            }else{
+              // First restoration, stale receipt or explicit refresh: read only,
+              // never issue a grant just to display a selected-team label.
               try{
                 const value=await workspaceService.workspace(remembered.id,sessionId,{signal});
-                if(readCurrent())setCurrentTeam({...value.workspace,role:value.role});
+                if(readCurrent()){
+                  if(value.workspace.kind!=='team')throw new Error('workspace_not_found');
+                  setCurrentTeam(verifiedTeamLabel(value));
+                }
               }catch(error){
                 if(!readCurrent())return;
                 if(isSessionInvalid(error))throw error;
@@ -118,10 +139,11 @@ export default function TeamPage({children}){
         detail=value;
         const team={...value.workspace,role:value.role};
         setRouteTeam(team);
-        if(page!==routePrivate.leaveTeam.id)setCurrentTeam(team);
+        if(page!==routePrivate.leaveTeam.id)setCurrentTeam(verifiedTeamLabel(value));
       }catch(error){
         if(!readCurrent())return;
         failure=error?.message?requestErrorMessage(error):message('teams.TeamPage.loadFailed');
+        if(teamId&&currentTeam?.id===teamId&&['team_access_required','team_access_expired','workspace_not_found'].includes(requestErrorCode(error)))setCurrentTeam(null);
         if(isSessionInvalid(error)) {
           // Reconcile the exact captured session; a failed reconciliation
           // must not become an unhandled rejection or replace the read error.
@@ -160,7 +182,7 @@ export default function TeamPage({children}){
       setExitTeamId(null);
       try{
         const result=await openTeam(id,sessionId,{current:isReady});
-        if(isReady()&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
+        if(isReady()&&result.workspace.kind==='team')setCurrentTeam(verifiedTeamLabel(result));
       }catch(error){
         if(isReady()&&['team_access_expired','team_access_required'].includes(requestErrorCode(error))){
           const candidate=list?.workspaces.find(item=>item.id===id&&item.kind==='team'&&item.role!=='owner');
@@ -179,7 +201,7 @@ export default function TeamPage({children}){
         // Creation is committed even if team access cannot be issued.
         try{
           const value=await openTeam(result.id,sessionId,{current});
-          if(current()&&value.workspace.kind==='team')setCurrentTeam({...value.workspace,role:value.role});
+          if(current()&&value.workspace.kind==='team')setCurrentTeam(verifiedTeamLabel(value));
         }finally{back()}
       }finally{invalidateList()}
     });
