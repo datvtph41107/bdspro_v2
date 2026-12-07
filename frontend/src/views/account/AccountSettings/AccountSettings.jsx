@@ -14,7 +14,7 @@ import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
 import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
-import { useMFAStatus } from '../../../hooks/useMFAStatus.ts';
+import { useMFAStatusSummary } from '../../../hooks/useMFAStatus.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
 import { SettingGroup, SettingRow } from '../../../components/ui/Settings/index.js';
@@ -72,7 +72,7 @@ function AccountSettingsPanel() {
   const copy = useResources($ => $.account.AccountSettings);
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
-  const {data:security,failure:securityError,refresh:retrySecurity}=useMFAStatus();
+  const {data:security,failure:securityError,refresh:retrySecurity}=useMFAStatusSummary();
   const membership=useWorkspaceList({record,cacheKey,current:isRouteCurrent,onInvalidSession});
   const teams=membership.data?.workspaces.filter(workspace=>workspace.kind==='team') ?? null;
   const loadError=Boolean(membership.failure);

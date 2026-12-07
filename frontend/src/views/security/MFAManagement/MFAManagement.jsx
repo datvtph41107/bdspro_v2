@@ -2,7 +2,8 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
-import { useSession } from '~/redux/hooks.ts';
+import { useAppDispatch, useSession } from '~/redux/hooks.ts';
+import { baseApi } from '~/redux/api/baseApi.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/sessionStorage.ts';
@@ -29,6 +30,7 @@ export default function MFAManagement() {
   const { verifyCandidates, afterMFADisabled } = useSessionActions();
   const { busy, perform } = useOperation();
   const sessionId = selection.id;
+  const dispatch = useAppDispatch();
   const email = user?.email || selection.user.email;
   const retiring = page === routePrivate.mfaDisable.id;
   function regenerated() { publishSessionChange(); void verifyCandidates(); }
@@ -71,6 +73,7 @@ export default function MFAManagement() {
         }
         throw err;
       } finally {
+        dispatch(baseApi.util.invalidateTags([{ type: 'MFAStatus', id: sessionId }]));
         if (current()) { setPassword(''); setCode(''); passwordForm.reset(); codeForm.reset(); }
       }
     }, undefined, { isCurrent: current });

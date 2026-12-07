@@ -3,7 +3,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.ts';
 import React from 'react';
-import { useMFAStatus } from '~/hooks/useMFAStatus.ts';
+import { useMFAStatusSummary } from '~/hooks/useMFAStatus.ts';
 import ReadFailure from '~/components/ui/ReadFailure';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
@@ -17,7 +17,7 @@ export default function MFASettings() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();
   const { busy } = useOperation();
-  const read = useMFAStatus();
+  const read = useMFAStatusSummary();
   const status = read.data;
   const { loading, refresh } = read;
   function enroll() {

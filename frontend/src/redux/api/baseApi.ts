@@ -39,6 +39,6 @@ export const baseApi = createApi({
     catchSchemaFailure: (): QueryError => ({ code: 'unexpected_response' }),
     // Retention is opt-in per display endpoint; fresh reads stay uncached.
     keepUnusedDataFor: 0,
-    tagTypes: ['Workspaces', 'Sessions', 'NotificationPreferences'],
+    tagTypes: ['Workspaces', 'Sessions', 'NotificationPreferences', 'MFAStatus'],
     endpoints: () => ({}),
 });

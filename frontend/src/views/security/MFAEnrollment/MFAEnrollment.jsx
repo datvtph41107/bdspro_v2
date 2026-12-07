@@ -2,14 +2,16 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.ts';
 import React, { useEffect, useState } from 'react';
-import { useSession } from '~/redux/hooks.ts';
+import { useAppDispatch, useSession } from '~/redux/hooks.ts';
+import { baseApi } from '~/redux/api/baseApi.ts';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
+import { staleOperation } from '~/hooks/useAction.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { publishSessionChange } from '~/core/session/sessionStorage.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../core/i18n/index.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { useLocalClock } from '../../../hooks/useCountdown.js';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
@@ -28,6 +30,8 @@ export default function MFAEnrollment() {
   const { verifyCandidates } = useSessionActions();
   const { busy, perform } = useOperation();
   const sessionId = selection.id;
+  const dispatch = useAppDispatch();
+  const { current } = useAccountScope();
   const email = user?.email || selection.user.email;
   function activated() { publishSessionChange(); void verifyCandidates(); }
   function back() { navigate(routePrivate.mfaSettings.id); }
@@ -43,7 +47,6 @@ export default function MFAEnrollment() {
 
   const passwordForm=useFormValidation({password},currentPasswordRules);
   const codeForm=useFormValidation({code},{code:value=>factorIssue('totp',value)});
-  const mounted = useMountedRef();
   useEffect(() => {
     if (!busy && step === 'setup' && pending && now >= pending.deadline) {
       setPending(null); setCode(''); setStep('expired');
@@ -52,42 +55,46 @@ export default function MFAEnrollment() {
 
   function start(event) {
     event.preventDefault();
-    if(busy||!passwordForm.validate())return;
+    if(!current()||busy||!passwordForm.validate())return;
     void perform(async () => {
       try {
         const next = await mfaService.startMFAEnrollment({ currentPassword: password }, sessionId);
-        if (mounted.current) { setPending(next); setStep('setup'); }
-      } finally { if (mounted.current) {setPassword('');passwordForm.reset();} }
-    });
+        if (current()) { setPending(next); setStep('setup'); }
+      } finally { if (current()) {setPassword('');passwordForm.reset();} }
+    }, undefined, { isCurrent: current });
   }
   function confirm(event) {
     event.preventDefault();
-    if (busy || !pending || Date.now() >= pending.deadline || !codeForm.validate()) return;
+    if (!current() || busy || !pending || Date.now() >= pending.deadline || !codeForm.validate()) return;
     void perform(async () => {
       try {
         const issued = await mfaService.confirmMFAEnrollment({ generation: pending.generation, code }, sessionId);
-        if (!mounted.current) return;
+        // Activation revokes other sessions even if this visit has ended.
+        activated();
+        if (!current()) return staleOperation;
         setPending(null);
         setCodes(issued);
         setStep('recovery');
-        activated();
       } catch (err) {
         // An interrupted confirmation may already have committed. Do not
         // infer failure, retry blindly or promise to recover the raw codes.
-        if (mounted.current && !['invalid_mfa_code','try_later'].includes(err.message)) {
+        if (current() && !['invalid_mfa_code','try_later'].includes(err.message)) {
           setPending(null); setStep('review');
         }
         throw err;
-      } finally { if (mounted.current) {setCode('');codeForm.reset();} }
-    });
+      } finally {
+        dispatch(baseApi.util.invalidateTags([{ type: 'MFAStatus', id: sessionId }]));
+        if (current()) {setCode('');codeForm.reset();}
+      }
+    }, undefined, { isCurrent: current });
   }
   function cancel() {
-    if(busy)return;
+    if(!current()||busy)return;
     if (!pending) { back(); return; }
     void perform(async () => {
       await mfaService.cancelMFAEnrollment({ generation: pending.generation }, sessionId);
-      if (mounted.current) { setPending(null); setCode(''); back(); }
-    });
+      if (current()) { setPending(null); setCode(''); back(); }
+    }, undefined, { isCurrent: current });
   }
 
   let screen;
