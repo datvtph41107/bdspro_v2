@@ -3,15 +3,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { mfaLoginChallenge } from '../core/security/mfaLogin.ts';
 import { staleOperation } from './useAction.ts';
 import { captureVerificationRequest } from './verification-request.js';
+import { useLocalClock } from './useCountdown.js';
 
 // Both password and Google login feed the same primary authentication result.
 // MFA proof is transient UI state, not a resumable session or storage record.
 export function usePrimaryLogin({
-  page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, now, perform,
+  page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, perform,
   onSession, onMFARequired, onExpired, onInvalidProof,
 }) {
   const [proof, setProof] = useState(null);
   const activeProof = useRef(null);
+  const { now } = useLocalClock(0, Boolean(proof));
+  const primaryPage = page === routePublic.signIn.id || page === routePublic.signUp.id;
   const revision = useRef(0);
   useLayoutEffect(() => () => { revision.current++; activeProof.current = null; }, []);
 
@@ -20,6 +23,8 @@ export function usePrimaryLogin({
     activeProof.current = null;
     setProof(null);
   }
+
+  function canStart() { return activeProof.current === null; }
 
   function capture(origin) {
     return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page:origin, routeRevision, restoreRevision }).current;
@@ -32,14 +37,15 @@ export function usePrimaryLogin({
       // the originating screen is obsolete, but cannot select them then.
       return onSession(data, current);
     }
-    if (!current()) return staleOperation;
+    if (!current() || !primaryPage || selectedRef.current || !canStart()) return staleOperation;
+    // Retire other authentication proofs without changing the selected session or URL.
     onMFARequired();
     activeProof.current = pending;
     setProof(pending);
   }
 
   useEffect(() => {
-    if (page !== routePublic.mfaLogin.id || busy || !proof || now < proof.deadline) return;
+    if (!primaryPage || busy || !proof || now < proof.deadline) return;
     // An effect scheduled for an older MFA screen cannot restart a newer route.
     if (pageRef.current !== page || revisionRef.current !== routeRevision ||
         selectedRef.restoreRevision !== restoreRevision || activeProof.current !== proof) return;
@@ -47,7 +53,8 @@ export function usePrimaryLogin({
   }, [page, routeRevision, restoreRevision, busy, proof, now]);
 
   function signIn(password) {
-    const current = capture(routePublic.signIn.id);
+    const visitCurrent = capture(routePublic.signIn.id);
+    const current = () => visitCurrent() && canStart();
     return perform(async () => {
       const { submitLogin } = await import('../app/actions/authActions.ts');
       if (!current()) return staleOperation;
@@ -57,8 +64,8 @@ export function usePrimaryLogin({
   }
 
   function verifyFactor(input) {
-    const current = capture(routePublic.mfaLogin.id);
-    const ready = () => current() && Boolean(proof) && activeProof.current === proof;
+    const current = capture(page);
+    const ready = () => primaryPage && current() && Boolean(proof) && activeProof.current === proof;
     return perform(async () => {
       let data;
       try {
@@ -73,13 +80,16 @@ export function usePrimaryLogin({
       if (!data) return staleOperation;
       // Backend has consumed this proof. Do not permit another submission
       // even if session confirmation subsequently fails.
-      if (activeProof.current === proof) {
-        activeProof.current = null;
+      if (activeProof.current === proof) activeProof.current = null;
+      // Keep the factor screen visible while the issued session is confirmed.
+      // Admission uses the consumed ref; continuation uses the captured visit.
+      try {
+        return await onSession(data, current);
+      } finally {
         if (current()) setProof(null);
       }
-      return onSession(data, current);
-    }, undefined, { isCurrent: ready });
+    }, 'primary-auth', { isCurrent: ready });
   }
 
-  return { proof, clear, accept, signIn, verifyFactor };
+  return { proof, now, canStart, clear, accept, signIn, verifyFactor };
 }

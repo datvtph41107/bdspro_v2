@@ -17,5 +17,7 @@
 .authCard{--page-heading-size:var(--font-title);--page-heading-align:center;--page-heading-default-margin:0 0 var(--space-4);--page-subtitle-align:center}
 .workspacePage{--page-heading-size:21px;--page-heading-default-margin:0 0 var(--space-2);--page-subtitle-size:14px;--page-subtitle-line-height:1.5;--page-subtitle-margin:0 0 20px}
 
-.authCard[data-signup=true]:not(:has([data-registration-stage])) > .eyebrow,
-.authCard[data-signup=true]:not(:has([data-registration-stage])) > .localNote{display:none}
+.authCard[data-signup=true]:not(:has(:is([data-registration-stage],[data-mfa-stage]))) > .eyebrow,
+.authCard[data-signup=true]:not(:has(:is([data-registration-stage],[data-mfa-stage]))) > .localNote{display:none}
+
+.authFrame:has([data-mfa-stage]) > .authLinks{display:none}

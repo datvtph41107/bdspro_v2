@@ -1,8 +1,8 @@
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { routePublic } from '~/config/routes.config.ts';
 import PageHeading from '~/components/ui/PageHeading';
-import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
+import { PageFeedback } from '~/layouts/PageFrame';
 import { useFeedbackActions, useAppSelector } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useAuthentication } from '~/app/authentication/context.js';
@@ -14,7 +14,8 @@ import FactorField, { FactorSwitch } from '../../../components/security/FactorFi
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function MFALogin() {
-  const heading = usePageCopy();
+  const content = useRef(null);
+  useEffect(() => { content.current?.focus({ preventScroll: true }); }, []);
   const { navigate } = useNavigationActions();
   const busy = useAppSelector(selectBusy);
   const { setFailure } = useFeedbackActions();
@@ -30,8 +31,8 @@ export default function MFALogin() {
     if(disabled||Date.now()>=mfaLogin.deadline||!form.validate())return;
     try{await verifyFactor({factor,code})}finally{setCode('')}
   }
-  return <>
-    <PageHeading {...heading}/>
+  return <div ref={content} tabIndex={-1} data-mfa-stage="true">
+    <PageHeading title={copy.title} subtitle={copy.subtitle} resourceKey="auth.MFALogin"/>
     <PageFeedback/>
     <Form noValidate onSubmit={submit} className="stack" aria-busy={busy}>
     <FactorField factor={factor} disabled={busy} onChange={setCode} {...form.field('code')} name="mfaCode"/>
@@ -41,5 +42,5 @@ export default function MFALogin() {
     <Button type="button" variant="link" disabled={busy} onClick={()=>navigate(routePublic.signIn.id)}>{copy.cancel_and_sign_in_again}</Button>
     <small>{copy.refreshing_or_leaving_this_page}</small>
     </Form>
-  </>;
+  </div>;
 }

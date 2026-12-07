@@ -40,9 +40,9 @@ export default function PageFrame({page,signedInWorkspace,children,after}) {
   useEffect(()=>{
     if(previousPage.current!==page){previousPage.current=page;frame.current?.focus({preventScroll:true})}
   },[page]);
-  // Recovery owns its local confirmation title; other pages use route copy.
+  // Auth feature stages own their title; other pages use route copy.
   useEffect(() => {
-    if (![routePublic.forgotPassword.id, routePublic.signUp.id, routePublic.registrationLink.id].includes(page)) document.title = title ? title + ' | BDSPro' : 'BDSPro';
+    if (![routePublic.forgotPassword.id, routePublic.signIn.id, routePublic.signUp.id, routePublic.registrationLink.id].includes(page)) document.title = title ? title + ' | BDSPro' : 'BDSPro';
   }, [page, title]);
   const compactAuth=!signedInWorkspace && isCompactFrame(page);
   const signup = !signedInWorkspace && hasSignupIntro(page);

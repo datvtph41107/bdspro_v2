@@ -71,7 +71,7 @@ async function operationError(error: unknown, scope: OperationScope, dispatch: A
     if (!current()) return;
     const code = requestErrorCode(error);
     if (!scope.record && isRequestTimeout(error) &&
-        ([routePublic.signIn.id, routePublic.mfaLogin.id].includes(scope.page) || scope.intent === 'primary-auth')) {
+        (scope.page === routePublic.signIn.id || scope.intent === 'primary-auth')) {
         navigate(routePublic.signInTimeout.id, { replace: true });
         return;
     }

@@ -10,7 +10,8 @@ import { useAuthentication } from '~/app/authentication/context.js';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import MFALogin from '~/views/auth/MFALogin';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import GoogleSignInButton from '../components/GoogleSignInButton/index.js';
@@ -18,6 +19,13 @@ import { signInRules } from '../../../core/validation/identity.js';
 import { useFormValidation } from '../../../hooks/useFormValidation.js';
 
 export default function SignIn() {
+  const { mfaLogin } = useAuthentication();
+  const title = useResources($ => mfaLogin ? $.auth.MFALogin.title : $.routes[routePublic.signIn.id].title);
+  useEffect(() => { document.title = title + ' | BDSPro'; }, [title]);
+  return mfaLogin ? <MFALogin/> : <SignInForm/>;
+}
+
+function SignInForm() {
   const heading = usePageCopy();
   const { navigate } = useNavigationActions();
   const { busy, perform } = useOperation();

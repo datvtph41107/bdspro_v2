@@ -1,7 +1,6 @@
 import AuthLayout from '~/layouts/AuthLayout';
 import SignInTimeout from '~/views/auth/SignInTimeout';
 import SignIn from '~/views/auth/SignIn';
-import MFALogin from '~/views/auth/MFALogin';
 import ContinueAccount from '~/views/auth/ContinueAccount';
 import ResetPassword from '~/views/auth/ResetPassword';
 import ReturnToSignIn from '~/views/auth/ReturnToSignIn';
@@ -24,11 +23,6 @@ export const publicRoutes: RouteBinding[] = [
     {
         path: routePublic.continueAccount.renderPath,
         component: ContinueAccount,
-        layout: AuthLayout,
-    },
-    {
-        path: routePublic.mfaLogin.renderPath,
-        component: MFALogin,
         layout: AuthLayout,
     },
     {

@@ -128,9 +128,6 @@ export const routePublic = Object.freeze({
         id: 'login',
         path: '/sign-in',
     }, RouteAccess.Guest),
-    mfaLogin: publicRoute({
-        id: 'mfa-login',
-    }),
     continueAccount: publicRoute({
         id: 'continue',
         path: '/continue',

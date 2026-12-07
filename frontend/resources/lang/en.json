@@ -223,6 +223,8 @@
       "or": "or"
     },
     "MFALogin": {
+      "title": "Two-factor authentication",
+      "subtitle": "Verify your authenticator or use an unused recovery code.",
       "cancel_and_sign_in_again": "Cancel and sign in again",
       "refreshing_or_leaving_this_page": "Refreshing or leaving this page ends this local verification attempt. Start sign-in again if the proof expires.",
       "enter_the_six_digit_code": "Enter the six-digit code from your authenticator app.",
@@ -557,10 +559,6 @@
     "login": {
       "title": "Sign in to BDSPro",
       "subtitle": ""
-    },
-    "mfa-login": {
-      "title": "Two-factor authentication",
-      "subtitle": "Verify your authenticator or use an unused recovery code."
     },
     "continue": {
       "title": "Choose an account",

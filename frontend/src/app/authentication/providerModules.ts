@@ -26,7 +26,6 @@ const googleAccount = {
 export function providerForPage(page: string) {
     switch (page) {
         case routePublic.signIn.id:
-        case routePublic.mfaLogin.id:
         case routePublic.signUp.id:
         case routePublic.registrationLink.id:
             return authentication;

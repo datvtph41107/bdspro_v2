@@ -19,7 +19,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const { page, pageRef, revision, revisionRef, navigate, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const restoreRevision = useAppSelector(selectRestoreRevision);
-  const { choose, acceptSession, signInMethodChanged } = useSessionActions();
+  const { acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
   const { busy, perform } = useOperation();
   const { setNotice, setFailure } = useFeedbackActions();
@@ -37,7 +37,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const registrationPage = page === routePublic.signUp.id && registration.stage === 'code';
   const { now, seconds } = useLocalClock(
     registrationPage ? clock.until : 0,
-    page === routePublic.mfaLogin.id,
+    false,
     registrationPage ? registration.challenge?.until : 0,
   );
 
@@ -46,9 +46,9 @@ export default function AuthenticationProvider({ children, startup }) {
   }, []);
 
   const primaryLogin = usePrimaryLogin({
-    page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, now, perform,
+    page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, perform,
     onSession: acceptSession,
-    onMFARequired: () => { clearProof(); choose(null, routePublic.mfaLogin.id); },
+    onMFARequired: clearProof,
     onExpired: () => {
       navigate(routePublic.signIn.id);
       setFailure(errorMessage('invalid_or_expired_mfa_proof'));
@@ -64,7 +64,7 @@ export default function AuthenticationProvider({ children, startup }) {
 
   function register(input) {
     const current = () => revisionRef.current === revision && selectedRef.restoreRevision === restoreRevision &&
-      pageRef.current === routePublic.signUp.id && !selectedRef.current && registration.canRegister();
+      pageRef.current === routePublic.signUp.id && !selectedRef.current && registration.canRegister() && primaryLogin.canStart();
     const address = email.trim().toLowerCase();
     return perform(async () => {
       try {
@@ -113,8 +113,8 @@ export default function AuthenticationProvider({ children, startup }) {
       resend: registration.resend,
     },
     register,
-    startGoogle: intent => page === routePublic.signUp.id && !registration.canRegister() ? staleOperation : google.start(intent),
-    now,
+    startGoogle: intent => !primaryLogin.canStart() || (page === routePublic.signUp.id && !registration.canRegister()) ? staleOperation : google.start(intent),
+    now: primaryLogin.proof ? primaryLogin.now : now,
     seconds,
   };
 
