@@ -7,8 +7,7 @@ import { setExpired as updateExpired, selectSessionCandidates, selectExpired, se
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updateStaySignedIn } from '../redux/slices/authentication.slice.ts';
-import { staleOperation } from '../hooks/useAction.ts';
-import type { PerformOperation } from '../hooks/useAction.ts';
+import { staleOperation, useAction } from '../hooks/useAction.ts';
 import { useSessionRuntime } from '../hooks/useSessionRuntime.ts';
 import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown } from '../core/http/error.ts';
@@ -28,7 +27,6 @@ type Navigation = ReturnType<typeof useRouteNavigation>;
 type SessionControllerOptions = Pick<Navigation, 'page' | 'pageRef' | 'revision' | 'revisionRef' | 'commitRoute'> & {
   runtime: AppRuntime;
   navigate: Navigation['commitRoute'];
-  perform: PerformOperation;
   clearProof: () => void;
 };
 type EmailChangeResult = { record: SessionRecord; email: string };
@@ -60,7 +58,7 @@ function shouldLeaveChooser(state: RootState) {
 // Session lifecycle and reconciliation after committed identity mutations.
 // Never stores a password, OTP or OAuth proof.
 export function useSessionController({
-  runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform,
+  runtime, page, pageRef, revision, revisionRef, commitRoute, navigate,
   clearProof,
 }: SessionControllerOptions) {
   const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
@@ -126,6 +124,7 @@ export function useSessionController({
     onFailure: setFailure,
   });
   const { selection, selectedRef } = identity;
+  const perform = useAction({ checkSelected, navigate });
 
   // User commands belong to the visit and restore that rendered them.
   // Internal expiry and confirmed server outcomes use choose directly.
@@ -390,5 +389,5 @@ export function useSessionController({
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };
 
-  return { selectedRef, actions };
+  return { actions };
 }

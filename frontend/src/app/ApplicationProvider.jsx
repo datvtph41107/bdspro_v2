@@ -4,11 +4,10 @@ import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { useAppDispatch, useAppSelector, useAppStore } from '../redux/hooks.ts';
 import { clearVerificationDraft, resetNavigationDraft } from '../redux/slices/authentication.slice.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
-import { SessionActionsContext, OperationContext } from './context.js';
+import { SessionActionsContext } from './context.js';
 import { NavigationContext } from '../routes/navigation.context.ts';
 import { createVerification, VerificationContext } from './authentication/verification.js';
 import RuntimeBoundary from '../components/ui/RuntimeBoundary/index.js';
-import { useOperationFeedback } from './useOperationFeedback.ts';
 import { visiblePage } from '../routes/location.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
@@ -67,16 +66,11 @@ export default function ApplicationProvider({ runtime, children }) {
     dispatch(resetNavigationDraft(target.page));
   }, [clearProof, resolveTarget, commitRoute, pageRef, teamIdRef, dispatch]);
 
-  const { selectedRef, actions } = useSessionController({
-    runtime, page, pageRef, revision, revisionRef, commitRoute, navigate, perform: (action, intent, options) => perform(action, intent, options),
+  const { actions } = useSessionController({
+    runtime, page, pageRef, revision, revisionRef, commitRoute, navigate,
     clearProof,
   });
   const sessionConfirmed = useAppSelector(selectSessionConfirmed);
-  const { checkSelected } = actions;
-
-  const { perform } = useOperationFeedback({
-    pageRef, revisionRef, selectedRef, checkSelected, navigate,
-  });
 
   // Only a validated session + loaded canonical profile can render the signed-in shell.
   const signedInWorkspace = sessionConfirmed && pages[page]?.layout === RouteGroup.Workspace;
@@ -124,16 +118,14 @@ export default function ApplicationProvider({ runtime, children }) {
   return (
     <NavigationContext.Provider value={navigation}>
       <SessionActionsContext.Provider value={actions}>
-        <OperationContext.Provider value={perform}>
-          <VerificationContext.Provider value={verification}>
-            <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
-              <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
-                {children}
-              </RuntimeBoundary>
-              <ExpiredSessionNotice/>
-            </main>
-          </VerificationContext.Provider>
-        </OperationContext.Provider>
+        <VerificationContext.Provider value={verification}>
+          <main className={signedInWorkspace ? 'signed-in-app' : 'auth-app'}>
+            <RuntimeBoundary key={signedInWorkspace ? RouteGroup.Workspace : RouteGroup.Auth}>
+              {children}
+            </RuntimeBoundary>
+            <ExpiredSessionNotice/>
+          </main>
+        </VerificationContext.Provider>
       </SessionActionsContext.Provider>
     </NavigationContext.Provider>
   );

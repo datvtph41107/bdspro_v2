@@ -1,6 +1,8 @@
 import { useAppSelector } from '../redux/hooks.ts';
 import { createContext, useContext } from 'react';
 import { selectBusy } from '../redux/slices/operation.slice.ts';
+import { useAction } from '../hooks/useAction.ts';
+import { useNavigationActions } from '../routes/navigation.context.ts';
 // Commands retain the render scope in which they were acquired.
 /** @typedef {ReturnType<typeof import('./useSessionController.ts').useSessionController>['actions']} SessionActions */
 /** @type {import('react').Context<SessionActions | null>} */
@@ -11,14 +13,11 @@ export function useSessionActions() {
   return value;
 }
 
-// Only the executable command belongs in Context; Redux owns admission.
-/** @typedef {import('../hooks/useAction.ts').PerformOperation} PerformOperation */
-/** @type {import('react').Context<PerformOperation | null>} */
-export const OperationContext = createContext(null);
+// Each caller binds the same Redux thunk. No operation provider or local lock.
 export function useOperation() {
-  const perform = useContext(OperationContext);
+  const { checkSelected } = useSessionActions();
+  const { navigate } = useNavigationActions();
   const busy = useAppSelector(selectBusy);
-  if (!perform) throw new Error('Operation provider missing');
+  const perform = useAction({ checkSelected, navigate });
   return { busy, perform };
 }
-

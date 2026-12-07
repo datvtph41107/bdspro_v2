@@ -1,9 +1,20 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useAppStore } from '../redux/hooks.ts';
-import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.ts';
-import { selectExpired } from '../redux/slices/session.slice.ts';
+import { clearFeedback, startOperation, finishOperation, selectBusy, setFailure, setFieldIssue } from '../redux/slices/operation.slice.ts';
+import { selectExpired, selectSelectedSession, selectRestoreRevision } from '../redux/slices/session.slice.ts';
+import { selectNavigation } from '../redux/slices/navigation.slice.ts';
+import { startCooldown } from '../redux/slices/authentication.slice.ts';
+import { routePublic, routePrivate } from '../config/routes.config.ts';
+import { message, requestErrorMessage } from '../core/i18n/index.js';
+import { isSessionInvalid, isRequestTimeout, requestErrorCode } from '../core/http/error.ts';
+import { isObject } from '../core/http/contract.ts';
+import { sameRecord } from '../core/session/sessionStorage.ts';
+import { serverFieldIssue } from '../core/validation/server-errors.js';
 
-// This is a local continuation outcome, not an HTTP rollback.
+import type { SessionRecord } from '../core/session/sessionStorage.ts';
+import type { RootState, AppDispatch } from '../redux/store.ts';
+import type { useRouteNavigation } from '../routes/useRouteNavigation.ts';
+
+// A local continuation outcome, not an HTTP rollback.
 export const staleOperation = Symbol('staleOperation');
 
 export type OperationOptions = { isCurrent?: () => boolean };
@@ -17,24 +28,69 @@ export type PerformOperation = <T>(
     options?: OperationOptions,
 ) => Promise<OperationResult<Awaited<T>>>;
 
-type OperationHandlers<S> = {
-    capture: (intent?: string) => S;
-    isScopeCurrent: (scope: S) => boolean;
-    onStart: () => void;
-    onError: (error: unknown, scope: S | undefined) => unknown;
+type OperationScope = {
+    record: SessionRecord | null;
+    page: string;
+    epoch: number;
+    restoreRevision: number;
+    intent?: string;
+};
+type ActionOptions = {
+    checkSelected: (record: SessionRecord, confirmedUnauthorized: boolean) => Promise<unknown>;
+    navigate: ReturnType<typeof useRouteNavigation>['commitRoute'];
 };
 
-// Redux owns exclusive admission. Callbacks and proofs remain in the closure.
-export function useAction<S>({ capture, isScopeCurrent, onStart, onError }: OperationHandlers<S>) {
+function captureScope(state: RootState, intent?: string): OperationScope {
+    const { page, revision } = selectNavigation(state);
+    return { record: selectSelectedSession(state), page, epoch: revision,
+        restoreRevision: selectRestoreRevision(state), intent };
+}
+
+function isScopeCurrent(state: RootState, scope: OperationScope) {
+    const { page, revision } = selectNavigation(state);
+    const record = selectSelectedSession(state);
+    return scope.page === page && scope.epoch === revision &&
+        scope.restoreRevision === selectRestoreRevision(state) &&
+        ((!scope.record && !record) || sameRecord(record, scope.record));
+}
+
+// A single error contract for every operation. The captured identity still
+// needs reconciliation after a committed route change; only feedback is scoped.
+async function operationError(error: unknown, scope: OperationScope, dispatch: AppDispatch,
+    getState: () => RootState, { checkSelected, navigate }: ActionOptions) {
+    const current = () => isScopeCurrent(getState(), scope);
+    if (isSessionInvalid(error) && scope.record) {
+        const status = await checkSelected(scope.record, scope.page !== routePrivate.googleLink.id);
+        if (status && current()) dispatch(setFailure(message('app.App.the_request_could_not_be')));
+        return;
+    }
+    if (!current()) return;
+    if (isObject(error) && typeof error.retryAfter === 'number' && error.retryAfter > 0) {
+        dispatch(startCooldown(error.retryAfter));
+    }
+    if (!current()) return;
+    const code = requestErrorCode(error);
+    if (!scope.record && isRequestTimeout(error) &&
+        ([routePublic.signIn.id, routePublic.mfaLogin.id].includes(scope.page) || scope.intent === 'primary-auth')) {
+        navigate(routePublic.signInTimeout.id, { replace: true });
+        return;
+    }
+    const issue = serverFieldIssue(scope, scope.page, code);
+    if (issue) {
+        dispatch(setFieldIssue(issue));
+        return;
+    }
+    dispatch(setFailure(scope.page === routePublic.signIn.id && code === 'invalid_credentials'
+        ? message('errors.invalid_credentials') : requestErrorMessage(error)));
+}
+
+// The existing Redux thunk middleware owns admission and feedback. This hook
+// binds only the two executable dependencies; it installs no provider,
+// effect, ref, listener or per-view operation state.
+export function useAction(options: ActionOptions): PerformOperation {
     const store = useAppStore();
-    const isBusy = useCallback(() => selectBusy(store.getState()), [store]);
-    const handlers = useRef({ capture, isScopeCurrent, onStart, onError });
 
-    useLayoutEffect(() => {
-        handlers.current = { capture, isScopeCurrent, onStart, onError };
-    }, [capture, isScopeCurrent, onStart, onError]);
-
-    const perform: PerformOperation = useCallback(function perform<T>(
+    return function perform<T>(
         action: () => T | typeof staleOperation | Promise<T | typeof staleOperation>,
         intent?: string,
         { isCurrent }: OperationOptions = {},
@@ -44,38 +100,29 @@ export function useAction<S>({ capture, isScopeCurrent, onStart, onError }: Oper
             const state = getState();
             if (selectBusy(state) || selectExpired(state)) return { status: 'skipped' };
 
-            const owner = handlers.current;
-            let scope: S | undefined;
-            let acquired = false;
+            // Capture one store snapshot before notifying synchronous subscribers.
+            const scope = captureScope(state, intent);
+            const admitted = () => !selectExpired(getState()) && isScopeCurrent(getState(), scope) &&
+                (isCurrent?.() ?? true);
             try {
-                // Capture before notifying synchronous store subscribers.
-                scope = owner.capture(intent);
-                acquired = true;
                 dispatch(startOperation());
-
-                if (selectExpired(getState()) || !owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
-                    return { status: 'stale' };
-                }
-                owner.onStart();
-                if (selectExpired(getState()) || !owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
-                    return { status: 'stale' };
-                }
+                if (!admitted()) return { status: 'stale' };
+                dispatch(clearFeedback());
+                if (!admitted()) return { status: 'stale' };
 
                 const value = await action();
                 if (value === staleOperation) return { status: 'stale' };
                 return { status: 'completed', value };
             } catch (error) {
                 try {
-                    await owner.onError(error, scope);
+                    await operationError(error, scope, dispatch, getState, options);
                 } catch {
                     console.warn('BDSPro: operation feedback failed.');
                 }
                 return { status: 'failed' };
             } finally {
-                if (acquired) dispatch(finishOperation());
+                dispatch(finishOperation());
             }
         });
-    }, [store]);
-
-    return { isBusy, perform };
+    };
 }
