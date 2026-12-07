@@ -12,7 +12,7 @@ import { hasSignupIntro, isCompactFrame } from './presentation.js';
 import styles from './AuthLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector } from '~/redux/hooks.ts';
-import { selectExpired, selectSessionCandidates, selectHasRememberedAccounts } from '~/redux/slices/session.slice.ts';
+import { selectExpired, selectSessionCandidates } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions } from '~/app/context.js';
@@ -83,15 +83,13 @@ function AuthFooter({blocked}) {
 export default function AuthLayout({ children } = {}) {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, navigate } = useNavigation();
-  const { available, candidateUnavailable } = useAppSelector(selectSessionCandidates);
-  const hasRemembered = useAppSelector(selectHasRememberedAccounts);
-  const hasCandidates = hasRemembered || available.length > 0 || candidateUnavailable;
+  const hasVerifiedCandidates = useAppSelector(state => selectSessionCandidates(state).verifiedCandidates.length > 0);
   const { openAccountChooser } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
   const isSignIn = page === routePublic.signIn.id;
-  const canReturnToAccounts = hasCandidates && (isSignIn || page === routePublic.signUp.id);
-  const links = isSignIn || canReturnToAccounts ? <>
+  const canReturnToAccounts = isSignIn && hasVerifiedCandidates;
+  const links = isSignIn ? <>
     {isSignIn && <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>}
     {canReturnToAccounts && <Button type="button" variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;

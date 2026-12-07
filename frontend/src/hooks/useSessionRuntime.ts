@@ -2,10 +2,9 @@ import { message,requestErrorMessage } from '../core/i18n/index.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useAppDispatch, useAppSelector, useAppStore, useSession } from '../redux/hooks.ts';
 import { useMountedRef } from './useMountedRef.ts';
-import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveRememberedAccounts, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
+import { selectSession, retryProfile, receiveProfile, receiveCandidates, receiveCandidateCheck, setConnection, selectRestoreRevision, selectSessionConfirmed } from '../redux/slices/session.slice.ts';
 import { isSessionInvalid } from '../core/http/error.ts';
 import { records, selectRecord, saveRecord, sameRecord, matchesProfile } from '../core/session/sessionStorage.ts';
-import { rememberAccount, rememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { baseApi } from '../redux/api/baseApi.ts';
 import { isActivityPage, routePublic, routePrivate } from '../config/routes.config.ts';
 
@@ -26,8 +25,7 @@ type SessionRuntimeOptions = Pick<ReturnType<typeof useRouteNavigation>, 'page' 
 };
 
 function inspectsCandidates(page: string) {
-  return page === routePublic.signIn.id || page === routePublic.signUp.id ||
-    page === routePublic.continueAccount.id;
+  return page === routePublic.signIn.id || page === routePublic.continueAccount.id;
 }
 
 // Redux owns presentation state; the injected runtime owns transport and browser lifecycle.
@@ -44,9 +42,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   const candidateRevision=useRef(0);
 
   function refreshRegistry() {
-    if (!mounted.current) return;
-    dispatch(receiveCandidates(records()));
-    dispatch(receiveRememberedAccounts(rememberedAccounts()));
+    if (mounted.current) dispatch(receiveCandidates(records()));
   }
 
   // Profile data is authoritative only after a server read for the selected
@@ -71,7 +67,6 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     selectRecord(current);
     dispatch(receiveProfile(current, data, revision));
     if (!isSelectionCurrent(record, revision) || !selectSessionConfirmed(store.getState())) return false;
-    rememberAccount(data.user, 'active');
     refreshRegistry();
     return isSelectionCurrent(record, revision);
   }
@@ -93,14 +88,14 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     refreshRegistry();
   }
 
-  function forgetInvalid(record: SessionRecord, reason?: string) {
-    sessionRuntime.forget(record, reason);
+  function forgetInvalid(record: SessionRecord) {
+    sessionRuntime.forget(record);
     refreshRegistry();
   }
 
   function expire(record: SessionRecord, reason = 'unknown_or_invalid') {
     const revision = selectedRef.restoreRevision;
-    forgetInvalid(record, reason);
+    forgetInvalid(record);
     if (!isSelectionCurrent(record, revision)) return;
     callbacks.current.onExpire(record, reason);
   }
@@ -117,7 +112,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     }
     if (result.kind === 'invalid') {
       if (current()) expire(record, result.reason);
-      else if (!sameRecord(selectedRef.current, record)) forgetInvalid(record, result.reason);
+      else if (!sameRecord(selectedRef.current, record)) forgetInvalid(record);
       // A new restore of the same identity owns its own fresh confirmation.
     } else if (current()) dispatch(setConnection('unavailable'));
     return null;
@@ -138,19 +133,17 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       const options = {
         current: () => selectedRef.current,
         active: current,
-        onInvalid: (record: SessionRecord, reason?: string) => { if (current()) sessionRuntime.forget(record, reason); },
+        onInvalid: (record: SessionRecord) => { if (current()) sessionRuntime.forget(record); },
         fresh,
       };
-      results = await sessionRuntime.verifyCandidates(options);
-      if (current() && inspectsCandidates(origin) && !selectedRef.current && !records().length) {
-        try {
-          await sessionRuntime.recoverCandidates(current);
-          if (!current()) return;
-          results = await sessionRuntime.verifyCandidates({ ...options, fresh: true });
-        } catch {
-          discoveryUnavailable = true;
-        }
+      // Discover all browser credentials, including those missing from a
+      // partially populated registry. Discovery never authorizes a selection.
+      if (inspectsCandidates(origin) && !selectedRef.current) {
+        try { await sessionRuntime.recoverCandidates(current); }
+        catch { discoveryUnavailable = true; }
       }
+      if (!current()) return;
+      results = await sessionRuntime.verifyCandidates(options);
     } catch {
       // A local reconciliation failure is not evidence of invalid credentials.
       // Keep surviving candidates and expose a retry instead of a stuck chooser.

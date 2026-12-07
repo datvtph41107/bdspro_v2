@@ -2,7 +2,6 @@ import { combineReducers, configureStore, createListenerMiddleware } from '@redu
 import { baseApi } from './api/baseApi.ts';
 import sessionReducer, { initialSession, selectSession, retryProfile } from './slices/session.slice.ts';
 import { records } from '../core/session/sessionStorage.ts';
-import { rememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
 import type { MessageValue } from '../core/i18n/message.js';
 import authenticationReducer, { initialAuthentication } from './slices/authentication.slice.ts';
@@ -42,7 +41,7 @@ export function createStore({ record, email = '', staySignedIn = false, notice =
     return configureStore({
         reducer,
         preloadedState: {
-            session: initialSession(record, records(), rememberedAccounts()),
+            session: initialSession(record, records()),
             authentication: initialAuthentication(email, staySignedIn),
             operation: initialOperation(notice),
             navigation: initialNavigation(page, teamId),

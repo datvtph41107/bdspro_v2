@@ -3,7 +3,6 @@ import { isObject } from '../http/contract.ts';
 import type { SessionRecord, SessionIdentity, ProfileIdentity } from './sessionStorage.ts';
 import { isSessionInvalid } from '../http/error.ts';
 import { records, recordByID, sessionMetadata, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
-import { rememberAccount, removeRememberedAccounts } from './rememberedAccounts.ts';
 
 type Inspection<T> =
   | { kind: 'valid'; result: T }
@@ -74,7 +73,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
   }
 
   // No completed-result cache. A selected profile always comes from a new
-  // server read, including when a remembered candidate was just inspected.
+  // server read, including when a browser session candidate was just inspected.
   async function inspectProfile(record: SessionRecord, { signal }: { signal?: AbortSignal } = {}): Promise<Inspection<P>> {
     try {
       const result = await readProfile(record.id, { signal });
@@ -91,15 +90,8 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     }
   }
 
-  function forget(record: SessionRecord, reason?: string) {
+  function forget(record: SessionRecord) {
     removeRecord(record);
-    if (reason === 'account_deleted') {
-      removeRememberedAccounts(account => account.id === record.user.id);
-      return;
-    }
-    if (!records().some(candidate => candidate.user.id === record.user.id)) {
-      rememberAccount(record.user, (reason === 'logout' || reason === 'logout_all') ? 'signed_out' : 'expired');
-    }
   }
 
   async function accept(
@@ -121,7 +113,6 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       throw confirmation.error ?? new Error('session_identity_mismatch');
     }
     if (confirmation.kind === 'unavailable') throw confirmation.error;
-    rememberAccount(record.user, 'active');
     return record;
   }
 
@@ -132,7 +123,10 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     if (!active()) return;
     for (const record of discovered) {
       const metadata = sessionMetadata(record);
-      if (metadata && !recordByID(metadata.id)) saveRecord(metadata);
+      if (!metadata) continue;
+      const existing = recordByID(metadata.id);
+      if (!sameRecord(existing, metadata) || existing?.user.email !== metadata.user.email ||
+          existing?.user.displayName !== metadata.user.displayName) saveRecord(metadata);
     }
   }
 

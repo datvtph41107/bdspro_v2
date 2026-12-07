@@ -218,11 +218,7 @@
     },
     "ContinueAccount": {
       "sign_in_with_a_different": "Đăng nhập bằng tài khoản khác",
-      "activeSession": "Phiên đang hoạt động",
-      "signedOut": "Đã đăng xuất",
-      "sessionExpired": "Phiên đã hết hạn",
-      "signInRequired": "Cần đăng nhập",
-      "signInAgain": "Đăng nhập lại"
+      "activeSession": "Phiên đang hoạt động"
     },
     "ForgotPassword": {
       "submit": "Gửi",

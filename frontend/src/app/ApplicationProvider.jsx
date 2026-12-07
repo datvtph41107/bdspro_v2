@@ -12,8 +12,6 @@ import { visiblePage } from '../routes/location.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { useRouteNavigation } from '../routes/useRouteNavigation.ts';
 import { selectExpired, selectSessionConfirmed, selectSelectedSession } from '../redux/slices/session.slice.ts';
-import { records } from '../core/session/sessionStorage.ts';
-import { rememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { useSessionController } from './useSessionController.ts';
 
 const SessionExpiredDialog = React.lazy(() => import('../views/security/components/SessionExpiredDialog/index.js'));
@@ -88,7 +86,7 @@ export default function ApplicationProvider({ runtime, children }) {
     }
     if (next && protectedPages.includes(next)) {
       if (!ready) {
-        navigate((records().length || rememberedAccounts().length) ? routePublic.continueAccount.id : routePublic.signIn.id, { replace: true });
+        navigate(routePublic.continueAccount.id, { replace: true });
         return;
       }
       navigate(next, { teamId: id, replace: true });
@@ -101,7 +99,7 @@ export default function ApplicationProvider({ runtime, children }) {
         commitRoute(routePublic.signIn.id, { replace: true });
         return;
       }
-      if ((records().length || rememberedAccounts().length) && next !== routePublic.signIn.id && next !== routePublic.signUp.id) {
+      if (!next || next === routePublic.continueAccount.id) {
         navigate(routePublic.continueAccount.id, { replace: true });
         return;
       }

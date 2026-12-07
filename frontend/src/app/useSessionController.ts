@@ -13,12 +13,10 @@ import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
-import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
 import { records, recordByID, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 import type { AppRuntime } from './bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
-import type { RememberedAccount } from '../core/session/rememberedAccounts.ts';
 import type { ConfirmedProfile } from '../schemas/account.schema.ts';
 import type { RootState } from '../redux/store.ts';
 import type { useRouteNavigation } from '../routes/useRouteNavigation.ts';
@@ -49,8 +47,8 @@ function preservesProofOnSessionChange(page: string) {
 function shouldLeaveChooser(state: RootState) {
   if (selectNavigation(state).page !== routePublic.continueAccount.id ||
       selectBusy(state) || selectExpired(state)) return false;
-  const { verifiedCandidates, rememberedOnly, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
-  return !verifiedCandidates.length && !rememberedOnly.length && !candidatesPending && !candidateUnavailable;
+  const { verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
+  return !verifiedCandidates.length && !candidatesPending && !candidateUnavailable;
 }
 
 // Session lifecycle and reconciliation after committed identity mutations.
@@ -164,14 +162,9 @@ export function useSessionController({
         registered.some(record => !inspected.available.some(candidate =>
           sameRecord(candidate, record) && candidate.user.email === record.user.email))) return;
 
-    if (registered.length === 1 && inspected.verifiedCandidates.length === 1 &&
-        !inspected.candidateUnavailable && sameRecord(registered[0], inspected.verifiedCandidates[0])) {
-      // Candidate inspection is not profile confirmation. The existing
-      // selected-session restore validates identity before entering Account.
-      choose(registered[0], routePrivate.account.id, null, { replace: true, resetDraft: true });
-    } else {
-      choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
-    }
+    // Newly discovered sessions require an explicit identity choice, even
+    // when exactly one exists. Do not interrupt an explicit login form.
+    choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
   }, [startupGuest, busy, page, revision, restoreRevision, candidates, runtime.initialPage, store, choose]);
 
   const perform = useAction({ checkSelected, navigate });
@@ -244,11 +237,11 @@ export function useSessionController({
         throw result.error;
       }
       if (result.kind === 'invalid') {
-        forgetInvalid(record, result.reason);
+        forgetInvalid(record);
         if (!current()) return staleOperation;
-        setEmail(record.user.email);
-        navigate(routePublic.signIn.id);
         setNotice(message('app.App.session_expired_sign_in_again'));
+        // Keep other accounts available; the empty chooser exits to Sign In.
+        await verifyCandidates();
         return;
       }
       if (!current()) return staleOperation;
@@ -266,19 +259,11 @@ export function useSessionController({
     }, undefined, { isCurrent });
   }
 
-  function signInRemembered(account: RememberedAccount) {
-    if (!currentChooser() || !canChangeAccount()) return;
-    // A remembered account is only an identifier hint, never session evidence.
-    const saved = rememberedAccounts().find(item => item.id === account.id && item.email === account.email);
-    if (!saved) { refreshRegistry(); return; }
-    choose(null, routePublic.signIn.id, null, { restart: true, resetDraft: true });
-    setEmail(saved.email);
-    setStaySignedIn(false);
-  }
-
   function openAccountChooser() {
     if (!canChangeAccount()) return;
-    choose(null, routePublic.continueAccount.id);
+    if (!selection && (page !== routePublic.signIn.id ||
+        !selectSessionCandidates(store.getState()).verifiedCandidates.length)) return;
+    choose(null, routePublic.continueAccount.id, null, { resetDraft: true });
   }
 
   function addAccount() {
@@ -295,7 +280,7 @@ export function useSessionController({
     // a new selection or another dialog, without making a logout request.
     if (selectExpired(state) !== expired || selectBusy(state) || selectSelectedSession(state)) return;
     const signIn = action === 'sign-in';
-    const target = !signIn && (records().length || rememberedAccounts().length) ? routePublic.continueAccount.id : routePublic.signIn.id;
+    const target = signIn ? routePublic.signIn.id : routePublic.continueAccount.id;
     choose(null, target, null, { replace: true, restart: true, resetDraft: true });
     setEmail(signIn && expired.reason !== 'email_changed' && expired.reason !== 'account_deleted'
       ? expired.user.email : '');
@@ -305,7 +290,7 @@ export function useSessionController({
   async function afterMFADisabled(record: SessionRecord, current: Current) {
     // A committed mutation needs reconciliation even if its view unmounted.
     // Only its originating visit may choose the success destination.
-    forgetInvalid(record, 'logout_all');
+    forgetInvalid(record);
     if (current()) {
       choose(null, routePublic.signIn.id);
       setEmail(record.user.email);
@@ -327,7 +312,7 @@ export function useSessionController({
   }
 
   async function signInMethodChanged(record: SessionRecord, reason: 'google_linked' | 'google_unlinked', current: Current) {
-    forgetInvalid(record, reason);
+    forgetInvalid(record);
     if (current()) {
       requireSignIn(record.user.email, reason === 'google_linked'
         ? 'feedback.account-actions.googleLinked'
@@ -366,9 +351,12 @@ export function useSessionController({
         throw error;
       }
       if (action === 'all') {
-        forgetInvalid(record, 'logout_all');
+        forgetInvalid(record);
         if (current()) {
-          choose(null, routePublic.continueAccount.id);
+          // Other candidates are independently checked below; do not erase
+          // metadata for a concurrent new login or another user's session.
+          choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
+          setEmail('');
           setNotice(message('app.App.signed_out_everywhere'));
         } else if (sameRecord(selectedRef.current, record)) {
           await checkSelected(record, true);
@@ -391,9 +379,10 @@ export function useSessionController({
       const { sessionService } = await import('../services/sessionService.ts');
       if (!record || !current()) return staleOperation;
       await sessionService.logout(record.id);
-      forgetInvalid(record, 'logout');
+      forgetInvalid(record);
       if (current()) {
-        choose(null, routePublic.continueAccount.id);
+        choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
+        setEmail('');
         setNotice(message('app.App.a_ang_xuat'));
       } else if (sameRecord(selectedRef.current, record)) {
         await checkSelected(record, true);
@@ -415,14 +404,12 @@ export function useSessionController({
     }
     if (record && record.user.email === address) await checkSelected(record, false, true);
     await verifyCandidates();
-    const saved = rememberedAccounts().find(account => account.email === address);
-    if (saved && !records().some(item => item.user.email === address)) rememberAccount(saved, 'expired');
     refreshRegistry();
     publishSessionChange();
   }
 
   async function onPasswordChanged(record: SessionRecord, current: Current) {
-    forgetInvalid(record, 'password_changed');
+    forgetInvalid(record);
     if (current()) {
       requireSignIn(record.user.email, 'feedback.account-actions.passwordChanged');
     } else if (sameRecord(selectedRef.current, record)) {
@@ -436,7 +423,6 @@ export function useSessionController({
     for (const candidate of records()) {
       if (candidate.user.id === record.user.id) removeRecord(candidate);
     }
-    removeRememberedAccounts(account => account.id === record.user.id || account.email === record.user.email);
     if (current()) {
       choose(null, routePublic.signIn.id);
       setEmail('');
@@ -447,7 +433,7 @@ export function useSessionController({
   }
 
   async function onEmailChanged(result: EmailChangeResult, current: Current) {
-    forgetInvalid(result.record, 'email_changed');
+    forgetInvalid(result.record);
     if (current() && (!selectedRef.current || sameRecord(selectedRef.current, result.record))) {
       requireSignIn(result.email, 'feedback.account-actions.emailChanged');
     } else if (sameRecord(selectedRef.current, result.record)) {
@@ -455,8 +441,6 @@ export function useSessionController({
     }
     publishSessionChange();
     await verifyCandidates();
-    const replacement = records().find(item => item.user.id === result.record.user.id && item.user.email === result.email);
-    rememberAccount({ ...result.record.user, email: result.email }, replacement ? 'active' : 'expired', true);
     refreshRegistry();
   }
 
@@ -474,7 +458,7 @@ export function useSessionController({
   const actions = {
     choose: chooseForVisit, checkSelected, verifyCandidates,
     retrySelection: () => { if (canChangeAccount()) retrySelection(); },
-    openAccountChooser, addAccount, signInRemembered, resolveExpiredSession,
+    openAccountChooser, addAccount, resolveExpiredSession,
     continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };

@@ -1,5 +1,4 @@
 import { isID, isBoundedID, isObject } from '../http/contract.ts';
-import { rememberedAccountsKey } from './rememberedAccounts.ts';
 
 export type SessionRecord = {
     id: string;
@@ -17,6 +16,7 @@ const PREFIX = 'bdspro.local.session.v3.';
 const SELECTED = 'bdspro.local.selected.v3';
 const OLD_PREFIX = 'bdspro.local.session.v2.';
 const LEGACY = 'bdspro.local.session';
+const LEGACY_ACCOUNT_HISTORY = 'bdspro.local.remembered';
 const EVENT = 'bdspro.local.session-change';
 const CHANNEL = 'bdspro-auth-v3';
 
@@ -165,6 +165,8 @@ export function discardLegacy() {
     for (const kind of ['local', 'session']) {
         try {
             const storage = kind === 'local' ? localStorage : sessionStorage;
+            // Old account-history metadata is not a session candidate.
+            storage.removeItem(LEGACY_ACCOUNT_HISTORY);
             for (let i = storage.length - 1; i >= 0; i--) {
                 const k = storage.key(i);
                 if (k !== null && (k === LEGACY || k === 'bdspro.local.selected.v2' || k.startsWith(OLD_PREFIX))) {
@@ -238,7 +240,7 @@ export function subscribeSessionChanges(callback: (remote: boolean) => void) {
       if (event.storageArea !== localStorage) return;
     } catch { return; }
     if (event.key === EVENT) notify(event.newValue);
-    else if (event.key === null || event.key === rememberedAccountsKey || event.key?.startsWith(PREFIX)) callback(true);
+    else if (event.key === null || event.key?.startsWith(PREFIX)) callback(true);
   };
   window.addEventListener('storage', storageListener);
   return () => {

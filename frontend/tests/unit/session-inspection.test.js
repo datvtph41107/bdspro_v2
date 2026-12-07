@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSessionRuntime } from '../../src/core/session/sessionRuntime.ts';
 import { records } from '../../src/core/session/sessionStorage.ts';
-import { rememberedAccounts } from '../../src/core/session/rememberedAccounts.ts';
 
 const record = {
   id: '41', createdAt: '2026-01-01T00:00:00Z', mode: 'short',
@@ -114,7 +113,6 @@ test('cookie acceptance shares the in-flight confirmation with candidate reads',
     assert.deepEqual(await accepted,record);
     assert.equal((await concurrent).kind,'valid');
     assert.deepEqual(records(),[record]);
-    assert.equal(rememberedAccounts()[0].status,'active');
   }finally{restore()}
 });
 
@@ -126,7 +124,6 @@ test('cookie acceptance removes only proven invalid candidates',async()=>{
     pending[0].reject({status:401,code:'unexpected_response'});
     await assert.rejects(unavailable,error=>error.code==='unexpected_response');
     assert.deepEqual(records(),[record]);
-    assert.deepEqual(rememberedAccounts(),[]);
     const invalid=runtime.accept(issuance);
     pending[1].reject({status:401,code:'invalid_session'});
     await assert.rejects(invalid,error=>error.code==='invalid_session');

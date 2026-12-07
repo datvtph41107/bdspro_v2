@@ -101,7 +101,7 @@ try {
   await a.reload();await account(a,emailA);
   assert.equal((await status(a,idA)).code,200);
   const b=await context.newPage();
-  await b.goto(origin);await account(b,emailA);
+  await b.goto(origin);await select(b,emailA);
   await menuAction(b,'Add account');
   await heading(b,'Sign in to BDSPro').waitFor();
   await button(b,'Back to your accounts').click();
@@ -112,6 +112,9 @@ try {
   await heading(b,'Sign in to BDSPro').waitFor();
   await button(b,'Create free account').click();
   await heading(b,'Create BDSPro account').waitFor();
+  assert.equal(await button(b,'Back to your accounts').count(),0);
+  await b.getByRole('button',{name:/^Sign in$/i}).click();
+  await heading(b,'Sign in to BDSPro').waitFor();
   await button(b,'Back to your accounts').click();
   await select(b,emailA);
   // Simulate lost browser metadata without touching the HttpOnly cookie.
@@ -164,6 +167,12 @@ try {
   await a.bringToFront();
   await menuAction(a,'Sign out');
   await heading(a,'Continue using BDSPro').waitFor();
+  await candidate(a,emailB).getByRole('button',{name:/Active session/}).waitFor();
+  assert.equal(await candidate(a,emailA).count(),0);
+  await button(a,'Sign in with a different account').click();
+  await button(a,'Back to your accounts').click();
+  await candidate(a,emailB).getByRole('button',{name:/Active session/}).waitFor();
+  assert.equal(await candidate(a,emailA).count(),0);
   await focus(mirror);
   await mirror.getByRole('alertdialog').waitFor();
   assert.equal((await status(b,idA)).code,401);
@@ -245,17 +254,10 @@ try {
   pass(stage);
 
   stage='email change preserves identity and requires fresh login';
-  await mailbox.goto(origin);
-  await heading(mailbox,'Continue using BDSPro').waitFor();
-  // The changed address is remembered but cannot continue without a new login.
-  const row=candidate(mailbox,changedEmail);
-  await row.waitFor();
-  assert.equal(await row.getByRole('button',{name:/Active session/}).count(),0);
-  // The expired-account action's accessible name contains its email and
-  // status, not a generic "Sign in" label.
-  await row.getByRole('button').filter({hasText:changedEmail}).click();
+  await mailbox.goto(origin+'/continue');
   await heading(mailbox,'Sign in to BDSPro').waitFor();
-  assert.equal(await mailbox.locator('input[name=email]').inputValue(),changedEmail);
+  assert.equal(await candidate(mailbox,changedEmail).count(),0);
+  assert.equal(await button(mailbox,'Back to your accounts').count(),0);
   await mailbox.locator('input[name=email]').fill('browser_b');
   await mailbox.locator('input[type=password]').fill(password);
   const fresh=mailbox.waitForResponse(r=>r.url()===origin+'/api/v1/auth/login' && r.request().method()==='POST');
@@ -304,7 +306,7 @@ try {
   assert.equal(google.user.email,googleEmail);
   const gid=google.session.id;
   assert.ok((await context.cookies(origin)).some(c=>c.name===prefix+gid && c.httpOnly && c.secure));
-  await g.reload();
+  await g.goto(origin+'/continue');
   await heading(g,'Continue using BDSPro').waitFor();
   await candidate(g,googleEmail).getByRole('button',{name:/Active session/}).click();
   await g.getByLabel('What is your name?').fill('Browser Google only');
@@ -421,7 +423,7 @@ try {
       assert.ok(await m.evaluate(secrets=>![localStorage,sessionStorage].some(s=>Object.keys(s).some(k=>secrets.some(v=>(s.getItem(k)||'').includes(v)))),[data.loginProof,body.browserToken,password]));
       return { proof:data.loginProof, browser:body.browserToken };
     };
-    await m.goto(origin);
+    await m.goto(origin+'/sign-in');
     const canceled=await primary();
     await button(m,'Cancel and sign in again').click();
     const refreshed=await primary();
@@ -482,7 +484,7 @@ try {
     await setupContext.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     const s=await setupContext.newPage();
     const setupEmail='browser-enrollment@example.invalid';
-    await s.goto(origin);
+    await s.goto(origin+'/sign-in');
     await heading(s,'Sign in to BDSPro').waitFor();
     await s.locator('input[name=email]').fill(setupEmail);
     await s.locator('input[type=password]').fill(password);
@@ -729,26 +731,22 @@ try {
     await verifyIdentity(first.session.id,editedName);
     await menuAction(page,'Switch account');
     await heading(page,'Continue using BDSPro').waitFor();
-    const remembered=candidate(page,signupEmail);
-    assert.ok((await remembered.innerText()).includes(editedName));
+    const active=candidate(page,signupEmail);
+    await active.getByRole('button',{name:/Active session/}).waitFor();
+    assert.ok((await active.innerText()).includes(editedName));
     await select(page,signupEmail);
     await verifyIdentity(first.session.id,editedName);
     await page.reload();
     await account(page,signupEmail);
     await verifyIdentity(first.session.id,editedName);
     await menuAction(page,'Sign out');
-    await heading(page,'Continue using BDSPro').waitFor();
-    const signedOut=candidate(page,signupEmail);
-    await signedOut.getByRole('button',{name:/Signed out/}).waitFor();
-    assert.equal(await signedOut.getByRole('button',{name:/Active session/}).count(),0);
-    assert.equal((await status(page,first.session.id)).code,401);
-    await button(page,'Sign in with a different account').click();
-    await button(page,'Back to your accounts').click();
-    await page.reload();
-    await candidate(page,signupEmail).getByRole('button',{name:/Signed out/}).click();
     await heading(page,'Sign in to BDSPro').waitFor();
-    assert.equal(await page.locator('input[name=email]').inputValue(),signupEmail);
-    await button(page,'Back to your accounts').waitFor();
+    assert.equal((await status(page,first.session.id)).code,401);
+    assert.equal(await button(page,'Back to your accounts').count(),0);
+    assert.equal(await candidate(page,signupEmail).count(),0);
+    await page.goto(origin+'/continue');
+    await heading(page,'Sign in to BDSPro').waitFor();
+    assert.equal(await button(page,'Back to your accounts').count(),0);
     const second=await signIn(username.toUpperCase());
     assert.equal(second.user.id,first.user.id);
     assert.equal(second.user.displayName,editedName);

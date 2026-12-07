@@ -12,8 +12,8 @@ import styles from './ContinueAccount.module.css';
 
 export default function ContinueAccount() {
   const heading = usePageCopy();
-  const { verifiedCandidates, rememberedOnly, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
-  const { retryCandidateCheck, addAccount, continueSession, signInRemembered } = useSessionActions();
+  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
+  const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const appText = useResources($ => $.app.App);
   const copy = useResources($ => $.auth.ContinueAccount);
@@ -23,41 +23,28 @@ export default function ContinueAccount() {
             </div></>
   );
 
-  const groups = new Map();
+  // An account chooser presents identities, not the device/session history.
+  // If one account has multiple verified sessions, prefer the newest.
+  const accounts = new Map();
   for (const record of verifiedCandidates) {
-    const email = record.user.email;
-    if (!groups.has(email)) groups.set(email, []);
-    groups.get(email).push(record);
+    const previous = accounts.get(record.user.id);
+    if (!previous || Date.parse(record.createdAt) >= Date.parse(previous.createdAt)) accounts.set(record.user.id, record);
   }
 
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>
       <div className={styles.accounts}>
-    {Array.from(groups, ([email, records]) => <section className={styles.group} role="group" aria-label={email} key={email}>
-      <p className={styles.email}>{email}</p>
-      {records.map(record => {
-        const name = record.user.displayName || email;
-        return <div className={styles.rememberedRow} key={sessionKey(record)}>
+    {Array.from(accounts.values(), record => {
+      const email = record.user.email;
+      const name = record.user.displayName || email;
+      return <section className={styles.group} role="group" aria-label={email} key={record.user.id}>
+        <p className={styles.email}>{email}</p>
+        <div className={styles.accountRow} key={sessionKey(record)}>
           <Button layout="multiline" variant="secondary" disabled={busy} onClick={() => continueSession(record)}>
             <span className={styles.identity}>
               <span className={styles.avatar} aria-hidden="true">{Array.from(name)[0]?.toUpperCase()}</span>
               <span className={styles.details}>{name}<small>{copy.activeSession}</small></span>
-            </span>
-          </Button>
-        </div>;
-      })}
-    </section>)}
-    {rememberedOnly.map(account => {
-      const name = account.displayName || account.email;
-      const status = account.status === 'signed_out' ? copy.signedOut : account.status === 'expired' ? copy.sessionExpired : copy.signInRequired;
-      return <section className={styles.group} role="group" aria-label={account.email} key={account.id || account.email}>
-        <p className={styles.email}>{account.email}</p>
-        <div className={styles.rememberedRow}>
-          <Button layout="multiline" variant="secondary" disabled={busy} onClick={() => signInRemembered(account)}>
-            <span className={styles.identity}>
-              <span className={styles.avatar} aria-hidden="true">{Array.from(name)[0]?.toUpperCase()}</span>
-              <span className={styles.details}>{name}<small>{account.email}</small><small>{status} · {copy.signInAgain}</small></span>
             </span>
           </Button>
         </div>

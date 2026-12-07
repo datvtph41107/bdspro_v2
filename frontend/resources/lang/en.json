@@ -218,11 +218,7 @@
     },
     "ContinueAccount": {
       "sign_in_with_a_different": "Sign in with a different account",
-      "activeSession": "Active session",
-      "signedOut": "Signed out",
-      "sessionExpired": "Session expired",
-      "signInRequired": "Sign-in required",
-      "signInAgain": "Sign in again"
+      "activeSession": "Active session"
     },
     "ForgotPassword": {
       "submit": "Submit",

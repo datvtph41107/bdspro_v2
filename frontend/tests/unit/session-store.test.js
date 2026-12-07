@@ -62,7 +62,9 @@ test('discard all v1/v2 session entries in both stores, keep unrelated proofs an
     storage.setItem('bdspro.local.session.v2.2','malformed');
     storage.setItem('bdspro.local.registration.test','unrelated');
   }
+  localStorage.setItem('bdspro.local.remembered',JSON.stringify([{email:'old@example.invalid'}]));
   assert.equal(discardLegacy(),true); assert.equal(discardLegacy(),false);
+  assert.equal(localStorage.getItem('bdspro.local.remembered'),null);
   assert.deepEqual(records(),[a]); assert.deepEqual(selectedRecord(),a);
   assert.equal(localStorage.getItem('bdspro.local.registration.test'),'unrelated');
   assert.equal(sessionStorage.getItem('bdspro.local.registration.test'),'unrelated');
