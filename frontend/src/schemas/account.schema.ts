@@ -73,7 +73,7 @@ const securityEventSchema = z.looseObject({
 
 // Ordinary display history follows the explicit SQL event/time projection.
 // Keep the export document's loose schema separate to preserve downloaded fields.
-const securityHistorySchema = z.object({
+export const securityHistorySchema = z.object({
     events: z.array(z.object(securityEventSchema.shape)),
 });
 

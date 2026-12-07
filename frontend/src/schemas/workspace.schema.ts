@@ -60,7 +60,7 @@ const detailInvitationSchema = invitationSchema.extend({
     displayName: z.string(),
 });
 
-const workspaceListSchema = z.object({
+export const workspaceListSchema = z.object({
     workspaces: z.array(listWorkspaceSchema),
     invitations: z.array(listInvitationSchema),
 }).refine(({ workspaces, invitations }) =>

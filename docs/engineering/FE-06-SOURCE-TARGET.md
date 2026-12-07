@@ -347,3 +347,31 @@ Existing session-store.test.js assertion updated solely to reflect the new wire 
 R03-E2b1: remove OperationContext and useOperationFeedback.ts; existing useAction.ts owns one Redux thunk and scoped feedback contract, controller and view callers bind dependencies directly. useAccountScope reads Redux revision directly. Remaining context command/provider audit open.
 
 R03-E2b1 integration parent db5137c9a86998094204f6b16ce013cdad5f632a: preserve parallel browser session invalidation deduplication; no overlapping production source changes.
+
+
+## R02-H6a — declarative response contracts and endpoint ownership
+
+Baseline `db5137c9a86998094204f6b16ce013cdad5f632a`. Five RTK Query endpoints share baseApi (Native Fetch transport and sanitized catchSchemaFailure), and useQueryRead now adapts cache results to exact-visit admission. In account.api.ts and workspace.api.ts, three static schema checks still repeated queryFn/baseQuery/error handling already supplied by the library and used by notification.api.ts. Export the existing Zod schemas (securityHistorySchema, workspaceListSchema, mfaStatusSchema) and declare query + responseSchema directly; keep existing decoder exports for service/test callers. Keep session.api.ts queryFn because decodeSessions verifies the response's current session against the requested sessionId; a static schema alone cannot enforce this cross-argument invariant. No changes to validation predicates, freshness, cache retention, tags, cancellation, base transport, or dependency versions. RTK Query's native schema failures are mapped by existing catchSchemaFailure to unexpected_response, not raw validation issues. Documentation: https://redux-toolkit.js.org/rtk-query/api/createApi#responseschema and https://redux-toolkit.js.org/rtk-query/api/createApi#catchschemafailure. Source uses pinned RTK 2.8.2 / Zod 4.1.12 and already has this pattern for Notifications.
+
+Endpoint ownership inventory (frontend /api/v1 prefix except /ready):
+| Read | Owner | Trigger / retention |
+| --- | --- | --- |
+| GET /ready | useHealth | explicit local diagnostics |
+| GET /me/workspaces | workspace.api + useWorkspaceList | subscribe, 30s mount freshness / 60s retention |
+| GET /me/sessions | session.api + ActiveSessions | subscribe, 15s / 60s; requested session validation |
+| GET /me/notification-preferences | notification.api + Notifications | subscribe, 60s / 60s |
+| GET /me/mfa (display) | account.api + useMFAStatusSummary | subscribe, 15s / 30s |
+| GET /me/mfa (sensitive) | useMFAStatus or personal workspace read + mfaService | action-scoped fresh read |
+| GET /me/security-history | account.api + AccountData | dialog mount/retry, zero retention |
+| GET /me/workspaces/:id | TeamPage or PersonalWorkspace + workspaceService | fresh detail/grant check; bounded label-only reuse |
+| POST /me/workspaces/:id/access | TeamPage + workspaceService | explicit admission after team_access_required |
+| GET /me/sign-in-methods | AuthorizedApps + useAccountRead + accountService | fresh visit snapshot |
+| GET /me/profile | sessionRuntime/accountService | session restore/profile confirmation |
+| GET /auth/session | sessionRuntime/sessionService | candidate/selected verification, focus/visibility/poll/hint |
+| POST /auth/session/activity | sessionRuntime/sessionService | trusted active-tab input, throttled |
+| GET /profiles/:username | publicProfileService | isolated public profile entry |
+| proof/issuance/write endpoints | feature services + useAction/useRouteAction | explicit operation, no proof in RTK cache |
+
+Existing useAccountRead remains justified by at least two consumers (fresh MFA and AuthorizedApps), and useScopedRead owns scoped fresh snapshot/cancellation; neither is a second general cache. Do not remove explicit candidate reconciliation or same-document hints without addressing current selection changes. Current routing blocker remains evidenced by RouteRenderer calling useRoutes(routes, renderPath(viewPage, teamId)), AppRoutes selecting lazy route collection from Redux, and useRouteNavigation synchronizing Redux state with browser location. R01-J2 inventory and native routing migration remain open; do not merge security/route guards or remove transient state prematurely.
+
+Manual acceptance (not executed): valid response matches previous decoded projection; malformed/unknown fields cannot enter cache as unvalidated data; schema failure surfaces unexpected_response without raw payload; requested-session mismatch still rejects; cache and network behavior unchanged for H1-H5c scenarios. No benchmark, build, typecheck, tests or CI execution. H6a canonical schema source delivered, runtime and full routing integration open.

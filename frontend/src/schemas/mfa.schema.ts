@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { decodeSchema } from '../core/http/contract.ts';
 
-const mfaStatusSchema = z.object({
+export const mfaStatusSchema = z.object({
     enabled: z.boolean(),
     passwordConfigured: z.boolean(),
     recoveryCodesRemaining: z.number().int().min(0).max(10),
