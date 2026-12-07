@@ -1,7 +1,8 @@
 import { routePublic } from '../../config/routes.config.ts';
 import React from 'react';
-import { useAuth, useFeedbackActions, useSession, useClock } from '~/redux/hooks.ts';
+import { useAppSelector, useAuth, useFeedbackActions, useSession, useClock } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
+import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { PasswordResetContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';
@@ -12,13 +13,14 @@ export default function PasswordResetProvider({ children, startup }) {
   const { page, pageRef, revision, revisionRef, commitRoute } = useNavigation();
   const { onPasswordReset } = useSessionActions();
   const { selectedRef } = useSession();
+  const restoreRevision = useAppSelector(selectRestoreRevision);
   const { email, setEmail } = auth;
   const { perform } = useOperation();
   const { setNotice, setFailure } = useFeedbackActions();
   const { cooldown } = useClock();
   const { initialResetLink } = startup;
   const recovery = usePasswordRecovery({
-    initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, selectedRef, email, perform, cooldown,
+    initialLink: initialResetLink, page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, perform, cooldown,
     onSent: address => { setEmail(address); commitRoute(routePublic.recoverySent.id); },
     onNotice: setNotice,
     onFailure: setFailure,

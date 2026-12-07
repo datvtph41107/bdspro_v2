@@ -11,7 +11,7 @@ import { message } from '../core/i18n/index.js';
 
 // One registration attempt. Proofs stay within the existing browser-proof policy.
 // The caller owns navigation and the exclusive action/error boundary.
-export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, cooldown, perform, onBegin, onVerified, onNotice }) {
+export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, cooldown, perform, onBegin, onVerified, onNotice }) {
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const [linkToken, setLinkToken] = useState(initialToken || '');
@@ -20,7 +20,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   useLayoutEffect(() => () => { revision.current++; }, []);
 
   function capture(page) {
-    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page });
+    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page, routeRevision, restoreRevision });
     return () => revisionRef.current === routeRevision && current();
   }
 

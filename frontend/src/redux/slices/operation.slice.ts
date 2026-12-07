@@ -5,11 +5,11 @@ import type { SessionRecord } from '../../core/session/sessionStorage.ts';
 import type { MessageValue } from '../../core/i18n/message.js';
 import type { RootState } from '../store.ts';
 import { emptyServerErrors } from '../../core/validation/server-errors.js';
-import { selectSelectedSession } from './session.slice.ts';
+import { selectSelectedSession, selectRestoreRevision } from './session.slice.ts';
 
-type FieldIssue = { page: string; revision: number; selectionKey: string; field: string; code: string };
+type FieldIssue = { page: string; revision: number; restoreRevision: number; selectionKey: string; field: string; code: string };
 type FieldErrorInput = {
-    scope: { page: string; epoch: number; record: SessionRecord | null };
+    scope: { page: string; epoch: number; restoreRevision: number; record: SessionRecord | null };
     field: string;
     code: string;
 };
@@ -43,6 +43,7 @@ const slice = createSlice({
                 payload: {
                     page: scope.page,
                     revision: scope.epoch,
+                    restoreRevision: scope.restoreRevision,
                     selectionKey: sessionKey(scope.record),
                     field,
                     code,
@@ -78,9 +79,10 @@ export const selectServerErrors = createSelector(
         selectSelectedSession,
         (state: RootState) => state.navigation.page,
         (state: RootState) => state.navigation.revision,
+        selectRestoreRevision,
     ],
-    (issue, selection, page, revision) =>
-        issue && issue.page === page && issue.revision === revision &&
+    (issue, selection, page, revision, restoreRevision) =>
+        issue && issue.page === page && issue.revision === revision && issue.restoreRevision === restoreRevision &&
         issue.selectionKey === sessionKey(selection)
             ? { [issue.field]: issue.code }
             : emptyServerErrors,

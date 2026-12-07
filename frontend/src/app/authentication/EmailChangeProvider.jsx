@@ -1,8 +1,9 @@
 import { routePrivate, routePublic } from '../../config/routes.config.ts';
 import React from 'react';
-import { useAppDispatch, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
+import { useAppSelector, useAppDispatch, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { setNewEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
+import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { EmailVerificationContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';
@@ -13,6 +14,7 @@ export default function EmailChangeProvider({ children, startup }) {
   const dispatch = useAppDispatch();
   const { page, pageRef, revision, revisionRef, commitRoute } = useNavigation();
   const { selectedRef, user } = useSession();
+  const restoreRevision = useAppSelector(selectRestoreRevision);
   const { onEmailChanged, checkSelected } = useSessionActions();
   const { perform } = useOperation();
   const { setNotice } = useFeedbackActions();
@@ -20,7 +22,7 @@ export default function EmailChangeProvider({ children, startup }) {
   const { initialEmailChangeLink, initialEmailChangeAuthorization } = startup;
   const emailChange = useEmailChange({
     initialEmailChangeLink, initialEmailChangeAuthorization,
-    page, pageRef, routeRevision: revision, revisionRef, selectedRef, user, perform, setNewEmail: value => dispatch(setNewEmail(value)),
+    page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, user, perform, setNewEmail: value => dispatch(setNewEmail(value)),
     onMailboxSent: () => commitRoute(routePrivate.changeEmailMailboxSent.id),
     onVerificationSent: (result, origin) => {
       cooldown(result.retryAfter || 60);

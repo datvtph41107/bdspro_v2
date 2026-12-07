@@ -16,7 +16,7 @@ function callbackBody(proof, password) {
 // Own the one-time Google callback and redirect lifecycle. The coordinator
 // owns session acceptance and reconciliation after a successful mutation.
 export function useGoogleConnection({
-  initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
+  initialCallback, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, staySignedIn, perform,
   onPrimaryLogin, onConnectionChanged, onLinkFinished, onFailure,
 }) {
   const callback = useRef(initialCallback);
@@ -29,7 +29,7 @@ export function useGoogleConnection({
   }
 
   function capture() {
-    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef});
+    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef, routeRevision, restoreRevision });
   }
 
   useEffect(() => {

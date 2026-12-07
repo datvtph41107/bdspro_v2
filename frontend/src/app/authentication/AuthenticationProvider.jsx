@@ -1,7 +1,8 @@
 import { routePublic, routePrivate } from '../../config/routes.config.ts';
 import React, { useEffect } from 'react';
-import { useAppDispatch, useAuth, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
+import { useAppSelector, useAppDispatch, useAuth, useSession, useFeedbackActions, useClock } from '~/redux/hooks.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
+import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { AuthenticationContext } from './context.js';
 import { useVerification, useVerificationCleanup } from './verification.js';
@@ -17,6 +18,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const auth = useAuth();
   const { page, pageRef, revision, revisionRef, navigate, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
+  const restoreRevision = useAppSelector(selectRestoreRevision);
   const { choose, acceptSession, signInMethodChanged } = useSessionActions();
   const { email, setEmail, staySignedIn } = auth;
   const { busy, perform } = useOperation();
@@ -26,7 +28,7 @@ export default function AuthenticationProvider({ children, startup }) {
   const { initialRegistrationLink, initialCallback } = startup;
   const { clear: clearProof } = useVerification();
   const registration = useRegistration({
-    initialToken: initialRegistrationLink?.token, pageRef, routeRevision: revision, revisionRef, selectedRef,
+    initialToken: initialRegistrationLink?.token, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision,
     cooldown, perform,
     onBegin: () => {
       commitRoute(routePublic.registrationCode.id);
@@ -50,7 +52,7 @@ export default function AuthenticationProvider({ children, startup }) {
   }, []);
 
   const primaryLogin = usePrimaryLogin({
-    page, pageRef, routeRevision: revision, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
+    page, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, now, perform,
     onSession: acceptSession,
     onMFARequired: () => { clearProof(); choose(null, routePublic.mfaLogin.id); },
     onExpired: () => {
@@ -61,13 +63,14 @@ export default function AuthenticationProvider({ children, startup }) {
   });
 
   const google = useGoogleConnection({
-    initialCallback, pageRef, revisionRef, selectedRef, staySignedIn, perform,
+    initialCallback, pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, staySignedIn, perform,
     onPrimaryLogin: primaryLogin.accept, onConnectionChanged: signInMethodChanged,
     onLinkFinished: () => commitRoute(routePrivate.account.id), onFailure: setFailure,
   });
 
   function register(input) {
-    const current = () => revisionRef.current === revision && pageRef.current === routePublic.signUp.id && !selectedRef.current;
+    const current = () => revisionRef.current === revision && selectedRef.restoreRevision === restoreRevision &&
+      pageRef.current === routePublic.signUp.id && !selectedRef.current;
     const address = email.trim().toLowerCase();
     return perform(async () => {
       try {

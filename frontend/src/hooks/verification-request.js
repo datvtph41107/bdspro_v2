@@ -9,14 +9,15 @@ export function captureVerificationRevision({ revision, revisionRef }) {
 }
 
 // A null selection is valid only for a verification request that started without a session.
-export function captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page = pageRef.current }) {
+export function captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, routeRevision, restoreRevision, page = pageRef.current }) {
     const currentRevision = captureVerificationRevision({ revision, revisionRef });
     const record = selectedRef.current;
 
     return {
         page,
         record,
-        current: () => currentRevision() && pageRef.current === page &&
+        current: () => currentRevision() && revisionRef.current === routeRevision &&
+            selectedRef.restoreRevision === restoreRevision && pageRef.current === page &&
             (record ? sameRecord(selectedRef.current, record) : !selectedRef.current),
     };
 }

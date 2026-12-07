@@ -3,21 +3,23 @@ import React from 'react';
 import { useAppSelector, useSession, useFeedbackActions } from '~/redux/hooks.ts';
 import { selectStaySignedIn } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
+import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { GoogleAccountContext } from './context.js';
 import { useVerificationCleanup } from './verification.js';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
 export default function GoogleAccountProvider({ children, startup }) {
-  const { pageRef, revisionRef, commitRoute } = useNavigation();
+  const { pageRef, revision, revisionRef, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
+  const restoreRevision = useAppSelector(selectRestoreRevision);
   const { signInMethodChanged } = useSessionActions();
   const staySignedIn = useAppSelector(selectStaySignedIn);
   const { perform } = useOperation();
   const { setFailure } = useFeedbackActions();
   const google = useGoogleConnection({
     initialCallback: startup.initialCallback?.intent === 'link' ? startup.initialCallback : null,
-    pageRef, revisionRef, selectedRef, staySignedIn, perform,
+    pageRef, routeRevision: revision, revisionRef, selectedRef, restoreRevision, staySignedIn, perform,
     onPrimaryLogin: () => { throw new Error('invalid_google_link_session'); },
     onConnectionChanged: signInMethodChanged,
     onLinkFinished: () => commitRoute(routePrivate.account.id), onFailure: setFailure,

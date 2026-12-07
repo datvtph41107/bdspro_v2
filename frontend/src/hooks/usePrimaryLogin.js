@@ -7,20 +7,22 @@ import { captureVerificationRequest } from './verification-request.js';
 // Both password and Google login feed the same primary authentication result.
 // MFA proof is transient UI state, not a resumable session or storage record.
 export function usePrimaryLogin({
-  page, pageRef, routeRevision, revisionRef, selectedRef, email, staySignedIn, busy, now, perform,
+  page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, staySignedIn, busy, now, perform,
   onSession, onMFARequired, onExpired, onInvalidProof,
 }) {
   const [proof, setProof] = useState(null);
+  const consumedProof = useRef(null);
   const revision = useRef(0);
   useLayoutEffect(() => () => { revision.current++; }, []);
 
   function clear() {
     revision.current++;
+    consumedProof.current = null;
     setProof(null);
   }
 
   function capture(origin) {
-    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page:origin}).current;
+    return captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page:origin, routeRevision, restoreRevision }).current;
   }
 
   async function accept(data, browserToken, current = () => true) {
@@ -32,15 +34,17 @@ export function usePrimaryLogin({
     }
     if (!current()) return staleOperation;
     onMFARequired();
+    consumedProof.current = null;
     setProof(pending);
   }
 
   useEffect(() => {
     if (page !== routePublic.mfaLogin.id || busy || !proof || now < proof.deadline) return;
     // An effect scheduled for an older MFA screen cannot restart a newer route.
-    if (pageRef.current !== page || revisionRef.current !== routeRevision) return;
+    if (pageRef.current !== page || revisionRef.current !== routeRevision ||
+        selectedRef.restoreRevision !== restoreRevision || consumedProof.current === proof) return;
     onExpired();
-  }, [page, routeRevision, busy, proof, now]);
+  }, [page, routeRevision, restoreRevision, busy, proof, now]);
 
   function signIn(password) {
     const current = capture(routePublic.signIn.id);
@@ -54,12 +58,13 @@ export function usePrimaryLogin({
 
   function verifyFactor(input) {
     const current = capture(routePublic.mfaLogin.id);
+    const ready = () => current() && proof && consumedProof.current !== proof;
     return perform(async () => {
       let data;
       try {
         const { submitMFA } = await import('../app/actions/authActions.ts');
-        if (!current()) return staleOperation;
-        data = await submitMFA(proof, input, current);
+        if (!ready()) return staleOperation;
+        data = await submitMFA(proof, input, ready);
       } catch (error) {
         if (!current()) return staleOperation;
         if (error.message === 'invalid_or_expired_mfa_proof') onInvalidProof();
@@ -68,9 +73,12 @@ export function usePrimaryLogin({
       if (!data) return staleOperation;
       // Backend has consumed this proof. Do not permit another submission
       // even if session confirmation subsequently fails.
-      if (current()) setProof(null);
+      if (current()) {
+        consumedProof.current = proof;
+        setProof(null);
+      }
       return onSession(data, current);
-    }, undefined, { isCurrent: current });
+    }, undefined, { isCurrent: ready });
   }
 
   return { proof, clear, accept, signIn, verifyFactor };

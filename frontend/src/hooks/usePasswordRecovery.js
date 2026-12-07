@@ -9,7 +9,7 @@ import { message,requestErrorMessage } from '../core/i18n/index.js';
 // Own the transient password recovery proof and its read/mutation lifecycle.
 // The caller owns navigation, session reconciliation and the exclusive action.
 export function usePasswordRecovery({
-  initialLink, page, pageRef, routeRevision, revisionRef, selectedRef, email, perform, cooldown,
+  initialLink, page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, email, perform, cooldown,
   onSent, onNotice, onFailure, onReset,
 }) {
   const [proof, setProof] = useState(initialLink || null);
@@ -22,7 +22,7 @@ export function usePasswordRecovery({
   useLayoutEffect(() => () => { revision.current++; }, []);
   const hasProof = Boolean(proof?.email && proof?.token);
   const matchingReceipt = receipt?.proof === proof && receipt.attempt === attempt &&
-    receipt.routeRevision === routeRevision ? receipt : null;
+    receipt.routeRevision === routeRevision && receipt.restoreRevision === restoreRevision ? receipt : null;
   const validation = !hasProof ? 'invalid' : matchingReceipt?.status ?? 'loading';
 
   function clear() {
@@ -32,7 +32,8 @@ export function usePasswordRecovery({
   }
 
   function retry() {
-    if (!hasProof || pageRef.current !== routePublic.resetPassword.id) return;
+    if (!hasProof || pageRef.current !== routePublic.resetPassword.id ||
+        revisionRef.current !== routeRevision || selectedRef.restoreRevision !== restoreRevision) return;
     revision.current++;
     onFailure('');
     setReceipt(null);
@@ -42,11 +43,11 @@ export function usePasswordRecovery({
   useEffect(() => {
     if (page !== routePublic.resetPassword.id || !hasProof) return;
     const controller = new AbortController();
-    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
+    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id, routeRevision, restoreRevision });
     const current = () => !controller.signal.aborted && scope.current();
     setReceipt(null);
     function settle(status) {
-      if (current()) setReceipt({ proof, attempt, routeRevision, status, current });
+      if (current()) setReceipt({ proof, attempt, routeRevision, restoreRevision, status, current });
     }
     async function validate() {
       try {
@@ -66,10 +67,10 @@ export function usePasswordRecovery({
     }
     void validate();
     return () => controller.abort();
-  }, [page, proof, hasProof, attempt, routeRevision]);
+  }, [page, proof, hasProof, attempt, routeRevision, restoreRevision]);
 
   function send(origin, address) {
-    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin });
+    const scope = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: origin, routeRevision, restoreRevision });
     const current = () => revisionRef.current === routeRevision && scope.current();
     const ready = () => current() && (origin !== routePublic.recoverySent.id ||
       Date.now() >= selectCooldown(store.getState()));
@@ -100,7 +101,7 @@ export function usePasswordRecovery({
 
   function reset(password) {
     if (!hasProof || validation !== 'valid' || !matchingReceipt?.current()) return;
-    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id });
+    const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id, routeRevision, restoreRevision });
     const ready = () => current() && matchingReceipt.current();
     return perform(async () => {
       try {

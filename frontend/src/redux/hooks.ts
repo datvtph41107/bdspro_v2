@@ -8,7 +8,7 @@ import {
     selectEmail, selectStaySignedIn, selectNewEmail, selectCooldown,
 } from './slices/authentication.slice.ts';
 import { sessionKey } from '../core/session/sessionStorage.ts';
-import { selectSelectedSession, selectProfile, selectSessionCandidates } from './slices/session.slice.ts';
+import { selectSelectedSession, selectProfile, selectSessionCandidates, selectRestoreRevision } from './slices/session.slice.ts';
 
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();
@@ -21,6 +21,7 @@ export function useSession() {
     // Async callbacks need immediate reads, not a second mutable identity.
     const selectedRef = useMemo(() => ({
         get current() { return selectSelectedSession(store.getState()); },
+        get restoreRevision() { return selectRestoreRevision(store.getState()); },
     }), [store]);
     return useMemo(() => ({
         selection,

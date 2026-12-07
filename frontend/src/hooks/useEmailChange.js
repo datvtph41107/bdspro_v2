@@ -8,7 +8,7 @@ import { captureVerificationRequest } from './verification-request.js';
 // One owner for the multi-screen email-change proof and address. Server mutations are
 // never automatically replayed. The coordinator reconciles session invalidation.
 export function useEmailChange({
-  initialEmailChangeLink, initialEmailChangeAuthorization, page, pageRef, routeRevision, revisionRef, selectedRef,
+  initialEmailChangeLink, initialEmailChangeAuthorization, page, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision,
   user, perform, setNewEmail, onMailboxSent, onVerificationSent,
   onEmailChanged, checkSelected,
 }) {
@@ -24,7 +24,7 @@ export function useEmailChange({
   }
 
   function changeEmail(input, stepUp) {
-    const scope = captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page});
+    const scope = captureVerificationRequest({revision,revisionRef,pageRef,selectedRef,page, routeRevision, restoreRevision });
     const record = scope.record;
     const current = () => revisionRef.current === routeRevision && scope.current();
     const publicProof = page === routePublic.emailChangeVerify.id || page === routePublic.emailChangeAuthorize.id;
