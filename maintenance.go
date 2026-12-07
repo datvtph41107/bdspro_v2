@@ -29,6 +29,7 @@ func runMaintenance(ctx context.Context, pool *pgxpool.Pool, timeout time.Durati
 		{"PurgeMFALoginProofs", q.PurgeMFALoginProofs},
 		{"PurgeMFAVerificationBudgets", q.PurgeMFAVerificationBudgets},
 		{"PurgeAuthRateLimits", q.PurgeAuthRateLimits},
+		{"PurgeSignInBrowsers", q.PurgeSignInBrowsers},
 		{"PurgeSessions", q.PurgeSessions},
 	}
 	ticker := time.NewTicker(5 * time.Minute)

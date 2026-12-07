@@ -142,7 +142,10 @@ func (a *authService) sessionTransport(next http.Handler) http.Handler {
 
 // Same session row and same credential hash for both transports. Only cookie
 // issuance omits the raw bearer from the response body.
-func (a *authService) writeLoginSession(w http.ResponseWriter,r *http.Request,user userResponse,issued db.Session,token string) {
+func (a *authService) writeLoginSession(w http.ResponseWriter,r *http.Request,user userResponse,issued db.Session,token string, accountEvents ...string) {
+	accountEvent := ""
+	if len(accountEvents) > 0 { accountEvent = accountEvents[0] }
+	a.notifyLogin(w, r, user, issued, accountEvent)
 	result:=map[string]any{"user":user,"expiresAt":issued.ExpiresAt.Time,"session":sessionView(issued,true)}
 	if cookieSession(r).issue {
 		prefix,secure,_:=a.sessionCookiePolicy()

@@ -64,6 +64,7 @@ func (a *authService) deleteAccount(w http.ResponseWriter,r *http.Request) {
 		}
 		// DeleteAccountSessions explicitly removes session-bound dependents.
 		if err:=q.DeleteAccountSessions(ctx,u.ID);err!=nil{return err}
+		if err:=q.DeleteSignInBrowsers(ctx,u.ID);err!=nil{return err}
 		n,err:=q.DeleteCanonicalUser(ctx,u.ID);if err!=nil{return err};if n!=1{return errors.New("account deletion did not delete exactly one identity")}
 		email=u.Email;return nil
 	})

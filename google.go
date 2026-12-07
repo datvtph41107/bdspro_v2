@@ -310,12 +310,13 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 	if status!=http.StatusOK { writeStatus(w,status,message); return }
 	// Welcome belongs to account creation, not routine session issuance.
 	// A newly associated Google identity remains an account security change.
+	accountEvent := ""
 	if created {
-		a.notifyWelcome(r.Context(),user.Email)
+		accountEvent = "welcome"
 	} else if linkedNow {
-		a.notifyAccountChange(r.Context(),user.Email,"google_connected")
+		accountEvent = "google_connected"
 	}
-	a.writeLoginSession(w,r,toUserResponse(user),issued,token)
+	a.writeLoginSession(w,r,toUserResponse(user),issued,token,accountEvent)
 }
 
 func (a *authService) linkGoogle(w http.ResponseWriter,r *http.Request,p googleProfile,sessionHash []byte,password,factor,code string) {

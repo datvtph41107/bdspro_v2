@@ -285,8 +285,7 @@ func (a *authService) completeMFALogin(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if linkedNow {
-		a.notifyAccountChange(r.Context(), current.Email, "google_connected")
-	}
-	a.writeLoginSession(w, r, toUserResponse(current), issued, token)
+	accountEvent := ""
+	if linkedNow { accountEvent = "google_connected" }
+	a.writeLoginSession(w, r, toUserResponse(current), issued, token, accountEvent)
 }
