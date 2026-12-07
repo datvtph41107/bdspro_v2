@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { decodeSchema, isDate, isObject } from '../core/http/contract.ts';
 import { sessionSchema } from './session.schema.ts';
 import { userSchema } from './account.schema.ts';
+import { decodeMFALoginProof } from '../core/security/mfaLogin.ts';
+import type { MFALoginProof } from '../core/security/mfaLogin.ts';
 
 const nonnegativeInteger = z.number().refine(value => Number.isInteger(value) && value >= 0);
 const positiveInteger = z.number().refine(value => Number.isInteger(value) && value > 0);
@@ -96,12 +98,10 @@ const cookieLoginSchema = z.object({
     expiresAt: date,
 }).refine(value => Date.parse(value.expiresAt) === Date.parse(value.session.expiresAt));
 
-// This branch is only classified here, not authenticated. The complete MFA
-// challenge must be checked together with the transient browser token.
-const pendingMFASchema = z.looseObject({ status: z.literal('mfa_required') });
-
+// The shared proof decoder validates the response. Only the active login
+// owner may bind it to the transient browser token and establish a deadline.
 export type CookieLogin = z.infer<typeof cookieLoginSchema>;
-export type LoginResponse = CookieLogin | z.infer<typeof pendingMFASchema>;
+export type LoginResponse = CookieLogin | MFALoginProof;
 
 export function decodeCookieLogin(data: unknown): CookieLogin {
     if (!isObject(data) || ['accessToken', 'tokenType', 'loginProof'].some(key => Object.hasOwn(data, key))) {
@@ -112,7 +112,7 @@ export function decodeCookieLogin(data: unknown): CookieLogin {
 
 export function decodePrimaryLogin(data: unknown): LoginResponse {
     return isObject(data) && data.status === 'mfa_required'
-        ? decodeSchema(data, pendingMFASchema)
+        ? decodeMFALoginProof(data)
         : decodeCookieLogin(data);
 }
 

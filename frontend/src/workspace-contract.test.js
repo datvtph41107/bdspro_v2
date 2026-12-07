@@ -22,7 +22,8 @@ test('team detail requires the access deadline and complete invitation records',
   assert.throws(() => decodeWorkspace({ ...team, invitations: [{ ...invite, role: 'owner' }] }), /unexpected_response/);
 });
 test('workspace list checks the records consumed by list views', () => {
-  const list = { workspaces: [{ ...workspace, role: 'owner' }], invitations: [{ id: '4', workspaceID: '1', name: 'Team', role: 'viewer', expiresAt }] };
+  const { ownerID, ...summary } = workspace;
+  const list = { workspaces: [{ ...summary, role: 'owner' }], invitations: [{ id: '4', workspaceID: '1', name: 'Team', role: 'viewer', expiresAt }] };
   assert.deepEqual(decodeWorkspaceList(list), list);
   assert.throws(() => decodeWorkspaceList({ ...list, workspaces: [{}] }), /unexpected_response/);
   assert.throws(() => decodeWorkspaceList({ ...list, invitations: [{ ...list.invitations[0], expiresAt: 'bad' }] }), /unexpected_response/);

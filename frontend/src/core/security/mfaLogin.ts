@@ -9,14 +9,29 @@ export function newMFABrowserToken() {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export function mfaLoginChallenge(data: unknown, browserToken: unknown, now = Date.now()) {
-  if (!isObject(data) || data.status !== 'mfa_required') return null;
-  if (typeof data.loginProof !== 'string' || !opaqueToken.test(data.loginProof) ||
-      typeof browserToken !== 'string' || !opaqueToken.test(browserToken) ||
-      data.loginProof === browserToken ||
+export type MFALoginProof = {
+  status: 'mfa_required';
+  loginProof: string;
+  expiresIn: number;
+};
+
+// Shared security decoder: primary login cannot expose an incomplete proof
+// or a response mixing challenge and session issuance. Keep only wire fields.
+export function decodeMFALoginProof(data: unknown): MFALoginProof {
+  if (!isObject(data) || data.status !== 'mfa_required' ||
+      typeof data.loginProof !== 'string' || !opaqueToken.test(data.loginProof) ||
       typeof data.expiresIn !== 'number' || !Number.isInteger(data.expiresIn) || data.expiresIn <= 0 || data.expiresIn > 300 ||
-      ['session', 'user', 'accessToken', 'tokenType'].some(key => Object.hasOwn(data, key))) {
+      ['session', 'user', 'accessToken', 'tokenType', 'transport'].some(key => Object.hasOwn(data, key))) {
     throw new Error('unexpected_response');
   }
-  return { loginProof: data.loginProof, browserToken, deadline: now + data.expiresIn * 1000 };
+  return { status: 'mfa_required', loginProof: data.loginProof, expiresIn: data.expiresIn };
+}
+
+export function mfaLoginChallenge(data: unknown, browserToken: unknown, now = Date.now()) {
+  if (!isObject(data) || data.status !== 'mfa_required') return null;
+  const { loginProof, expiresIn } = decodeMFALoginProof(data);
+  if (typeof browserToken !== 'string' || !opaqueToken.test(browserToken) || loginProof === browserToken) {
+    throw new Error('unexpected_response');
+  }
+  return { loginProof, browserToken, deadline: now + expiresIn * 1000 };
 }

@@ -209,3 +209,5 @@ R02-C: keep the existing five HTTP modules with distinct owners. api.ts exposes 
 R02-D: error.ts now owns canonical code/status projection consumed by baseApi and i18n, while request.ts owns composed-signal cancellation normalization. Preserve local ApiError body for scoped operations; Redux receives only code/status. No additional error wrapper or transport file. Runtime verification remains open.
 
 R02-E1: canonical registration response parsing lives in schemas/auth.schema.ts and authService.ts; the registration hook consumes validated timing, with explicit validated 503 proof delivery handling. No generated API files until authoritative backend spec is established. Backend source inspection is partial; other domain wire contracts remain open at R02-E2.
+
+R02-E2: WorkspaceList/WorkspaceDetail types and explicit SQL-backed projections are in workspace.schema.ts. Shared MFA proof validation remains in core/security/mfaLogin.ts, referenced by auth.schema.ts; browser binding stays in the active login owner. Other domain checks are targeted, not full contract closure. No generated OpenAPI or parallel transport.
