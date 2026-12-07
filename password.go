@@ -11,7 +11,8 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-const minPasswordCharacters = 7
+// New credentials only. Existing password verification must not impose this minimum.
+const minPasswordCharacters = 15
 const maxPasswordBytes = 256
 
 func validPassword(password string) bool {

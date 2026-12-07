@@ -1,6 +1,6 @@
 import { codePointLength, utf8Length } from '../validation/text.ts';
 
-export const MIN_PASSWORD_CHARACTERS = 7;
+export const MIN_PASSWORD_CHARACTERS = 15;
 export const MAX_PASSWORD_BYTES = 256;
 
 // Mirror validPassword in password.go for immediate feedback only.
