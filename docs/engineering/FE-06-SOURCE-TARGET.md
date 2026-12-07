@@ -227,3 +227,5 @@ R02-G2b: audited 288 non-vendored JS/TS/MJS source/script paths in bounded batch
 R03-A: keep four Redux slices, baseApi, React Router history and command-only contexts. Session/profile admission uses the originating restoreRevision at reducer and runtime boundaries; useAccountScope includes it in its guard and query scope. No mirrored session or proof owner. R03-B–E continue lifecycle/caller cleanup; runtime acceptance remains open.
 
 R03-B1: operation feedback and shared verification capture use existing Redux restoreRevision plus route/proof identity. Auth providers supply the originating revisions; password reset receipts and MFA proof consumption remain local. Existing exclusive operation ownership unchanged. R03-B2 remains open.
+
+R03-B2: keep exclusive operation in Redux/useAction; bind user session transitions to route/restore identity, separate confirmed mutation reconciliation from navigation, scope MFA management to the originating view, and prevent consumed reset proof reuse. R03-C next; no new layer or dependency. Runtime acceptance remains open.

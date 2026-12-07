@@ -2,7 +2,7 @@ import { useAppDispatch, useAppSelector, useAppStore, useFeedbackActions } from 
 import { RouteGroup } from '../config/route.constants.ts';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { bindActionCreators } from '@reduxjs/toolkit';
-import { setExpired as updateExpired, selectSessionCandidates } from '../redux/slices/session.slice.ts';
+import { setExpired as updateExpired, selectSessionCandidates, selectExpired } from '../redux/slices/session.slice.ts';
 import { clearFeedback, selectBusy } from '../redux/slices/operation.slice.ts';
 import { selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { resetNavigationDraft, setEmail as updateEmail, setStaySignedIn as updateStaySignedIn } from '../redux/slices/authentication.slice.ts';
@@ -13,7 +13,7 @@ import { isRequestTimeout } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
 import { rememberedAccounts, rememberAccount, removeRememberedAccounts } from '../core/session/rememberedAccounts.ts';
-import { records, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
+import { records, recordByID, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 // These verification screens intentionally survive a change of selected session.
 const verificationPages = new Set([
@@ -73,7 +73,9 @@ export function useSessionController({
       const target = nextPage === routePublic.continueAccount.id && !records().length
         ? routePublic.signIn.id : nextPage;
       if (resetDraft || !preservesProofOnSessionChange(target)) clearProof();
-      if (resetDraft) dispatch(clearFeedback());
+      if (resetDraft || target !== pageRef.current || !preservesProofOnSessionChange(target)) {
+        dispatch(clearFeedback());
+      }
       commitRoute(target, routeOptions);
       if (resetDraft) dispatch(resetNavigationDraft(target));
     },
@@ -104,6 +106,17 @@ export function useSessionController({
   });
   const { selection, selectedRef } = identity;
 
+  // User commands belong to the visit and restore that rendered them.
+  // Internal expiry and confirmed server outcomes use choose directly.
+  const currentVisit = () => revisionRef.current === revision &&
+    selectedRef.restoreRevision === restoreRevision && pageRef.current === page &&
+    (selection ? sameRecord(selectedRef.current, selection) : !selectedRef.current);
+  const canChangeAccount = () => currentVisit() && !selectBusy(store.getState()) &&
+    !selectExpired(store.getState());
+
+  function chooseForVisit(...args) {
+    if (currentVisit()) return choose(...args);
+  }
 
   async function acceptSession(data, current = () => true) {
     let record, snapshot;
@@ -136,7 +149,7 @@ export function useSessionController({
     setNotice('');
   }
 
-  const currentChooser = () => revisionRef.current === revision && pageRef.current === routePublic.continueAccount.id && !selectedRef.current;
+  const currentChooser = () => currentVisit() && page === routePublic.continueAccount.id && !selectedRef.current;
 
   function retryCandidateCheck() {
     return perform(verifyCandidates, undefined, { isCurrent: currentChooser });
@@ -168,41 +181,41 @@ export function useSessionController({
         return;
       }
       if (!current()) return staleOperation;
-      setExpired(null);
-      choose(record, routePublic.loading.id, result.result);
+      const registered = recordByID(record.id);
+      if (!sameRecord(registered, record) || registered.user.email !== record.user.email) {
+        refreshRegistry();
+        return staleOperation;
+      }
+      choose(registered, routePublic.loading.id, result.result);
     }, undefined, { isCurrent });
   }
 
   function openAccountChooser() {
-    dispatch(clearFeedback());
+    if (!canChangeAccount()) return;
     choose(null, routePublic.continueAccount.id);
   }
 
   function addAccount() {
-    dispatch(clearFeedback());
+    if (!canChangeAccount()) return;
     setEmail('');
     setStaySignedIn(false);
     choose(null, routePublic.signIn.id);
   }
 
 
-  async function afterMFADisabled(record) {
-    // Revalidate other candidates rather than erasing new sessions that may
-    // have been issued after the confirmed server mutation.
-    forgetInvalid(record,'logout_all');
+  async function afterMFADisabled(record, current) {
+    // A committed mutation needs reconciliation even if its view unmounted.
+    // Only its originating visit may choose the success destination.
+    forgetInvalid(record, 'logout_all');
+    if (current()) {
+      choose(null, routePublic.signIn.id);
+      setEmail(record.user.email);
+      setNotice(message('app.App.two_factor_authentication_was_disabled'));
+    } else if (sameRecord(selectedRef.current, record)) {
+      await checkSelected(record, true);
+    }
     publishSessionChange();
     await verifyCandidates();
-    if(sameRecord(selectedRef.current,record)){
-      choose(null,routePublic.signIn.id);
-      setEmail(record.user.email);
-      setExpired(null);
-      setNotice(message('app.App.two_factor_authentication_was_disabled'));
-    }else if(!selectedRef.current&&pageRef.current===routePublic.continueAccount.id){
-      setExpired(null);
-      navigate(routePublic.signIn.id);
-      setEmail(record.user.email);
-      setNotice(message('app.App.two_factor_authentication_was_disabled'));
-    }
   }
 
   async function signInMethodChanged(record, reason, current) {
@@ -218,7 +231,7 @@ export function useSessionController({
 
   async function revokeAction(action, id, refresh, isReady) {
     const record = selection;
-    const current = () => revisionRef.current === revision && pageRef.current === routePrivate.activeSessions.id && sameRecord(selectedRef.current, record);
+    const current = () => currentVisit() && page === routePrivate.activeSessions.id && Boolean(record);
     const admitted = () => current() && (isReady?.() ?? true);
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.ts');
@@ -226,36 +239,39 @@ export function useSessionController({
       if (action === 'all') await sessionService.revokeAll(record.id);
       else if (action === 'others') await sessionService.revokeOthers(record.id);
       else await sessionService.revokeSession(id, record.id);
-      publishSessionChange();
-      await verifyCandidates();
       if (action === 'all') {
         forgetInvalid(record, 'logout_all');
-        if (sameRecord(selectedRef.current, record)) {
+        if (current()) {
           choose(null, routePublic.continueAccount.id);
           setNotice(message('app.App.signed_out_everywhere'));
+        } else if (sameRecord(selectedRef.current, record)) {
+          await checkSelected(record, true);
         }
-      } else {
-        if (admitted()) {
-          refresh?.();
-          setNotice(message('app.App.session_revoked'));
-        }
+      }
+      publishSessionChange();
+      await verifyCandidates();
+      if (action !== 'all' && admitted()) {
+        refresh?.();
+        setNotice(message('app.App.session_revoked'));
       }
     }, undefined, { isCurrent: admitted });
   }
 
   async function logout() {
     const record = selection;
-    const current = () => revisionRef.current === revision && sameRecord(selectedRef.current, record);
+    const current = () => currentVisit() && Boolean(record);
     return perform(async () => {
       const { sessionService } = await import('../services/sessionService.ts');
       if (!current()) return staleOperation;
       await sessionService.logout(record.id);
       forgetInvalid(record, 'logout');
-      publishSessionChange();
-      if (sameRecord(selectedRef.current, record)) {
+      if (current()) {
         choose(null, routePublic.continueAccount.id);
         setNotice(message('app.App.a_ang_xuat'));
+      } else if (sameRecord(selectedRef.current, record)) {
+        await checkSelected(record, true);
       }
+      publishSessionChange();
     }, undefined, { isCurrent: current });
   }
 
@@ -265,16 +281,18 @@ export function useSessionController({
     // A completed server mutation must reconcile revoked sessions even if
     // the user no longer owns the recovery screen.
     const record = selectedRef.current;
+    // Publish the success transition before reconciliation can advance the
+    // session revision. Do not re-admit the old visit after awaiting reads.
+    if (current()) {
+      choose(null, routePublic.resetSuccess.id, null, { restart: true, resetDraft: true });
+      setEmail(address);
+    }
     if (record?.user.email === address) await checkSelected(record, false, true);
     await verifyCandidates();
     const saved = rememberedAccounts().find(account => account.email === address);
     if (saved && !records().some(item => item.user.email === address)) rememberAccount(saved, 'expired');
     refreshRegistry();
     publishSessionChange();
-    if (current()) {
-      choose(null, routePublic.resetSuccess.id, null, { restart: true, resetDraft: true });
-      setEmail(address);
-    }
   }
 
   async function onPasswordChanged(record, current) {
@@ -328,7 +346,9 @@ export function useSessionController({
   // Commands deliberately keep their originating route/session captures.
   // Do not substitute callbacks from a later render.
   const actions = {
-    choose, checkSelected, verifyCandidates, retrySelection, openAccountChooser, addAccount,
+    choose: chooseForVisit, checkSelected, verifyCandidates,
+    retrySelection: () => { if (canChangeAccount()) retrySelection(); },
+    openAccountChooser, addAccount,
     continueSession, retryCandidateCheck, acceptSession, logout, afterMFADisabled, revokeAction, signInMethodChanged,
     onPasswordReset, onPasswordChanged, onAccountDeleted, onEmailChanged, onProfileSaved,
   };

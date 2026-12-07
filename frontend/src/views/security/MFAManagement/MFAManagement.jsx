@@ -9,7 +9,8 @@ import { publishSessionChange } from '~/core/session/sessionStorage.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../core/i18n/index.js';
-import { useMountedRef } from '../../../hooks/useMountedRef.ts';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
+import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField, Checkbox } from '../../../components/ui/Input/index.js';
 import FactorField, { FactorSwitch } from '../../../components/security/FactorField/index.js';
@@ -43,11 +44,11 @@ export default function MFAManagement() {
 
   const passwordForm=useFormValidation({password},currentPasswordRules);
   const codeForm=useFormValidation({code},{code:value=>factorIssue(factor,value)});
-  const mounted = useMountedRef();
+  const { current } = useAccountScope();
 
   function submit(event) {
     event.preventDefault();
-    if (busy || !confirmed) return;
+    if (!current() || busy || !confirmed) return;
     const validPassword=passwordForm.validate(),validCode=codeForm.validate();
     if (!validPassword || !validCode) return;
     void perform(async () => {
@@ -55,25 +56,24 @@ export default function MFAManagement() {
         const request = { currentPassword: password, factor, code };
         if (retiring) {
           await mfaService.disableMFA(request, sessionId);
-          if (!mounted.current) return;
-          await afterMFADisabled(selection);
+          await afterMFADisabled(selection, current);
         } else {
           const issued = await mfaService.regenerateRecoveryCodes(request, sessionId);
-          if (!mounted.current) return;
-          setCodes(issued);
           regenerated();
+          if (!current()) return staleOperation;
+          setCodes(issued);
         }
       } catch (err) {
         // A network/response failure can follow a committed mutation.
         // Review server state instead of retrying a destructive action blindly.
-        if (mounted.current && !['invalid_credentials','invalid_mfa_code','mfa_required','try_later'].includes(err.message)) {
+        if (current() && !['invalid_credentials','invalid_mfa_code','mfa_required','try_later'].includes(err.message)) {
           setReview(true);
         }
         throw err;
       } finally {
-        if (mounted.current) { setPassword(''); setCode(''); passwordForm.reset(); codeForm.reset(); }
+        if (current()) { setPassword(''); setCode(''); passwordForm.reset(); codeForm.reset(); }
       }
-    });
+    }, undefined, { isCurrent: current });
   }
 
   let screen;

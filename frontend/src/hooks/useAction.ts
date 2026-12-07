@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useAppStore } from '../redux/hooks.ts';
 import { startOperation, finishOperation, selectBusy } from '../redux/slices/operation.slice.ts';
+import { selectExpired } from '../redux/slices/session.slice.ts';
 
 // This is a local continuation outcome, not an HTTP rollback.
 export const staleOperation = Symbol('staleOperation');
@@ -40,7 +41,8 @@ export function useAction<S>({ capture, isScopeCurrent, onStart, onError }: Oper
     ): Promise<OperationResult<Awaited<T>>> {
         return store.dispatch(async (dispatch, getState): Promise<OperationResult<Awaited<T>>> => {
             if (isCurrent && !isCurrent()) return { status: 'stale' };
-            if (selectBusy(getState())) return { status: 'skipped' };
+            const state = getState();
+            if (selectBusy(state) || selectExpired(state)) return { status: 'skipped' };
 
             const owner = handlers.current;
             let scope: S | undefined;
@@ -51,11 +53,11 @@ export function useAction<S>({ capture, isScopeCurrent, onStart, onError }: Oper
                 acquired = true;
                 dispatch(startOperation());
 
-                if (!owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
+                if (selectExpired(getState()) || !owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
                     return { status: 'stale' };
                 }
                 owner.onStart();
-                if (!owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
+                if (selectExpired(getState()) || !owner.isScopeCurrent(scope) || (isCurrent && !isCurrent())) {
                     return { status: 'stale' };
                 }
 

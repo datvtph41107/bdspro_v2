@@ -90,6 +90,7 @@ const slice = createSlice({
                 state.confirmedRevision = null;
                 state.candidateCheck = null;
                 state.connection = 'online';
+                state.expired = null;
             },
         },
         retryProfile(state) {

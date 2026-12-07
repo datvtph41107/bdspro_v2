@@ -191,7 +191,8 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   return { identity, restoreRevision,
     choose, applyProfile, forgetInvalid, expire, checkSelected, verifyCandidates, refreshRegistry,
     retrySelection: () => {
-      if (mounted.current && selectedRef.current) {
+      if (isSelectionCurrent(selection, restoreRevision) && revisionRef.current === routeRevision &&
+          pageRef.current === page && !selectSessionConfirmed(store.getState())) {
         callbacks.current.onFailure('');
         dispatch(retryProfile());
       }

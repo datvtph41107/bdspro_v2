@@ -18,6 +18,7 @@ export function usePasswordRecovery({
   const [receipt, setReceipt] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const revision = useRef(0);
+  const consumed = useRef(false);
   const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
   const hasProof = Boolean(proof?.email && proof?.token);
@@ -100,14 +101,15 @@ export function usePasswordRecovery({
   }
 
   function reset(password) {
-    if (!hasProof || validation !== 'valid' || !matchingReceipt?.current()) return;
+    if (consumed.current || !hasProof || validation !== 'valid' || !matchingReceipt?.current()) return;
     const { current } = captureVerificationRequest({ revision, revisionRef, pageRef, selectedRef, page: routePublic.resetPassword.id, routeRevision, restoreRevision });
-    const ready = () => current() && matchingReceipt.current();
+    const ready = () => !consumed.current && current() && matchingReceipt.current();
     return perform(async () => {
       try {
         const { submitPasswordReset } = await import('../app/actions/authActions.ts');
         if (!ready()) return staleOperation;
         await submitPasswordReset({ email: proof.email, resetToken: proof.token, password });
+        consumed.current = true;
         // The server consumed the proof. Never offer another submission if
         // subsequent local session reconciliation fails.
         if (current()) {
