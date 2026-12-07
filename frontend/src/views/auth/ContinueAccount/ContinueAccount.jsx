@@ -12,7 +12,7 @@ import styles from './ContinueAccount.module.css';
 
 export default function ContinueAccount() {
   const heading = usePageCopy();
-  const { verifiedCandidates, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
+  const { verifiedAccounts, candidateUnavailable, candidatesPending, chooserWaiting } = useSessionCandidates();
   const { retryCandidateCheck, addAccount, continueSession } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const appText = useResources($ => $.app.App);
@@ -27,19 +27,11 @@ export default function ContinueAccount() {
       </> : <LoadingIndicator label={appText.checkingSessions}/>}
     </div></>);
 
-  // An account chooser presents identities, not the device/session history.
-  // If one account has multiple verified sessions, prefer the newest.
-  const accounts = new Map();
-  for (const record of verifiedCandidates) {
-    const previous = accounts.get(record.user.id);
-    if (!previous || Date.parse(record.createdAt) >= Date.parse(previous.createdAt)) accounts.set(record.user.id, record);
-  }
-
   return (
     <>
       <PageHeading {...heading}/><PageFeedback/>
       <div className={styles.accounts}>
-    {Array.from(accounts.values(), record => {
+    {verifiedAccounts.map(record => {
       const email = record.user.email;
       const name = record.user.displayName || email;
       return <section className={styles.group} role="group" aria-label={email} key={record.user.id}>

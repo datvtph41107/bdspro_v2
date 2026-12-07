@@ -83,14 +83,13 @@ function AuthFooter({blocked}) {
 export default function AuthLayout({ children } = {}) {
   const signInText = useResources($ => $.auth.SignIn);
   const { viewPage: page, navigate } = useNavigation();
-  const hasVerifiedCandidates = useAppSelector(state => selectSessionCandidates(state).verifiedCandidates.length > 0);
+  const canReturnToAccounts = useAppSelector(state => selectSessionCandidates(state).canReturnToAccounts);
   const { openAccountChooser } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
   const isSignIn = page === routePublic.signIn.id;
-  const canReturnToAccounts = isSignIn && hasVerifiedCandidates;
   const links = isSignIn ? <>
-    {isSignIn && <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>}
+    <Button type="button" variant="link" disabled={busy} onClick={() => navigate(routePublic.signUp.id)}>{signInText.create_account}</Button>
     {canReturnToAccounts && <Button type="button" variant="link" disabled={busy} onClick={openAccountChooser}>{signInText.backToAccounts}</Button>}
   </> : null;
   const content = <PageFrame after={links} page={page} signedInWorkspace={false}>

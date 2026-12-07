@@ -39,3 +39,29 @@ test('empty chooser waits for initial verification, then distinguishes no sessio
   assert.equal(selectSessionCandidates(state(session)).candidateUnavailable, false);
   assert.equal(selectSessionCandidates(state(session)).candidatesPending, false);
 });
+
+
+test('chooser rows are derived by account identity and newest verified session',()=>{
+  const newer={...a,id:'43',createdAt:'2026-01-02T00:00:00Z'};
+  let session=initialSession(null,[a,b,newer]);
+  session=reducer(session,receiveCandidateCheck('continue',0,0,[{record:a,kind:'valid'},{record:b,kind:'valid'},{record:newer,kind:'valid'}]));
+  const result=selectSessionCandidates(state(session));
+  assert.deepEqual(result.verifiedAccounts,[newer,b]);
+  assert.equal(result.verifiedCandidates.length,3);
+  assert.equal(result.canReturnToAccounts,false);
+  assert.equal(result.chooserEmpty,false);
+  session=reducer(session,receiveCandidateCheck('login',1,0,[{record:a,kind:'valid'}]));
+  assert.equal(selectSessionCandidates(state(session,'login',1)).canReturnToAccounts,true);
+  assert.equal(selectSessionCandidates(state(session,'register',1)).canReturnToAccounts,false);
+});
+
+test('changed email invalidates evidence while a display name update does not',()=>{
+  let session=initialSession(null,[a]);
+  session=reducer(session,receiveCandidateCheck('continue',0,0,[{record:a,kind:'valid'}]));
+  session=reducer(session,receiveCandidates([{...a,user:{...a.user,displayName:'Renamed'}}]));
+  assert.equal(selectSessionCandidates(state(session)).verifiedAccounts[0].user.displayName,'Renamed');
+  session=reducer(session,receiveCandidates([{...a,user:{...a.user,email:'changed@example.invalid'}}]));
+  assert.equal(selectSessionCandidates(state(session)).verifiedCandidates.length,0);
+  assert.equal(selectSessionCandidates(state(session)).candidatesPending,true);
+  assert.equal(selectSessionCandidates(state(session)).chooserEmpty,false);
+});

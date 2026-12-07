@@ -236,3 +236,17 @@ See [Product experience and canonical architecture checkpoint](FRONTEND_PRODUCT_
 ## REQ-06 route component ownership
 
 See [Component routing and performance contract](FRONTEND_COMPONENT_ROUTING.md) for the current route grouping, alias and view/layout ownership. Earlier shell/screen-specific implementation descriptions are historical.
+
+## 2026-12-07 — Value-driven ownership sweep (identity/navigation/session)
+
+Scope: frontend runtime; no API/schema/dependency changes. Source-first checkpoint, runtime acceptance pending. The existing Go ingress already issues X-Request-ID and logs matched route/status/duration; HTTP ApiError already retains that request ID. Do not create a parallel correlation system without a real consumer.
+
+| Requirement | Owner and concrete change | Acceptance |
+|---|---|---|
+| OT-01 Remove speculative identifier | Delete authInteraction module and its obsolete unit test; canonical path derives from admitted route; remove legacy storage key | No authFlowId on URLs; legacy query stripped without restart; OAuth state/proofs unaffected |
+| OT-02 Identity comparison | sessionStorage owns sameRecord (immutable identity), sameCandidate (identity + email), sameSessionMetadata (adds display name), candidateKey (evidence key); runtime and Redux reuse them | Email change invalidates evidence, display name update does not |
+| OT-03 Derived account presentation | session selector derives verifiedAccounts, canReturnToAccounts, chooserEmpty; View renders rows; controller adds busy/expiry guard | One newest verified session per account, Back only on Login, no redirect while pending/unavailable |
+| OT-04 No-op persistence | storage owner skips unchanged record/selection/last-route writes | Repeated identical write count stays constant; changed metadata persists |
+| OT-05 Preserve existing security | Backend is authority; discovery evidence scoped to check, selection requires fresh profile, no new credential transport | Regression gate for logout/revoke, tab isolation, expired/missing cookie, network errors |
+
+Next audit targets, not completed: endpoint read lifetime and cancellation, RTK Query cache keys and invalidation, redundant subscriptions, component/form primitives, backend query counts and transaction boundaries. Use existing route/request trace and build report; measure before adding a library or generic abstraction. Browser and unit tests updated but not executed. No claim of measured latency reduction.

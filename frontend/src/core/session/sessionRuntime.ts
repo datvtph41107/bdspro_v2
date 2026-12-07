@@ -2,7 +2,7 @@ import { sessionConfig } from '../../config/session.config.ts';
 import { isObject } from '../http/contract.ts';
 import type { SessionRecord, SessionIdentity, ProfileIdentity } from './sessionStorage.ts';
 import { isSessionInvalid } from '../http/error.ts';
-import { records, recordByID, sessionMetadata, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
+import { records, recordByID, sessionMetadata, saveRecord, removeRecord, sameRecord, sameCandidate, sameSessionMetadata, candidateKey, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
 
 type Inspection<T> =
   | { kind: 'valid'; result: T }
@@ -127,8 +127,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       const metadata = sessionMetadata(record);
       if (!metadata) continue;
       const existing = recordByID(metadata.id);
-      if (!sameRecord(existing, metadata) || existing?.user.email !== metadata.user.email ||
-          existing?.user.displayName !== metadata.user.displayName) saveRecord(metadata);
+      if (!sameSessionMetadata(existing, metadata)) saveRecord(metadata);
       verified.push(metadata);
     }
     return verified;
@@ -142,13 +141,12 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     discovered?: readonly SessionRecord[];
   }) {
     const candidates = records();
-    const discoveryEvidence = new Map(discovered.map(record => [sessionKey(record), record.user.email]));
+    const discoveryEvidence = new Set(discovered.map(candidateKey));
     const results: { record: SessionRecord; kind: Inspection<S>['kind'] }[] = [];
     function registeredCandidate(record: SessionRecord) {
       if (!active() || sameRecord(current(), record)) return null;
       const registered = recordByID(record.id);
-      return registered && sameRecord(registered, record) &&
-        registered.user.email === record.user.email ? registered : null;
+      return registered && sameCandidate(registered, record) ? registered : null;
     }
     // Bound each batch without adding a queue or a second caching engine.
     // Superseded batches stop admitting new reads; pending inspections may
@@ -160,7 +158,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
           if (!candidate) return null;
           // Discovery already verified this exact credential and user on the
           // server. Do not repeat the status read for the same snapshot.
-          if (discoveryEvidence.get(sessionKey(candidate)) === candidate.user.email) {
+          if (discoveryEvidence.has(candidateKey(candidate))) {
             return { record: candidate, kind: 'valid' as const };
           }
           const result = await inspect(record, { fresh });

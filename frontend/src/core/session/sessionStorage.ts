@@ -39,6 +39,16 @@ export function sessionKey(record: OptionalRecord): string {
 export function sameRecord(a: OptionalRecord, b: OptionalRecord): boolean {
   return Boolean(a && b && (a === b || sessionKey(a) === sessionKey(b)));
 }
+// Candidate evidence binds email in addition to immutable session identity.
+export function sameCandidate(a: OptionalRecord, b: OptionalRecord): boolean {
+    return Boolean(a && b && sameRecord(a, b) && a.user.email === b.user.email);
+}
+export function sameSessionMetadata(a: OptionalRecord, b: OptionalRecord): boolean {
+    return Boolean(a && b && sameCandidate(a, b) && a.user.displayName === b.user.displayName);
+}
+export function candidateKey(record: SessionRecord): string {
+    return JSON.stringify([sessionKey(record), record.user.email]);
+}
 export function matchesSession(record: OptionalRecord, session: SessionIdentity | null | undefined): boolean {
   return Boolean(record && session && record.id === session.id &&
     record.createdAt === session.createdAt && record.mode === session.mode);
@@ -128,8 +138,10 @@ export function selectRecord(record: unknown) {
     if (!persistent) return;
     try {
         if (!sameRecord(previous, value)) sessionStorage.removeItem(LAST_ROUTE);
-        if (value) sessionStorage.setItem(SELECTED, JSON.stringify(value));
-        else sessionStorage.removeItem(SELECTED);
+        if (value) {
+            const next = JSON.stringify(value);
+            if (sessionStorage.getItem(SELECTED) !== next) sessionStorage.setItem(SELECTED, next);
+        } else if (previous || sessionStorage.getItem(SELECTED) !== null) sessionStorage.removeItem(SELECTED);
     } catch {
         degradePersistence();
     }
@@ -139,7 +151,10 @@ export function selectRecord(record: unknown) {
 // proof fragments, arbitrary URLs or authorization evidence.
 export function writeLastRoute(record: SessionRecord, pathname: string) {
     if (!sameRecord(readSelection(), record) || !/^\/(?!\/)[a-zA-Z0-9/-]+$/.test(pathname)) return;
-    try { sessionStorage.setItem(LAST_ROUTE, JSON.stringify({ key: sessionKey(record), pathname })); }
+    try {
+        const next = JSON.stringify({ key: sessionKey(record), pathname });
+        if (sessionStorage.getItem(LAST_ROUTE) !== next) sessionStorage.setItem(LAST_ROUTE, next);
+    }
     catch { /* Navigation remains functional without persistence. */ }
 }
 
@@ -158,7 +173,9 @@ export function saveRecord(record: unknown) {
     registry.set(value.id, value);
     if (!persistent) return;
     try {
-        localStorage.setItem(key(value.id), JSON.stringify(value));
+        const name = key(value.id);
+        const next = JSON.stringify(value);
+        if (localStorage.getItem(name) !== next) localStorage.setItem(name, next);
     } catch {
         degradePersistence();
     }
@@ -186,6 +203,7 @@ export function discardLegacy() {
             const storage = kind === 'local' ? localStorage : sessionStorage;
             // Old account-history metadata is not a session candidate.
             storage.removeItem(LEGACY_ACCOUNT_HISTORY);
+            storage.removeItem('bdspro.local.auth-interaction.v1');
             for (let i = storage.length - 1; i >= 0; i--) {
                 const k = storage.key(i);
                 if (k !== null && (k === LEGACY || k === 'bdspro.local.selected.v2' || k.startsWith(OLD_PREFIX))) {

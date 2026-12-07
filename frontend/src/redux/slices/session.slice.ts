@@ -1,6 +1,6 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { sessionMetadata, sameRecord, matchesProfile, sessionKey } from '../../core/session/sessionStorage.ts';
+import { sessionMetadata, sameRecord, matchesProfile, sameSessionMetadata, candidateKey } from '../../core/session/sessionStorage.ts';
 import type { SessionRecord } from '../../core/session/sessionStorage.ts';
 import type { ConfirmedProfile } from '../../schemas/account.schema.ts';
 import type { RootState } from '../store.ts';
@@ -10,11 +10,7 @@ type CandidateKind = 'valid' | 'invalid' | 'unavailable';
 type CandidateResult = { key: string; kind: CandidateKind };
 type CandidateCheck = { page: string; routeRevision: number; restoreRevision: number; results: CandidateResult[]; discoveryUnavailable: boolean };
 
-// Keep canonical account metadata in available; a check is only evidence
-// for that candidate identity/address, not a second copy of the account.
-function candidateKey(record: SessionRecord) {
-    return JSON.stringify([sessionKey(record), record.user.email]);
-}
+// Candidate evidence uses the shared session identity/address contract.
 type Connection = 'online' | 'unavailable';
 type Expired = { user: SessionRecord['user']; reason?: string };
 type SessionState = {
@@ -107,9 +103,7 @@ const slice = createSlice({
             reducer(state, { payload }: PayloadAction<SessionRecord[]>) {
                 const previous = state.available;
                 if (previous.length !== payload.length || previous.some((record, index) =>
-                    !sameRecord(record, payload[index]) ||
-                    record.user.email !== payload[index].user.email ||
-                    record.user.displayName !== payload[index].user.displayName)) {
+                    !sameSessionMetadata(record, payload[index]))) {
                     state.available = payload;
                     if (state.candidateCheck) {
                         const keys = new Set(payload.map(candidateKey));
@@ -198,8 +192,9 @@ export const selectSessionCandidates = createSelector(
         (state: RootState) => state.navigation.page,
         (state: RootState) => state.navigation.revision,
         selectRestoreRevision,
+        selectSelectedSession,
     ],
-    (available, candidateCheck, page, revision, restoreRevision) => {
+    (available, candidateCheck, page, revision, restoreRevision, selection) => {
         const currentCheck = candidateCheck?.page === page && candidateCheck.routeRevision === revision &&
             candidateCheck.restoreRevision === restoreRevision ? candidateCheck : null;
         const inspected = currentCheck?.results ?? [];
@@ -213,12 +208,23 @@ export const selectSessionCandidates = createSelector(
             else if (kind === 'unavailable') candidateUnavailable = true;
             else if (kind === undefined) candidatesPending = true;
         }
+        const accounts = new Map<string, SessionRecord>();
+        for (const record of verifiedCandidates) {
+            const previous = accounts.get(record.user.id);
+            if (!previous || Date.parse(record.createdAt) >= Date.parse(previous.createdAt)) accounts.set(record.user.id, record);
+        }
+        const hasVerifiedCandidates = verifiedCandidates.length > 0;
+        const isChooser = page === routePublic.continueAccount.id;
         return {
             available,
             verifiedCandidates,
+            verifiedAccounts: [...accounts.values()],
+            hasVerifiedCandidates,
+            canReturnToAccounts: !selection && page === routePublic.signIn.id && hasVerifiedCandidates,
             candidateUnavailable,
             candidatesPending,
-            chooserWaiting: page === routePublic.continueAccount.id && !verifiedCandidates.length,
+            chooserWaiting: isChooser && !hasVerifiedCandidates,
+            chooserEmpty: isChooser && !hasVerifiedCandidates && !candidatesPending && !candidateUnavailable,
         };
     },
 );

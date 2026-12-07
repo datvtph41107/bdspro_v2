@@ -1,11 +1,10 @@
 import { useAppSelector, useAppStore } from '../redux/hooks.ts';
-import { useCallback, useRef, useMemo, useLayoutEffect, useState } from 'react';
+import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { readRoute, pagePath, resolveRouteTarget, sameRouteTarget } from './location.ts';
-import { pages, protectedPages, routePublic } from '../config/routes.config.ts';
+import { pages, protectedPages } from '../config/routes.config.ts';
 import { writeLastRoute } from '../core/session/sessionStorage.ts';
-import { createAuthInteraction } from '../core/security/authInteraction.ts';
 import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '../redux/slices/session.slice.ts';
 
 // React Router owns browser history. Redux owns the internal screen and
@@ -33,8 +32,6 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     }), [store]);
     const onLocationChange = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
     const seenLocation = useRef(browserLocation.key);
-    const [authInteraction] = useState(() => createAuthInteraction());
-    const committedURL = useRef<string | null>(null);
     const latest = useRef({ prepare, navigate });
     useLayoutEffect(() => {
         latest.current = { prepare, navigate };
@@ -59,18 +56,12 @@ export function useRouteNavigation(prepare: (page: string) => void) {
             latest.current.prepare(target.page);
             store.dispatch(commitNavigation(target));
         }
-        const pathname = pagePath(target.page, target.teamId);
-        const identityEntry = !selectSelectedSession(store.getState()) &&
-            (target.page === routePublic.signIn.id || target.page === routePublic.continueAccount.id);
-        const path = authInteraction.path(pathname, identityEntry);
-        const actual = location.pathname + location.search + location.hash;
-        committedURL.current = path;
-        if (actual !== path) {
-            // Adding or repairing query metadata must not create a second
-            // history entry or restart the admitted React visit.
-            latest.current.navigate(path, { replace: replace || location.pathname === pathname });
+        const path = pagePath(target.page, target.teamId);
+        // Canonical URL derives from the admitted target, not a second ref.
+        if (location.pathname !== path || location.search || location.hash) {
+            latest.current.navigate(path, { replace: replace || location.pathname === path });
         }
-    }, [store, resolveTarget, authInteraction]);
+    }, [store, resolveTarget]);
 
     // A full document navigation cannot keep React mounted. Remember only a
     // durable route hint for the exact confirmed tab selection, not view data.
@@ -98,7 +89,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         // Transient proof screens retain their existing history handling.
         if ((navigationType !== 'POP' || pages[current.page]?.path) &&
             browserLocation.pathname === pagePath(current.page, current.teamId) &&
-            browserLocation.pathname + browserLocation.search + browserLocation.hash === committedURL.current) return;
+            !browserLocation.search && !browserLocation.hash) return;
         const next = readRoute(browserLocation.pathname);
         onLocationChange.current?.(next.page ?? null, next.teamId);
     }, [store, browserLocation.key, browserLocation.pathname, browserLocation.search, browserLocation.hash, navigationType]);

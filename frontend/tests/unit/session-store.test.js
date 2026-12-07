@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { records, selectedRecord, selectRecord, saveRecord, removeRecord, sameRecord, matchesSession, discardLegacy, publishSessionChange, readLastRoute, writeLastRoute } from '../../src/core/session/sessionStorage.ts';
 
 class MemoryStorage {
-  constructor() { this.data = new Map(); }
+  constructor() { this.data = new Map(); this.writes = 0; }
   get length() { return this.data.size; }
   key(i) { return [...this.data.keys()][i] ?? null; }
   getItem(k) { return this.data.get(k) ?? null; }
-  setItem(k,v) { this.data.set(k,String(v)); }
+  setItem(k,v) { this.writes++; this.data.set(k,String(v)); }
   removeItem(k) { this.data.delete(k); }
 }
 const a = { id:'1', createdAt:'2026-12-01T08:00:00Z', mode:'remembered', user:{id:'101',email:'a@example.invalid',displayName:'A'} };
@@ -111,4 +111,21 @@ test('different session policy metadata cannot replace or erase selected identit
   assert.equal(selectedRecord(),null);
   removeRecord(a);
   assert.deepEqual(records(),[replacement]);
+});
+
+
+test('unchanged metadata and last route do not repeat storage writes',()=>{
+  reset(); saveRecord(a); selectRecord(a); writeLastRoute(a,'/account/profile');
+  const localWrites=localStorage.writes, tabWrites=sessionStorage.writes;
+  saveRecord(a); selectRecord(a); writeLastRoute(a,'/account/profile');
+  assert.equal(localStorage.writes,localWrites);
+  assert.equal(sessionStorage.writes,tabWrites);
+  const renamed={...a,user:{...a.user,displayName:'Renamed'}};
+  saveRecord(renamed); selectRecord(renamed);
+  assert.equal(localStorage.writes,localWrites+1);
+  assert.equal(sessionStorage.writes,tabWrites+1);
+  assert.equal(readLastRoute(renamed),'/account/profile');
+  sessionStorage.setItem('bdspro.local.auth-interaction.v1','legacy');
+  discardLegacy();
+  assert.equal(sessionStorage.getItem('bdspro.local.auth-interaction.v1'),null);
 });

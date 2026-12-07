@@ -13,7 +13,7 @@ import { message, requestErrorMessage } from '../core/i18n/index.js';
 import { isRequestTimeout, isMutationOutcomeUnknown, requestErrorCode } from '../core/http/error.ts';
 import { pages, protectedPages, routePublic, routePrivate } from '../config/routes.config.ts';
 import { prepareRoute } from '../routes/routeModules.ts';
-import { records, recordByID, removeRecord, sameRecord, publishSessionChange } from '../core/session/sessionStorage.ts';
+import { records, recordByID, removeRecord, sameRecord, sameCandidate, publishSessionChange } from '../core/session/sessionStorage.ts';
 
 import type { AppRuntime } from './bootstrap.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
@@ -47,8 +47,7 @@ function preservesProofOnSessionChange(page: string) {
 function shouldLeaveChooser(state: RootState) {
   if (selectNavigation(state).page !== routePublic.continueAccount.id ||
       selectBusy(state) || selectExpired(state)) return false;
-  const { verifiedCandidates, candidatesPending, candidateUnavailable } = selectSessionCandidates(state);
-  return !verifiedCandidates.length && !candidatesPending && !candidateUnavailable;
+  return selectSessionCandidates(state).chooserEmpty;
 }
 
 // Session lifecycle and reconciliation after committed identity mutations.
@@ -161,7 +160,7 @@ export function useSessionController({
     if (inspected.candidatesPending || !inspected.verifiedCandidates.length ||
         registered.length !== inspected.available.length ||
         registered.some(record => !inspected.available.some(candidate =>
-          sameRecord(candidate, record) && candidate.user.email === record.user.email))) return;
+          sameCandidate(candidate, record)))) return;
 
     // Newly discovered sessions require an explicit identity choice, even
     // when exactly one exists. Do not interrupt an explicit login form.
@@ -263,7 +262,7 @@ export function useSessionController({
   function openAccountChooser() {
     if (!canChangeAccount()) return;
     if (!selection && (page !== routePublic.signIn.id ||
-        !selectSessionCandidates(store.getState()).verifiedCandidates.length)) return;
+        !selectSessionCandidates(store.getState()).canReturnToAccounts)) return;
     choose(null, routePublic.continueAccount.id, null, { resetDraft: true });
   }
 
