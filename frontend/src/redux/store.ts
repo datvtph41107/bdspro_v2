@@ -7,12 +7,14 @@ import type { MessageValue } from '../core/i18n/message.js';
 import authenticationReducer, { initialAuthentication } from './slices/authentication.slice.ts';
 import operationReducer, { initialOperation } from './slices/operation.slice.ts';
 import navigationReducer, { initialNavigation } from './slices/navigation.slice.ts';
+import workspaceReducer from './slices/workspace.slice.ts';
 
 const reducer = combineReducers({
     session: sessionReducer,
     authentication: authenticationReducer,
     operation: operationReducer,
     navigation: navigationReducer,
+    workspace: workspaceReducer,
     [baseApi.reducerPath]: baseApi.reducer,
 });
 

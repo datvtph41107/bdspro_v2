@@ -2,11 +2,11 @@ import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useLocale, message, requestErrorMessage, renderMessage } from '~/core/i18n/index.js';
 import React,{useEffect,useState,useRef} from 'react';
-import { useAppDispatch } from '~/redux/hooks.ts';
+import { useAppDispatch, useAppSelector } from '~/redux/hooks.ts';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
+import { selectCurrentTeam, setCurrentTeam as updateCurrentTeam, setRouteTeam as updateRouteTeam } from '~/redux/slices/workspace.slice.ts';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { workspaceApi } from '~/redux/api/workspace.api.ts';
@@ -57,12 +57,15 @@ export default function TeamPage({children}){
   const {addAccount}=useSessionActions();
   const {busy,perform}=useOperation();
   const dispatch=useAppDispatch();
-  const {currentTeam,setCurrentTeam:updateCurrentTeam,setRouteTeam:updateRouteTeam}=useWorkspace();
+  const currentTeam=useAppSelector(selectCurrentTeam);
   const current=scope.current,onInvalidSession=scope.onInvalidSession;
   function setCurrentTeam(team){
-    if(current()){updateCurrentTeam(team);writeTeamSelection(sessionId,team?.id)}
+    if(current()){
+      dispatch(updateCurrentTeam(team));
+      if(current())writeTeamSelection(sessionId,team?.id);
+    }
   }
-  function setRouteTeam(team){if(current())updateRouteTeam(team)}
+  function setRouteTeam(team){if(current())dispatch(updateRouteTeam(team))}
   function signInAgain(){if(!current()||busy)return;const address=selection.user.email;addAccount();dispatch(setEmail(address))}
 
   const snapshot=useLocale();

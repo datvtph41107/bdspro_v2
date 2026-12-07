@@ -7,11 +7,11 @@ import { pageCopyKey } from './copy.js';
 import { useAppSelector } from '~/redux/hooks.ts';
 import { selectNotice, selectFailure } from '~/redux/slices/operation.slice.ts';
 import { selectConnection, selectSelectedSession } from '~/redux/slices/session.slice.ts';
-import { useNavigation } from '~/routes/navigation.context.ts';
+import { selectViewPage } from '~/redux/slices/navigation.slice.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 // Route copy is presentation data, shared by document title and view heading.
 export function usePageCopy() {
-  const { viewPage } = useNavigation();
+  const viewPage = useAppSelector(selectViewPage);
   const key = pageCopyKey(viewPage);
   const copy = useResources($ => $.routes[key]);
   return { ...copy, resourceKey: 'routes.' + key };
