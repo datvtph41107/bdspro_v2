@@ -152,14 +152,31 @@ func (p googleProfile) authoritativeEmail() bool {
 		(eligibleGmailAddress(p.Email) || p.HostedDomain!="")
 }
 
-// Deliberately narrower than Google's authoritative-email rule for new
-// accounts. Workspace mailboxes may be reassigned; third-party email_verified
-// is not current ownership proof. A historical account or explicit unlink
-// cannot regain automatic association merely because the email matches.
-func canAutoLinkGoogle(user db.User,p googleProfile) bool {
-	return user.GoogleAutoLinkAllowed && user.PasswordHash.Valid &&
-		user.EmailVerifiedAt.Valid && p.EmailVerified &&
-		user.Email==p.Email && eligibleGmailAddress(p.Email)
+// Association is deliberately narrower than Google's authoritative-email
+// rule for new accounts. Exact verified Gmail addresses only; never infer
+// equivalence from aliases, Workspace domains or a third-party address.
+func eligibleGoogleAssociation(user db.User, p googleProfile) bool {
+	return user.PasswordHash.Valid && user.EmailVerifiedAt.Valid &&
+		p.EmailVerified && user.Email == p.Email && eligibleGmailAddress(p.Email)
+}
+
+func canAutoLinkGoogle(user db.User, p googleProfile) bool {
+	return user.GoogleAutoLinkAllowed && eligibleGoogleAssociation(user, p)
+}
+
+// The historical false flag conflates missing first-link permission with
+// explicit unlink/email change. Recover eligibility only with affirmative
+// account-creation evidence inside the complete retained audit window.
+// Older/ambiguous accounts remain explicit-link only. Caller holds the
+// provider and email locks; re-evaluate this decision at MFA completion.
+func canAssociateGoogle(ctx context.Context, q *db.Queries, user db.User, p googleProfile) (bool, error) {
+	if canAutoLinkGoogle(user, p) {
+		return true, nil
+	}
+	if !eligibleGoogleAssociation(user, p) {
+		return false, nil
+	}
+	return q.CanRecoverGoogleAutoLink(ctx, user.ID)
 }
 
 func (a *authService) googleComplete(w http.ResponseWriter,r *http.Request) {
@@ -259,15 +276,17 @@ func (a *authService) loginGoogle(w http.ResponseWriter,r *http.Request,p google
 			if blocked {status,message=http.StatusConflict,"account_recently_deleted";return nil}
 			user,err = q.GetUserByEmail(ctx,p.Email)
 			if err == nil {
-				if !canAutoLinkGoogle(user,p) {
-					status,message=http.StatusConflict,"account_link_required"
-					return nil
-				}
 				// Never overwrite an existing provider mapping, including
 				// a different subject asserting the same email.
 				_,err=q.GetUserOAuthAccount(ctx,db.GetUserOAuthAccountParams{UserID:user.ID,Provider:googleProvider})
 				if err==nil { status,message=http.StatusConflict,"google_already_linked"; return nil }
 				if !errors.Is(err,pgx.ErrNoRows) { return err }
+				allowed, err := canAssociateGoogle(ctx, q, user, p)
+				if err != nil { return err }
+				if !allowed {
+					status,message=http.StatusConflict,"account_link_required"
+					return nil
+				}
 				associationPending=true
 				break
 			}

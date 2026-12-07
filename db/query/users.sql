@@ -30,3 +30,29 @@ WHERE id = sqlc.arg(id) AND username IS NULL;
 
 -- name: DisableGoogleAutoLink :exec
 UPDATE users SET google_auto_link_allowed = FALSE WHERE id = $1;
+
+-- name: CanRecoverGoogleAutoLink :one
+-- Security events are retained for 30 days. Use a conservative 29-day
+-- creation window and positive creation evidence; missing history is NOT
+-- proof of no prior unlink. The caller has already verified exact Gmail.
+SELECT EXISTS (
+    SELECT 1 FROM users u
+    WHERE u.id = sqlc.arg(user_id)::bigint
+      AND u.password_hash IS NOT NULL
+      AND u.email_verified_at IS NOT NULL
+      AND u.created_at >= statement_timestamp() - interval '29 days'
+      AND EXISTS (
+          SELECT 1 FROM security_events e
+          WHERE e.user_id = u.id AND e.event = 'account.created'
+            AND e.occurred_at >= u.created_at
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM security_events e
+          WHERE e.user_id = u.id
+            AND e.event IN ('google.linked','google.unlinked','email.changed')
+      )
+      AND NOT EXISTS (
+          SELECT 1 FROM user_oauth_accounts o
+          WHERE o.user_id = u.id AND o.provider = 'google'
+      )
+)::boolean AS allowed;

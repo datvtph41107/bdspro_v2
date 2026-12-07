@@ -218,7 +218,11 @@ func (a *authService) completeMFALogin(w http.ResponseWriter, r *http.Request) {
 		case "google_association":
 			// Primary auth already validated the authoritative Gmail address.
 			// Email/credential changes invalidate proofs in their transactions.
-			if !canAutoLinkGoogle(current, googleProfile{Sub: proof.GoogleSubject, Email: current.Email, EmailVerified: true}) {
+			allowed, err := canAssociateGoogle(ctx, q, current, googleProfile{Sub: proof.GoogleSubject, Email: current.Email, EmailVerified: true})
+			if err != nil {
+				return err
+			}
+			if !allowed {
 				return errMFAProofInvalid
 			}
 			if _, err := q.GetOAuthAccount(ctx, db.GetOAuthAccountParams{Provider: googleProvider, ProviderUserID: proof.GoogleSubject}); err == nil {
