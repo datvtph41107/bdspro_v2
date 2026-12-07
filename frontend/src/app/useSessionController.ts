@@ -72,7 +72,8 @@ export function useSessionController({
   }, dispatch), [dispatch]);
   const { setNotice, setFailure } = useFeedbackActions();
   const leaveChooser = useAppSelector(shouldLeaveChooser);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Resolve an empty chooser before painting an intermediate screen.
     // Read the live store again: a newer route or candidate refresh may
     // have superseded the render before the effect executes.
     if (leaveChooser && shouldLeaveChooser(store.getState())) {

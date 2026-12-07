@@ -116,27 +116,33 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     return record;
   }
 
-  // Recover only metadata; a fresh selected-profile read is still mandatory.
-  // Ignore a discovery response from a superseded route/selection.
+  // A successful discovery response is server evidence for chooser rows,
+  // not for admission to private pages. A fresh selected-profile read is
+  // still mandatory. Ignore responses from superseded visits.
   async function recoverCandidates(active: () => boolean) {
     const discovered = await discoverSessions();
-    if (!active()) return;
+    if (!active()) return [];
+    const verified: SessionRecord[] = [];
     for (const record of discovered) {
       const metadata = sessionMetadata(record);
       if (!metadata) continue;
       const existing = recordByID(metadata.id);
       if (!sameRecord(existing, metadata) || existing?.user.email !== metadata.user.email ||
           existing?.user.displayName !== metadata.user.displayName) saveRecord(metadata);
+      verified.push(metadata);
     }
+    return verified;
   }
 
-  async function verifyCandidates({ current, onInvalid, active, fresh = false }: {
+  async function verifyCandidates({ current, onInvalid, active, fresh = false, discovered = [] }: {
     current: CurrentRecord;
     onInvalid: (record: SessionRecord, reason?: string) => void;
     active: () => boolean;
     fresh?: boolean;
+    discovered?: readonly SessionRecord[];
   }) {
     const candidates = records();
+    const discoveryEvidence = new Map(discovered.map(record => [sessionKey(record), record.user.email]));
     const results: { record: SessionRecord; kind: Inspection<S>['kind'] }[] = [];
     function registeredCandidate(record: SessionRecord) {
       if (!active() || sameRecord(current(), record)) return null;
@@ -150,7 +156,13 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     for (let offset = 0; offset < candidates.length && active(); offset += sessionConfig.candidateConcurrency) {
       const batch = await Promise.all(candidates.slice(offset, offset + sessionConfig.candidateConcurrency)
         .map(async record => {
-          if (!registeredCandidate(record)) return null;
+          const candidate = registeredCandidate(record);
+          if (!candidate) return null;
+          // Discovery already verified this exact credential and user on the
+          // server. Do not repeat the status read for the same snapshot.
+          if (discoveryEvidence.get(sessionKey(candidate)) === candidate.user.email) {
+            return { record: candidate, kind: 'valid' as const };
+          }
           const result = await inspect(record, { fresh });
           const registered = registeredCandidate(record);
           if (!registered) return null;

@@ -17,11 +17,15 @@ export default function ContinueAccount() {
   const busy = useAppSelector(selectBusy);
   const appText = useResources($ => $.app.App);
   const copy = useResources($ => $.auth.ContinueAccount);
-  if (chooserWaiting) return (<><PageHeading {...heading}/><PageFeedback/><div className="stack">
-              {candidateUnavailable&&!candidatesPending?<><p role="alert">{appText.the_request_could_not_be}</p><Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button></>:<LoadingIndicator label={appText.checkingSessions}/>}
-              <Button variant="link" disabled={busy} onClick={addAccount}>{appText.return_to_sign_in}</Button>
-            </div></>
-  );
+  // Never render the chooser heading or identity rows before verification.
+  // A confirmed empty result is redirected by the session controller.
+  if (chooserWaiting) return (<><PageFeedback/><div className="stack">
+      {candidateUnavailable && !candidatesPending ? <>
+        <p role="alert">{appText.the_request_could_not_be}</p>
+        <Button disabled={busy} onClick={retryCandidateCheck}>{appText.retrySessionCheck}</Button>
+        <Button variant="link" disabled={busy} onClick={addAccount}>{appText.return_to_sign_in}</Button>
+      </> : <LoadingIndicator label={appText.checkingSessions}/>}
+    </div></>);
 
   // An account chooser presents identities, not the device/session history.
   // If one account has multiple verified sessions, prefer the newest.

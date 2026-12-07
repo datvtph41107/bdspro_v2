@@ -82,9 +82,10 @@ test('discovery restores only metadata and ignores superseded visits', async()=>
   const restore=storageFixture();
   try {
     let resolve;
+    let reads=0;
     const runtime=createSessionRuntime({
       discoverSessions:()=>new Promise(done=>{resolve=done}),
-      readSession:async()=>({session:record}), sendActivity:async()=>{},
+      readSession:async()=>{reads++;return {session:record}}, sendActivity:async()=>{},
     });
     let active=true;
     const stale=runtime.recoverCandidates(()=>active);
@@ -95,10 +96,14 @@ test('discovery restores only metadata and ignores superseded visits', async()=>
     active=true;
     const current=runtime.recoverCandidates(()=>active);
     resolve([{...record,accessToken:'not-metadata'}]);
-    await current;
+    const discovered=await current;
     assert.deepEqual(records(),[record]);
-    const results=await runtime.verifyCandidates({current:()=>null,active:()=>true,onInvalid:()=>{assert.fail('valid candidate rejected')}});
+    const options={current:()=>null,active:()=>true,onInvalid:()=>{assert.fail('valid candidate rejected')}};
+    const results=await runtime.verifyCandidates({...options,discovered});
     assert.equal(results[0].kind,'valid');
+    assert.equal(reads,0,'discovery evidence should not trigger a duplicate read');
+    await runtime.verifyCandidates(options);
+    assert.equal(reads,1,'a later visit must not reuse completed evidence');
   } finally {restore()}
 });
 

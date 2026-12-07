@@ -138,12 +138,15 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
       };
       // Discover all browser credentials, including those missing from a
       // partially populated registry. Discovery never authorizes a selection.
+      let discovered: SessionRecord[] = [];
       if (inspectsCandidates(origin) && !selectedRef.current) {
-        try { await sessionRuntime.recoverCandidates(current); }
+        try { discovered = await sessionRuntime.recoverCandidates(current); }
         catch { discoveryUnavailable = true; }
       }
       if (!current()) return;
-      results = await sessionRuntime.verifyCandidates(options);
+      // Reuse only fresh discovery evidence from this check. Unlisted local
+      // candidates still need independent inspection (including cookie cleanup).
+      results = await sessionRuntime.verifyCandidates({ ...options, discovered });
     } catch {
       // A local reconciliation failure is not evidence of invalid credentials.
       // Keep surviving candidates and expose a retry instead of a stuck chooser.
