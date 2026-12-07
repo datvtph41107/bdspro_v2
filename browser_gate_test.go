@@ -131,7 +131,7 @@ func TestBrowserAuthGate(t *testing.T) {
 		_,_=w.Write([]byte("<!doctype html><title>Untrusted lab origin</title>"))
 	}))
 	defer other.Close()
-	cmd:=exec.CommandContext(ctx,"node","browser-gate.mjs")
+	cmd:=exec.CommandContext(ctx,"node","tests/browser/browser-gate.mjs")
 	cmd.Dir="frontend"
 	// Do not pass the database URL, OTP key or CI credentials to the browser
 	// process. Only paths needed by the pinned local test tooling.

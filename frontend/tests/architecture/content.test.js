@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formatCopy } from './core/i18n/format.js';
-import { getSnapshot, changeLanguage, subscribe, translate, initializeLanguage } from './core/i18n/store.js';
-import { message, errorMessage, renderMessage } from './core/i18n/message.js';
-import { detectLocale } from './core/i18n/locale.js';
-import { pages } from './config/routes.config.ts';
+import { formatCopy } from '../../src/core/i18n/format.js';
+import { getSnapshot, changeLanguage, subscribe, translate, initializeLanguage } from '../../src/core/i18n/store.js';
+import { message, errorMessage, renderMessage } from '../../src/core/i18n/message.js';
+import { detectLocale } from '../../src/core/i18n/locale.js';
+import { pages } from '../../src/config/routes.config.ts';
 
-const read=name=>JSON.parse(readFileSync(new URL('../resources/lang/'+name+'.json',import.meta.url),'utf8'));
-import { flattenResource,compileResource } from './core/i18n/resource.js';
+const read=name=>JSON.parse(readFileSync(new URL('../../resources/lang/'+name+'.json',import.meta.url),'utf8'));
+import { flattenResource,compileResource } from '../../src/core/i18n/resource.js';
 const enResource=read('en'),viResource=read('vi');
 const en=flattenResource(enResource),vi=flattenResource(viResource);
 const params=s=>[...s.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map(m=>m[1]).sort();

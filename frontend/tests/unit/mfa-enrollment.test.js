@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseEnrollment, readRecoverySet } from './core/security/mfaEnrollment.ts';
+import { parseEnrollment, readRecoverySet } from '../../src/core/security/mfaEnrollment.ts';
 
 const data = { status: 'mfa_enrollment_pending', generation: 'AAAAAAAAAAAAAAAAAAAAAA',
   provisioningURI: 'otpauth://totp/BDSPro:fixture%40example.invalid?algorithm=SHA1&digits=6&issuer=BDSPro&period=30&secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',

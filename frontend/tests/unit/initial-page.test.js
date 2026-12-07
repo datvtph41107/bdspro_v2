@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveInitialPage } from './app/initialPage.ts';
+import { resolveInitialPage } from '../../src/app/initialPage.ts';
 const protectedPages=['account','team-profile'];
 test('startup resolves proofs before candidates and retains protected destinations only with a selected record',()=>{
   const initialRecord={id:'42'};

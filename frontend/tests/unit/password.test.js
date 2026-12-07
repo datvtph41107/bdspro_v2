@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPasswordIssue } from './core/security/password.ts';
+import { newPasswordIssue } from '../../src/core/security/password.ts';
 
 test('new password uses code points and UTF-8 bytes rather than UTF-16 units', () => {
   assert.equal(newPasswordIssue('a'.repeat(14)), 'tooShort');

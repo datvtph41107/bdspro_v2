@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initializePreferences,getPreferences,subscribePreferences,changeTheme,changeTimeZone,validTimeZone } from './core/preferences/store.js';
-import { formatDate } from './core/i18n/date.js';
+import { initializePreferences,getPreferences,subscribePreferences,changeTheme,changeTimeZone,validTimeZone } from '../../src/core/preferences/store.js';
+import { formatDate } from '../../src/core/i18n/date.js';
 test('preferences preserve data and validate settings',()=>{
   initializePreferences();
   let events=0;const stop=subscribePreferences(()=>events++);

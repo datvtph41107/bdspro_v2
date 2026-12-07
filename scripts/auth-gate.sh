@@ -10,8 +10,8 @@ if [[ $# -gt 1 || ( "$mode" != full && "$mode" != --frontend-unit && "$mode" != 
     echo "Usage: bash scripts/auth-gate.sh [full|--frontend-unit|--browser]" >&2
     exit 2
 fi
-tools=(git tar node)
-if [[ "$mode" != --frontend-unit ]]; then tools+=(docker go sqlc migrate npm openssl); fi
+tools=(git tar node npm)
+if [[ "$mode" != --frontend-unit ]]; then tools+=(docker go sqlc migrate openssl); fi
 for tool in "${tools[@]}"; do
     command -v "$tool" >/dev/null || { echo "BLOCKED: missing $tool" >&2; exit 1; }
 done
@@ -32,7 +32,7 @@ cd "$lab"
 unset MAIL_TEST_TO BDS_AUTH_GATE_URL BDS_AUTH_GATE BDS_BROWSER_GATE
 if [[ "$mode" == --frontend-unit ]]; then
     node --version
-    (cd frontend && node --test src/*.test.js)
+    (cd frontend && npm test)
     echo "PASS: frontend unit tests for $sha"
     echo "NOT RUN: SQLC, Go, database, React build, browser and external integrations."
     exit 0

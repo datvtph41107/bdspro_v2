@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback, saveOAuthAttempt } from './core/security/authLinks.ts';
+import { readResetLink, readRegistrationLink, readEmailChangeLink, readEmailChangeAuthorization, readCallback, saveOAuthAttempt } from '../../src/core/security/authLinks.ts';
 
 function browser(path) {
   let current = new URL(path,'https://bdspro.invalid');

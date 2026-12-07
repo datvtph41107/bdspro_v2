@@ -39,6 +39,6 @@
     "node_modules",
     "dist",
     "src/vendor",
-    "src/**/*.test.js"
+    "tests"
   ]
 }

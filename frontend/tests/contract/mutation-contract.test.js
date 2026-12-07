@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeRevocation } from './schemas/session.schema.ts';
-import { decodeNotificationUpdate } from './schemas/notification.schema.ts';
-import { decodeSignInRequired } from './schemas/account.schema.ts';
+import { decodeRevocation } from '../../src/schemas/session.schema.ts';
+import { decodeNotificationUpdate } from '../../src/schemas/notification.schema.ts';
+import { decodeSignInRequired } from '../../src/schemas/account.schema.ts';
 
 test('session revocation permits idempotent zero count but rejects invalid acknowledgement',()=>{
   const response={status:'sessions_revoked',count:0};

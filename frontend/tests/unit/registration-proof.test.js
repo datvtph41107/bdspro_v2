@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pendingRegistration, savePendingRegistration } from './core/security/registrationProof.ts';
+import { pendingRegistration, savePendingRegistration } from '../../src/core/security/registrationProof.ts';
 
 test('registration storage retains only browser-bound proof metadata within its deadline',()=>{
   const old=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),store=new Map();

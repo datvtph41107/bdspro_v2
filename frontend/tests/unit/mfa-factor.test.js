@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { factorInput, normalizeFactorCode, isValidFactorCode } from './core/security/mfaFactor.ts';
+import { factorInput, normalizeFactorCode, isValidFactorCode } from '../../src/core/security/mfaFactor.ts';
 
 test('TOTP requires six ASCII digits and preserves leading zeroes', () => {
   assert.equal(isValidFactorCode('totp', '012345'), true);

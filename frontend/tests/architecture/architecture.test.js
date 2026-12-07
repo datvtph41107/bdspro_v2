@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('./',import.meta.url));
+const root = fileURLToPath(new URL('../../src/',import.meta.url));
 function sourceFiles(dir) {
   return readdirSync(dir,{withFileTypes:true}).flatMap(entry=>{
     const path=join(dir,entry.name);

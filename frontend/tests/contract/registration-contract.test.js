@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeRegistrationTiming, decodeRegistrationDelivery, decodeRegistrationStatus, decodeVerifiedRegistration } from './schemas/auth.schema.ts';
+import { decodeRegistrationTiming, decodeRegistrationDelivery, decodeRegistrationStatus, decodeVerifiedRegistration } from '../../src/schemas/auth.schema.ts';
 
 test('registration deadlines preserve server values and reject invalid response timing',()=>{
   const expiresAt='2026-12-01T00:10:00Z',resendUntil='2026-12-01T01:00:00Z';

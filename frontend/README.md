@@ -1,3 +1,12 @@
+## Test organization
+
+- `tests/unit/`: functions, browser storage and runtime modules.
+- `tests/contract/`: API transport and response contracts.
+- `tests/architecture/`: source ownership, route and resource checks.
+- `tests/browser/`: explicit Playwright browser gate; not part of `npm test`.
+
+Run `npm test` from `frontend/`; the repository gate `bash scripts/auth-gate.sh --frontend-unit` uses the same command. Go tests remain alongside their package, and SQL checks remain under `db/checks/`. No test execution is implied by the relocation.
+
 > **FE-06 migration:** [Current architecture](../docs/engineering/FE-06-SOURCE-TARGET.md) and [implementation tracker](../docs/tasks/FE-06-ARCHITECTURE-AND-LIBRARIES.md). TypeScript tooling declared, migration in progress. Registry access is required for the first real npm lockfile. Run `npm install --package-lock-only --ignore-scripts`, review/commit the lockfile, then `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build`. No runtime acceptance yet.
 
 > **Current source checkpoint — FE-04 (2026-12-03):** [Product experience and canonical architecture](../docs/engineering/FRONTEND_PRODUCT_EXPERIENCE.md). Development code is integrated in `dev`; test/CI execution and production acceptance are deferred. Historical gates and migration notes below must not be interpreted as verification of current HEAD.

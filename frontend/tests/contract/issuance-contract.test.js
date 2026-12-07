@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeCookieLogin, decodePrimaryLogin, decodeGoogleStart } from './schemas/auth.schema.ts';
-import { decodeWorkspaceAccess, decodeWorkspaceChange, decodeInvitationResponse } from './schemas/workspace.schema.ts';
+import { decodeCookieLogin, decodePrimaryLogin, decodeGoogleStart } from '../../src/schemas/auth.schema.ts';
+import { decodeWorkspaceAccess, decodeWorkspaceChange, decodeInvitationResponse } from '../../src/schemas/workspace.schema.ts';
 
 const date='2026-01-01T00:00:00Z';
 const session={id:'42',mode:'short',authMethod:'password',secondFactor:'',userAgent:'',current:true,idleTimeoutSeconds:1800,createdAt:date,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:date,expiresAt:date};

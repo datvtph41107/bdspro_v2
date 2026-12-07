@@ -10,15 +10,15 @@
     "dev": "vite",
     "build": "vite build && node scripts/check-dist.mjs",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test src/*.test.js",
+    "test": "node --experimental-strip-types --test tests/*/*.test.js",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "build:report": "node scripts/report-build.mjs",
     "build:inspect": "node scripts/check-dist.mjs",
     "ui:trace": "node scripts/trace-ui.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src dev/components",
-    "format": "prettier --write src dev/components",
-    "format:check": "prettier --check src dev/components"
+    "lint": "eslint src dev/components tests",
+    "format": "prettier --write src dev/components tests",
+    "format:check": "prettier --check src dev/components tests"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",

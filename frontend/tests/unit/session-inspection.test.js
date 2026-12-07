@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSessionRuntime } from './core/session/sessionRuntime.ts';
-import { records } from './core/session/sessionStorage.ts';
-import { rememberedAccounts } from './core/session/rememberedAccounts.ts';
+import { createSessionRuntime } from '../../src/core/session/sessionRuntime.ts';
+import { records } from '../../src/core/session/sessionStorage.ts';
+import { rememberedAccounts } from '../../src/core/session/rememberedAccounts.ts';
 
 const record = {
   id: '41', createdAt: '2026-01-01T00:00:00Z', mode: 'short',

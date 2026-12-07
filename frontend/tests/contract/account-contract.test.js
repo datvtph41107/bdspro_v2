@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeSession, decodeSessions } from './schemas/session.schema.ts';
-import { decodeSecurityHistory, decodeAccountExport, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from './schemas/account.schema.ts';
-import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodeRegistrationTiming } from './schemas/auth.schema.ts';
+import { decodeSession, decodeSessions } from '../../src/schemas/session.schema.ts';
+import { decodeSecurityHistory, decodeAccountExport, decodeEmailChangeRequest, decodeEmailChangeVerification, decodeSignInRequired } from '../../src/schemas/account.schema.ts';
+import { decodeReauthentication, decodeResetLink, decodePasswordReset, decodeRegistrationTiming } from '../../src/schemas/auth.schema.ts';
 
 const date='2026-01-01T00:00:00Z';
 const session={id:'42',mode:'short',authMethod:'password',secondFactor:'',userAgent:'',current:true,idleTimeoutSeconds:1800,createdAt:date,authenticatedAt:date,lastSeenAt:date,idleExpiresAt:date,expiresAt:date};
