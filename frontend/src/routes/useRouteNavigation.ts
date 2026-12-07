@@ -3,7 +3,7 @@ import { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { commitNavigation, selectNavigation } from '../redux/slices/navigation.slice.ts';
 import { readRoute, pagePath, normalizeRouteTarget } from './location.ts';
-import { pages, routePrivate, routePublic } from '../config/routes.config.ts';
+import { pages, routePrivate } from '../config/routes.config.ts';
 import { RouteAccess } from '../config/route.constants.ts';
 import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '../redux/slices/session.slice.ts';
 
@@ -41,9 +41,14 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         const target = normalizeRouteTarget(next, teamId);
         const state = store.getState();
         if (pages[target.page]?.access !== RouteAccess.Guest || !selectSelectedSession(state)) return target;
-        const page = !selectSessionConfirmed(state) ? routePublic.loading.id
-            : selectProfile(state)?.onboardingCompleted ? routePrivate.account.id : routePrivate.onboarding.id;
-        return normalizeRouteTarget(page);
+        if (!selectSessionConfirmed(state)) {
+            const pending = selectNavigation(state);
+            return pages[pending.page]?.access === RouteAccess.Session
+                ? normalizeRouteTarget(pending.page, pending.teamId)
+                : normalizeRouteTarget(routePrivate.account.id);
+        }
+        return normalizeRouteTarget(selectProfile(state)?.onboardingCompleted
+            ? routePrivate.account.id : routePrivate.onboarding.id);
     }, [store]);
 
     const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
@@ -65,8 +70,9 @@ export function useRouteNavigation(prepare: (page: string) => void) {
 
     useLayoutEffect(() => {
         const { page, teamId } = selectNavigation(store.getState());
-        // Do not overwrite a requested deep link during session restoration.
-        if (page !== routePublic.loading.id) commitRoute(page, { replace: true, teamId });
+        // Startup retains the real private destination, including team ID.
+        // Canonicalize aliases/guest URLs without mounting an unconfirmed view.
+        commitRoute(page, { replace: true, teamId });
     }, [store, commitRoute]);
 
     useLayoutEffect(() => {

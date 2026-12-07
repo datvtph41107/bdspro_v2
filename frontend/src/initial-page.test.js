@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveInitialPage } from './app/initialPage.ts';
 const protectedPages=['account','team-profile'];
-test('startup resolves proofs before session candidates and never restores protected pages directly',()=>{
+test('startup resolves proofs before candidates and retains protected destinations only with a selected record',()=>{
   const initialRecord={id:'42'};
   const cases=[
     [{initialEmailChangeAuthorization:{},initialResetLink:{},initialRecord},true,'change-email-authorize'],
@@ -11,7 +11,7 @@ test('startup resolves proofs before session candidates and never restores prote
     [{initialResetLink:{},initialRecord},true,'reset-link'],
     [{initialCallback:{intent:'link'},initialRecord},true,'google-link'],
     [{initialCallback:{from:'register'}},false,'register'],
-    [{initialRecord,requestedPage:'account'},true,'loading'],
+    [{initialRecord,requestedPage:'account'},true,'account'],
     [{requestedPage:'account'},false,'login'],
     [{requestedPage:'team-profile'},true,'continue'],
     [{requestedPage:'forgot'},false,'forgot'],

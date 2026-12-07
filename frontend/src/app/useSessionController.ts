@@ -57,11 +57,11 @@ export function useSessionController({
   runtime, page, pageRef, revision, revisionRef, commitRoute, navigate,
   clearProof,
 }: SessionControllerOptions) {
-  const { initialRecord, requestedPage, requestedTeamId, sessionRuntime } = runtime;
-  // A private deep link belongs to the initial restore or initial chooser visit.
-  // Keep the page and its route parameter together; never carry it into later visits.
+  const { requestedPage, requestedTeamId, sessionRuntime } = runtime;
+  // Selected-session startup already owns the real route. Only an initial
+  // multi-account chooser needs to retain a deferred destination.
   const restoreTarget = useRef(
-    (initialRecord || runtime.initialPage === routePublic.continueAccount.id) && requestedPage && protectedPages.includes(requestedPage)
+    runtime.initialPage === routePublic.continueAccount.id && requestedPage && protectedPages.includes(requestedPage)
       ? { page: requestedPage, teamId: requestedTeamId }
       : null,
   );
@@ -83,8 +83,8 @@ export function useSessionController({
   const { identity, restoreRevision,
     choose, applyProfile, forgetInvalid, checkSelected, verifyCandidates, refreshRegistry, retrySelection } = useSessionRuntime({
     sessionRuntime, page, pageRef, routeRevision: revision, revisionRef,
-    onSelect: (nextPage, { resetDraft = false, preserveStartupTarget = false, ...routeOptions } = {}) => {
-      if (!preserveStartupTarget) restoreTarget.current = null;
+    onSelect: (nextPage, { resetDraft = false, ...routeOptions } = {}) => {
+      restoreTarget.current = null;
       const target = nextPage === routePublic.continueAccount.id && !records().length
         ? routePublic.signIn.id : nextPage;
       if (resetDraft || !preservesProofOnSessionChange(target)) clearProof();
@@ -103,18 +103,15 @@ export function useSessionController({
       }
     },
     onRestore: data => {
-      if (pageRef.current === routePublic.loading.id) {
+      const destination = pageRef.current;
+      if (protectedPages.includes(destination) && !data.onboardingCompleted) {
         setFailure('');
-        const target = restoreTarget.current;
-        restoreTarget.current = null;
-        const next = data.onboardingCompleted ? target?.page ?? routePrivate.account.id : routePrivate.onboarding.id;
-        const id = data.onboardingCompleted ? target?.teamId ?? null : null;
-        // commitRoute reads the just-confirmed Redux snapshot and preloads
-        // the destination. Do not preload the same destination again here.
-        commitRoute(next, { replace: true, teamId: id });
-      } else if (pages[pageRef.current]?.layout === RouteGroup.Workspace) {
+        commitRoute(routePrivate.onboarding.id, { replace: true });
+      } else if (pages[destination]?.layout === RouteGroup.Workspace) {
+        // Confirmation makes the already-selected destination visible.
+        // No navigation revision or second history entry is necessary.
         setFailure('');
-        prepareRoute(pageRef.current);
+        prepareRoute(destination);
       }
     },
     onFailure: setFailure,
@@ -167,7 +164,7 @@ export function useSessionController({
         !inspected.candidateUnavailable && sameRecord(registered[0], inspected.verifiedCandidates[0])) {
       // Candidate inspection is not profile confirmation. The existing
       // selected-session restore validates identity before entering Account.
-      choose(registered[0], routePublic.loading.id, null, { replace: true, resetDraft: true });
+      choose(registered[0], routePrivate.account.id, null, { replace: true, resetDraft: true });
     } else {
       choose(null, routePublic.continueAccount.id, null, { replace: true, resetDraft: true });
     }
@@ -215,7 +212,7 @@ export function useSessionController({
     setExpired(null);
     // accept() saved the candidate to localStorage, notifying other tabs.
     // Do not broadcast a second invalidation to this just-confirmed selection.
-    choose(record, routePublic.loading.id, snapshot);
+    choose(record, routePrivate.account.id, snapshot);
     setNotice('');
   }
 
@@ -258,10 +255,10 @@ export function useSessionController({
       }
       // Only the original chooser visit may resume the startup deep link.
       // A later account switch must not inherit a previous account's destination.
-      const preserveStartupTarget = runtime.initialPage === routePublic.continueAccount.id &&
-        revision === 0 && restoreRevision === 0 && Boolean(restoreTarget.current);
-      choose(registered, routePublic.loading.id, result.result,
-        preserveStartupTarget ? { preserveStartupTarget: true, replace: true } : undefined);
+      const target = runtime.initialPage === routePublic.continueAccount.id &&
+        revision === 0 && restoreRevision === 0 ? restoreTarget.current : null;
+      choose(registered, target?.page ?? routePrivate.account.id, result.result,
+        target ? { teamId: target.teamId, replace: true } : undefined);
     }, undefined, { isCurrent });
   }
 

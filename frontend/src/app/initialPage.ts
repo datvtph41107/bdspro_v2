@@ -19,7 +19,10 @@ export function resolveInitialPage(runtime: StartupSelection, hasCandidates: boo
   if (initialCallback?.intent === 'link' && initialRecord) return routePrivate.googleLink.id;
   if (initialCallback?.from === 'register') return routePublic.signUp.id;
   if (initialCallback?.intent === 'login') return routePublic.signIn.id;
-  if (initialRecord) return routePublic.loading.id;
+  // A selected record is only a restoration candidate. Retain the real
+  // destination; rendering remains blocked until its profile is confirmed.
+  if (initialRecord) return requestedPage && protectedPages.includes(requestedPage)
+    ? requestedPage : routePrivate.account.id;
   // With multiple candidates, an ordinary URL must not open a new login.
   // The chooser is an explicit identity decision, not an authentication proof.
   if (hasCandidates) return routePublic.continueAccount.id;

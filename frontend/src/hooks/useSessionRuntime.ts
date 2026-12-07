@@ -15,7 +15,7 @@ import type { ConfirmedProfile } from '../schemas/account.schema.ts';
 import type { MessageValue } from '../core/i18n/message.js';
 import type { RouteOptions, useRouteNavigation } from '../routes/useRouteNavigation.ts';
 
-type SelectionOptions = RouteOptions & { resetDraft?: boolean; preserveStartupTarget?: boolean };
+type SelectionOptions = RouteOptions & { resetDraft?: boolean };
 type SessionRuntimeOptions = Pick<ReturnType<typeof useRouteNavigation>, 'page' | 'pageRef' | 'revisionRef'> & {
   sessionRuntime: AppRuntime['sessionRuntime'];
   routeRevision: number;
@@ -73,7 +73,7 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
     return isSelectionCurrent(record, revision);
   }
 
-  function choose(record: SessionRecord | null, nextPage: string = routePublic.loading.id, snapshot: ConfirmedProfile | null = null, routeOptions?: SelectionOptions) {
+  function choose(record: SessionRecord | null, nextPage: string = record ? routePrivate.account.id : routePublic.signIn.id, snapshot: ConfirmedProfile | null = null, routeOptions?: SelectionOptions) {
     // A new selection/chooser visit must not reuse an earlier UI inspection.
     if (!mounted.current) return;
     candidateRevision.current++;
