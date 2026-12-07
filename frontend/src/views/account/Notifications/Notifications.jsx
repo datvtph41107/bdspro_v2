@@ -1,14 +1,14 @@
-import { useAppDispatch, useAppStore } from '~/redux/hooks.ts';
+import { useAppDispatch } from '~/redux/hooks.ts';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useMemo, useState } from 'react';
-import { useQuerySessionReconciliation } from '~/hooks/useQuerySessionReconciliation.ts';
+import { useQueryRead } from '~/hooks/useQueryRead.ts';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
-import { useLocale, translate, renderMessage, requestErrorMessage } from '../../../core/i18n/index.js';
+import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
 import { isSessionInvalid } from '../../../core/http/error.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -31,7 +31,6 @@ export default function Notifications() {
   const { busy, perform } = useOperation();
   const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const sessionId = record?.id;
-  const store = useAppStore();
   const dispatch = useAppDispatch();
   const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
   const t=key=>translate(key,undefined,snapshot);
@@ -42,29 +41,14 @@ export default function Notifications() {
   // Never display old data while a requested refresh is pending or failed.
   const args = scopeKey !== null && sessionId ? { sessionId, scopeKey } : skipToken;
   const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: 60 });
-  const loading = query.isFetching || query.isLoading;
-  const data = !loading && !query.isError ? query.currentData : undefined;
-  const readError = query.isError ? requestErrorMessage(query.error) : null;
-  useQuerySessionReconciliation({
-    requestId: query.requestId,
-    error: query.error,
-    current: () => args !== skipToken && current(),
-    latest: () => notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState()),
-    onInvalidSession,
+  const {data,loading,failure:readError,isReady,refresh:refreshRead}=useQueryRead({
+    args,query,
+    select:notificationApi.endpoints.getNotificationPreferences.select(args),
+    current,onInvalidSession,
   });
 
-  function isReady() {
-    if (args === skipToken || !data || !current()) return false;
-    const latest = notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState());
-    return latest.isSuccess && latest.requestId === query.requestId && latest.data === data;
-  }
-
   function refresh(){
-    if(args===skipToken||!current()||query.isUninitialized)return;
-    const latest=notificationApi.endpoints.getNotificationPreferences.select(args)(store.getState());
-    if(latest.isUninitialized||latest.requestId!==query.requestId)return;
-    setSaved(false);
-    void query.refetch();
+    if(refreshRead())setSaved(false);
   }
   function update(topic,channel,enabled){
     if (busy || !data || !isReady()) return;

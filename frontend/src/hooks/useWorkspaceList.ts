@@ -1,59 +1,21 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { workspaceApi, useGetWorkspacesQuery } from '~/redux/api/workspace.api.ts';
-import type { SessionQuery } from '~/redux/api/baseApi.ts';
-import { useAppStore } from '~/redux/hooks.ts';
-import { useQuerySessionReconciliation } from './useQuerySessionReconciliation.ts';
-import { requestErrorMessage } from '~/core/i18n/index.js';
+import { useQueryRead } from './useQueryRead.ts';
 import type { useAccountScope } from './useAccountScope.ts';
 
 type WorkspaceScope = Pick<ReturnType<typeof useAccountScope>,
     'record' | 'cacheKey' | 'current' | 'onInvalidSession'>;
 
-// Three consumers share the membership read and the exact-request guard.
-// RTK Query is the only data/loading owner; this hook retains no server snapshot.
+// The membership endpoint is shared by AccountSettings, TeamPage and PersonalWorkspace.
 export function useWorkspaceList(scope: WorkspaceScope, enabled = true) {
-    const sessionId = scope.record?.id;
-    const key = scope.cacheKey;
-    const args = useMemo<SessionQuery | typeof skipToken>(() => enabled && sessionId && key !== null
-        ? { sessionId, scopeKey: key }
-        : skipToken, [enabled, sessionId, key]);
-    const store = useAppStore();
+    const args = enabled && scope.record && scope.cacheKey !== null
+        ? { sessionId: scope.record.id, scopeKey: scope.cacheKey }
+        : skipToken;
     const query = useGetWorkspacesQuery(args, { refetchOnMountOrArgChange: 30 });
-    const committed = useRef<typeof args | null>(null);
-    useLayoutEffect(() => {
-        committed.current = args;
-        return () => { committed.current = null; };
-    }, [args]);
-
-    const current = () => args !== skipToken && committed.current === args && scope.current();
-    const fetching = query.isFetching || query.isLoading;
-    const data = args !== skipToken && !fetching && query.isSuccess && !query.isError
-        ? query.currentData ?? null : null;
-    const failure = args !== skipToken && !fetching && query.isError
-        ? requestErrorMessage(query.error) : null;
-    const loading = args !== skipToken && !data && !failure;
-    useQuerySessionReconciliation({
-        requestId: query.requestId,
-        error: query.error,
-        current,
-        latest: () => workspaceApi.endpoints.getWorkspaces.select(args)(store.getState()),
+    return useQueryRead({
+        args, query,
+        select: workspaceApi.endpoints.getWorkspaces.select(args),
+        current: scope.current,
         onInvalidSession: scope.onInvalidSession,
     });
-
-    function isReady() {
-        if (args === skipToken || !data || !query.requestId || !current()) return false;
-        const latest = workspaceApi.endpoints.getWorkspaces.select(args)(store.getState());
-        return latest.isSuccess && latest.requestId === query.requestId && latest.data === data;
-    }
-
-    function refresh() {
-        if (args === skipToken || !current() || query.isUninitialized) return false;
-        const latest = workspaceApi.endpoints.getWorkspaces.select(args)(store.getState());
-        if (latest.isUninitialized || latest.requestId !== query.requestId) return false;
-        void query.refetch();
-        return true;
-    }
-
-    return { data, failure, loading, requestId: query.requestId, isReady, refresh };
 }

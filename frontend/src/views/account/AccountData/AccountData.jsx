@@ -1,9 +1,8 @@
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import { useLocale, useDateFormatter, requestErrorMessage, renderMessage } from '../../../core/i18n/index.js';
 import React, { useState } from 'react';
-import { useQuerySessionReconciliation } from '~/hooks/useQuerySessionReconciliation.ts';
+import { useQueryRead } from '~/hooks/useQueryRead.ts';
 import { skipToken } from '@reduxjs/toolkit/query';
-import { useAppStore } from '~/redux/hooks.ts';
 import { accountApi, useGetSecurityHistoryQuery } from '~/redux/api/account.api.ts';
 import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
@@ -18,26 +17,15 @@ export default function AccountData({sessionId,userId,scopeKey,busy,perform,back
   const [downloadError,setDownloadError]=useState(null);
   const mounted=useMountedRef();
   const current=()=>mounted.current&&isRouteCurrent();
-  const store=useAppStore();
   const args=sessionId&&userId&&scopeKey!=null
     ? {sessionId,scopeKey:JSON.stringify([scopeKey,userId])} : skipToken;
   const history=useGetSecurityHistoryQuery(args,{refetchOnMountOrArgChange:true});
-  const loading=history.isFetching||history.isLoading;
-  const events=!loading&&!history.isError ? history.currentData?.events??null : null;
-  const readError=history.isError ? requestErrorMessage(history.error) : null;
-  useQuerySessionReconciliation({
-    requestId:history.requestId,
-    error:history.error,
-    current:()=>args!==skipToken&&current(),
-    latest:()=>accountApi.endpoints.getSecurityHistory.select(args)(store.getState()),
-    onInvalidSession,
+  const {data,loading,failure:readError,refresh}=useQueryRead({
+    args,query:history,
+    select:accountApi.endpoints.getSecurityHistory.select(args),
+    current,onInvalidSession,
   });
-
-  function refresh(){
-    if(args===skipToken||!current()||history.isUninitialized)return;
-    const latest=accountApi.endpoints.getSecurityHistory.select(args)(store.getState());
-    if(!latest.isUninitialized&&latest.requestId===history.requestId)void history.refetch();
-  }
+  const events=data?.events??null;
   function download(){
     return perform(async()=>{
       if(!current())return staleOperation;
