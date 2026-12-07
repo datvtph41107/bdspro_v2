@@ -13,10 +13,6 @@ export const userSchema = z.object({
 
 export type User = z.infer<typeof userSchema>;
 
-export function decodeUser(data: unknown): User {
-    return decodeSchema(data, userSchema);
-}
-
 const profileDetailsSchema = z.object({
     isPublic: z.boolean(),
     bio: z.string(),
@@ -51,10 +47,6 @@ export type ProfileRequest = Pick<User, 'displayName' | 'username'> & {
     occupation: string;
     details?: ProfileDetails;
 };
-
-export function decodeProfile(data: unknown): ProfileResponse {
-    return decodeSchema(data, profileSchema);
-}
 
 export function decodeRestoreProfile(data: unknown): ConfirmedProfile {
     return decodeSchema(data, restoreProfileSchema);

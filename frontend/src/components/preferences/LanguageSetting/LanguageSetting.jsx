@@ -4,7 +4,7 @@ import { Select } from '../../ui/Select/index.js';
 import { SettingRow } from '../../ui/Settings/index.js';
 import { useLocale, useLanguagePreference, supportedLocales, changeLanguage } from '../../../core/i18n/index.js';
 import styles from './LanguageSetting.module.css';
-import { useMountedRef } from '../../../hooks/useMountedRef.js';
+import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 
 export default function LanguageSetting({busy=false,compact=false}){
   const {locale,resources}=useLocale(),preference=useLanguagePreference(),copy=resources.language;

@@ -2,8 +2,6 @@ import { api } from '../core/http/api.ts';
 import type { RequestOptions } from '../core/http/api.ts';
 import { decode } from '../core/http/contract.ts';
 import {
-    decodeUser,
-    decodeProfile,
     decodeRestoreProfile,
     decodeSignInMethods,
     decodeAccountExport,
@@ -30,8 +28,6 @@ type PasswordChangeRequest = ReauthRequest & { newPassword: string; signOutOther
 // Session selection is explicit. Response types derive from the wire schemas;
 // raw proof-bearing bodies stay in the calling operation, outside Redux.
 export const accountService = {
-    me: (sessionId: string) =>
-        api.session(sessionId).get('/me').then(decodeUser),
     deleteAccount: (body: DeleteAccountRequest, sessionId: string) =>
         api.session(sessionId).post('/me/delete', body).then(decodeDeletion),
     exportAccountData: (sessionId: string) =>
@@ -58,8 +54,6 @@ export const accountService = {
     changePassword: (body: PasswordChangeRequest, sessionId: string) =>
         api.session(sessionId).post('/me/password/change', body)
             .then(data => decodeSignInRequired(data, 'password_changed')),
-    profile: (sessionId: string, options?: RequestOptions) =>
-        api.session(sessionId).get('/me/profile', options).then(decodeProfile),
     restoreProfile: (sessionId: string, options?: RequestOptions) =>
         api.session(sessionId).get('/me/profile', options).then(decodeRestoreProfile),
     saveProfile: (body: ProfileRequest, sessionId: string) =>
