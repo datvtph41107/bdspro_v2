@@ -1,6 +1,8 @@
 import { httpConfig } from '../../config/http.config.ts';
 import { isBoundedID } from './contract.ts';
 
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
 export type RequestTransport =
     | Readonly<{ kind: 'public' }>
     | Readonly<{ kind: 'issuance' }>
@@ -21,13 +23,19 @@ export function sessionTransport(sessionId: string): RequestTransport {
 export function applyTransport(
     headers: Record<string, string>,
     transport: RequestTransport,
-    method: string,
+    method: HttpMethod,
     path: string,
 ): void {
+    // Types are erased in the browser; preserve admission for JS callers.
+    if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE') {
+        throw new Error('invalid_request_method');
+    }
     switch (transport.kind) {
-        case 'public': return;
+        case 'public':
+            if (method !== 'GET' && method !== 'POST') throw new Error('invalid_session_transport');
+            return;
         case 'issuance':
-            if (method !== 'POST' || !httpConfig.issuancePaths.includes(path.slice(httpConfig.prefix.length))) {
+            if (method !== 'POST' || !httpConfig.issuancePaths.some(endpoint => path === httpConfig.prefix + endpoint)) {
                 throw new Error('invalid_session_transport');
             }
             headers[httpConfig.transportHeader] = 'cookie';

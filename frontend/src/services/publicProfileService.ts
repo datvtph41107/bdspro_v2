@@ -6,6 +6,6 @@ import { decodePublicProfile } from '../schemas/publicProfile.schema.ts';
 export async function readPublicProfile(username: string, options?: RequestOptions) {
     // The public route admits ASCII usernames; Go normalizes their case.
     const expectedUsername = username.toLowerCase();
-    const data = await api.public.get('/profiles/' + encodeURIComponent(username), options);
+    const data = await api.public.get(`/profiles/${encodeURIComponent(username)}`, options);
     return decodePublicProfile(data, expectedUsername);
 }

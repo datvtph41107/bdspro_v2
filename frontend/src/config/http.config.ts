@@ -4,5 +4,5 @@ export const httpConfig = Object.freeze({
   timeout: 30_000,
   sessionHeader: 'X-BDSPro-Session',
   transportHeader: 'X-BDSPro-Transport',
-  issuancePaths: Object.freeze(['/auth/login', '/auth/google/complete', '/auth/mfa/complete']),
+  issuancePaths: Object.freeze(['/auth/login', '/auth/google/complete', '/auth/mfa/complete'] as const),
 });

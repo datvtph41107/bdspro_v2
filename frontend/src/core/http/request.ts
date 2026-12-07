@@ -2,11 +2,10 @@ import { httpConfig } from '../../config/http.config.ts';
 import { getSnapshot } from '../i18n/store.js';
 import { ApiError } from './error.ts';
 import { applyTransport, publicTransport } from './transport.ts';
-import type { RequestTransport } from './transport.ts';
+import type { HttpMethod, RequestTransport } from './transport.ts';
 import { isObject } from './contract.ts';
 
 export type RequestOptions = Readonly<{ signal?: AbortSignal }>;
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type TransportOptions = RequestOptions & {
   method?: HttpMethod;
   body?: unknown;
@@ -42,6 +41,10 @@ export async function request(path: string, { method = 'GET', body, transport = 
       (apiRequest ? !target.pathname.startsWith(httpConfig.prefix + '/') : target.pathname !== path)) throw new Error('invalid_api_path');
   if (!apiRequest && (method !== 'GET' || body !== undefined || transport.kind !== 'public')) {
     throw new Error('invalid_session_transport');
+  }
+  // Enforce the same command shape for JavaScript callers of the internal entry.
+  if ((method === 'GET' || method === 'DELETE') && body !== undefined) {
+    throw new Error('invalid_request_body');
   }
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': getSnapshot().locale };
   if (body !== undefined) headers['Content-Type'] = 'application/json';

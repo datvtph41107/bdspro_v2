@@ -48,22 +48,22 @@ export const workspaceService = {
             .then(decodeCreatedWorkspace),
 
     workspace: (id: string, sessionId: string, options?: RequestOptions) =>
-        api.session(sessionId).get('/me/workspaces/' + encodeURIComponent(id), options)
+        api.session(sessionId).get(`/me/workspaces/${encodeURIComponent(id)}`, options)
             .then(data => decodeWorkspace(data, id)),
 
     enterWorkspace: (id: string, sessionId: string) =>
-        api.session(sessionId).post('/me/workspaces/' + encodeURIComponent(id) + '/access')
+        api.session(sessionId).post(`/me/workspaces/${encodeURIComponent(id)}/access`)
             .then(decodeWorkspaceAccess),
 
     changeWorkspace: (id: string, body: WorkspaceChangeRequest, sessionId: string) => {
         const { action } = body;
-        return api.session(sessionId).post('/me/workspaces/' + encodeURIComponent(id), body)
+        return api.session(sessionId).post(`/me/workspaces/${encodeURIComponent(id)}`, body)
             .then(data => decodeWorkspaceChange(data, action));
     },
 
     respondInvitation: (id: string, body: { action: WorkspaceInvitationAction }, sessionId: string) => {
         const { action } = body;
-        return api.session(sessionId).post('/me/workspace-invitations/' + encodeURIComponent(id), body)
+        return api.session(sessionId).post(`/me/workspace-invitations/${encodeURIComponent(id)}`, body)
             .then(data => decodeInvitationResponse(data, action));
     },
 };

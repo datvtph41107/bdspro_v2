@@ -1,10 +1,11 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import type { BaseQueryFn } from '@reduxjs/toolkit/query';
 import { api } from '~/core/http/api.ts';
+import type { ApiPath } from '~/core/http/api.ts';
 import { requestErrorCode } from '~/core/http/error.ts';
 
 type QueryError = { code: string; status?: number };
-type SessionRead = Readonly<{ sessionId: string; url: string }>;
+type SessionRead = Readonly<{ sessionId: string; url: ApiPath }>;
 
 export function queryError(error: unknown): QueryError {
     const code: unknown = requestErrorCode(error);
