@@ -8,6 +8,7 @@ import { useNavigation } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useWorkspace } from '~/layouts/WorkspaceLayout/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
+import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { readTeamSelection, writeTeamSelection } from '~/core/session/teamSelection.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { Button } from '~/components/ui/Button/index.js';
@@ -56,26 +57,31 @@ export default function TeamPage({children}){
     const next=++revisionRef.current;
     setRevision(next);
   };
-  // One snapshot per load. Loading, list, detail and failure belong to the
-  // same attempt. Access-grant acquisition is deliberately not a generic read.
-  const snapshotResult=result?.revision===revision?result:null;
-  const list=snapshotResult?.list??null;
+  const needsList=page===routePrivate.workspaces.id||page===routePrivate.leaveTeam.id;
+  const listRead=useWorkspaceList(scope,needsList,revision);
+  // The list belongs to RTK Query. Only the dependent detail/grant attempt
+  // remains local, keyed to the list's exact successful request when required.
+  const listRequestId=needsList?listRead.requestId:undefined;
+  const snapshotResult=result?.revision===revision&&result.listRequestId===listRequestId&&
+    (!needsList||listRead.data)?result:null;
+  const list=snapshotResult&&needsList?listRead.data:null;
   const detail=snapshotResult?.detail??null;
-  const failure=snapshotResult?.failure??null;
-  const loading=page!==routePrivate.createTeam.id&&!snapshotResult;
+  const failure=listRead.failure??snapshotResult?.failure??null;
+  const loading=page!==routePrivate.createTeam.id&&!failure&&!snapshotResult;
   useEffect(()=>{
     const controller=new AbortController(),signal=controller.signal;
-    const readCurrent=()=>current()&&!signal.aborted&&revisionRef.current===revision;
-    if(!readCurrent())return()=>controller.abort();
+    const routeCurrent=()=>current()&&!signal.aborted&&revisionRef.current===revision;
+    const readCurrent=()=>routeCurrent()&&(!needsList||listRead.isReady());
+    if(!routeCurrent())return()=>controller.abort();
     setRouteTeam(null);
-    if(page===routePrivate.createTeam.id)return()=>controller.abort();
+    if(page===routePrivate.createTeam.id||!readCurrent())return()=>controller.abort();
 
     async function load(){
-      let list=null,detail=null,failure=null;
+      let detail=null,failure=null;
       try{
-        if(page===routePrivate.workspaces.id||page===routePrivate.leaveTeam.id){
-          list=await workspaceService.workspaces(sessionId,{signal});
-          if(!readCurrent())return;
+        if(needsList){
+          const list=listRead.data;
+          if(!list||!readCurrent())return;
           const teams=list.workspaces.filter(item=>item.kind==='team');
           if(page===routePrivate.workspaces.id){
             const remembered=teams.find(item=>item.id===readTeamSelection(sessionId));
@@ -117,17 +123,17 @@ export default function TeamPage({children}){
           catch { if(readCurrent()) console.warn('BDSPro: team session reconciliation failed.'); }
         }
       }finally{
-        if(readCurrent())setResult({revision,list,detail,failure});
+        if(readCurrent())setResult({revision,listRequestId,detail,failure});
       }
     }
     void load();
     return()=>controller.abort();
-  },[page,teamId,sessionId,revision]);
+  },[page,teamId,sessionId,revision,needsList,listRequestId,listRead.data]);
 
   // Only the ready attempt that rendered the command may admit it.
   // Refresh invalidates the attempt synchronously, before React renders.
   const isReady=()=>current()&&revisionRef.current===revision&&
-    (page===routePrivate.createTeam.id||Boolean(snapshotResult&&!failure));
+    (page===routePrivate.createTeam.id||Boolean(snapshotResult&&!failure&&(!needsList||listRead.isReady())));
   const run=(operation, actionReady)=> {
     const admitted=()=>isReady()&&(actionReady?.()??true);
     return perform(async()=>{

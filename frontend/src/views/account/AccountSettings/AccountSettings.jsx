@@ -13,8 +13,7 @@ import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';
 import RuntimeBoundary from '../../../components/ui/RuntimeBoundary/index.js';
-import { useScopedRead } from '../../../hooks/useScopedRead.ts';
-import { workspaceService } from '../../../services/workspaceService.js';
+import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { useMFAStatus } from '../../../hooks/useMFAStatus.ts';
 import { Button } from '../../../components/ui/Button/index.js';
 import { InputField } from '../../../components/ui/Input/index.js';
@@ -74,12 +73,7 @@ function AccountSettingsPanel() {
   const [email,setEmail]=useState(user.email);
   const [exportOpen,setExportOpen]=useState(false);
   const {data:security,failure:securityError,refresh:retrySecurity}=useMFAStatus();
-  const membership=useScopedRead({
-    scopeKey,
-    isCurrent: isRouteCurrent,
-    read:({signal})=>workspaceService.workspaces(sessionId,{signal}),
-    onInvalidSession,
-  });
+  const membership=useWorkspaceList({record,key:scopeKey,current:isRouteCurrent,onInvalidSession});
   const teams=membership.data?.workspaces.filter(workspace=>workspace.kind==='team') ?? null;
   const loadError=Boolean(membership.failure);
   const nextEmail=email.trim().toLowerCase();

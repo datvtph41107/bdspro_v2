@@ -3,6 +3,7 @@ import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useLocale, renderMessage } from '../../../core/i18n/index.js';
 import { useScopedRead } from '../../../hooks/useScopedRead.ts';
+import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { isSessionInvalid } from '~/core/http/error.ts';
@@ -17,7 +18,7 @@ import { mfaService } from '../../../services/mfaService.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.ts';
-import React, {useState} from 'react';
+import React, {useRef,useState} from 'react';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
@@ -33,6 +34,8 @@ export default function PersonalWorkspace() {
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.PersonalWorkspace;
   const roles=resources.roles,kinds=resources.workspaceKind;
   const [detailID,setDetailID]=useState(null);
+  const detailRef=useRef(null);
+  const [listVisit,setListVisit]=useState(0);
   const [name,setName]=useState('');
   const [renameDraft,setRenameDraft]=useState(null);
   const [deleting,setDeleting]=useState(false);
@@ -42,20 +45,21 @@ export default function PersonalWorkspace() {
   const [confirmed,setConfirmed]=useState(false);
   const mounted=useMountedRef();
   const current=()=>mounted.current&&isRouteCurrent();
-  const workspaceRead=useScopedRead({
-    scopeKey:sessionId?JSON.stringify([sessionId,detailID]):null,
-    isCurrent:current,
+  const listRead=useWorkspaceList({...scope,current:()=>current()&&detailRef.current===null},!detailID,listVisit);
+  const detailRead=useScopedRead({
+    scopeKey:sessionId&&detailID?JSON.stringify([sessionId,detailID]):null,
+    isCurrent:()=>current()&&detailRef.current===detailID,
     read:async ({signal})=>{
-      if(!detailID)return workspaceService.workspaces(sessionId,{signal});
       const result=await workspaceService.workspace(detailID,sessionId,{signal});
       if(result.workspace.kind!=='personal')throw new Error('invalid_workspace');
       return result;
     },
     onInvalidSession,
   });
+  const workspaceRead=detailID?detailRead:listRead;
   const {loading,failure:readFailure,refresh}=workspaceRead;
-  const detail=detailID?workspaceRead.data:null;
-  const list=detailID?null:workspaceRead.data?.workspaces.filter(item=>item.kind==='personal')??null;
+  const detail=detailID?detailRead.data:null;
+  const list=detailID?null:listRead.data?.workspaces.filter(item=>item.kind==='personal')??null;
   // A draft belongs to the exact server snapshot it edits. A reload supplies
   // a new baseline without a separate effect copying server data into state.
   const rename=renameDraft?.detail===detail?renameDraft.value:detail?.workspace.name??'';
@@ -72,7 +76,7 @@ export default function PersonalWorkspace() {
 
   // Route identity alone is insufficient: commands belong to the ready
   // list/detail attempt, and destructive commands to its security read.
-  const ready = workspaceRead.isReady;
+  const ready = () => detailRef.current===detailID&&workspaceRead.isReady();
   const sensitiveReady = () => ready() && securityRead.isReady();
   function run(isCurrent, action) {
     return perform(async () => {
@@ -87,10 +91,13 @@ export default function PersonalWorkspace() {
   function open(id){
     if (!ready() || !list?.some(item => item.id === id)) return;
     renameForm.reset();
+    detailRef.current=id;
     setRenameDraft(null);setDetailID(id);
   }
   function closeDetail(){
     if (!current()) return;
+    detailRef.current=null;
+    setListVisit(value=>value+1);
     setRenameDraft(null);setDetailID(null);
   }
   function beginSensitive(){
