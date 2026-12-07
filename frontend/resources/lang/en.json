@@ -217,6 +217,11 @@
       "continue_to_sign_in": "Continue to Sign In"
     },
     "ContinueAccount": {
+      "chooseWorkspace": "Choose workspace",
+      "hideWorkspaces": "Hide workspaces",
+      "noWorkspaces": "No workspaces available for this account.",
+      "teamSettings": "Team settings",
+      "personalSettings": "Personal settings",
       "sign_in_with_a_different": "Sign in with a different account",
       "activeSession": "Active session"
     },

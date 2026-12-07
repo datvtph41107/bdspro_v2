@@ -2,6 +2,7 @@ import { api } from '../core/http/api.ts';
 import type { RequestOptions } from '../core/http/api.ts';
 import {
     decodeWorkspace,
+    decodeWorkspaceList,
     decodeCreatedWorkspace,
     decodeWorkspaceAccess,
     decodeWorkspaceChange,
@@ -38,6 +39,11 @@ type WorkspaceChangeRequest =
     | ({ action: 'delete' } & Reauthentication);
 
 export const workspaceService = {
+    // Explicit candidate read before an account is selected. Do not put
+    // another account's workspace catalog in the selected-session cache.
+    list: (sessionId: string, options?: RequestOptions) =>
+        api.session(sessionId).get('/me/workspaces', options).then(decodeWorkspaceList),
+
     createWorkspace: (body: CreateWorkspaceRequest, sessionId: string) =>
         api.session(sessionId).post('/me/workspaces', body)
             .then(decodeCreatedWorkspace),

@@ -217,6 +217,11 @@
       "continue_to_sign_in": "Tiếp tục đăng nhập"
     },
     "ContinueAccount": {
+      "chooseWorkspace": "Chọn không gian làm việc",
+      "hideWorkspaces": "Ẩn không gian làm việc",
+      "noWorkspaces": "Tài khoản này chưa có không gian làm việc.",
+      "teamSettings": "Cài đặt nhóm",
+      "personalSettings": "Cài đặt cá nhân",
       "sign_in_with_a_different": "Đăng nhập bằng tài khoản khác",
       "activeSession": "Phiên đang hoạt động"
     },
