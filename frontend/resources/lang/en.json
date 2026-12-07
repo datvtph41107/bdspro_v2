@@ -99,24 +99,27 @@
       "review_teams_and_workspaces": "Review teams and workspaces"
     },
     "Notifications": {
-      "saved": "Preferences saved.",
-      "noPreferences": "No notification preferences are available.",
-      "integration_is_not_implemented_yet": "Integration is not implemented yet",
-      "slack_notifications": "Slack Notifications",
-      "be_informed_about_what_s": "Be informed about what's happening in BDSPro directly in Slack.",
-      "microsoft_teams_notifications": "Microsoft Teams Notifications",
-      "be_informed_about_what_s_2": "Be informed about what's happening in BDSPro directly in Microsoft Teams.",
-      "not_set_up": "NOT SET UP",
-      "install": "Install →",
-      "not_available_yet": "Not available yet",
-      "notification_chat_integrations": "Notification chat integrations",
-      "apps_you_can_connect_bdspro": "Apps you can connect BDSPro to receive notifications",
-      "settings": "Settings",
-      "preferences_are_saved_to_your": "Preferences are saved to your account. Email and in-app event delivery are not available yet. Required security and verification emails are not affected.",
+      "settings": "Team and workspace preferences",
+      "settingsDescription": "Choose the events and channels to save for this account.",
+      "event": "Event",
+      "email": "Email",
       "in_app": "In app",
+      "deliveryUnavailableTitle": "Event delivery is not available yet",
+      "deliveryUnavailableDescription": "Your choices are saved to your account, but team and workspace events are not currently delivered by email or in the app.",
+      "deliveryAvailableTitle": "Event delivery available",
+      "deliveryAvailableDescription": "Your saved choices apply to team and workspace event notifications.",
+      "autoSave": "Changes are saved automatically.",
+      "saving": "Saving preference…",
+      "saved": "Preference saved.",
+      "noPreferences": "No notification preferences are available.",
       "loading_preferences": "Loading preferences…",
-      "could_not_load_preferences": "Could not load preferences.",
-      "email": "Email"
+      "could_not_load_preferences": "Could not load preferences. Use Refresh to try again.",
+      "securityTitle": "Account and security emails",
+      "securityDescription": "These emails are sent when applicable. They are separate from the preferences above and cannot be disabled here.",
+      "verificationTitle": "Verification and account recovery",
+      "verificationDescription": "Registration verification, password reset and email change verification.",
+      "accountActivityTitle": "Account activity and security changes",
+      "accountActivityDescription": "Welcome emails, unfamiliar-browser sign-in alerts, and notices about password, email, Google connection or two-factor authentication changes."
     },
     "Profile": {
       "continue": "Continue",
@@ -642,8 +645,8 @@
       "subtitle": "The list of devices that have logged into your account. Revoke any sessions that you no longer use or recognize."
     },
     "notifications": {
-      "title": "Notification preferences",
-      "subtitle": "Choose what you want to be notified about."
+      "title": "Notifications",
+      "subtitle": "Manage saved notification preferences and understand account emails."
     },
     "mfa-settings": {
       "title": "Two-factor authentication settings",

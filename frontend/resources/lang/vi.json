@@ -99,24 +99,27 @@
       "set_a_bdspro_password_before": "Đặt mật khẩu BDSPro trước khi xóa tài khoản."
     },
     "Notifications": {
+      "settings": "Tùy chọn nhóm và không gian làm việc",
+      "settingsDescription": "Chọn sự kiện và kênh muốn lưu cho tài khoản này.",
+      "event": "Sự kiện",
+      "email": "Email",
+      "in_app": "Trong ứng dụng",
+      "deliveryUnavailableTitle": "Chưa hỗ trợ gửi thông báo sự kiện",
+      "deliveryUnavailableDescription": "Các lựa chọn được lưu vào tài khoản, nhưng sự kiện nhóm và không gian làm việc hiện chưa được gửi qua email hoặc trong ứng dụng.",
+      "deliveryAvailableTitle": "Có hỗ trợ gửi thông báo sự kiện",
+      "deliveryAvailableDescription": "Các lựa chọn đã lưu áp dụng cho thông báo sự kiện nhóm và không gian làm việc.",
+      "autoSave": "Thay đổi được lưu tự động.",
+      "saving": "Đang lưu tùy chọn…",
       "saved": "Đã lưu tùy chọn.",
       "noPreferences": "Không có tùy chọn thông báo khả dụng.",
-      "integration_is_not_implemented_yet": "Chưa triển khai tích hợp",
-      "slack_notifications": "Thông báo Slack",
-      "microsoft_teams_notifications": "Thông báo Microsoft Teams",
-      "not_set_up": "CHƯA THIẾT LẬP",
-      "install": "Cài đặt →",
-      "not_available_yet": "Chưa khả dụng",
-      "notification_chat_integrations": "Tích hợp thông báo qua ứng dụng chat",
-      "apps_you_can_connect_bdspro": "Ứng dụng có thể kết nối với BDSPro để nhận thông báo",
-      "settings": "Cài đặt",
-      "in_app": "Trong ứng dụng",
       "loading_preferences": "Đang tải tùy chọn…",
-      "could_not_load_preferences": "Không thể tải tùy chọn.",
-      "email": "Email",
-      "be_informed_about_what_s": "Nhận thông tin về các hoạt động trên BDSPro trực tiếp trong Slack.",
-      "be_informed_about_what_s_2": "Nhận thông tin về các hoạt động trên BDSPro trực tiếp trong Microsoft Teams.",
-      "preferences_are_saved_to_your": "Tùy chọn được lưu vào tài khoản. Chưa hỗ trợ gửi sự kiện qua email hoặc trong ứng dụng. Email bảo mật và xác minh bắt buộc không bị ảnh hưởng."
+      "could_not_load_preferences": "Không thể tải tùy chọn. Chọn Làm mới để thử lại.",
+      "securityTitle": "Email tài khoản và bảo mật",
+      "securityDescription": "Các email này được gửi khi phát sinh nghiệp vụ tương ứng. Chúng độc lập với các tùy chọn phía trên và không thể tắt tại đây.",
+      "verificationTitle": "Xác minh và khôi phục tài khoản",
+      "verificationDescription": "Xác minh đăng ký, đặt lại mật khẩu và xác minh thay đổi email.",
+      "accountActivityTitle": "Hoạt động tài khoản và thay đổi bảo mật",
+      "accountActivityDescription": "Email chào mừng, cảnh báo đăng nhập từ trình duyệt chưa được nhận diện và thông báo thay đổi mật khẩu, email, kết nối Google hoặc xác thực hai yếu tố."
     },
     "Profile": {
       "continue": "Tiếp tục",
@@ -509,8 +512,8 @@
       "subtitle": "Danh sách thiết bị đã đăng nhập tài khoản. Thu hồi những phiên bạn không còn sử dụng hoặc không nhận ra."
     },
     "notifications": {
-      "title": "Tùy chọn thông báo",
-      "subtitle": "Chọn những nội dung bạn muốn nhận thông báo."
+      "title": "Thông báo",
+      "subtitle": "Quản lý tùy chọn thông báo đã lưu và tìm hiểu các email tài khoản."
     },
     "mfa-settings": {
       "title": "Cài đặt xác thực hai yếu tố",

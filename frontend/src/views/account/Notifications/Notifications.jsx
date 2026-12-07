@@ -1,30 +1,22 @@
+import React, { useMemo, useState } from 'react';
+import { skipToken } from '@reduxjs/toolkit/query';
 import { useAppDispatch } from '~/redux/hooks.ts';
+import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
+import { notificationService } from '~/services/notificationService.ts';
+import { useAccountScope } from '~/hooks/useAccountScope.ts';
+import { useQueryRead } from '~/hooks/useQueryRead.ts';
+import { staleOperation } from '~/hooks/useAction.ts';
+import { useOperation } from '~/app/context.js';
+import { useLocale, translate, renderMessage } from '~/core/i18n/index.js';
+import { isSessionInvalid, isMutationOutcomeUnknown } from '~/core/http/error.ts';
+import { Button } from '~/components/ui/Button';
+import { Checkbox } from '~/components/ui/Input';
 import LoadingIndicator from '~/components/ui/LoadingIndicator';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
-import React, { useMemo, useState } from 'react';
-import { useQueryRead } from '~/hooks/useQueryRead.ts';
-import { skipToken } from '@reduxjs/toolkit/query';
-import { notificationApi, useGetNotificationPreferencesQuery } from '~/redux/api/notification.api.ts';
-import { useOperation } from '~/app/context.js';
-import { useAccountScope } from '~/hooks/useAccountScope.ts';
-import { useLocale, translate, renderMessage } from '../../../core/i18n/index.js';
-import { isSessionInvalid, isMutationOutcomeUnknown } from '../../../core/http/error.ts';
-import { staleOperation } from '~/hooks/useAction.ts';
-import { Button } from '../../../components/ui/Button/index.js';
-import { Checkbox } from '../../../components/ui/Input/index.js';
-import { notificationService } from '../../../services/notificationService.ts';
 import styles from './Notifications.module.css';
-function IntegrationLogo({kind}){
-  if(kind==='slack')return <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><g strokeWidth="7" strokeLinecap="round"><path stroke="#36c5f0" d="M17 5v12M5 17h5"/><path stroke="#2eb67d" d="M31 5v12M38 17h5"/><path stroke="#ecb22e" d="M31 31v12M38 31h5"/><path stroke="#e01e5a" d="M17 31v12M5 31h5"/></g></svg>;
-  return <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="30" cy="11" r="8" fill="#7775df"/><circle cx="41" cy="15" r="5" fill="#514db4"/><rect x="24" y="21" width="17" height="21" rx="7" fill="#7775df"/><rect x="5" y="16" width="26" height="26" rx="4" fill="#4b4aaf"/><path d="M11 23h14M18 23v12" stroke="white" strokeWidth="3" fill="none"/></svg>;
-}
-function IntegrationCard({kind,title,description,copy}){
-  return <article className={styles.card}><div className={styles.cardHeader}><span className={styles.logo}><IntegrationLogo kind={kind}/></span><span className={styles.status}>{copy.not_set_up}</span></div>
-    <h4>{title}</h4><p>{description}</p>
-    <Button variant="link" disabled title={copy.integration_is_not_implemented_yet}>{copy.install}</Button><small>{copy.not_available_yet}</small>
-  </article>;
-}
+
+const channels = ['email', 'inApp'];
 
 export default function Notifications() {
   const heading = usePageCopy();
@@ -32,52 +24,20 @@ export default function Notifications() {
   const { record, cacheKey: scopeKey, current, onInvalidSession } = useAccountScope();
   const sessionId = record?.id;
   const dispatch = useAppDispatch();
-  const snapshot=useLocale(), resources=snapshot.resources, common=resources.common, copy=resources.account.Notifications;
-  const t=key=>translate(key,undefined,snapshot);
-  const labelFor=item=>{const key='notification.topics.'+item.topic;const label=t(key);return label===key?item.label:label};
-  const groupFor=group=>{const key='notification.groups.'+group;const label=t(key);return label===key?group:label};
-  const [saved,setSaved]=useState(false);
-  // Cache identity is the confirmed session; command admission is visit-scoped.
-  // Never display old data while a requested refresh is pending or failed.
+  const snapshot = useLocale();
+  const { common, account: { Notifications: copy } } = snapshot.resources;
+  const [saveState, setSaveState] = useState('idle');
+
+  // The server catalog and the confirmed response own preference values.
+  // This page has no editable copy, optimistic state or bulk-save command.
   const args = scopeKey !== null && sessionId ? { sessionId, scopeKey } : skipToken;
   const query = useGetNotificationPreferencesQuery(args, { refetchOnMountOrArgChange: 60 });
-  const {data,loading,failure:readError,isReady,refresh:refreshRead}=useQueryRead({
-    args,query,
-    select:notificationApi.endpoints.getNotificationPreferences.select(args),
-    current,onInvalidSession,
+  const { data, loading, failure: readError, isReady, refresh: refreshRead } = useQueryRead({
+    args, query,
+    select: notificationApi.endpoints.getNotificationPreferences.select(args),
+    current, onInvalidSession,
   });
 
-  function refresh(){
-    if(refreshRead())setSaved(false);
-  }
-  function update(topic,channel,enabled){
-    if (busy || !data || !isReady()) return;
-    return perform(async()=>{
-      if (!isReady()) return staleOperation;
-      setSaved(false);
-      let needsReconciliation = false;
-      try{
-        const value=await notificationService.update({topic,channel,enabled},sessionId);
-        if (!isReady()) {
-          needsReconciliation = true;
-          return staleOperation;
-        }
-        dispatch(notificationApi.util.updateQueryData('getNotificationPreferences', args, () => value));
-        setSaved(true);
-      }catch(error){
-        // A lost/malformed acknowledgement can follow a committed write.
-        // Reconcile by reading, never replay the mutation.
-        needsReconciliation = isMutationOutcomeUnknown(error);
-        if(!current()&&!isSessionInvalid(error))return staleOperation;
-        throw error;
-      }finally{
-        // A confirmed rejection is not a changed preference. Read again only
-        // after an uncertain outcome or a success that could not update cache.
-        if(needsReconciliation)dispatch(notificationApi.util.invalidateTags([{type:'NotificationPreferences',id:sessionId}]));
-      }
-    }, undefined, { isCurrent: isReady });
-  }
-  // Group once per immutable response, not once per group on every render.
   const groups = useMemo(() => {
     const grouped = new Map();
     for (const item of data?.preferences ?? []) {
@@ -86,23 +46,125 @@ export default function Notifications() {
     }
     return [...grouped];
   }, [data]);
-  return <>
+
+  function localized(key, fallback) {
+    const label = translate(key, undefined, snapshot);
+    return label === key ? fallback : label;
+  }
+
+  function refresh() {
+    if (busy) return;
+    if (refreshRead()) setSaveState('idle');
+  }
+
+  function update(topic, channel, enabled) {
+    if (busy || args === skipToken || !isReady()) return;
+    const item = data?.preferences.find(preference => preference.topic === topic);
+    if (!item || !channels.includes(channel) || item[channel] === enabled) return;
+
+    return perform(async () => {
+      if (!isReady()) return staleOperation;
+      setSaveState('saving');
+      let needsReconciliation = false;
+      try {
+        const value = await notificationService.update({ topic, channel, enabled }, sessionId);
+        if (!isReady()) {
+          needsReconciliation = true;
+          return staleOperation;
+        }
+        dispatch(notificationApi.util.updateQueryData('getNotificationPreferences', args, () => value));
+        setSaveState('saved');
+      } catch (error) {
+        // A lost or malformed acknowledgement may follow a committed write.
+        // Read authoritative state again; never automatically replay a write.
+        needsReconciliation = isMutationOutcomeUnknown(error);
+        if (!current() && !isSessionInvalid(error)) return staleOperation;
+        throw error;
+      } finally {
+        if (needsReconciliation) {
+          dispatch(notificationApi.util.invalidateTags([{ type: 'NotificationPreferences', id: sessionId }]));
+        }
+        if (current()) setSaveState(previous => previous === 'saving' ? 'idle' : previous);
+      }
+    }, undefined, { isCurrent: isReady });
+  }
+
+  return <div className={styles.page}>
     <PageHeading {...heading}/>
     <PageFeedback/>
-    <div className={styles.page}>
-    <section><h3>{copy.notification_chat_integrations}</h3><p>{copy.apps_you_can_connect_bdspro}</p>
-      <div className={styles.cards}><IntegrationCard copy={copy} kind="slack" title={copy.slack_notifications} description={copy.be_informed_about_what_s}/><IntegrationCard copy={copy} kind="teams" title={copy.microsoft_teams_notifications} description={copy.be_informed_about_what_s_2}/></div>
+
+    <section className={styles.section} aria-labelledby="notification-preferences-heading">
+      <div className={styles.sectionHeader}>
+        <div>
+          <h3 id="notification-preferences-heading">{copy.settings}</h3>
+          <p className={styles.description}>{copy.settingsDescription}</p>
+        </div>
+        <Button variant="secondary" size="sm" disabled={busy || loading || args === skipToken}
+          onClick={refresh}>{common.refresh}</Button>
+      </div>
+
+      {data && <div className={styles.delivery} id="notification-delivery-status">
+        <strong>{data.deliveryAvailable ? copy.deliveryAvailableTitle : copy.deliveryUnavailableTitle}</strong>
+        <p>{data.deliveryAvailable ? copy.deliveryAvailableDescription : copy.deliveryUnavailableDescription}</p>
+      </div>}
+
+      <div aria-busy={loading || saveState === 'saving'}>
+        {loading ? <LoadingIndicator variant="skeleton" label={copy.loading_preferences}/>
+          : readError ? <div className={styles.empty}>
+              <p role="alert">{renderMessage(readError, snapshot)}</p>
+            </div>
+          : !data ? <p className={styles.empty} role="status">{copy.could_not_load_preferences}</p>
+          : groups.length === 0 ? <p className={styles.empty} role="status">{copy.noPreferences}</p>
+          : <div className={styles.tableWrap} tabIndex={0} role="region"
+              aria-labelledby="notification-preferences-heading">
+              <table className={styles.table} aria-describedby="notification-delivery-status">
+                <colgroup><col className={styles.eventColumn}/><col/><col/></colgroup>
+                <thead><tr>
+                  <th scope="col">{copy.event}</th>
+                  <th scope="col">{copy.email}</th>
+                  <th scope="col">{copy.in_app}</th>
+                </tr></thead>
+                {groups.map(([group, items]) => <tbody key={group}>
+                  <tr className={styles.group}>
+                    <th scope="rowgroup" colSpan={3}>{localized('notification.groups.' + group, group)}</th>
+                  </tr>
+                  {items.map(item => {
+                    const label = localized('notification.topics.' + item.topic, item.label);
+                    return <tr key={item.topic}>
+                      <th scope="row">{label}</th>
+                      {channels.map(channel => <td key={channel}>
+                        <label className={styles.choice}>
+                          <Checkbox aria-label={label + ' — ' + (channel === 'email' ? copy.email : copy.in_app)}
+                            checked={item[channel]} disabled={busy || loading}
+                            onChange={event => void update(item.topic, channel, event.target.checked)}/>
+                        </label>
+                      </td>)}
+                    </tr>;
+                  })}
+                </tbody>)}
+              </table>
+            </div>}
+      </div>
+      {data && groups.length > 0 && <p className={styles.saveStatus} role="status" aria-live="polite">
+        {saveState === 'saving' ? copy.saving : saveState === 'saved' ? copy.saved : copy.autoSave}
+      </p>}
     </section>
-    <section aria-busy={loading||busy}><div className={styles.settingsHeader}><h3>{copy.settings}</h3><Button variant="link" disabled={loading||busy} onClick={refresh}>{common.refresh}</Button></div>
-      {saved&&<p role="status">{copy.saved}</p>}
-      {readError&&<p role="alert">{renderMessage(readError,snapshot)}</p>}
-      {data?data.preferences.length===0?<p role="status">{copy.noPreferences}</p>:<div className={styles.tableWrap} tabIndex={0} role="region" aria-label={copy.settings}><table className={styles.table}>
-        <colgroup><col style={{width:'50%'}}/><col style={{width:'25%'}}/><col style={{width:'25%'}}/></colgroup>
-        {groups.map(([group,items],index)=><tbody key={group}><tr className={styles.group}><th scope="rowgroup">{groupFor(group)}</th><th scope="col">{index===0?copy.email:''}</th><th scope="col">{index===0?copy.in_app:''}</th></tr>
-          {items.map(item=><tr key={item.topic}><th scope="row">{labelFor(item)}</th>{['email','inApp'].map(channel=><td key={channel}><Checkbox aria-label={labelFor(item)+' — '+(channel==='email'?copy.email:copy.in_app)} checked={item[channel]} disabled={busy||loading} onChange={e=>void update(item.topic,channel,e.target.checked)}/></td>)}</tr>)}</tbody>)}
-      </table></div>:loading?<LoadingIndicator variant="skeleton" label={copy.loading_preferences}/>:<p role="status">{copy.could_not_load_preferences}</p>}
-      {data&&!data.deliveryAvailable&&<p className={styles.note}>{copy.preferences_are_saved_to_your}</p>}
+
+    <section className={styles.section} aria-labelledby="notification-security-heading">
+      <div>
+        <h3 id="notification-security-heading">{copy.securityTitle}</h3>
+        <p className={styles.description}>{copy.securityDescription}</p>
+      </div>
+      <div className={styles.securityList}>
+        <div className={styles.securityRow}>
+          <div><h4>{copy.verificationTitle}</h4><p>{copy.verificationDescription}</p></div>
+          <span className={styles.channel}>{copy.email}</span>
+        </div>
+        <div className={styles.securityRow}>
+          <div><h4>{copy.accountActivityTitle}</h4><p>{copy.accountActivityDescription}</p></div>
+          <span className={styles.channel}>{copy.email}</span>
+        </div>
+      </div>
     </section>
-    </div>
-  </>;
+  </div>;
 }
