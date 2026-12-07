@@ -47,6 +47,7 @@ export function bootstrap(proofs: ReturnType<typeof consumeAuthProofs>) {
     initialCallbackIntent: initialCallback?.intent,
     legacyDiscarded, initialRecord, initialPage,
     requestedPage, requestedTeamId: requestedRoute.teamId ?? null,
+    requestedWorkspaceId: requestedRoute.workspaceId ?? null,
     sessionRuntime: createSessionRuntime({
       discoverSessions: async options => (await import('../services/sessionService.ts')).sessionService.browserSessions(options),
       readSession: async id => (await import('../services/sessionService.ts')).sessionService.session(id),

@@ -2,6 +2,7 @@
 export const RouteGroup = Object.freeze({ Auth: 'auth', Workspace: 'workspace' });
 export const RouteAccess = Object.freeze({ Guest: 'guest', Public: 'public', Session: 'session' });
 export const teamIdParameter = ':teamId';
+export const workspaceIdParameter = ':workspaceId';
 
 export const RouteCollection = Object.freeze({ Public: 'public', Private: 'private' });
 

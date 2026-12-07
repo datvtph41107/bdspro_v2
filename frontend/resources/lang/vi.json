@@ -508,6 +508,10 @@
       "title": "Không gian làm việc cá nhân",
       "subtitle": "Quản lý không gian làm việc cá nhân."
     },
+    "personal-workspace-detail": {
+      "title": "Cài đặt không gian cá nhân",
+      "subtitle": "Quản lý không gian làm việc cá nhân này."
+    },
     "delete-account": {
       "title": "Xóa tài khoản",
       "subtitle": "Xóa tài khoản vĩnh viễn. Rời nhóm hoặc chuyển quyền sở hữu trước khi tiếp tục."

@@ -14,11 +14,11 @@ import { useVerification } from './authentication/verification.ts';
 // Layouts render the native Outlet; neither layout owns proof lifecycle.
 export default function PageVisitBoundary({ children }: { children: ReactNode }) {
     const page = useAppSelector(selectViewPage);
-    const { teamId, revision } = useAppSelector(selectNavigation);
+    const { teamId, workspaceId, revision } = useAppSelector(selectNavigation);
     const selectionKey = useAppSelector(state => sessionKey(selectSelectedSession(state)));
     const verification = useVerification();
     const provider = providerForPage(page);
-    const resetKey = JSON.stringify([page, teamId, selectionKey, revision]);
+    const resetKey = JSON.stringify([page, teamId, workspaceId, selectionKey, revision]);
 
     const content = (
         <RuntimeBoundary key={resetKey} beforeFallback={<PageFeedback />}>

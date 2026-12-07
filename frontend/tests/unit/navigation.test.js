@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveRouteTarget, sameRouteTarget } from '../../src/routes/location.ts';
+import { resolveRouteTarget, sameRouteTarget, normalizeRouteTarget, readRoute, pagePath, renderPath } from '../../src/routes/location.ts';
 
 const profile={page:'profile',teamId:null};
 const team={page:'team-profile',teamId:'17'};
@@ -31,4 +31,20 @@ test('route identity includes team but not incidental history metadata',()=>{
   assert.equal(sameRouteTarget(team,{...team,revision:9}),true);
   assert.equal(sameRouteTarget(team,{...team,teamId:'18'}),false);
   assert.equal(sameRouteTarget(team,profile),false);
+});
+
+
+test('personal detail is a resumable distinct route and never a team ID',()=>{
+    const personal={page:'personal-workspace-detail',teamId:null,workspaceId:'17'};
+    const path='/workspaces/personal/17';
+    assert.deepEqual(readRoute(path),personal);
+    assert.equal(pagePath(personal.page,null,'17'),path);
+    assert.equal(renderPath(personal.page,null,'17'),path);
+    assert.deepEqual(normalizeRouteTarget(personal.page,'99','17'),personal);
+    assert.deepEqual(normalizeRouteTarget(personal.page,null,'0'),{page:'personal-workspace',teamId:null});
+    assert.deepEqual(readRoute('/workspaces/personal/9223372036854775808'),{page:null,teamId:null});
+    assert.equal(sameRouteTarget(personal,{...personal,workspaceId:'18'}),false);
+    assert.deepEqual(resolveRouteTarget('login',null,personal,true,true),personal);
+    assert.deepEqual(resolveRouteTarget(personal.page,null,{page:'login',teamId:null},false,undefined,'17'),{page:'continue',teamId:null});
+    assert.deepEqual(normalizeRouteTarget('profile',null,'17'),{page:'profile',teamId:null});
 });

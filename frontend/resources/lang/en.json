@@ -641,6 +641,10 @@
       "title": "Personal workspace",
       "subtitle": "Manage your personal workspace."
     },
+    "personal-workspace-detail": {
+      "title": "Personal workspace settings",
+      "subtitle": "Manage this personal workspace."
+    },
     "delete-account": {
       "title": "Delete account",
       "subtitle": "Permanent account deletion. Leave teams or transfer ownership before continuing."

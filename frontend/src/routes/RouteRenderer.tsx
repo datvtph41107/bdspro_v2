@@ -69,5 +69,6 @@ export function createRoutes(
 export function RouteRenderer({ routes }: { routes: RouteObject[] }) {
     const viewPage = useAppSelector(selectViewPage);
     const teamId = useAppSelector(state => selectNavigation(state).teamId);
-    return useRoutes(routes, renderPath(viewPage, teamId));
+    const workspaceId = useAppSelector(state => selectNavigation(state).workspaceId);
+    return useRoutes(routes, renderPath(viewPage, teamId, workspaceId));
 }

@@ -43,10 +43,10 @@ function WorkspaceNavLink({ id, teamId = null, active = false, disabled = false,
 }
 
 // Search and account-menu updates belong to the header, not the route subtree.
-function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,switchAccount,addAccount,sections,copy,name,avatar}) {
+function WorkspaceHeader({page,teamId,workspaceId,user,busy,currentTeam,navigate,logout,switchAccount,addAccount,sections,copy,name,avatar}) {
   const [search,setSearch]=useState('');
   const searchBox=useRef(null),searchInput=useRef(null),accountMenu=useRef(null);
-  useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,user.id]);
+  useEffect(()=>{setSearch('');if(accountMenu.current)accountMenu.current.open=false},[page,teamId,workspaceId,user.id]);
   useEffect(()=>{
     function outside(event){
       if(!searchBox.current?.contains(event.target))setSearch('');
@@ -88,12 +88,15 @@ function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,swit
 }
 
 function SelectedWorkspace() {
-  const { page, teamId, navigate } = useNavigation();
+  const { page, teamId, workspaceId, navigate } = useNavigation();
   const user = useAppSelector(selectUser, shallowEqual);
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
-  const currentTeam = useAppSelector(selectCurrentTeam);
+  const rememberedTeam = useAppSelector(selectCurrentTeam);
+  const personal = page === routePrivate.personalWorkspace.id || page === routePrivate.personalWorkspaceDetail.id;
+  // The remembered team is a hint, not the active personal ownership context.
+  const currentTeam = personal ? null : rememberedTeam;
   const visibleRouteTeam = useAppSelector(selectRouteTeam);
   const content = <PageFrame page={page} signedInWorkspace>
     <Outlet />
@@ -112,12 +115,12 @@ function SelectedWorkspace() {
   const teamSections=[[routePrivate.teamMembers.id,copy.members,'teams'],[routePrivate.teamProfile.id,copy.team_profile,'profile'],[routePrivate.teamAccess.id,copy.team_access,'shield']];
   const teamSettings = teamSections.some(([id]) => id === page);
   const fullTeamPage = page === routePrivate.createTeam.id || page === routePrivate.leaveTeam.id;
-  const teamPage = teamSettings || fullTeamPage || page === routePrivate.workspaces.id || page === routePrivate.personalWorkspace.id;
+  const teamPage = teamSettings || fullTeamPage || page === routePrivate.workspaces.id || page === routePrivate.personalWorkspace.id || page === routePrivate.personalWorkspaceDetail.id;
   const selected = teamPage ? routePrivate.workspaces.id
     : sections.some(([id]) => id === page) ? page : routePrivate.account.id;
   const chrome = teamSettings ? 'team' : fullTeamPage ? 'full' : 'account';
   return <div className={styles['workspace-shell']} inert={Boolean(expired)}>
-    <WorkspaceHeader {...{page,teamId,user,busy,currentTeam,navigate,logout,addAccount,sections,copy,name,avatar}} switchAccount={openAccountChooser}/>
+    <WorkspaceHeader {...{page,teamId,workspaceId,user,busy,currentTeam,navigate,logout,addAccount,sections,copy,name,avatar}} switchAccount={openAccountChooser}/>
     <div className={styles['workspace-body']} data-chrome={chrome}>
       {teamSettings?<aside className={styles['workspace-sidebar']}>
         <div className={styles['workspace-sidebar-identity']}><TeamAvatar name={visibleRouteTeam?.name||'Team'} color={visibleRouteTeam?.logoColor} size="xs"/><strong>{visibleRouteTeam?.name||copy.team_settings}</strong></div>

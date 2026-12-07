@@ -58,12 +58,12 @@ export function useSessionController({
   runtime, page, pageRef, revision, revisionRef, commitRoute, navigate,
   clearProof,
 }: SessionControllerOptions) {
-  const { requestedPage, requestedTeamId, sessionRuntime } = runtime;
+  const { requestedPage, requestedTeamId, requestedWorkspaceId, sessionRuntime } = runtime;
   // Selected-session startup already owns the real route. Only an initial
   // multi-account chooser needs to retain a deferred destination.
   const restoreTarget = useRef(
     runtime.initialPage === routePublic.continueAccount.id && requestedPage && protectedPages.includes(requestedPage)
-      ? { page: requestedPage, teamId: requestedTeamId }
+      ? { page: requestedPage, teamId: requestedTeamId, workspaceId: requestedWorkspaceId }
       : null,
   );
   const dispatch = useAppDispatch();
@@ -268,7 +268,7 @@ export function useSessionController({
       // The destination is navigation intent, not a grant; TeamPage and
       // the backend still verify the exact account/team relationship.
       choose(registered, target?.page ?? routePrivate.account.id, result.result,
-        target ? { teamId: target.teamId, replace: true } : undefined);
+        target ? { teamId: target.teamId, workspaceId: target.workspaceId, replace: true } : undefined);
     }, undefined, { isCurrent });
   }
 

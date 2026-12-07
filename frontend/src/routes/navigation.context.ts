@@ -5,7 +5,7 @@ import { selectNavigation, selectViewPage } from '../redux/slices/navigation.sli
 import type { useRouteNavigation } from './useRouteNavigation.ts';
 
 type RouteNavigation = ReturnType<typeof useRouteNavigation>;
-export type NavigationActions = Pick<RouteNavigation, 'pageRef' | 'teamIdRef' | 'revisionRef' | 'commitRoute'> & {
+export type NavigationActions = Pick<RouteNavigation, 'pageRef' | 'teamIdRef' | 'workspaceIdRef' | 'revisionRef' | 'commitRoute'> & {
     navigate: RouteNavigation['commitRoute'];
     backToAccount: () => void;
 };

@@ -60,6 +60,11 @@ export const privateRoutes: RouteBinding[] = [
         layout: WorkspaceLayout,
     },
     {
+        path: routePrivate.personalWorkspaceDetail.renderPath,
+        component: PersonalWorkspace,
+        layout: WorkspaceLayout,
+    },
+    {
         path: routePrivate.createTeam.renderPath,
         component: CreateTeam,
         layout: WorkspaceLayout,

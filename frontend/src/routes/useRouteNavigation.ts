@@ -12,6 +12,7 @@ import { selectSelectedSession, selectSessionConfirmed, selectProfile } from '..
 export type RouteOptions = {
     replace?: boolean;
     teamId?: string | null;
+    workspaceId?: string | null;
     restart?: boolean;
 };
 
@@ -25,12 +26,13 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     const navigate = useNavigate();
     // Existing async consumers capture render values and read live values.
     // These accessors read one store snapshot; they do not copy route state.
-    const { pageRef, teamIdRef, revisionRef } = useMemo(() => ({
+    const { pageRef, teamIdRef, workspaceIdRef, revisionRef } = useMemo(() => ({
         pageRef: { get current() { return selectNavigation(store.getState()).page; } },
         teamIdRef: { get current() { return selectNavigation(store.getState()).teamId; } },
+        workspaceIdRef: { get current() { return selectNavigation(store.getState()).workspaceId; } },
         revisionRef: { get current() { return selectNavigation(store.getState()).revision; } },
     }), [store]);
-    const onLocationChange = useRef<((page: string | null, teamId: string | null) => void) | null>(null);
+    const onLocationChange = useRef<((page: string | null, teamId: string | null, workspaceId: string | null) => void) | null>(null);
     const seenLocation = useRef(browserLocation.key);
     const latest = useRef({ prepare, navigate });
     useLayoutEffect(() => {
@@ -39,14 +41,14 @@ export function useRouteNavigation(prepare: (page: string) => void) {
 
     // Guest navigation cannot release a selected session. Explicit account
     // commands change selection before committing their intended route.
-    const resolveTarget = useCallback((next: string, teamId: string | null = null) => {
+    const resolveTarget = useCallback((next: string, teamId: string | null = null, workspaceId: string | null = null) => {
         const state = store.getState();
         return resolveRouteTarget(next, teamId, selectNavigation(state),
-            Boolean(selectSelectedSession(state)), selectProfile(state)?.onboardingCompleted);
+            Boolean(selectSelectedSession(state)), selectProfile(state)?.onboardingCompleted, workspaceId);
     }, [store]);
 
-    const commitRoute = useCallback((next: string, { replace = false, teamId = null, restart = false }: RouteOptions = {}) => {
-        const target = resolveTarget(next, teamId);
+    const commitRoute = useCallback((next: string, { replace = false, teamId = null, workspaceId = null, restart = false }: RouteOptions = {}) => {
+        const target = resolveTarget(next, teamId, workspaceId);
         if (target.page !== next) {
             replace = true;
             restart = false;
@@ -58,7 +60,7 @@ export function useRouteNavigation(prepare: (page: string) => void) {
             latest.current.prepare(visiblePage(target.page, selectSessionConfirmed(store.getState())));
             store.dispatch(commitNavigation(target));
         }
-        const path = pagePath(target.page, target.teamId);
+        const path = pagePath(target.page, target.teamId, target.workspaceId);
         // Canonical URL derives from the admitted target, not a second ref.
         if (location.pathname !== path || location.search || location.hash) {
             latest.current.navigate(path, { replace: replace || location.pathname === path });
@@ -69,15 +71,15 @@ export function useRouteNavigation(prepare: (page: string) => void) {
     // durable route hint for the exact confirmed tab selection, not view data.
     useLayoutEffect(() => {
         if (confirmed && selected && protectedPages.includes(route.page)) {
-            writeLastRoute(selected, pagePath(route.page, route.teamId));
+            writeLastRoute(selected, pagePath(route.page, route.teamId, route.workspaceId));
         }
-    }, [confirmed, selected, route.page, route.teamId]);
+    }, [confirmed, selected, route.page, route.teamId, route.workspaceId]);
 
     useLayoutEffect(() => {
-        const { page, teamId } = selectNavigation(store.getState());
+        const { page, teamId, workspaceId } = selectNavigation(store.getState());
         // Startup retains the real private destination, including team ID.
         // Canonicalize aliases/guest URLs without mounting an unconfirmed view.
-        commitRoute(page, { replace: true, teamId });
+        commitRoute(page, { replace: true, teamId, workspaceId });
     }, [store, commitRoute]);
 
     useLayoutEffect(() => {
@@ -90,11 +92,11 @@ export function useRouteNavigation(prepare: (page: string) => void) {
         // POP to a durable same-target entry does not restart the visit.
         // Transient proof screens retain their existing history handling.
         if ((navigationType !== 'POP' || pages[current.page]?.path) &&
-            browserLocation.pathname === pagePath(current.page, current.teamId) &&
+            browserLocation.pathname === pagePath(current.page, current.teamId, current.workspaceId) &&
             !browserLocation.search && !browserLocation.hash) return;
         const next = readRoute(browserLocation.pathname);
-        onLocationChange.current?.(next.page ?? null, next.teamId);
+        onLocationChange.current?.(next.page ?? null, next.teamId, next.workspaceId ?? null);
     }, [store, browserLocation.key, browserLocation.pathname, browserLocation.search, browserLocation.hash, navigationType]);
 
-    return { ...route, pageRef, teamIdRef, revisionRef, resolveTarget, commitRoute, onLocationChange };
+    return { ...route, pageRef, teamIdRef, workspaceIdRef, revisionRef, resolveTarget, commitRoute, onLocationChange };
 }

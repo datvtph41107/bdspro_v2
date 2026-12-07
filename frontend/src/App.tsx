@@ -24,6 +24,7 @@ export default function App({ runtime }: { runtime: AppRuntime }) {
         notice: startupNotice(runtime),
         page: runtime.initialPage,
         teamId: runtime.requestedTeamId,
+        workspaceId: runtime.requestedWorkspaceId,
     }));
     return (
         <Provider store={store}>

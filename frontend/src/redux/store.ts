@@ -25,10 +25,11 @@ type StoreOptions = {
     notice?: MessageValue;
     page?: string;
     teamId?: string | null;
+    workspaceId?: string | null;
 };
 
 // One store per application mount. No persistence of credentials or proofs.
-export function createStore({ record, email = '', staySignedIn = false, notice = '', page, teamId }: StoreOptions = {}) {
+export function createStore({ record, email = '', staySignedIn = false, notice = '', page, teamId, workspaceId }: StoreOptions = {}) {
     const listener = createListenerMiddleware<RootState>();
     listener.startListening({
         matcher: action => selectSession.match(action) || retryProfile.match(action),
@@ -48,7 +49,7 @@ export function createStore({ record, email = '', staySignedIn = false, notice =
             session: initialSession(record, records()),
             authentication: initialAuthentication(email, staySignedIn),
             operation: initialOperation(notice),
-            navigation: initialNavigation(page, teamId),
+            navigation: initialNavigation(page, teamId, workspaceId),
         },
         middleware: getDefaultMiddleware => getDefaultMiddleware()
             .prepend(listener.middleware)

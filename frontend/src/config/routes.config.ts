@@ -72,6 +72,10 @@ export const routePrivate = Object.freeze({
         id: 'personal-workspace',
         path: '/workspaces/personal',
     }),
+    personalWorkspaceDetail: privateRoute({
+        id: 'personal-workspace-detail',
+        path: '/workspaces/personal/:workspaceId',
+    }),
     deleteAccount: privateRoute({
         id: 'delete-account',
     }),

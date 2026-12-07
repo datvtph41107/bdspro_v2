@@ -32,7 +32,7 @@ function ExpiredSessionNotice() {
 /** @param {{runtime: import('./bootstrap.ts').AppRuntime, children: import('react').ReactNode}} props */
 export default function ApplicationProvider({ runtime, children }) {
   const store = useAppStore();
-  const { page, revision, revisionRef, pageRef, teamIdRef, resolveTarget, commitRoute, onLocationChange } = useRouteNavigation(next => {
+  const { page, revision, revisionRef, pageRef, teamIdRef, workspaceIdRef, resolveTarget, commitRoute, onLocationChange } = useRouteNavigation(next => {
     // A restore may have committed its profile before React renders again.
     // Read the current confirmed selection/profile, not a previous render.
     const state = store.getState();
@@ -47,22 +47,22 @@ export default function ApplicationProvider({ runtime, children }) {
 
   // Ordinary navigation cancels transient proofs. Workspace links do not
   // restart an already selected page unless explicitly requested.
-  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, replace = false, restart } = {}) => {
-    const target = resolveTarget(next, teamId);
+  const navigate = useCallback(/** @param {string} next @param {import('../routes/useRouteNavigation.ts').RouteOptions} [options] */ (next, { teamId = null, workspaceId = null, replace = false, restart } = {}) => {
+    const target = resolveTarget(next, teamId, workspaceId);
     if (target.page !== next) {
       // Rejected ordinary navigation does not reset session, proofs or cache.
-      commitRoute(target.page, { replace: true, teamId: target.teamId });
+      commitRoute(target.page, { replace: true, teamId: target.teamId, workspaceId: target.workspaceId });
       return;
     }
     // replace is a history operation, not a request to reset a React visit.
     // Only an explicitly requested restart may remount the same target.
     if (!restart && sameRouteTarget(target, selectNavigation(store.getState()))) {
-      commitRoute(target.page, { teamId: target.teamId, replace });
+      commitRoute(target.page, { teamId: target.teamId, workspaceId: target.workspaceId, replace });
       return;
     }
     clearProof();
     dispatch(clearFeedback());
-    commitRoute(target.page, { teamId: target.teamId, replace, restart: true });
+    commitRoute(target.page, { teamId: target.teamId, workspaceId: target.workspaceId, replace, restart: true });
     dispatch(resetNavigationDraft(target.page));
   }, [clearProof, resolveTarget, commitRoute, store, dispatch]);
 
@@ -76,14 +76,14 @@ export default function ApplicationProvider({ runtime, children }) {
   const signedInWorkspace = sessionConfirmed && pages[page]?.layout === RouteGroup.Workspace;
   // Browser history and native Router links share one admission path.
   // Never restore a transient proof from browser history.
-  onLocationChange.current = (next,id) => {
+  onLocationChange.current = (next,id,workspaceId) => {
     const state = store.getState();
     const ready = selectSessionConfirmed(state);
-    if (selectBusy(state) || selectExpired(state)) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current }); return; }
+    if (selectBusy(state) || selectExpired(state)) { commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current, workspaceId: workspaceIdRef.current }); return; }
     const selected = selectSelectedSession(state);
     if (selected && !ready) {
       // Preserve the pending restore rather than clearing selection on POP.
-      commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
+      commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current, workspaceId: workspaceIdRef.current });
       return;
     }
     if (next && protectedPages.includes(next)) {
@@ -91,14 +91,14 @@ export default function ApplicationProvider({ runtime, children }) {
         navigate(routePublic.continueAccount.id, { replace: true });
         return;
       }
-      navigate(next, { teamId: id, replace: true });
+      navigate(next, { teamId: id, workspaceId, replace: true });
       return;
     }
     // Browser navigation is not an explicit add/switch-account command.
     // Forgot Password remains available through the signed-in Set Password action.
     if (!next || pages[next]?.access === RouteAccess.Guest || next === routePublic.forgotPassword.id) {
       if (selected) {
-        commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current });
+        commitRoute(pageRef.current, { replace: true, teamId: teamIdRef.current, workspaceId: workspaceIdRef.current });
         return;
       }
       if (!next || next === routePublic.continueAccount.id) {
@@ -114,8 +114,8 @@ export default function ApplicationProvider({ runtime, children }) {
     navigate(ready ? routePrivate.account.id : routePublic.signIn.id);
   }, [store, navigate]);
   const navigation = useMemo(() => ({
-    revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount,
-  }), [revisionRef, pageRef, teamIdRef, navigate, commitRoute, backToAccount]);
+    revisionRef, pageRef, teamIdRef, workspaceIdRef, navigate, commitRoute, backToAccount,
+  }), [revisionRef, pageRef, teamIdRef, workspaceIdRef, navigate, commitRoute, backToAccount]);
   return (
     <NavigationContext.Provider value={navigation}>
       <SessionActionsContext.Provider value={actions}>

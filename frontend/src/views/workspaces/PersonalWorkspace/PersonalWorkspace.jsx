@@ -19,8 +19,8 @@ import { mfaService } from '../../../services/mfaService.ts';
 import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import { routePrivate } from '~/config/routes.config.ts';
-import React, {useRef,useState} from 'react';
-import { useNavigationActions } from '~/routes/navigation.context.ts';
+import React, {useState} from 'react';
+import { useNavigation } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 
@@ -29,7 +29,7 @@ const staleWorkspaceErrors = new Set(['workspace_not_found','workspace_forbidden
 // API determines all access; role-based UI is only an affordance.
 export default function PersonalWorkspace() {
   const heading=usePageCopy();
-  const {navigate}=useNavigationActions();
+  const {navigate,workspaceId:detailID}=useNavigation();
   const scope=useAccountScope();
   const {busy,perform}=useOperation();
   const sessionId=scope.record.id,onInvalidSession=scope.onInvalidSession,isRouteCurrent=scope.current;
@@ -38,8 +38,6 @@ export default function PersonalWorkspace() {
   const back=()=>navigate(routePrivate.workspaces.id);
   const snapshot=useLocale(),resources=snapshot.resources,common=resources.common,copy=resources.workspaces.PersonalWorkspace;
   const roles=resources.roles,kinds=resources.workspaceKind;
-  const [detailID,setDetailID]=useState(null);
-  const detailRef=useRef(null);
   const [name,setName]=useState('');
   const [renameDraft,setRenameDraft]=useState(null);
   const [deleting,setDeleting]=useState(false);
@@ -48,13 +46,13 @@ export default function PersonalWorkspace() {
   const [code,setCode]=useState('');
   const [confirmed,setConfirmed]=useState(false);
   const current=isRouteCurrent;
-  const listRead=useWorkspaceList({...scope,current:()=>current()&&detailRef.current===null},!detailID);
+  const listRead=useWorkspaceList({...scope,current:()=>current()&&!detailID},!detailID);
   const detailRead=useScopedRead({
     scopeKey:scope.key&&detailID?JSON.stringify([scope.key,detailID]):null,
-    isCurrent:()=>current()&&detailRef.current===detailID,
+    isCurrent:current,
     read:async ({signal})=>{
       const result=await workspaceService.workspace(detailID,sessionId,{signal});
-      if(result.workspace.kind!=='personal')throw new Error('invalid_workspace');
+      if(result.workspace.kind!=='personal'||result.role!=='owner'||result.workspace.ownerID!==scope.record.user.id)throw new Error('invalid_workspace');
       return result;
     },
     onInvalidSession,
@@ -68,7 +66,7 @@ export default function PersonalWorkspace() {
   const rename=renameDraft?.detail===detail?renameDraft.value:detail?.workspace.name??'';
   const securityRead=useScopedRead({
     scopeKey:deleting&&detailID&&scope.key?JSON.stringify([scope.key,detailID]):null,
-    isCurrent:()=>current()&&detailRef.current===detailID,
+    isCurrent:current,
     read:({signal})=>mfaService.mfaStatus(sessionId,{signal}),
     onInvalidSession,
   });
@@ -79,7 +77,7 @@ export default function PersonalWorkspace() {
 
   // Route identity alone is insufficient: commands belong to the ready
   // list/detail attempt, and destructive commands to its security read.
-  const ready = () => detailRef.current===detailID&&workspaceRead.isReady();
+  const ready = () => current()&&workspaceRead.isReady();
   const sensitiveReady = () => ready() && securityRead.isReady();
   function run(isCurrent, action) {
     return perform(async () => {
@@ -93,15 +91,12 @@ export default function PersonalWorkspace() {
   }
   function open(id){
     if (!ready() || !list?.some(item => item.id === id)) return;
-    renameForm.reset();
-    detailRef.current=id;
-    setRenameDraft(null);setDetailID(id);
+    navigate(routePrivate.personalWorkspaceDetail.id,{workspaceId:id});
   }
   function closeDetail(){
-    if (!current() || detailRef.current!==detailID) return;
-    detailRef.current=null;
+    if (!current()) return;
     cancelSensitive();
-    setRenameDraft(null);setDetailID(null);
+    navigate(routePrivate.personalWorkspace.id);
   }
   function beginSensitive(){
     if (!ready() || detail?.role !== 'owner' || detail.members.length !== 1) return;
@@ -119,7 +114,7 @@ export default function PersonalWorkspace() {
   }
   function submitSensitive(event) {
     event.preventDefault();
-    if(busy||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveReady()||!sensitiveForm.validate())return;
+    if(busy||!deleting||!detail||!confirmed||!security?.passwordConfigured||!sensitiveReady()||!sensitiveForm.validate(event.currentTarget))return;
     const id=detail.workspace.id;
     return run(sensitiveReady, async()=>{
       let listChanged=false;
@@ -136,7 +131,7 @@ export default function PersonalWorkspace() {
         }
         throw error;
       } finally {
-        if(current()&&detailRef.current===detailID){
+        if(current()){
           setPassword('');setCode('');setConfirmed(false);sensitiveForm.reset();
         }
         if(listChanged)invalidateList();
@@ -163,7 +158,7 @@ export default function PersonalWorkspace() {
   }
   function create(event) {
     event.preventDefault();
-    if (busy || !ready() || list?.length !== 0 || !createForm.validate()) return;
+    if (busy || !ready() || list?.length !== 0 || !createForm.validate(event.currentTarget)) return;
     return run(ready, async () => {
       let listChanged=false;
       try{
@@ -205,7 +200,7 @@ export default function PersonalWorkspace() {
     const renameReady=!busy&&rename.trim()!==workspace.name;
     return <div className="stack">
       <h3>{workspace.name}</h3><small>{kinds[workspace.kind]||workspace.kind} · {roles[access]||access}</small>
-      {(owner||access==='editor')&&<Form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(renameReady&&renameForm.validate())change({action:'rename',name:rename.trim()})}}>
+      {(owner||access==='editor')&&<Form noValidate className="stack" onSubmit={e=>{e.preventDefault();if(renameReady&&renameForm.validate(e.currentTarget))change({action:'rename',name:rename.trim()})}}>
         <InputField label={copy.workspace_name} required disabled={busy} {...renameForm.field('rename', e=>setRenameDraft({detail,value:e.target.value}))}/>
         <Button type="submit" disabled={!renameReady}>{copy.save_workspace_name}</Button>
       </Form>}
