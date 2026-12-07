@@ -1,5 +1,5 @@
 import { getSnapshot,translate } from './store.js';
-import { requestErrorCode } from '../http/error.ts';
+import { requestErrorCode, requestErrorStatus } from '../http/error.ts';
 // State stores message identity, never a snapshot of its translated wording.
 /** @typedef {{key: string, values?: Record<string, unknown>, status?: number}} MessageDescriptor */
 /** @typedef {string | MessageDescriptor} MessageValue */
@@ -20,5 +20,5 @@ export function renderMessage(value,snapshot=getSnapshot()){
 // Do not display an invented HTTP status for a browser-side timeout.
 export function requestErrorMessage(error) {
   const code = requestErrorCode(error);
-  return errorMessage(code, code === 'request_timeout' ? undefined : error?.status);
+  return errorMessage(code, code === 'request_timeout' ? undefined : requestErrorStatus(error));
 }

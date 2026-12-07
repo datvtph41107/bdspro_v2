@@ -205,3 +205,5 @@ R02-A: retain the five-file HTTP owner structure for research; api.ts now expose
 R02-B decision: retain Native Fetch + the single existing RTK Query baseQuery adapter; no Axios, Ky or parallel fetchBaseQuery transport. The five HTTP files remain the current owner structure pending R02-C/D responsibility review. OpenAPI generation depends on an authoritative backend contract at R02-E. See FE-06-REBASELINE.md for comparison and source evidence.
 
 R02-C: keep the existing five HTTP modules with distinct owners. api.ts exposes ApiPath and config-derived IssuancePath; transport.ts owns HttpMethod and runtime method/issuance/session admission; request.ts remains the only Fetch implementation. Dynamic service paths and RTK Query use the shared client contract. No added abstraction or file; runtime acceptance remains open.
+
+R02-D: error.ts now owns canonical code/status projection consumed by baseApi and i18n, while request.ts owns composed-signal cancellation normalization. Preserve local ApiError body for scoped operations; Redux receives only code/status. No additional error wrapper or transport file. Runtime verification remains open.

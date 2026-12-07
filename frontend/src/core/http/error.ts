@@ -1,4 +1,9 @@
-import { isObject, isString } from './contract.ts';
+import { isObject } from './contract.ts';
+
+// Error codes cross presentation and Redux boundaries; exception text does not.
+function validErrorCode(value: unknown): value is string {
+    return typeof value === 'string' && /^[a-z][a-z0-9_]{0,79}$/.test(value);
+}
 
 export class ApiError extends Error {
     readonly status: number;
@@ -8,7 +13,7 @@ export class ApiError extends Error {
     readonly code: string;
 
     constructor(status: number, body: unknown, retryAfter = 0, requestId: string | null = null) {
-        super(isObject(body) && isString(body.status) ? body.status : 'unexpected_response');
+        super(isObject(body) && validErrorCode(body.status) ? body.status : 'unexpected_response');
         this.name = 'ApiError';
         this.status = status;
         this.body = body;
@@ -23,20 +28,29 @@ export class ApiError extends Error {
 
 // Accept ordinary errors too; a network failure is not session expiry.
 export function isSessionInvalid(error: unknown): boolean {
-    return isObject(error) && error.status === 401 &&
-        (error.code ?? error.message) === 'invalid_session';
+    return isObject(error) && error.name !== 'AbortError' && !isRequestTimeout(error) &&
+        error.status === 401 && (error.code ?? error.message) === 'invalid_session';
 }
 
 // A deadline is not an authentication decision.
 export function isRequestTimeout(error: unknown): boolean {
-    return isObject(error) && (error.name === 'TimeoutError' ||
+    return isObject(error) && error.name !== 'AbortError' && (error.name === 'TimeoutError' ||
         error.code === 'request_timeout' || error.status === 408 || error.status === 504);
 }
 
 export function requestErrorCode(error: unknown): string {
     if (!isObject(error) || error.name === 'AbortError') return 'network_error';
     if (isRequestTimeout(error)) return 'request_timeout';
-    if (isString(error.code) && error.code) return error.code;
-    if (isString(error.message) && error.message) return error.message;
-    return 'network_error';
+    // A present but malformed server/local code must not fall through to
+    // arbitrary exception text. Retain canonical local Error(code) callers.
+    const code = error.code ?? error.message;
+    if (code === undefined || code === null || code === '') return 'network_error';
+    return validErrorCode(code) ? code : 'unexpected_response';
+}
+
+export function requestErrorStatus(error: unknown): number | undefined {
+    if (!isObject(error) || error.name === 'AbortError' || error.name === 'TimeoutError') return undefined;
+    const status = error.status;
+    return typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
+        ? status : undefined;
 }

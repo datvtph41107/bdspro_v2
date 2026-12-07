@@ -28,6 +28,17 @@ function retryAfterSeconds(value: string | null): number {
   return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 }
 
+// An external signal may carry any reason, including an object shaped like
+// an HTTP rejection. Only this request's own deadline is a timeout; all
+// other signal cancellations must be non-HTTP AbortErrors.
+function throwIfCancelled(signal: AbortSignal, timeout: AbortSignal): void {
+  if (!signal.aborted) return;
+  if (timeout.aborted && signal.reason === timeout.reason) {
+    throw new DOMException('Request timed out', 'TimeoutError');
+  }
+  throw new DOMException('Request aborted', 'AbortError');
+}
+
 /** Internal transport; callers use api.ts, not fetch or header flags. */
 export async function request(path: string, { method = 'GET', body, transport = publicTransport, signal }: TransportOptions = {}): Promise<unknown> {
   if (typeof path !== 'string' || !(path.startsWith(httpConfig.prefix + '/') || path === '/health' || path === '/ready') ||
@@ -51,11 +62,11 @@ export async function request(path: string, { method = 'GET', body, transport = 
   applyTransport(headers, transport, method, target.pathname);
   const timeout = AbortSignal.timeout(httpConfig.timeout);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
-  requestSignal.throwIfAborted();
+  throwIfCancelled(requestSignal, timeout);
   const payload = body === undefined ? undefined : JSON.stringify(body);
   // Serialization may synchronously invoke a toJSON callback. Recheck the
   // combined signal before invoking Fetch so cancelled work is not admitted.
-  requestSignal.throwIfAborted();
+  throwIfCancelled(requestSignal, timeout);
   let response: Response;
   try {
     response = await fetch(path, {
@@ -68,11 +79,11 @@ export async function request(path: string, { method = 'GET', body, transport = 
       signal: requestSignal,
     });
   } catch (error) {
-    requestSignal.throwIfAborted();
-    if (error instanceof TypeError) throw new Error('network_error', { cause: error });
+    throwIfCancelled(requestSignal, timeout);
+    if (error instanceof TypeError) throw new Error('network_error');
     throw error;
   }
-  requestSignal.throwIfAborted();
+  throwIfCancelled(requestSignal, timeout);
   const requestId = response.headers.get('X-Request-ID');
   const retryAfter = response.ok ? 0 : retryAfterSeconds(response.headers.get('Retry-After'));
   let data: unknown;
@@ -80,14 +91,14 @@ export async function request(path: string, { method = 'GET', body, transport = 
   catch (error) {
     // Abort/timeout may occur after headers arrive, while reading the body.
     // Do not turn a cancellation into a server response or session invalidation.
-    requestSignal.throwIfAborted();
+    throwIfCancelled(requestSignal, timeout);
     if (isObject(error) && (error.name === 'AbortError' || error.name === 'TimeoutError')) throw error;
     // Body-stream failure is not a parsed server rejection. Preserve the
     // request ID without treating an interrupted 401 body as invalid_session.
     if (error instanceof TypeError) throw new ApiError(response.status, { status: 'network_error' }, retryAfter, requestId);
     throw new ApiError(response.status, { status: 'unexpected_response' }, retryAfter, requestId);
   }
-  requestSignal.throwIfAborted();
+  throwIfCancelled(requestSignal, timeout);
   if (!response.ok) throw new ApiError(response.status, data, retryAfter, requestId);
   return data;
 }
