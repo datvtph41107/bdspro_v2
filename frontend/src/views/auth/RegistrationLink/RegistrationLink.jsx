@@ -7,7 +7,7 @@ import React, { useEffect } from 'react';
 import RegistrationVerified from '~/views/auth/RegistrationVerified';
 import { selectEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useAuthentication } from '~/app/authentication/context.js';
+import { useAuthentication } from '~/app/authentication/context.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { Button } from '~/components/ui/Button/index.js';
 

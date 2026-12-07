@@ -6,7 +6,7 @@ import { routePublic } from '~/config/routes.config.ts';
 import React, { useState } from 'react';
 import { useFieldErrors, useAppSelector } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { usePasswordReset } from '~/app/authentication/context.js';
+import { usePasswordReset } from '~/app/authentication/context.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { resetPasswordRules } from '~/core/validation/identity.js';
 import { useFormValidation } from '~/hooks/useFormValidation.js';

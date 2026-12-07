@@ -5,7 +5,7 @@ import PageHeading from '~/components/ui/PageHeading';
 import { PageFeedback } from '~/layouts/PageFrame';
 import { useFeedbackActions, useAppSelector } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useAuthentication } from '~/app/authentication/context.js';
+import { useAuthentication } from '~/app/authentication/context.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import { factorIssue } from '../../../core/security/mfaFactor.ts';
 import { useResources } from '../../../core/i18n/index.js';

@@ -12,8 +12,8 @@ import { message } from '../core/i18n/index.js';
 // One registration attempt. Proofs stay within the existing browser-proof policy.
 // The feature owns registration stages; the caller owns the exclusive action/error boundary.
 export function useRegistration({ initialToken, pageRef, routeRevision, revisionRef, selectedRef, restoreRevision, cooldown, perform, onVerified, onNotice }) {
-  const [stage, setStage] = useState('form');
-  const stageRef = useRef('form');
+  const [stage, setStage] = useState(/** @type {'form' | 'code' | 'verified'} */ ('form'));
+  const stageRef = useRef(/** @type {'form' | 'code' | 'verified'} */ ('form'));
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState(null);
   const activeChallenge = useRef(null);
@@ -22,6 +22,7 @@ export function useRegistration({ initialToken, pageRef, routeRevision, revision
   const store = useStore();
   useLayoutEffect(() => () => { revision.current++; }, []);
 
+  /** @param {'form' | 'code' | 'verified'} next */
   function transition(next) {
     stageRef.current = next;
     setStage(next);

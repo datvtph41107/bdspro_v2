@@ -7,7 +7,7 @@ import RecoverySent from '~/views/auth/RecoverySent';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectEmail, setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { usePasswordReset } from '~/app/authentication/context.js';
+import { usePasswordReset } from '~/app/authentication/context.ts';
 import { useResources } from '~/core/i18n/index.js';
 import { InputField } from '~/components/ui/Input';
 import { Form, FormActions } from '~/components/ui/Form';

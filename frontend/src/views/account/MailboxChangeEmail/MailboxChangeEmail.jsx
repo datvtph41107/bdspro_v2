@@ -3,7 +3,7 @@ import { PageFeedback, usePageCopy } from '~/layouts/PageFrame';
 import React, { useEffect } from 'react';
 import { useResources } from '~/core/i18n/index.js';
 import MailboxEmailSent from '~/views/account/MailboxEmailSent';
-import { useEmailVerification } from '~/app/authentication/context.js';
+import { useEmailVerification } from '~/app/authentication/context.ts';
 import ChangeEmailForm from '~/views/account/ChangeEmail/ChangeEmailForm.jsx';
 
 export default function MailboxChangeEmail() {

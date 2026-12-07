@@ -4,23 +4,23 @@ import { lazyFeature } from '../lazyFeature.ts';
 // Each provider shares its import promise between rendering and preloading.
 // The build report uses the same entry and page membership.
 const authentication = {
-    entry: 'src/app/authentication/AuthenticationProvider.jsx',
-    ...lazyFeature(() => import('./AuthenticationProvider.jsx')),
+    entry: 'src/app/authentication/AuthenticationProvider.tsx',
+    ...lazyFeature(() => import('./AuthenticationProvider.tsx')),
 };
 
 const passwordReset = {
-    entry: 'src/app/authentication/PasswordResetProvider.jsx',
-    ...lazyFeature(() => import('./PasswordResetProvider.jsx')),
+    entry: 'src/app/authentication/PasswordResetProvider.tsx',
+    ...lazyFeature(() => import('./PasswordResetProvider.tsx')),
 };
 
 const emailChange = {
-    entry: 'src/app/authentication/EmailChangeProvider.jsx',
-    ...lazyFeature(() => import('./EmailChangeProvider.jsx')),
+    entry: 'src/app/authentication/EmailChangeProvider.tsx',
+    ...lazyFeature(() => import('./EmailChangeProvider.tsx')),
 };
 
 const googleAccount = {
-    entry: 'src/app/authentication/GoogleAccountProvider.jsx',
-    ...lazyFeature(() => import('./GoogleAccountProvider.jsx')),
+    entry: 'src/app/authentication/GoogleAccountProvider.tsx',
+    ...lazyFeature(() => import('./GoogleAccountProvider.tsx')),
 };
 
 export function providerForPage(page: string) {

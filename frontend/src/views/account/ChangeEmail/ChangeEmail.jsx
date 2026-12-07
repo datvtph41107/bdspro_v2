@@ -6,7 +6,7 @@ import EmailSent from '~/views/account/EmailSent';
 import EmailMailboxSent from '~/views/account/EmailMailboxSent';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useFieldErrors } from '~/redux/hooks.ts';
-import { useEmailVerification } from '~/app/authentication/context.js';
+import { useEmailVerification } from '~/app/authentication/context.ts';
 import ChangeEmailForm from './ChangeEmailForm.jsx';
 
 export default function ChangeEmail() {

@@ -4,7 +4,7 @@ import { routePublic } from '~/config/routes.config.ts';
 import { useFieldErrors, useAuth } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
-import { useAuthentication } from '~/app/authentication/context.js';
+import { useAuthentication } from '~/app/authentication/context.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignUp.module.css';
 import { useResources } from '../../../core/i18n/index.js';

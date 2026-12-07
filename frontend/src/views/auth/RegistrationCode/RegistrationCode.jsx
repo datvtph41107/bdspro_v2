@@ -6,7 +6,7 @@ import { routePublic } from '~/config/routes.config.ts';
 import { useDispatch } from 'react-redux';
 import { setEmail } from '~/redux/slices/authentication.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useAuthentication } from '~/app/authentication/context.js';
+import { useAuthentication } from '~/app/authentication/context.ts';
 import { Anchor } from '../../../components/ui/Anchor/index.js';
 import styles from './RegistrationCode.module.css';
 import { formatCopy, useResources } from '../../../core/i18n/index.js';

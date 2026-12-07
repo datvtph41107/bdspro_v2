@@ -10,7 +10,7 @@ import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
 import { useAccountScope } from '~/hooks/useAccountScope.ts';
 import { useAccountRead } from '~/hooks/useAccountRead.ts';
-import { useGoogleAccount } from '~/app/authentication/context.js';
+import { useGoogleAccount } from '~/app/authentication/context.ts';
 
 import { Form } from '../../../components/ui/Form/index.js';
 import { useResources } from '../../../core/i18n/index.js';

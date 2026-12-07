@@ -5,11 +5,12 @@ import { selectStaySignedIn } from '~/redux/slices/authentication.slice.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { GoogleAccountContext } from './context.js';
+import { GoogleAccountContext } from './context.ts';
+import type { AuthenticationProviderProps, GoogleAccountValue } from './context.ts';
 import { useVerificationCleanup } from './verification.ts';
 import { useGoogleConnection } from '../../hooks/useGoogleConnection.js';
 
-export default function GoogleAccountProvider({ children, startup }) {
+export default function GoogleAccountProvider({ children, startup }: AuthenticationProviderProps) {
   const { pageRef, revision, revisionRef, commitRoute } = useNavigation();
   const { selectedRef } = useSession();
   const restoreRevision = useAppSelector(selectRestoreRevision);
@@ -25,7 +26,7 @@ export default function GoogleAccountProvider({ children, startup }) {
     onLinkFinished: () => commitRoute(routePrivate.account.id), onFailure: setFailure,
   });
   useVerificationCleanup(google.clear);
-  const value = {
+  const value: GoogleAccountValue = {
     startGoogle: google.start,
     changeGoogleConnection: google.change,
   };

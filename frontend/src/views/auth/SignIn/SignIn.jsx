@@ -6,7 +6,7 @@ import { useAuth } from '~/redux/hooks.ts';
 import { clearFailure } from '~/redux/slices/operation.slice.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
 import { useOperation } from '~/app/context.js';
-import { useAuthentication } from '~/app/authentication/context.js';
+import { useAuthentication } from '~/app/authentication/context.ts';
 import { Form } from '../../../components/ui/Form/index.js';
 import styles from './SignIn.module.css';
 import { useResources } from '../../../core/i18n/index.js';

@@ -25,6 +25,7 @@ export function usePasswordRecovery({
   const hasProof = Boolean(proof?.email && proof?.token);
   const matchingReceipt = receipt?.proof === proof && receipt.attempt === attempt &&
     receipt.routeRevision === routeRevision && receipt.restoreRevision === restoreRevision ? receipt : null;
+  /** @type {'invalid' | 'loading' | 'valid' | 'unavailable'} */
   const validation = !hasProof ? 'invalid' : matchingReceipt?.status ?? 'loading';
 
   function clear() {

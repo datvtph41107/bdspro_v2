@@ -3,11 +3,12 @@ import { useAppSelector, useAuth, useFeedbackActions, useSession } from '~/redux
 import { useNavigation } from '~/routes/navigation.context.ts';
 import { selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { useSessionActions, useOperation } from '~/app/context.js';
-import { PasswordResetContext } from './context.js';
+import { PasswordResetContext } from './context.ts';
+import type { AuthenticationProviderProps, PasswordResetValue } from './context.ts';
 import { useVerificationCleanup } from './verification.ts';
 import { usePasswordRecovery } from '../../hooks/usePasswordRecovery.js';
 
-export default function PasswordResetProvider({ children, startup }) {
+export default function PasswordResetProvider({ children, startup }: AuthenticationProviderProps) {
   const auth = useAuth();
   const { page, pageRef, revision, revisionRef } = useNavigation();
   const { onPasswordReset } = useSessionActions();
@@ -25,7 +26,7 @@ export default function PasswordResetProvider({ children, startup }) {
   });
 
   useVerificationCleanup(recovery.clear);
-  const value = {
+  const value: PasswordResetValue = {
     sentAddress: recovery.sentAddress,
     validation: recovery.validation,
     retry: recovery.retry,

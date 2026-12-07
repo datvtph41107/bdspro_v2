@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { useSensitiveAction } from '~/views/security/components/StepUpFields';
 import { useSession, useAppSelector } from '~/redux/hooks.ts';
 import { useNavigationActions } from '~/routes/navigation.context.ts';
-import { useGoogleAccount } from '~/app/authentication/context.js';
+import { useGoogleAccount } from '~/app/authentication/context.ts';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '../../../core/i18n/index.js';
 import { currentPasswordRules } from '../../../core/validation/identity.js';
