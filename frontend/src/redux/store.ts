@@ -1,6 +1,6 @@
 import { combineReducers, configureStore, createListenerMiddleware } from '@reduxjs/toolkit';
 import { baseApi } from './api/baseApi.ts';
-import sessionReducer, { initialSession, selectSession } from './slices/session.slice.ts';
+import sessionReducer, { initialSession, selectSession, retryProfile } from './slices/session.slice.ts';
 import { records } from '../core/session/sessionStorage.ts';
 import type { SessionRecord } from '../core/session/sessionStorage.ts';
 import type { MessageValue } from '../core/i18n/message.js';
@@ -27,10 +27,14 @@ type StoreOptions = {
 
 // One store per application mount. No persistence of credentials or proofs.
 export function createStore({ record, email = '', staySignedIn = false, notice = '', page, teamId }: StoreOptions = {}) {
-    const listener = createListenerMiddleware();
+    const listener = createListenerMiddleware<RootState>();
     listener.startListening({
-        actionCreator: selectSession,
-        effect: (_action, { dispatch }) => { dispatch(baseApi.util.resetApiState()); },
+        matcher: action => selectSession.match(action) || retryProfile.match(action),
+        effect: (_action, { dispatch, getState, getOriginalState }) => {
+            if (getState().session.restoreRevision !== getOriginalState().session.restoreRevision) {
+                dispatch(baseApi.util.resetApiState());
+            }
+        },
     });
     return configureStore({
         reducer,

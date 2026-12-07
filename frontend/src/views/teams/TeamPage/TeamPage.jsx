@@ -51,7 +51,7 @@ export default function TeamPage({children}){
   const [result,setResult]=useState(null);
   const [revision,setRevision]=useState(0);
   const revisionRef=useRef(0);
-  const [exitTeam,setExitTeam]=useState(null);
+  const [exitTeamId,setExitTeamId]=useState(null);
   const back=()=>{if(current())navigate(routePrivate.workspaces.id)};
   const invalidateList=()=>dispatch(workspaceApi.util.invalidateTags([{type:'Workspaces',id:sessionId}]));
   const refresh=(readList=true)=>{
@@ -61,7 +61,7 @@ export default function TeamPage({children}){
     setRevision(next);
   };
   const needsList=page===routePrivate.workspaces.id||page===routePrivate.leaveTeam.id;
-  const listRead=useWorkspaceList(scope,needsList,revision);
+  const listRead=useWorkspaceList(scope,needsList);
   // The list belongs to RTK Query. Only the dependent detail/grant attempt
   // remains local, keyed to the list's exact successful request when required.
   const listRequestId=needsList?listRead.requestId:undefined;
@@ -152,14 +152,14 @@ export default function TeamPage({children}){
   function switchTeam(id){
     return run(async()=>{
       if(!list?.workspaces.some(item=>item.id===id&&item.kind==='team'))return staleOperation;
-      setExitTeam(null);
+      setExitTeamId(null);
       try{
         const result=await openTeam(id,sessionId,{current:isReady});
         if(isReady()&&result.workspace.kind==='team')setCurrentTeam({...result.workspace,role:result.role});
       }catch(error){
         if(isReady()&&['team_access_expired','team_access_required'].includes(error.message)){
           const candidate=list?.workspaces.find(item=>item.id===id&&item.kind==='team'&&item.role!=='owner');
-          setExitTeam(candidate||null);
+          setExitTeamId(candidate?.id??null);
           if(currentTeam?.id===id)setCurrentTeam(null);
         }
         throw error;
@@ -198,6 +198,7 @@ export default function TeamPage({children}){
     },actionReady);
   }
   const team=detail?{...detail.workspace,role:detail.role}:list?.workspaces.find(item=>item.id===teamId&&item.kind==='team');
+  const exitTeam=list?.workspaces.find(item=>item.id===exitTeamId&&item.kind==='team'&&item.role!=='owner');
   const model = {
     page, teamId, team, detail, list, currentTeam, busy, loading, sessionId, revision,
     navigate, create, switchTeam, change, leave, back, refresh, onInvalidSession, signInAgain,
@@ -211,13 +212,16 @@ export default function TeamPage({children}){
     revoke: () => run(async()=>{
       try{
         await workspaceService.changeWorkspace(teamId,{action:'revoke_team_sessions'},sessionId);
-        if(current()){setCurrentTeam(null);back()}
+        if(current()){
+          if(currentTeam?.id===teamId||readTeamSelection(sessionId)===teamId)setCurrentTeam(null);
+          back();
+        }
       }finally{invalidateList()}
     }),
   };
   // This boundary owns data readiness and operation scope, not page selection.
   if(page===routePrivate.createTeam.id)return children(model);
-  if(page===routePrivate.workspaces.id)return <>{exitTeam&&list?.workspaces.some(item=>item.id===exitTeam.id&&item.role!=='owner')&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate(routePrivate.leaveTeam.id, { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
+  if(page===routePrivate.workspaces.id)return <>{exitTeam&&<p className="notice">{copy.you_can_leave}{exitTeam.name}{copy.without_an_active_team_grant}<Button variant="link" disabled={busy} onClick={()=>navigate(routePrivate.leaveTeam.id, { teamId: exitTeam.id })}>{copy.leave_team}</Button></p>}{failure&&<p role="alert" className="error">{renderMessage(failure,snapshot)}</p>}{children(model)}</>;
   if(loading||failure||!team||(page!==routePrivate.leaveTeam.id&&!detail))return <><Breadcrumb busy={busy} items={[{label:copy.your_team,onClick:back},{label:page===routePrivate.leaveTeam.id?copy.leave_team:copy.team_settings}]}/>{loading?<LoadingIndicator variant="skeleton" label={copy.loading_team}/>:<p role={failure?'alert':'status'}>{failure?renderMessage(failure,snapshot):copy.team_unavailable}</p>}<Button variant="secondary" disabled={busy||loading} onClick={refresh}>{copy.retry}</Button> <Button variant="link" disabled={busy} onClick={signInAgain}>{copy.sign_in_again}</Button></>;
   return children(model);
 }

@@ -31,7 +31,10 @@ function TeamMembersPanel({detail,busy,change}){
   const [removal,setRemoval]=useState(null);
   const [identifier,setIdentifier]=useState(''),[role,setRole]=useState('viewer'),[target,setTarget]=useState(null);
   const [password,setPassword]=useState(''),[factor,setFactor]=useState('totp'),[code,setCode]=useState('');
-  const {data:security,failure:securityError,refresh:retry,isReady:securityReady}=useMFAStatus({enabled:Boolean(target&&owner),scopeKey:target?.userID});
+  // Confirmations and factor drafts belong to the detail that admitted them.
+  const activeTarget=target?.detail===detail?detail.members.find(member=>member.userID===target.id&&member.role!=='owner'):null;
+  const activeRemoval=removal?.detail===detail?detail.members.find(member=>member.userID===removal.id&&member.role!=='owner'):null;
+  const {data:security,failure:securityError,refresh:retry,isReady:securityReady}=useMFAStatus({enabled:Boolean(activeTarget&&owner),scopeKey:activeTarget?.userID});
   function retrySecurity(){setPassword('');setCode('');setFactor('totp');retry()}
   const inviteForm=useFormValidation({identifier},invitationRules);
   function close(){setTarget(null);setPassword('');setCode('');setFactor('totp')}
@@ -41,20 +44,20 @@ function TeamMembersPanel({detail,busy,change}){
       <InputField as="select" name="role" label={copy.role} value={role} disabled={busy} onChange={e=>setRole(e.target.value)}><option value="viewer">{roles.viewer}</option><option value="editor">{roles.editor}</option></InputField><Button type="submit" disabled={busy}>{copy.invite_member}</Button></Form>}
     {detail.members.map(member=><div className={teamStyles.member} key={member.userID}><div><strong>{member.displayName||member.username||roles.member}</strong><small>{member.username} · {roles[member.role]||member.role}</small></div>{owner&&member.role!=='owner'&&<div className={teamStyles.cardActions}>
       <Button variant="secondary" disabled={busy} onClick={()=>change({action:'change_role',targetID:member.userID,role:member.role==='editor'?'viewer':'editor'})}>{copy.make}{roles[member.role==='editor'?'viewer':'editor']}</Button>
-      <Button variant="secondary" disabled={busy} onClick={()=>setRemoval(member)}>{copy.remove}</Button>
-      <Button variant="secondary" disabled={busy} onClick={()=>{close();retry();setTarget(member)}}>{copy.transfer_ownership}</Button></div>}</div>)}
+      <Button variant="secondary" disabled={busy} onClick={()=>setRemoval({id:member.userID,detail})}>{copy.remove}</Button>
+      <Button variant="secondary" disabled={busy} onClick={()=>{close();setTarget({id:member.userID,detail})}}>{copy.transfer_ownership}</Button></div>}</div>)}
     {owner&&<section className={teamStyles.extra}><h3 className={teamStyles.sectionTitle}>{copy.pending_invitations}</h3>{detail.invitations.length===0?<p>{copy.no_pending_invitations}</p>:detail.invitations.map(i=><div className={teamStyles.member} key={i.id}><span>{i.displayName||i.username} · {roles[i.role]||i.role}</span><Button variant="secondary" disabled={busy} onClick={()=>change({action:'revoke_invite',targetID:i.id})}>{copy.cancel_invitation}</Button></div>)}</section>}
-    {target&&owner&&<Form className={styles.sensitive} onSubmit={async e=>{e.preventDefault();if(busy||!securityReady()||!canReauthenticate(security,password,factor,code))return;const result=await change({action:'transfer',targetID:target.userID,currentPassword:password,...(security.enabled?{factor,code}:{})},securityReady);if(result.status==='completed')close();else if(result.status==='failed'){setPassword('');setCode('')}}}>
-      <h3 className={teamStyles.sectionTitle}>{copy.transfer_ownership_to}{target.displayName||target.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={retrySecurity}/><div className={teamStyles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{common.cancel}</Button></div>
+    {activeTarget&&owner&&<Form className={styles.sensitive} onSubmit={async e=>{e.preventDefault();if(busy||!securityReady()||!canReauthenticate(security,password,factor,code))return;const result=await change({action:'transfer',targetID:activeTarget.userID,currentPassword:password,...(security.enabled?{factor,code}:{})},securityReady);if(result.status==='completed')close();else if(result.status==='failed'){setPassword('');setCode('')}}}>
+      <h3 className={teamStyles.sectionTitle}>{copy.transfer_ownership_to}{activeTarget.displayName||activeTarget.username}?</h3><p>{copy.you_will_become_an_editor}</p><TeamReauthentication {...{security,password,setPassword,factor,setFactor,code,setCode,busy,securityError}} retry={retrySecurity}/><div className={teamStyles.actions}><Button variant="destructive" type="submit" disabled={busy||!canReauthenticate(security,password,factor,code)}>{copy.transfer_ownership}</Button><Button variant="secondary" disabled={busy} onClick={close}>{common.cancel}</Button></div>
     </Form>}
-    {removal&&owner&&<ConfirmDialog
+    {activeRemoval&&owner&&<ConfirmDialog
       title={copy.remove_this_member}
-      description={removal.displayName||removal.username}
+      description={activeRemoval.displayName||activeRemoval.username}
       action={copy.remove}
       busy={busy}
       cancel={()=>setRemoval(null)}
       confirm={()=>{
-        const id=removal.userID;
+        const id=activeRemoval.userID;
         setRemoval(null);
         void change({action:'remove_member',targetID:id});
       }}

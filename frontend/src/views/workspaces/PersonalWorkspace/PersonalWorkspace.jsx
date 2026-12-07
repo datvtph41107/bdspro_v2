@@ -6,7 +6,6 @@ import { useScopedRead } from '../../../hooks/useScopedRead.ts';
 import { useWorkspaceList } from '~/hooks/useWorkspaceList.ts';
 import { useAppDispatch } from '~/redux/hooks.ts';
 import { workspaceApi } from '~/redux/api/workspace.api.ts';
-import { useMountedRef } from '../../../hooks/useMountedRef.ts';
 import { staleOperation } from '~/hooks/useAction.ts';
 import { isSessionInvalid } from '~/core/http/error.ts';
 import { Button } from '../../../components/ui/Button/index.js';
@@ -39,7 +38,6 @@ export default function PersonalWorkspace() {
   const roles=resources.roles,kinds=resources.workspaceKind;
   const [detailID,setDetailID]=useState(null);
   const detailRef=useRef(null);
-  const [listVisit,setListVisit]=useState(0);
   const [name,setName]=useState('');
   const [renameDraft,setRenameDraft]=useState(null);
   const [deleting,setDeleting]=useState(false);
@@ -47,11 +45,10 @@ export default function PersonalWorkspace() {
   const [factor,setFactor]=useState('totp');
   const [code,setCode]=useState('');
   const [confirmed,setConfirmed]=useState(false);
-  const mounted=useMountedRef();
-  const current=()=>mounted.current&&isRouteCurrent();
-  const listRead=useWorkspaceList({...scope,current:()=>current()&&detailRef.current===null},!detailID,listVisit);
+  const current=isRouteCurrent;
+  const listRead=useWorkspaceList({...scope,current:()=>current()&&detailRef.current===null},!detailID);
   const detailRead=useScopedRead({
-    scopeKey:sessionId&&detailID?JSON.stringify([sessionId,detailID]):null,
+    scopeKey:scope.key&&detailID?JSON.stringify([scope.key,detailID]):null,
     isCurrent:()=>current()&&detailRef.current===detailID,
     read:async ({signal})=>{
       const result=await workspaceService.workspace(detailID,sessionId,{signal});
@@ -68,8 +65,8 @@ export default function PersonalWorkspace() {
   // a new baseline without a separate effect copying server data into state.
   const rename=renameDraft?.detail===detail?renameDraft.value:detail?.workspace.name??'';
   const securityRead=useScopedRead({
-    scopeKey:deleting&&detailID&&sessionId?JSON.stringify([sessionId,detailID]):null,
-    isCurrent:current,
+    scopeKey:deleting&&detailID&&scope.key?JSON.stringify([scope.key,detailID]):null,
+    isCurrent:()=>current()&&detailRef.current===detailID,
     read:({signal})=>mfaService.mfaStatus(sessionId,{signal}),
     onInvalidSession,
   });
@@ -99,9 +96,8 @@ export default function PersonalWorkspace() {
     setRenameDraft(null);setDetailID(id);
   }
   function closeDetail(){
-    if (!current()) return;
+    if (!current() || detailRef.current!==detailID) return;
     detailRef.current=null;
-    setListVisit(value=>value+1);
     setRenameDraft(null);setDetailID(null);
   }
   function beginSensitive(){

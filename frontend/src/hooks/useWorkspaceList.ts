@@ -12,12 +12,12 @@ type WorkspaceScope = Pick<ReturnType<typeof useAccountScope>,
 
 // Three consumers share the membership read and the exact-request guard.
 // RTK Query is the only data/loading owner; this hook retains no server snapshot.
-export function useWorkspaceList(scope: WorkspaceScope, enabled = true, visit = 0) {
+export function useWorkspaceList(scope: WorkspaceScope, enabled = true) {
     const sessionId = scope.record?.id;
     const key = scope.cacheKey;
     const args = useMemo<SessionQuery | typeof skipToken>(() => enabled && sessionId && key !== null
         ? { sessionId, scopeKey: key }
-        : skipToken, [enabled, sessionId, key, visit]);
+        : skipToken, [enabled, sessionId, key]);
     const store = useAppStore();
     const query = useGetWorkspacesQuery(args, { refetchOnMountOrArgChange: 30 });
     const committed = useRef<typeof args | null>(null);

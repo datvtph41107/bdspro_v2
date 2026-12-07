@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { routePrivate } from '~/config/routes.config.ts';
 import { useResources } from '~/core/i18n/index.js';
@@ -8,7 +8,7 @@ import { Input } from '~/components/ui/Input/index.js';
 import styles from './WorkspaceLayout.module.css';
 import PageFrame from '~/layouts/PageFrame/index.js';
 import { useAppSelector, useSession } from '~/redux/hooks.ts';
-import { selectSelectedSession, selectExpired } from '~/redux/slices/session.slice.ts';
+import { selectSelectedSession, selectExpired, selectRestoreRevision } from '~/redux/slices/session.slice.ts';
 import { selectBusy } from '~/redux/slices/operation.slice.ts';
 import { sessionKey } from '~/core/session/sessionStorage.ts';
 import { useNavigation } from '~/routes/navigation.context.ts';
@@ -74,15 +74,22 @@ function WorkspaceHeader({page,teamId,user,busy,currentTeam,navigate,logout,swit
     </header>;
 }
 
+// The shell owns display labels only; membership and role stay in the read owner.
+function teamLabel(team) {
+  return team ? { id: team.id, name: team.name, logoColor: team.logoColor } : null;
+}
+
 function SelectedWorkspace() {
-  const { page, teamId, navigate } = useNavigation();
+  const { page, teamId, revision, navigate } = useNavigation();
   const { user } = useSession();
   const { logout, openAccountChooser, addAccount } = useSessionActions();
   const busy = useAppSelector(selectBusy);
   const expired = useAppSelector(selectExpired);
-  const [currentTeam,setCurrentTeam] = useState(null);
-  const [routeTeam,setRouteTeam] = useState(null);
-  const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, routeTeam, setRouteTeam }), [currentTeam, routeTeam]);
+  const [currentTeam,setCurrentTeamLabel] = useState(null);
+  const [routeLabel,setRouteLabel] = useState(null);
+  const setCurrentTeam = useCallback(team => setCurrentTeamLabel(teamLabel(team)), []);
+  const setRouteTeam = useCallback(team => setRouteLabel(team ? { revision, team: teamLabel(team) } : null), [revision]);
+  const workspace = useMemo(() => ({ currentTeam, setCurrentTeam, setRouteTeam }), [currentTeam, setCurrentTeam, setRouteTeam]);
   const content = <PageFrame page={page} signedInWorkspace>
     <Outlet />
   </PageFrame>;
@@ -107,7 +114,7 @@ function SelectedWorkspace() {
     : connectionPage ? routePrivate.authorizedApps.id
     : sections.some(([id]) => id === page) ? page : routePrivate.account.id;
   const chrome = teamSettings ? 'team' : fullTeamPage ? 'full' : 'account';
-  const visibleRouteTeam=routeTeam?.id===teamId?routeTeam:null;
+  const visibleRouteTeam=routeLabel?.revision===revision&&routeLabel.team.id===teamId?routeLabel.team:null;
   return <WorkspaceContext.Provider value={workspace}>
   <div className={styles['workspace-shell']} inert={Boolean(expired)}>
     <WorkspaceHeader {...{page,teamId,user,busy,currentTeam,navigate,logout,addAccount,sections,copy,name,avatar}} switchAccount={openAccountChooser}/>
@@ -133,5 +140,6 @@ function SelectedWorkspace() {
 
 export default function WorkspaceLayout() {
   const selectionKey = useAppSelector(state => sessionKey(selectSelectedSession(state)));
-  return <SelectedWorkspace key={selectionKey}/>;
+  const restoreRevision = useAppSelector(selectRestoreRevision);
+  return <SelectedWorkspace key={JSON.stringify([selectionKey, restoreRevision])}/>;
 }
