@@ -118,6 +118,6 @@ function AccountSettingsPanel() {
         {loadError&&<div className={styles.info} role="status">{copy.teamMembershipError}<Button variant="link" disabled={busy} onClick={membership.refresh}>{common.retry}</Button></div>}
       </SettingRow>
     </SettingGroup>
-    {exportOpen&&<RuntimeBoundary><AccountDataDialog sessionId={sessionId} userId={user.id} onInvalidSession={onInvalidSession} isRouteCurrent={isRouteCurrent} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/></RuntimeBoundary>}
+    {exportOpen&&<RuntimeBoundary><AccountDataDialog sessionId={sessionId} userId={user.id} scopeKey={scopeKey} onInvalidSession={onInvalidSession} isRouteCurrent={isRouteCurrent} busy={busy} perform={perform} close={()=>setExportOpen(false)} signInAgain={()=>{setExportOpen(false);signInAgain()}}/></RuntimeBoundary>}
   </div>;
 }

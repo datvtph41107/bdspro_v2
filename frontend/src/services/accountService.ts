@@ -6,7 +6,6 @@ import {
     decodeProfile,
     decodeRestoreProfile,
     decodeSignInMethods,
-    decodeSecurityHistory,
     decodeAccountExport,
     decodeDeletion,
     decodeEmailChangeRequest,
@@ -35,8 +34,6 @@ export const accountService = {
         api.session(sessionId).get('/me').then(decodeUser),
     deleteAccount: (body: DeleteAccountRequest, sessionId: string) =>
         api.session(sessionId).post('/me/delete', body).then(decodeDeletion),
-    securityHistory: (sessionId: string, options?: RequestOptions) =>
-        api.session(sessionId).get('/me/security-history', options).then(decodeSecurityHistory),
     exportAccountData: (sessionId: string) =>
         api.session(sessionId).post('/me/data/export').then(decodeAccountExport),
     signInMethods: (sessionId: string, options?: RequestOptions) =>
