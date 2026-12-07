@@ -102,26 +102,29 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
   async function verifyCandidates(fresh = true) {
     if (!mounted.current) return;
     const revision=++candidateRevision.current;
-    const origin=pageRef.current;
-    const routeRevision=revisionRef.current;
+    const origin = pageRef.current;
+    const routeRevision = revisionRef.current;
+    const restore = selectedRef.restoreRevision;
+    const current = () => mounted.current && revision === candidateRevision.current &&
+      revisionRef.current === routeRevision && pageRef.current === origin &&
+      selectedRef.restoreRevision === restore;
     let results;
     try {
       results = await sessionRuntime.verifyCandidates({
-        current: () => selectedRef.current, onInvalid: sessionRuntime.forget, fresh,
+        current: () => selectedRef.current,
+        onInvalid: (record, reason) => { if (current()) sessionRuntime.forget(record, reason); },
+        fresh,
       });
     } catch {
       // A local reconciliation failure is not evidence of invalid credentials.
       // Keep surviving candidates and expose a retry instead of a stuck chooser.
-      if (!mounted.current || revision !== candidateRevision.current ||
-          revisionRef.current !== routeRevision || pageRef.current !== origin) return;
+      if (!current()) return;
       console.warn('BDSPro: candidate verification failed.');
       results = records().filter(record => !sameRecord(selectedRef.current, record))
         .map(record => ({ record, kind: 'unavailable' }));
     }
     refreshRegistry();
-    if(mounted.current&&revision===candidateRevision.current&&revisionRef.current===routeRevision&&pageRef.current===origin){
-      dispatch(receiveCandidateCheck(origin, routeRevision, results));
-    }
+    if (current()) dispatch(receiveCandidateCheck(origin, routeRevision, restore, results));
   }
 
   useEffect(() => {
@@ -180,10 +183,12 @@ export function useSessionRuntime({ sessionRuntime, page, pageRef, routeRevision
 
   useEffect(() => sessionRuntime.trackActivity({
     current: () => selectedRef.current,
+    currentRevision: () => selectedRef.restoreRevision,
     enabled: () => selectSessionConfirmed(store.getState()) && isActivityPage(pageRef.current),
-    onError: (record, error) => {
+    onError: (record, error, revision) => {
+      if (!isSelectionCurrent(record, revision)) return;
       if (isSessionInvalid(error)) return checkSelected(record, true);
-      else if (mounted.current && sameRecord(selectedRef.current, record)) dispatch(setConnection('unavailable'));
+      dispatch(setConnection('unavailable'));
     },
   }), []);
 

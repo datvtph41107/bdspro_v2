@@ -2,7 +2,7 @@ import { sessionConfig } from '../../config/session.config.ts';
 import { isObject } from '../http/contract.ts';
 import type { SessionRecord, SessionIdentity, ProfileIdentity } from './sessionStorage.ts';
 import { isSessionInvalid } from '../http/error.ts';
-import { records, sessionMetadata, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
+import { records, recordByID, sessionMetadata, saveRecord, removeRecord, sameRecord, sessionKey, matchesSession, matchesProfile, subscribeSessionChanges } from './sessionStorage.ts';
 import { rememberAccount, removeRememberedAccounts } from './rememberedAccounts.ts';
 
 type Inspection<T> =
@@ -132,9 +132,14 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     const results=await Promise.all(records().map(async record => {
       if (sameRecord(current(), record)) return null;
       const result = await inspect(record, { fresh });
-      if (sameRecord(current(),record)) return null;
+      if (sameRecord(current(), record)) return null;
+      const registered = recordByID(record.id);
+      // Storage can change while the request is pending. Do not apply a
+      // receipt or remove metadata belonging to a replacement candidate.
+      if (!registered || !sameRecord(registered, record) ||
+          registered.user.email !== record.user.email) return null;
       if (result.kind === 'invalid') onInvalid(record, result.reason);
-      return {record,kind:result.kind};
+      return { record: registered, kind: result.kind };
     }));
     return results.filter(result => result !== null);
   }
@@ -150,7 +155,7 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
       try {
         const record = current();
         if (record) await checkSelected(record, false, force);
-        if (!stopped && shouldCheckCandidates()) await checkCandidates(force);
+        if (!stopped && document.visibilityState !== 'hidden' && shouldCheckCandidates()) await checkCandidates(force);
       } catch {
         // Unexpected local/runtime failures are not server revocation evidence.
         // Keep the monitor alive and let the next normal check retry.
@@ -207,26 +212,35 @@ export function createSessionRuntime<S extends { session: SessionIdentity }, P e
     };
   }
 
-  function trackActivity({ current, enabled, onError }: {
+  function trackActivity({ current, currentRevision, enabled, onError }: {
     current: CurrentRecord;
+    currentRevision: () => number;
     enabled: () => boolean;
-    onError: (record: SessionRecord, error: unknown) => unknown;
+    onError: (record: SessionRecord, error: unknown, revision: number) => unknown;
   }) {
     let last = 0, stopped = false;
     let previous: SessionRecord | null = null;
+    let previousRevision: number | null = null;
     function activity(event: Event) {
       const record = current();
       if (!record || !event.isTrusted || document.visibilityState !== 'visible' || !enabled()) return;
-      if (!sameRecord(previous, record)) { previous = record; last = 0; }
+      const revision = currentRevision();
+      if (!sameRecord(previous, record) || previousRevision !== revision) {
+        previous = record;
+        previousRevision = revision;
+        last = 0;
+      }
       const now = Date.now();
       if (now - last < sessionConfig.activityInterval) return;
       last = now;
-      const stillActive = () => !stopped && sameRecord(current(), record) &&
+      const sameSelection = () => !stopped && currentRevision() === revision &&
+        sameRecord(current(), record);
+      const stillActive = () => sameSelection() &&
         document.visibilityState === 'visible' && enabled();
       void Promise.resolve()
         .then(() => stillActive() ? sendActivity(record.id, stillActive) : undefined)
         .catch(error => {
-          if (!stopped) return onError(record, error);
+          if (sameSelection()) return onError(record, error, revision);
         })
         .catch(() => {
           if (!stopped) console.warn('BDSPro: session activity feedback failed.');

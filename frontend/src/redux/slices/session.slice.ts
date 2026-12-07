@@ -1,14 +1,20 @@
 import { createSelector, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { sessionMetadata, sameRecord, matchesProfile } from '../../core/session/sessionStorage.ts';
+import { sessionMetadata, sameRecord, matchesProfile, sessionKey } from '../../core/session/sessionStorage.ts';
 import type { SessionRecord } from '../../core/session/sessionStorage.ts';
 import type { ConfirmedProfile } from '../../schemas/account.schema.ts';
 import type { RootState } from '../store.ts';
 import { routePublic } from '../../config/routes.config.ts';
 
 type CandidateKind = 'valid' | 'invalid' | 'unavailable';
-type CandidateResult = { record: SessionRecord; kind: CandidateKind };
-type CandidateCheck = { page: string; routeRevision: number; results: CandidateResult[] };
+type CandidateResult = { key: string; kind: CandidateKind };
+type CandidateCheck = { page: string; routeRevision: number; restoreRevision: number; results: CandidateResult[] };
+
+// Keep canonical account metadata in available; a check is only evidence
+// for that candidate identity/address, not a second copy of the account.
+function candidateKey(record: SessionRecord) {
+    return JSON.stringify([sessionKey(record), record.user.email]);
+}
 type Connection = 'online' | 'unavailable';
 type Expired = { user: SessionRecord['user']; reason?: string };
 type SessionState = {
@@ -105,29 +111,36 @@ const slice = createSlice({
                     record.user.email !== payload[index].user.email ||
                     record.user.displayName !== payload[index].user.displayName)) {
                     state.available = payload;
+                    if (state.candidateCheck) {
+                        const keys = new Set(payload.map(candidateKey));
+                        state.candidateCheck.results = state.candidateCheck.results.filter(item => keys.has(item.key));
+                    }
                 }
             },
         },
         receiveCandidateCheck: {
-            prepare: (page: string, routeRevision: number, results: readonly { record: unknown; kind: string }[]) => {
+            prepare: (page: string, routeRevision: number, restoreRevision: number, results: readonly { record: unknown; kind: string }[]) => {
                 const inspected: CandidateResult[] = [];
                 for (const { record, kind } of results) {
                     const metadata = sessionMetadata(record);
                     if (metadata && (kind === 'valid' || kind === 'invalid' || kind === 'unavailable')) {
-                        inspected.push({ record: metadata, kind });
+                        inspected.push({ key: candidateKey(metadata), kind });
                     }
                 }
-                return { payload: { page, routeRevision, results: inspected } };
+                return { payload: { page, routeRevision, restoreRevision, results: inspected } };
             },
             reducer(state, { payload }: PayloadAction<CandidateCheck>) {
+                if (payload.restoreRevision !== state.restoreRevision) return;
+                const keys = new Set(state.available.map(candidateKey));
+                const results = payload.results.filter(item => keys.has(item.key));
                 const previous = state.candidateCheck;
                 if (!previous || previous.page !== payload.page ||
                     previous.routeRevision !== payload.routeRevision ||
-                    previous.results.length !== payload.results.length ||
+                    previous.restoreRevision !== payload.restoreRevision ||
+                    previous.results.length !== results.length ||
                     previous.results.some((item, index) =>
-                        !sameRecord(item.record, payload.results[index].record) ||
-                        item.kind !== payload.results[index].kind)) {
-                    state.candidateCheck = payload;
+                        item.key !== results[index].key || item.kind !== results[index].kind)) {
+                    state.candidateCheck = { ...payload, results };
                 }
             },
         },
@@ -183,19 +196,26 @@ export const selectSessionCandidates = createSelector(
         (state: RootState) => state.session.candidateCheck,
         (state: RootState) => state.navigation.page,
         (state: RootState) => state.navigation.revision,
+        selectRestoreRevision,
     ],
-    (available, candidateCheck, page, revision) => {
-        const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision
-            ? candidateCheck.results : [];
-        const verifiedCandidates = available.filter(record =>
-            inspected.some(item => item.kind === 'valid' && sameRecord(item.record, record)));
+    (available, candidateCheck, page, revision, restoreRevision) => {
+        const inspected = candidateCheck?.page === page && candidateCheck.routeRevision === revision &&
+            candidateCheck.restoreRevision === restoreRevision ? candidateCheck.results : [];
+        const kinds = new Map(inspected.map(item => [item.key, item.kind]));
+        const verifiedCandidates: SessionRecord[] = [];
+        let candidateUnavailable = false;
+        let candidatesPending = false;
+        for (const record of available) {
+            const kind = kinds.get(candidateKey(record));
+            if (kind === 'valid') verifiedCandidates.push(record);
+            else if (kind === 'unavailable') candidateUnavailable = true;
+            else if (kind === undefined) candidatesPending = true;
+        }
         return {
             available,
             verifiedCandidates,
-            candidateUnavailable: available.some(record =>
-                inspected.some(item => item.kind === 'unavailable' && sameRecord(item.record, record))),
-            candidatesPending: available.some(record =>
-                !inspected.some(item => sameRecord(item.record, record))),
+            candidateUnavailable,
+            candidatesPending,
             chooserWaiting: page === routePublic.continueAccount.id && !verifiedCandidates.length,
         };
     },
