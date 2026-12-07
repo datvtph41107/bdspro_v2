@@ -12,6 +12,7 @@ UNION ALL SELECT 'invalid_membership_role', count(*) FROM workspace_memberships 
 UNION ALL SELECT 'membership_on_personal_or_owner', count(*) FROM workspace_memberships m JOIN workspaces w ON w.id=m.workspace_id WHERE w.kind<>'team' OR w.owner_user_id=m.user_id
 UNION ALL SELECT 'orphan_invitation', count(*) FROM workspace_invitations i WHERE NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id=i.workspace_id) OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id=i.user_id)
 UNION ALL SELECT 'invalid_invitation_role', count(*) FROM workspace_invitations WHERE role NOT IN ('editor','viewer')
+UNION ALL SELECT 'active_invitation_not_eligible', count(*) FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id JOIN users u ON u.id=i.user_id WHERE i.expires_at>statement_timestamp() AND (w.kind<>'team' OR w.owner_user_id=i.user_id OR u.email_verified_at IS NULL OR i.role NOT IN ('editor','viewer') OR EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id=w.id AND m.user_id=i.user_id))
 UNION ALL SELECT 'duplicate_active_invitation_pair', count(*) FROM (SELECT workspace_id,user_id FROM workspace_invitations WHERE expires_at>statement_timestamp() GROUP BY workspace_id,user_id HAVING count(*)>1) a
 UNION ALL SELECT 'orphan_grant', count(*) FROM workspace_session_grants g WHERE NOT EXISTS (SELECT 1 FROM workspaces w WHERE w.id=g.workspace_id) OR NOT EXISTS (SELECT 1 FROM sessions s WHERE s.id=g.session_id)
 UNION ALL SELECT 'non_team_grant', count(*) FROM workspace_session_grants g JOIN workspaces w ON w.id=g.workspace_id WHERE w.kind<>'team'

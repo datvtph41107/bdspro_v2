@@ -35,7 +35,7 @@ ORDER BY accessible.id;
 SELECT owner_user_id FROM workspaces WHERE id=sqlc.arg(id)::bigint FOR UPDATE;
 
 -- name: GetWorkspaceRole :one
-SELECT (CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' ELSE COALESCE(m.role,'') END)::text AS role
+SELECT (CASE WHEN w.owner_user_id=sqlc.arg(user_id)::bigint THEN 'owner' WHEN w.kind = 'team' AND m.role IN ('editor', 'viewer') THEN m.role ELSE '' END)::text AS role
 FROM workspaces w LEFT JOIN workspace_memberships m ON m.workspace_id=w.id AND m.user_id=sqlc.arg(user_id)::bigint WHERE w.id=sqlc.arg(workspace_id)::bigint;
 
 -- name: GetWorkspaceKind :one
@@ -65,8 +65,13 @@ UPDATE workspaces SET name=sqlc.arg(name)::text WHERE id=sqlc.arg(id)::bigint;
 -- name: PutWorkspaceInvitation :one
 -- Caller holds the workspace row lock. Lock the invitee against account deletion.
 WITH invitee AS (
-    SELECT id FROM users
-    WHERE id = sqlc.arg(user_id)::bigint AND email_verified_at IS NOT NULL FOR UPDATE
+    SELECT u.id FROM users u
+    JOIN workspaces w ON w.id = sqlc.arg(workspace_id)::bigint
+    WHERE u.id = sqlc.arg(user_id)::bigint AND u.email_verified_at IS NOT NULL
+      AND w.kind = 'team' AND w.owner_user_id <> u.id
+      AND sqlc.arg(role)::text IN ('editor', 'viewer')
+      AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id = w.id AND m.user_id = u.id)
+    FOR UPDATE OF u
 ), updated AS (
     UPDATE workspace_invitations SET role = sqlc.arg(role)::text,
         expires_at = statement_timestamp() + interval '7 days'
@@ -86,14 +91,28 @@ SELECT count(*)::bigint AS affected FROM (
 
 -- name: ListWorkspaceInvitations :many
 SELECT (jsonb_build_object('id',i.id::text,'username',COALESCE(u.username,''),'displayName',u.display_name,'role',i.role,'expiresAt',i.expires_at) )::jsonb AS data
-FROM workspace_invitations i JOIN users u ON u.id=i.user_id WHERE i.workspace_id=sqlc.arg(workspace_id)::bigint AND i.expires_at>statement_timestamp() ORDER BY i.id;
+FROM workspace_invitations i JOIN users u ON u.id=i.user_id JOIN workspaces w ON w.id=i.workspace_id
+WHERE i.workspace_id=sqlc.arg(workspace_id)::bigint AND i.expires_at > statement_timestamp()
+  AND w.kind = 'team' AND w.owner_user_id <> i.user_id
+  AND i.role IN ('editor', 'viewer') AND u.email_verified_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id = w.id AND m.user_id = i.user_id)
+ORDER BY i.id;
 
 -- name: ListMyInvitations :many
 SELECT (jsonb_build_object('id',i.id::text,'workspaceID',w.id::text,'name',w.name,'role',i.role,'expiresAt',i.expires_at) )::jsonb AS data
-FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id WHERE i.user_id=sqlc.arg(user_id)::bigint AND i.expires_at>statement_timestamp() ORDER BY i.id;
+FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id JOIN users u ON u.id=i.user_id
+WHERE i.user_id=sqlc.arg(user_id)::bigint AND i.expires_at > statement_timestamp()
+  AND w.kind = 'team' AND w.owner_user_id <> i.user_id
+  AND i.role IN ('editor', 'viewer') AND u.email_verified_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id = w.id AND m.user_id = i.user_id)
+ORDER BY i.id;
 
 -- name: GetInvitationWorkspace :one
-SELECT workspace_id FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc.arg(user_id)::bigint AND expires_at>statement_timestamp();
+SELECT i.workspace_id FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id JOIN users u ON u.id=i.user_id
+WHERE i.id=sqlc.arg(id)::bigint AND i.user_id=sqlc.arg(user_id)::bigint AND i.expires_at > statement_timestamp()
+  AND w.kind = 'team' AND w.owner_user_id <> i.user_id
+  AND i.role IN ('editor', 'viewer') AND u.email_verified_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM workspace_memberships m WHERE m.workspace_id = w.id AND m.user_id = i.user_id);
 
 -- name: AcceptWorkspaceInvitation :execrows
 WITH changed AS (
@@ -108,7 +127,8 @@ INSERT INTO security_events (user_id, event)
 SELECT user_id, 'workspace.membership_added' FROM changed;
 
 -- name: RemoveMyInvitation :execrows
-DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc.arg(user_id)::bigint;
+DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND user_id=sqlc.arg(user_id)::bigint
+AND expires_at > statement_timestamp();
 
 -- name: RevokeWorkspaceInvitation :execrows
 DELETE FROM workspace_invitations WHERE id=sqlc.arg(id)::bigint AND workspace_id=sqlc.arg(workspace_id)::bigint;
